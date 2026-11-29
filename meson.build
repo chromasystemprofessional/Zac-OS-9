@@ -1,5 +1,5 @@
 project('zacos9', 'c',
-  version: '0.0.1',
+  version: '1.18.35',
   license: 'GPL-3.0-or-later',
   meson_version: '>=1.0.0',
   default_options: ['c_std=c11', 'cpp_std=c++17', 'warning_level=2', 'werror=false'],
@@ -20,6 +20,9 @@ add_test_setup('isolated',
     # No live desktop state: with a theme installed, window text renders
     # in the theme's faces, so metric assertions need the built-ins.
     'XDG_CONFIG_HOME': meson.project_build_root() / 'test-home',
+    # Tests run from the build tree: find the checkout's assets even when a
+    # package build compiled in a fixed installed path instead.
+    'ZACOS9_SOURCE': meson.project_source_root(),
     # No host disks: otherwise a developer's USB drive makes the Finder
     # offer to erase it over the test window.
     'ZACOS9_DISK_HELPER': '',
@@ -67,6 +70,23 @@ test('packaging', find_program('python3'),
 test('privacy', find_program('python3'),
   args: [files('tests/privacy/test_no_tracking.py'), meson.project_source_root()])
 
+# The privileged helpers under system/ are shell scripts. ShellCheck's
+# warnings are errors here; the Python helpers are out of scope. The Ubuntu
+# package build installs shellcheck from debian/control's Build-Depends.
+test('system-shellcheck', find_program('python3'),
+  args: [files('tests/system/test_shellcheck.py'), meson.project_source_root()])
+
+# One version everywhere: the changelog, Meson, PROJECT_STATUS, the README's
+# "New in" section and a What's New note for every release since 1.18.19.
+test('release-truth', find_program('python3'),
+  args: [files('tests/release/test_release_truth.py'),
+    meson.project_version(), meson.project_source_root()])
+
+# The release SBOM: CycloneDX, packages plus the emulators' GPL source,
+# and deterministic output for a given SOURCE_DATE_EPOCH.
+test('sbom', find_program('python3'),
+  args: [files('tests/release/test_sbom.py'), meson.project_source_root()])
+
 # The Mac OS 9 theme extractor (theming step 3).
 test('theme-extractor', find_program('python3'),
   args: [files('tests/tools/test_extract_macos9.py'),
@@ -75,6 +95,12 @@ test('theme-extractor', find_program('python3'),
 # The HFS/HFS+ reader behind the Theme Installer's System Folder copy.
 test('mac-hfs', find_program('python3'),
   args: [files('tests/tools/test_mac_hfs.py'),
+    meson.project_source_root() / 'tools' / 'mac-hfs.py'])
+
+# The same reader on truncated and corrupted images: a clean error or a
+# valid listing, never a traceback or a hang.
+test('mac-hfs-malformed', find_program('python3'),
+  args: [files('tests/tools/test_mac_hfs_malformed.py'),
     meson.project_source_root() / 'tools' / 'mac-hfs.py'])
 
 # The extractor the Theme Installer runs, and its decoder modules.
