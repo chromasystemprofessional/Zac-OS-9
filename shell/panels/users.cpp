@@ -949,8 +949,7 @@ ProgramsWindow::ProgramsWindow(QWidget *parent, const QString &who, const QStrin
 	 * utilities or the system's helpers. */
 	QSet<QString> seen;
 	for (const AppEntry &app : appList()) {
-		if (!app.userInstalled || app.systemUtility || app.inUtilities ||
-				app.file.isEmpty()) {
+		if (!app.userInstalled || app.inUtilities || app.file.isEmpty()) {
 			continue;
 		}
 		GDesktopAppInfo *desktop = g_desktop_app_info_new_from_filename(

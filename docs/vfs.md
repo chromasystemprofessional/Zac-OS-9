@@ -264,7 +264,8 @@ Zacintosh HD
 │   └── Preferences       → ~/.config
 ├── Applications            (generated: user-installed applications)
 │   ├── Utilities           (generated: shipped tools such as balenaEtcher and
-│   │                        Disk Setup, and utilities the user installed)
+│   │                        Disk Setup, and the utilities and system tools
+│   │                        installed since the system)
 │   └── Mousepad
 │       ├── Mousepad        launches it
 │       └── Preferences     one of its Desktop Actions
@@ -411,26 +412,38 @@ Explicitly installed Debian apps, user-local launchers, Wine shortcuts and
 Flatpak exports remain eligible. Changes to apt's automatic/manual marks
 refresh the view without requiring a new launcher file or a login restart.
 
+An application whose desktop entry lives in an automatic package still counts
+when that package's source package also has a manually installed binary. This
+is how installing a metapackage or a transitional package works:
+`libreoffice` leaves `libreoffice-common` automatic, and `keepassxc` leaves
+`keepassxc-full` automatic, though the user asked for the application.
+Dependencies from another source package stay out.
+
 **Applications > Utilities** lists the tools ZacOS 9 ships (`X-ZacOS9-Utility`,
-such as Disk Setup and balenaEtcher) and Utility-category applications the user
-installed themselves. It is a folder inside Applications, pinned first, and
-none of these appear loose in Applications too. Entries with `System`,
-`Settings` or `FileManager` categories (qps, PCManFM, desktop/screen-saver
-settings, print settings) are system parts rather than user applications: they
-are left out of both folders and stay reachable from Control Panels and the Zac
-menu. An entry that names another main category beside `Utility` is an
-application of that kind, not a utility: ChatGPT's `Utility;Development;` is
-filed in Applications. The ordinary `Utility` category alone is not enough for
-a packaged baseline application; an app the user installed as a utility is
-filed there. Additional categories such as `TextEditor` or `FileTools` do not
-change that. ZacOS's own control panels remain in Control Panels.
+such as Disk Setup and balenaEtcher) and the utilities and system tools
+installed since the system. It is a folder inside Applications, pinned first,
+and none of these appear loose in Applications too. A system tool on the
+installation image — `System`, `Settings` or `FileManager` categories such as
+qps, PCManFM, desktop/screen-saver settings and print settings — is left out
+of both folders and stays reachable from Control Panels and the Zac menu.
+Automatic installation does not hide a system tool here: a desktop
+environment's terminal, file manager or task manager was pulled in as a
+dependency but is still a program the user can run. An entry that names another
+application category beside `Utility`, `System`, `Settings` or `FileManager`
+is an application of that kind, not a utility: ChatGPT's
+`Utility;Development;` is filed in Applications. The ordinary `Utility`
+category alone is not enough for a packaged baseline application; an app
+installed since the system as a utility is filed there. Additional categories
+such as `TextEditor` or `FileTools` do not change that. ZacOS's own control
+panels remain in Control Panels.
 
 This uses installation metadata, not a historical record of user intent:
 `apt-mark manual` makes a non-baseline application eligible, while packages
 marked manual by another installer are indistinguishable from explicit user
 installs. A dependency can provide several launchers; the filter applies to
 its package, not to a translated application name. No packages are removed,
-and system tools remain launchable from Control Panels and the Zac menu.
+and system tools remain launchable from Control Panels and the Zac menu, or
+from Applications > Utilities when they were installed since the system.
 
 ### Icon
 

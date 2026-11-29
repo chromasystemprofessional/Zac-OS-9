@@ -594,11 +594,11 @@ void generateApps(const VNode &parent) {
 	}
 	for (const AppEntry &app : appList()) {
 		/* Utilities holds only what belongs there; Applications holds
-		 * the rest, and neither repeats an app. System tools (settings,
-		 * file managers) are reached from Control Panels instead. */
+		 * the rest, and neither repeats an app. A baseline or automatic
+		 * system tool is reached from Control Panels instead. */
 		const bool utilities = parent.id == QLatin1String("applications/utilities");
 		const bool shown = utilities ? app.inUtilities
-			: (app.userInstalled && !app.systemUtility && !app.inUtilities);
+			: (app.userInstalled && !app.inUtilities);
 		if (!shown ||
 				!matchesCategories(app, parent) ||
 				std::any_of(queued.begin(), queued.end(),
