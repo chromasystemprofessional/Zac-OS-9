@@ -37,7 +37,7 @@ inline void blitPixels(QPainter &p, const QImage &img, QPoint at, const pl_canva
 		where += widget->mapTo(widget->window(), QPoint());
 	}
 	const int ux = qRound(where.x()), uy = qRound(where.y());
-	if (quarters % 4 == 0 || qAbs(dpr * 4 - quarters) > 0.01 || t.type() > QTransform::TxTranslate ||
+	if (!pl_redraw_quarters(quarters) || qAbs(dpr * 4 - quarters) > 0.01 || t.type() > QTransform::TxTranslate ||
 			qAbs(where.x() - ux) > 0.001 || qAbs(where.y() - uy) > 0.001 ||
 			img.format() != QImage::Format_ARGB32_Premultiplied) {
 		p.drawImage(QRect(at, img.size()), img);

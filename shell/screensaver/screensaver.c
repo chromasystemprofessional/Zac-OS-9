@@ -268,7 +268,7 @@ static void start(struct screen *s) {
 static void preferred_scale(void *data, struct wp_fractional_scale_v1 *fractional, uint32_t scale) {
 	struct screen *s = data;
 	const int quarters = (int)((scale + 15) / 30);
-	const int q = quarters % 4 ? quarters : 0;
+	const int q = pl_redraw_quarters(quarters);
 	if (q == s->quarters) {
 		return;
 	}

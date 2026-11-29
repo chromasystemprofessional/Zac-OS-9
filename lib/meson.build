@@ -138,6 +138,10 @@ test('text', executable('test-text', '../tests/lib/test_text.c', dependencies: [
 test('draw', executable('test-draw', '../tests/lib/test_draw.c', dependencies: [platinum_dep],
   build_by_default: false,
 ))
+# ui-text=outline: off by default; on, outline letters redrawn at every scale.
+test('text-outline', executable('test-text-outline', '../tests/lib/test_text_outline.c', dependencies: [platinum_dep],
+  build_by_default: false,
+))
 test('welcome', executable('test-welcome', '../tests/lib/test_welcome.c', dependencies: [platinum_dep],
   build_by_default: false,
 ))

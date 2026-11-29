@@ -6,6 +6,7 @@
 #include "frame.h"
 #include "pixbuf.h"
 #include "server.h"
+#include "text.h"
 
 /* Clicks on the transparent parts of a frame buffer (around the shadow)
  * fall through to whatever is below. */
@@ -80,8 +81,8 @@ static void placement(struct plat_frame *frame, int *quarters, int *ux, int *uy)
 	if (!output) {
 		return;
 	}
-	const int q = (int)(output->wlr_output->scale * 4 + 0.5f);
-	if (q % 4 == 0) {
+	const int q = pl_redraw_quarters((int)(output->wlr_output->scale * 4 + 0.5f));
+	if (!q) {
 		return;
 	}
 	struct wlr_box box;

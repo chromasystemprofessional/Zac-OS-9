@@ -1,3 +1,4 @@
+#include "text.h"
 #include "decor.h"
 
 #include <cairo.h>
@@ -150,6 +151,12 @@ static void chrome_fill_slot(struct pl_canvas *c, int x0, int y0, int x1, int y1
 #define BOX_STRIPE_GAP 4 /* clear pixels between a box's emboss and stripes */
 #define STRIPE_TEXT_GAP 4 /* clear pixels between stripes and title ink */
 #define TITLE_BASELINE 14
+/* Outline letters (lib/text.c) sit higher than the bitmap ones on the same
+ * baseline: two pixels lower, their middle meets the proxy icon's
+ * (PROXY_Y, PROXY_SIZE), and a title without one sits in the bar's. */
+static int title_baseline(void) {
+	return pl_text_hires() ? TITLE_BASELINE + 2 : TITLE_BASELINE;
+}
 /* The proxy icon: a small icon, then a gap, then the title; the two
  * centred together. TODO: measure against a Mac OS 9 Finder window. */
 /* Title-bar art the extractor decodes from the theme's own resources
@@ -1181,7 +1188,7 @@ static void paint_title(struct pl_canvas *c, const struct decor_state *st) {
 		int ink_l, proxy_x;
 		title_layout(st, ink_w, &ink_l, &proxy_x);
 		if (ink_w > 0) {
-			pl_text(c, t, ink_l, TITLE_BASELINE,
+			pl_text(c, t, ink_l, title_baseline(),
 				title_ink(st->active, chrome("title-base", C_CCC)));
 		}
 		if (st->proxy) {
@@ -1424,7 +1431,7 @@ static void paint_popup(struct pl_canvas *c, const struct decor_state *st) {
 	const struct plat_text *t = st->title;
 	const int ink_w = title_ink_width(st);
 	if (ink_w > 0) {
-		pl_text(c, t, x0 + (x1 - x0 + 1 - ink_w) / 2, TITLE_BASELINE,
+		pl_text(c, t, x0 + (x1 - x0 + 1 - ink_w) / 2, title_baseline(),
 			title_ink(tab_act, tab_face));
 	}
 }

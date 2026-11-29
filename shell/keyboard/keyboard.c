@@ -222,7 +222,7 @@ static bool dirty;
 /* Whole-number scales draw each logical pixel k x k; 1.25, 1.5 and 1.75
  * (quarters 5, 6, 7) at the screen's own pixels, text in that scale's font. */
 static int whole(void) { return scale120 % 120 == 0 ? scale120 / 120 : 0; }
-static int quarters(void) { return whole() ? 0 : (scale120 + 15) / 30; }
+static int quarters(void) { return pl_redraw_quarters((scale120 + 15) / 30); }
 
 static int key_height(void) {
 	const int unit = (w - 2 * MARGIN) / UNITS;
