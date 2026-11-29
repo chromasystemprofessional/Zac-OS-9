@@ -8,6 +8,7 @@ Name[pt]=Assistente de configuração
 Name[es]=Asistente de configuración
 Name[ru]=Помощник настройки
 Name[it]=Assistente di configurazione
+Name[ja]=設定アシスタント
 Comment=Set up this computer after installing ZacOS 9
 Exec=zacos9-setup
 NoDisplay=true

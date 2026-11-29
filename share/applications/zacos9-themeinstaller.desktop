@@ -8,6 +8,7 @@ Name[pt]=Instalador de temas
 Name[es]=Instalador de temas
 Name[ru]=Установщик тем
 Name[it]=Installer temi
+Name[ja]=テーマインストーラ
 Comment=Build a ZacOS theme from a Mac OS 9 install
 Exec=zacos9-themeinstaller
 Terminal=false

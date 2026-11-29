@@ -8,6 +8,7 @@ Name[pt]=Impressora
 Name[es]=Impresora
 Name[ru]=Принтер
 Name[it]=Stampante
+Name[ja]=プリンタ
 Comment=Printer selector
 Exec=zacos9-collarmodule printer
 Categories=X-ZacOS9-CollarModule;

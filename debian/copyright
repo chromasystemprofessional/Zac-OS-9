@@ -8,6 +8,13 @@ Files: *
 Copyright: 2026 adamjlawson-ctrl <adamjlawson@gmail.com>
 License: GPL-3.0-or-later
 
+Files: po/ja.po
+       share/zacos9/help/ja/*
+Copyright: 2026 adamjlawson-ctrl <adamjlawson@gmail.com>
+           2026 wainohito
+License: GPL-3.0-or-later
+Comment: The Japanese catalog and help book.
+
 Files: protocols/wlr-layer-shell-unstable-v1.xml
        protocols/wlr-foreign-toplevel-management-unstable-v1.xml
 Copyright: 2017 Drew DeVault

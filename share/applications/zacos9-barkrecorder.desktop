@@ -8,6 +8,7 @@ Name[pt]=Gravador
 Name[es]=Grabadora
 Name[ru]=Регистратор
 Name[it]=Registratore
+Name[ja]=サウンドレコーダ
 Comment=Record and play sounds
 Exec=zacos9-barkrecorder
 Terminal=false

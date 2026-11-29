@@ -8,6 +8,7 @@ Name[pt]=Conjunto de sons
 Name[es]=Conjunto de sonidos
 Name[ru]=Набор звуков
 Name[it]=Set suoni
+Name[ja]=サウンドセット
 Comment=Choose the system sound set
 Exec=zacos9-collarmodule sound-set
 Categories=X-ZacOS9-CollarModule;

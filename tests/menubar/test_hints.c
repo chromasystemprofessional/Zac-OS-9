@@ -43,6 +43,14 @@ int main(int argc, char **argv) {
 		printf("%s\n", hint ? hint : "NULL");
 		return hint && strstr(hint, "Lixo") ? 0 : 1;
 	}
+	if (argc > 1 && strcmp(argv[1], "ja") == 0) {
+		/* The same pairing in Japanese. */
+		zacos9_i18n_init();
+		struct mb_item item = { .label = "ゴミ箱に入れる", .action = ACT_FINDER };
+		const char *hint = hint_text(&item, buf, sizeof(buf));
+		printf("%s\n", hint ? hint : "NULL");
+		return hint && strstr(hint, "ゴミ箱に移動") ? 0 : 1;
+	}
 	struct mb_item it = { .label = "Move To Trash", .action = ACT_FINDER };
 	assert(strstr(hint_text(&it, buf, sizeof(buf)), "Trash"));
 	it.action = ACT_DBUSMENU; /* a program's own menu: no hint */

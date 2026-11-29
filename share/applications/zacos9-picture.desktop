@@ -8,6 +8,7 @@ Name[pt]=Visualizador de imagens
 Name[es]=Visor de imágenes
 Name[ru]=Просмотр изображений
 Name[it]=Visualizzatore immagini
+Name[ja]=ピクチャビューア
 Comment=View pictures, fitted to the screen, and zoom in and out
 Exec=zacos9-picture %F
 Terminal=false

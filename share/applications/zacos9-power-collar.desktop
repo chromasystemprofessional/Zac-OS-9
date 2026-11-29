@@ -8,6 +8,7 @@ Name[pt]=Energia
 Name[es]=Energía
 Name[ru]=Питание
 Name[it]=Alimentazione
+Name[ja]=電源
 Comment=Power management
 Exec=zacos9-collarmodule power
 Categories=X-ZacOS9-CollarModule;

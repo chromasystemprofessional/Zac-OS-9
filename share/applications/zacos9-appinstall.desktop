@@ -7,6 +7,7 @@ Name[fr_FR]=Installateur
 Name[pt]=Instalador de programas
 Name[es]=Instalador de programas
 Name[ru]=Установщик программ
+Name[ja]=インストーラ
 Comment=Install applications dropped onto the Applications folder
 Exec=zacos9-appinstall %F
 NoDisplay=true

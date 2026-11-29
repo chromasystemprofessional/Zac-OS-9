@@ -8,6 +8,7 @@ Name[pt]=Fila de impressão
 Name[es]=Cola de impresión
 Name[ru]=Очередь печати
 Name[it]=Coda di stampa
+Name[ja]=プリントキュー
 Comment=A printer's waiting documents
 Exec=zacos9-printqueue %F
 Terminal=false
