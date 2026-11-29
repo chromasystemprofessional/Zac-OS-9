@@ -13,10 +13,14 @@ struct gtk_surface {
 	struct wlr_surface *surface;
 	struct wl_listener destroy;
 	char *bus, *app_menu, *menubar, *window, *application;
+	/* Order in which this window last owned the global menu, so a
+	 * menu-less palette of the same program can fall back to it. */
+	uint64_t menu_serial;
 };
 
 static struct wl_list surfaces;
 static struct plat_server *the_server;
+static uint64_t menu_serial;
 
 static void free_properties(struct gtk_surface *surface) {
 	free(surface->bus);
@@ -160,12 +164,32 @@ void gtk_shell_send_active(struct wl_resource *resource, struct plat_server *ser
 	struct wlr_surface *focused = server->focused_view ?
 		server->focused_view->impl->get_surface(server->focused_view) : NULL;
 	struct gtk_surface *surface;
+	struct gtk_surface *best = NULL;
+	struct wl_client *client = focused ? wl_resource_get_client(focused->resource) : NULL;
+
+	/* The focused window may be a palette or toolbox with no menu of its
+	 * own. Keep the menu of the same program's most recently focused
+	 * menu-bearing window (the document window); only fall back to an
+	 * empty menu when another program is in front. */
 	wl_list_for_each(surface, &surfaces, link) {
-		if (surface->surface && surface->surface == focused && surface->bus) {
-			platinum_shell_v1_send_active_gtk_menu(resource, surface->bus,
-				surface->app_menu, surface->menubar, surface->window, surface->application);
-			return;
+		if (!surface->surface || !surface->bus ||
+				(!surface->menubar[0] && !surface->app_menu[0])) {
+			continue;
 		}
+		if (surface->surface == focused) {
+			surface->menu_serial = ++menu_serial;
+			best = surface;
+			break;
+		}
+		if (client && wl_resource_get_client(surface->resource) == client &&
+				(!best || surface->menu_serial > best->menu_serial)) {
+			best = surface;
+		}
+	}
+	if (best) {
+		platinum_shell_v1_send_active_gtk_menu(resource, best->bus,
+			best->app_menu, best->menubar, best->window, best->application);
+		return;
 	}
 	platinum_shell_v1_send_active_gtk_menu(resource, "", "", "", "", "");
 }

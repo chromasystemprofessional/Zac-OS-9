@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "id": "illustrator-9",
+      "match": {
+        "name": "Adobe Illustrator",
+        "version": "9"
+      },
+      "native": {
+        "name": "Illustrator 9 Workspace",
+        "desktop": "illustrator9-workspace",
+        "paths": [
+          "~/.local/opt/inkscape-ai9/bin/inkscape",
+          "/usr/lib/zacos9/illustrator9/bin/inkscape"
+        ],
+        "package": "zacos9-illustrator9"
+      },
+      "prompt": "Illustrator 9 is installed in Old Dog. Set up the native Illustrator 9 workspace in your Applications folder?",
+      "setup": "/usr/share/zacos9/tools/ai9/install-illustrator9.sh"
+    },
+    {
+      "id": "photoshop-6",
+      "match": {
+        "name": "Photoshop",
+        "version": "6"
+      },
+      "native": {
+        "name": "Photoshop 6 Workspace",
+        "desktop": "photoshop6-workspace",
+        "paths": [
+          "~/.local/bin/photoshop6",
+          "/usr/lib/zacos9/photoshop6/bin/photoshop6"
+        ],
+        "package": "zacos9-photoshop6"
+      },
+      "prompt": "Photoshop 6 is installed in Old Dog. Set up the native Photoshop 6 workspace in your Applications folder?",
+      "setup": "/usr/share/zacos9/tools/photoshop6/install-photoshop6.sh"
+    }
+  ]
+}

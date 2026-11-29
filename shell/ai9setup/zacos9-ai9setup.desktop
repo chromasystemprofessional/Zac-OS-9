@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Illustrator 9 Workspace Setup
+Comment=Offers to set up the native Illustrator 9 workspace when Illustrator 9 is installed in Old Dog
+Exec=/usr/bin/zacos9-ai9setup --check
+OnlyShowIn=ZacOS9;
+NoDisplay=true

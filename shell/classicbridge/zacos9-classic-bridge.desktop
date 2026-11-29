@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Classic Applications
+Comment=Offers native equivalents for applications installed in Old Dog
+Exec=/usr/bin/zacos9-classic-bridge --check
+OnlyShowIn=ZacOS9;
+NoDisplay=true

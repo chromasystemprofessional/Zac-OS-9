@@ -1,0 +1,104 @@
+# GIMP sessionrc for the Photoshop 6 workspace
+
+(session-info "toplevel"
+    (factory-entry "gimp-empty-image-window")
+    (position 0 0))
+
+(session-info "toplevel"
+    (factory-entry "gimp-single-image-window")
+    (position 0 0)
+    (size 1600 1100)
+    (monitor 0)
+    (open-on-exit)
+    (aux-info
+        (left-docks-width "82")
+        (right-docks-width "420")
+        (maximized "no"))
+    (gimp-toolbox
+        (side left))
+    (gimp-dock
+        (side right)
+        (book
+            (current-page 0)
+            (dockable "gimp-tool-options"
+                (locked)
+                (tab-style name)
+                (aux-info
+                    (show-button-bar "true"))))
+        (book
+            (position 260)
+            (current-page 0)
+            (dockable "gimp-navigation-view"
+                (tab-style name)
+                (aux-info
+                    (show-button-bar "true")))
+            (dockable "gimp-cursor-view"
+                (tab-style name)
+                (aux-info
+                    (show-button-bar "true"))))
+        (book
+            (position 400)
+            (current-page 0)
+            (dockable "gimp-color-editor"
+                (tab-style name)
+                (aux-info
+                    (show-button-bar "true")
+                    (current-page "GimpColorScales")))
+            (dockable "gimp-palette-editor"
+                (tab-style name)
+                (aux-info
+                    (show-button-bar "true")
+                    (edit-active "true")))
+            (dockable "gimp-tool-preset-grid"
+                (tab-style name)
+                (aux-info
+                    (show-button-bar "true"))))
+        (book
+            (position 610)
+            (current-page 0)
+            (dockable "gimp-undo-history"
+                (tab-style name)
+                (aux-info
+                    (show-button-bar "true")))
+            (dockable "gimp-document-list"
+                (tab-style name)
+                (aux-info
+                    (show-button-bar "true"))))
+        (book
+            (position 740)
+            (current-page 0)
+            (dockable "gimp-layer-list"
+                (tab-style name)
+                (preview-size 32)
+                (aux-info
+                    (show-button-bar "true")))
+            (dockable "gimp-channel-list"
+                (tab-style name)
+                (preview-size 32)
+                (aux-info
+                    (show-button-bar "true")))
+            (dockable "gimp-vectors-list"
+                (tab-style name)
+                (preview-size 32)
+                (aux-info
+                    (show-button-bar "true"))))))
+
+(session-info "toplevel"
+    (factory-entry "gimp-image-new-dialog")
+    (position 0 0))
+
+(session-info "toplevel"
+    (factory-entry "gimp-file-open-dialog")
+    (position 0 0))
+
+(session-info "toplevel"
+    (factory-entry "gimp-preferences-dialog")
+    (position 0 0))
+
+(hide-docks no)
+(single-window-mode yes)
+(show-tabs yes)
+(tabs-position 0)
+(last-tip-shown 0)
+
+# end of sessionrc
