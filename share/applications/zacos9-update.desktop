@@ -8,6 +8,7 @@ Name[pt]=Atualização de software
 Name[es]=Actualización de software
 Name[ru]=Обновление ПО
 Name[it]=Aggiornamento software
+Name[ja]=ソフトウェア・アップデート
 Comment=Install new versions of ZacOS 9 and Debian updates
 Exec=zacos9-update
 Categories=System;

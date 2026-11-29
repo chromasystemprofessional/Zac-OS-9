@@ -8,6 +8,7 @@ Name[pt]=Monitores
 Name[es]=Monitores
 Name[ru]=Мониторы
 Name[it]=Monitor
+Name[ja]=モニタ
 Comment=Display resolution
 Exec=zacos9-collarmodule monitors
 Categories=X-ZacOS9-CollarModule;

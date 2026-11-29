@@ -7,6 +7,7 @@ Name[fr_FR]=Installateur
 Name[pt]=Instalador do ZacOS
 Name[es]=Instalador de ZacOS
 Name[ru]=Установщик ZacOS
+Name[ja]=インストーラ
 Comment=Install ZacOS 9 on a hard disk
 Exec=zacos9-installer
 NoDisplay=true

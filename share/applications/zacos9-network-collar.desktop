@@ -8,6 +8,7 @@ Name[pt]=Rede
 Name[es]=Red
 Name[ru]=Сеть
 Name[it]=Rete
+Name[ja]=ネットワーク
 Comment=Network status
 Exec=zacos9-collarmodule network
 Categories=X-ZacOS9-CollarModule;

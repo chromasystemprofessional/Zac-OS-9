@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Bloodhound (Search)
+Name[ja]=Bloodhound（検索）
 Comment=Find files, people and the web, and search ZacOS Help
 Exec=zacos9-bloodhound
 Terminal=false

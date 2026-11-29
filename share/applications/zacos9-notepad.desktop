@@ -8,6 +8,7 @@ Name[pt]=Bloco de notas
 Name[es]=Bloc de notas
 Name[ru]=Блокнот
 Name[it]=Blocco note
+Name[ja]=メモ帳
 Comment=Keep eight pages of notes
 Exec=zacos9-notepad
 Terminal=false

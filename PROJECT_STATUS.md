@@ -187,14 +187,13 @@ book and tutorial are in, and Bark Recorder and Neighbourhood are translated
 ([Languages](docs/i18n.md)). The remaining product-named apps and a native
 review are next.
 
-**Japanese (display and input pilot)**: `lib/text.c` falls back through
-Fontconfig to Noto Sans CJK, `wrapText()` breaks Japanese without spaces,
-and `po/ja.po` translates the Mouse panel, every control panel's name and
-title, and the Mouse desktop entry. Input works through Fcitx 5 and Mozc:
+**Japanese**: `po/ja.po` is complete at 975 strings in the Japanese
+edition of Mac OS 9's wording and reviewed by a native speaker; `Name[ja]`
+is in 58 desktop entries and the help book is under `share/zacos9/help/ja/`.
+`lib/text.c` falls back through Fontconfig to Noto Sans CJK, `wrapText()`
+breaks Japanese without spaces, and input works through Fcitx 5 and Mozc:
 the compositor relays input-method-v2 to text-input-v3, and a login item
-starts Fcitx only in a Japanese session. The catalog is still small; a
-native speaker's review and the other panels are next
-([Languages](docs/i18n.md)).
+starts Fcitx only in a Japanese session ([Languages](docs/i18n.md)).
 
 **Arabic**: `po/ar.po` is complete at 818 strings, including the Finder,
 menu bar, application names, installer and Setup Assistant; `Name[ar]` is in
