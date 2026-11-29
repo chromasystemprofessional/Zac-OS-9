@@ -48,19 +48,28 @@ import. The theme is built on your computer from your own Mac OS 9 System
 Folder, or from the one on Old Dog's startup disk; ZacOS ships no Apple
 artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
-## New in 1.9
+## New in 1.18
 
-- **More languages.** Italian, Russian, Spanish, Brazilian Portuguese, French
-  (Canada and France) and Arabic are complete, with translated help books.
-  Canadian and UK English are selectable English locales; Japanese is a
-  display pilot. The installer and Text panel show a country flag beside each
-  language.
-- **Arabic, right to left.** HarfBuzz shapes Arabic and FriBidi orders it;
-  Arabic lists, labels and alerts right-align. The rest of the window layout is
-  not mirrored yet.
-- **Rotate any screen.** Control Panels ▸ Monitors turns each display by 90°,
-  180° or 270°.
-- **Speech panel voice lists.** Choose Classic, Modern or Neural voices.
+- **Front Desk**, the shared-computer shell: real Unix accounts, a panel of
+  chosen programs, per-account menus and Finder access, a Front Desk welcome
+  at login, and The Collar. Each screen can have its own panel and front
+  program. Install it from Software ▸ Extras.
+- **Bloodhound 1.4** brings Sherlock 2's channel bar, with People and ZacOS
+  Help channels. **Classic** can open supported Mac OS 9 applications from
+  the Sniffer and show their windows as ordinary ZacOS windows.
+- **Silver Coat Dark** is a true dark mode for the window chrome, menu bar,
+  panels, lists, text fields, controls and desktop; Qt programs started while
+  it is active follow it.
+- **Netzac**, a Navigator 4.0-style web browser, is offered in Software's
+  Extras and adds a **Browse the Web** alias to the Desktop.
+- **The desktop is now packaged for other distributions.** `zacos9-session`
+  installs the desktop alone, `zacos9-greeter` the greetd login window, and
+  `zacos9` the full system integration. Software Update installs the whole
+  set together, and transition releases keep older updaters working. The
+  signed APT repository publishes the tested packages.
+
+[Release notes](https://github.com/chromasystemprofessional/Zac-OS-9/releases)
+list every change.
 
 ## What you get
 
@@ -81,10 +90,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
   Zacintosh HD with a System Folder and Applications, labels, Get Info, Find,
   spring-loaded folders, and `.zip`, `.7z` and StuffIt `.sit` archives opened
   with a double-click.
-- **Classic Mac software (on the ISO)**: **Old Dog** starts classic Mac OS in
-  the SheepShaver emulator. Bring your own ROM and Mac OS install disk; on a
-  Debian install, build the optional emulators from the source tree
-  ([emulation/README.md](emulation/README.md)).
+- **Classic Mac software**: **Old Dog** starts classic Mac OS in the
+  SheepShaver emulator. Bring your own ROM and Mac OS install disk; the
+  emulators come on the ISO and in the `zacos9-emulators` release package.
+  On a Debian install, install it from the ZacOS repository or build it from
+  the source tree ([emulation/README.md](emulation/README.md)).
 - **Games**: console cartridges and discs wear their own icons, and the Game
   Player extra runs NES, Super NES, Sega, Game Boy, Game Boy Advance,
   PlayStation and Nintendo 64 games in a Platinum-framed window.
@@ -172,21 +182,19 @@ ZacOS Extras and Debian's security fixes; no new ISO is needed.
 
 ### Already running Debian 13?
 
-Download the latest `zacos9_*_amd64.deb`, `zacos9-session_*_amd64.deb` and
-`zacos9-greeter_*_amd64.deb` from the
+Download the latest `zacos9_*_amd64.deb`, `zacos9-session_*_amd64.deb`,
+`zacos9-greeter_*_amd64.deb` and `zacos9-emulators_*_amd64.deb` from the
 [latest release](https://github.com/chromasystemprofessional/Zac-OS-9/releases/latest),
 then install the files you downloaded:
 
 ```sh
 sudo apt install ./zacos9_*_amd64.deb ./zacos9-session_*_amd64.deb \
-    ./zacos9-greeter_*_amd64.deb
+    ./zacos9-greeter_*_amd64.deb ./zacos9-emulators_*_amd64.deb
 ```
 
 Log out and choose **ZacOS 9** at the login screen. Classic Mac emulation is
-not in this package. The `zacos9-emulators` package is on the ISO for now; on
-a Debian install, build it from a source checkout
-([emulation/README.md](emulation/README.md)). Without it, everything else
-works, and Old Dog says the emulator isn't installed.
+in `zacos9-emulators`; without it everything else works, and Old Dog says the
+emulator isn't installed ([emulation/README.md](emulation/README.md)).
 
 ## Learn more
 

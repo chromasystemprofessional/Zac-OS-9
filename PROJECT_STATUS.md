@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-18. Latest release: **1.18.20**
+Updated: 2026-11-28. Latest release: **1.18.35**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -13,10 +13,22 @@ This page is what's true now and what's next. What changed and when is in
 - **The Mac OS 9 plan is built.** Every work package in
   [`docs/mac-os-9-gap-plan.md`](docs/mac-os-9-gap-plan.md) (milestones 1–9,
   83 packages) had landed by 2026-10-20.
-- **Classic Mac emulation is ISO-only for now.** The `zacos9-emulators`
-  package is built for the ISO, not published as a release asset. On a Debian
-  install, Old Dog needs the emulators built from a source checkout
-  ([emulation/README.md](emulation/README.md)).
+- **Classic Mac emulation joins the release assets.** The `zacos9-emulators`
+  package is built from the pinned macemu commit; the release workflow now
+  publishes it beside the desktop packages, so a Debian install can install
+  it instead of building the emulators from a source checkout
+  ([emulation/README.md](emulation/README.md)). The emulator runs in a
+  bubblewrap sandbox by default: the Classic folder is the Mac's Unix volume,
+  the rest of the home is hidden, and the guest has no network or GPU unless
+  asked for.
+- **Releases carry their own inventory.** Every release publishes a
+  CycloneDX SBOM beside the packages and `SHA256SUMS` signed with the archive
+  key, so a download can be checked before it is installed
+  ([Security hardening](docs/security.md)).
+- **The Debian packages build reproducibly.** Two builds of the same tree in
+  different directories produce identical `.deb` hashes, including the
+  debug-symbol packages; CI checks it weekly and on release tags
+  ([Security hardening](docs/security.md)).
 - **Removable media is built**: data and audio CDs/DVDs, blank discs, PC and
   USB floppy drives, Iomega Zip/Jaz, generic and Mac disk images,
   single-data-track CUE/BIN images, one eject path, and VLC AutoPlay
@@ -93,19 +105,26 @@ This page is what's true now and what's next. What changed and when is in
   channels; Classic opens Mac OS 9 applications from the Finder and can show
   their windows as ordinary ZacOS windows
   ([Bloodhound](docs/bloodhound.md), [Classic](docs/classic-seamless.md)).
+  The later Bloodhound ideas — optional local channels, Smart Folders, a
+  global hotkey and local semantic search — are not scheduled.
 - **Netzac** is offered in Software's Extras: a Navigator 4.0-style web
   browser installed from its own GitHub releases as an ordinary application,
   with a **Browse the Web** alias on the Desktop, so it opens from there or
   from Applications rather than The Collar.
+- **The System Folder** works the way Mac OS 7 to 9's did, item by item:
+  [`docs/system-folder.md`](docs/system-folder.md) has every item, what
+  ZacOS has for it, and the order. All six items are done.
+- **1.18.28 splits the package for other distributions.**
+  `zacos9-session` is the desktop alone, `zacos9-greeter` the optional
+  greetd login window, and `zacos9` the full system integration; the full
+  package depends on both pieces. Software Update installs the whole package
+  set together, and transition releases bridge computers whose updater
+  predates 1.18.30.
 
 ## Being worked on
 
-**Bloodhound (Search)**: 1.4 shipped in 1.18.9. The later ideas — optional
-local channels, Smart Folders, a global hotkey and local semantic search —
-are not scheduled ([Bloodhound](docs/bloodhound.md)).
-
 **Front Desk**: the shared-computer session shell is released as Front Desk
-0.1.0 in ZacOS Extras (`zacos9-extra-frontdesk`; ZacOS 9 1.18.19 carries its
+0.1.5 in ZacOS Extras (`zacos9-extra-frontdesk`; ZacOS 9 1.18.35 carries its
 session, compositor, menu-bar and greeter hooks). It uses the real Unix
 accounts as the people and the existing **Use only chosen programs** list as
 its panel. The tabbed panel, Front Desk Setup (a control panel, so it opens
@@ -118,10 +137,6 @@ Special ▸ Folders…. Front Desk sessions keep The Collar, and the panel's
 tabs, icons and pages click with ZacOS's original sounds. The save-location
 enforcement through the file chooser portal is still to come
 ([Front Desk](docs/frontdesk.md)).
-
-**The System Folder**, made to work the way Mac OS 7 to 9's did, item by
-item: [`docs/system-folder.md`](docs/system-folder.md) has every item, what
-ZacOS has for it, and the order. All six items are done.
 
 **Themes**: the Appearance panel's Themes tab has **New Theme…** and **Edit
 Theme…**, and the built-in **Silver Coat Dark** alongside Silver Coat. The
