@@ -25,3 +25,7 @@ test('emulator-build-paths', find_program('sh'),
   args: [files('../../tests/emulation/test_build_emulators.sh'),
          files('../../emulation/build-emulators.sh')],
 )
+test('emulator-source-tarball', find_program('python3'),
+  args: [files('../../tests/emulation/test_source_tarball.py'),
+         files('../../packaging/emulators/source-tarball.sh')],
+)

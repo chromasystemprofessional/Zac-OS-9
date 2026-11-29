@@ -127,8 +127,20 @@ sudo apt build-dep ./
 scripts/check-reproducible.sh
 ```
 
-CI runs the same check every week and on release tags. The emulators' package
-and GPL source tarball are not covered yet.
+CI runs the same check every week and on release tags.
+
+The emulator release artifacts are reproducible too: two builds from separate
+trees produce the same `zacos9-emulators` `.deb` and GPL source tarball. The
+tarball has sorted entries, the pinned macemu commit's timestamp on every
+entry and `gzip -n`; the package uses `SOURCE_DATE_EPOCH`, and the emulator
+binaries are built with the source path mapped out (`-ffile-prefix-map`).
+
+Verify that locally as well; it needs sudo for the emulator build tools and
+network access for the pinned macemu clone:
+
+```sh
+scripts/check-emulators-reproducible.sh
+```
 
 ## Known dependency issues
 
