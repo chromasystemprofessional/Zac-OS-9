@@ -54,6 +54,10 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
   chosen programs, per-account menus and Finder access, a Front Desk welcome
   at login, and The Collar. Each screen can have its own panel and front
   program. Install it from Software ▸ Extras.
+- **Illustrator 9 and Photoshop 6 workspaces** run in the Inkscape-AI9 and
+  GIMP Photoshop 6 workspaces. Classic Applications finds both in Old Dog
+  and sets them up from your own Adobe installation, with the AI9 palettes
+  and the Photoshop 6 splash, icons, grey theme and toolbox.
 - **Bloodhound 1.4** brings Sherlock 2's channel bar, with People and ZacOS
   Help channels. **Classic** can open supported Mac OS 9 applications from
   the Sniffer and show their windows as ordinary ZacOS windows.

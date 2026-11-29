@@ -1,0 +1,10 @@
+ZacOS 9 1.18.36 adds native Classic app workspaces: Illustrator 9 opens
+in the Inkscape-AI9 workspace, and Photoshop 6 opens in the GIMP Photoshop 6
+workspace. Classic Applications finds both in Old Dog and sets them up from
+your own Adobe installation, including the AI9 palettes and the Photoshop 6
+splash, icons, grey theme and toolbox.
+
+This release also completes the Japanese catalog and help, hardens the HFS
+and APFS readers, sandboxes the Classic emulator, makes the packages
+reproducible, and adds the emulator package and its source plus signed SBOM
+checksums to the release assets.

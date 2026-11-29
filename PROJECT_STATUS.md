@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-28. Latest release: **1.18.35**
+Updated: 2026-11-29. Latest release: **1.18.36**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -112,6 +112,11 @@ This page is what's true now and what's next. What changed and when is in
   browser installed from its own GitHub releases as an ordinary application,
   with a **Browse the Web** alias on the Desktop, so it opens from there or
   from Applications rather than The Collar.
+- **Native Classic app workspaces** set up Illustrator 9 in Inkscape-AI9 and
+  Photoshop 6 in GIMP 3 from the user's own Adobe installation, through the
+  generic Classic Applications catalog, registry and bridge
+  ([Classic applications](docs/classic-apps.md),
+  [Illustrator 9](docs/illustrator9.md), [Photoshop 6](docs/photoshop6.md)).
 - **The System Folder** works the way Mac OS 7 to 9's did, item by item:
   [`docs/system-folder.md`](docs/system-folder.md) has every item, what
   ZacOS has for it, and the order. All six items are done.
