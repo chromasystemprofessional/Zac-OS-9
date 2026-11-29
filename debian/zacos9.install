@@ -1,6 +1,9 @@
 etc/grub.d/09_zacos9
 etc/grub.d/31_zacos9_haiku
+etc/xdg/autostart/zacos9-classic-bridge.desktop
 etc/xdg/autostart/zacos9-whatsnew.desktop
+usr/bin/zacos9-ai9setup
+usr/bin/zacos9-classic-bridge
 usr/bin/zacos9-appinstall
 usr/bin/zacos9-installer
 usr/bin/zacos9-setup
@@ -56,6 +59,8 @@ usr/share/polkit-1/rules.d/50-zacos9-appstore.rules
 usr/share/polkit-1/rules.d/50-zacos9-installer.rules
 usr/share/polkit-1/rules.d/50-zacos9-setup.rules
 usr/share/polkit-1/rules.d/50-zacos9-startupdisk.rules
+usr/share/zacos9/classic-apps.json
+usr/share/zacos9/tools/classic/classic-apps.py
 usr/share/zacos9/store/catalog.json
 usr/share/zacos9/whatsnew/1.11.0.txt
 usr/share/zacos9/whatsnew/1.12.0.txt

@@ -117,6 +117,40 @@ install_data(
   'tools/pngwrite.py',
   install_dir: get_option('datadir') / 'zacos9' / 'tools')
 
+install_data(
+  'tools/ai9/ai9-assets.py',
+  'tools/ai9/preferences-template.xml',
+  'tools/ai9/dialogs-state-ai9.ini',
+  'tools/ai9/illustrator9.png',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'ai9')
+
+install_data('share/zacos9/classic-apps.json',
+  install_dir: get_option('datadir') / 'zacos9')
+
+install_data('tools/classic/classic-apps.py',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'classic',
+  install_mode: 'rwxr-xr-x')
+
+install_data('tools/ai9/install-illustrator9.sh',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'ai9',
+  install_mode: 'rwxr-xr-x')
+
+install_data(
+  'tools/photoshop6/ps6-assets.py',
+  'tools/photoshop6/gimprc-template',
+  'tools/photoshop6/sessionrc-template',
+  'tools/photoshop6/toolrc-template',
+  'tools/photoshop6/shortcutsrc-template',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'photoshop6')
+
+install_data(
+  'tools/photoshop6/themes/Photoshop6/gimp-light.css',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'photoshop6' / 'themes' / 'Photoshop6')
+
+install_data('tools/photoshop6/install-photoshop6.sh',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'photoshop6',
+  install_mode: 'rwxr-xr-x')
+
 # Mac OS 9 icon decoder (theming, phase A).
 test('macicons', find_program('python3'),
   args: [files('tests/tools/test_macicons.py'),
