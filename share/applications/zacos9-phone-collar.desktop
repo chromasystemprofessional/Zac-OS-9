@@ -8,6 +8,7 @@ Name[pt]=Telefone
 Name[es]=Teléfono
 Name[ru]=Телефон
 Name[it]=Telefono
+Name[ja]=電話
 Comment=Phone or tablet
 Exec=zacos9-collarmodule phone
 Categories=X-ZacOS9-CollarModule;

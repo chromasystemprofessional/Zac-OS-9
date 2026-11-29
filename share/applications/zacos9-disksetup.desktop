@@ -8,6 +8,7 @@ Name[pt]=Configuração de disco
 Name[es]=Configuración de disco
 Name[ru]=Настройка диска
 Name[it]=Setup disco
+Name[ja]=ディスク設定
 Comment=Verify and repair disks, see their health, and partition and erase drives
 Exec=zacos9-disksetup
 Categories=System;Utility;X-ZacOS9-Utility;

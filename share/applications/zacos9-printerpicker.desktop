@@ -8,6 +8,7 @@ Name[pt]=Seletor de impressora
 Name[es]=Selector de impresora
 Name[ru]=Выбор принтера
 Name[it]=Selettore stampante
+Name[ja]=プリンタ選択
 Comment=Choose the printer your documents go to
 Exec=zacos9-printerpicker
 Terminal=false
