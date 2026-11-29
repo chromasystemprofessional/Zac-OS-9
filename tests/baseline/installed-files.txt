@@ -87,6 +87,7 @@
 {prefix}/lib/x86_64-linux-gnu/gtk-3.0/modules/libzacos9-appmenu.so
 {prefix}/lib/x86_64-linux-gnu/qt6/plugins/styles/zacos9style.so
 {prefix}/lib/zacos9/setos.efi
+{prefix}/libexec/zacos9/bin/xdg-open
 {prefix}/libexec/zacos9/zacos9-accounts-helper
 {prefix}/libexec/zacos9/zacos9-appstore-helper
 {prefix}/libexec/zacos9/zacos9-appstyle

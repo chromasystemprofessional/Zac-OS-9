@@ -44,6 +44,11 @@ export XDG_CONFIG_DIRS="/usr/share/zacos9/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 if [ -r /usr/share/zacos9/fontconfig/zacos9-fonts.conf ]; then
 	export FONTCONFIG_FILE=/usr/share/zacos9/fontconfig/zacos9-fonts.conf
 fi
+# Our xdg-open first: the system's waits for the browser to quit in a
+# desktop it doesn't know (session/xdg-open).
+if [ -x /usr/libexec/zacos9/bin/xdg-open ]; then
+	export PATH="/usr/libexec/zacos9/bin:$PATH"
+fi
 export XDG_DATA_DIRS="${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share:/var/lib/flatpak/exports/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 
 if ! zacos9-desktop-places; then

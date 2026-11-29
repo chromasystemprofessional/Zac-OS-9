@@ -93,6 +93,16 @@ works for it:
   `QT_WAYLAND_DISABLE_WINDOWDECORATION=1`, `GTK_THEME=ZacOS9`,
   `QT_STYLE_OVERRIDE=zacos9`, and GTK/Qt portal selection. GTK 3 already took
   our frames before this; it is a safeguard.
+- **Opening links from commands** (`session/xdg-open`): `xdg-open` doesn't
+  know the ZacOS9 desktop and so runs in its generic mode, which starts the
+  browser and waits for it to quit. A command that opens a page and then
+  carries on (`gh auth login`, git credential helpers, OAuth sign-ins) stayed
+  stuck until the browser was closed, whenever it wasn't already running.
+  The session puts `/usr/libexec/zacos9/bin` first on `PATH`; its `xdg-open`
+  opens a URL or file with `gio open` (the same default applications) and
+  returns once the program has started, and leaves options, several
+  arguments and anything GIO can't open to the system's `xdg-open`
+  (test `xdg-open`).
 - **Printing from sandboxed programs**: at login `zacos9-session` runs
   `flatpak override --user --socket=cups`. Software installs Flatpak apps in
   the user installation, and without the socket a sandbox has no CUPS at all,
