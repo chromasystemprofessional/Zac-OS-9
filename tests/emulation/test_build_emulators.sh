@@ -51,13 +51,14 @@ while [ $# -gt 0 ]; do
 	-C) repo=$2; shift 2; continue ;;
 	-q|--quiet) shift; continue ;;
 	--depth) shift 2; continue ;;
-	init|remote|rev-parse|fetch|checkout|apply) mode=$1; shift; break ;;
+	init|remote|rev-parse|fetch|checkout|apply|log) mode=$1; shift; break ;;
 	esac
 	shift
 done
 case $mode in
 	init) eval "repo=\${$#}"; mkdir -p "$repo/.git" ;;
-	rev-parse) exit 1 ;;
+	rev-parse) echo 892eeb74ab9d70dfb034138a0b39057b14f275bc ;;
+	log) echo 1700000000 ;;
 	checkout)
 		# Only the checkout from FETCH_HEAD makes the source tree the
 		# build needs; the reset before applying the patch changes nothing.
@@ -95,7 +96,7 @@ EOF
 chmod +x "$bin"/*
 
 run() {
-	HOME=$1 PATH="$bin:/usr/bin:/bin" sh "$2"
+	HOME=$1 PATH="$bin:/usr/bin:/bin" MACEMU_COMMIT=deadbeef sh "$2"
 }
 
 # A downloaded copy: no tree around it, so it fetches the patch and writes
@@ -132,8 +133,8 @@ cat >"$bin/id" <<'EOF'
 exec /usr/bin/id "$@"
 EOF
 chmod +x "$bin/id"
-HOME=$home PATH="$bin:/usr/bin:/bin" sh "$work/standalone/build-emulators.sh" \
-	>"$work/root.log" 2>&1
+HOME=$home PATH="$bin:/usr/bin:/bin" MACEMU_COMMIT=deadbeef \
+	sh "$work/standalone/build-emulators.sh" >"$work/root.log" 2>&1
 status=$?
 check '[ "$status" = 1 ] && grep -q "without sudo" "$work/root.log"' \
 	"running it with sudo is refused with a plain reason"

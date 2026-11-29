@@ -84,6 +84,15 @@ if [ -f "$patch" ] && ! git -C "$src" apply "$patch"; then
 	echo "build-emulators.sh: the fetched Classic bridge patch does not apply;" \
 		"building without it (direct launching will not be available)." >&2
 fi
+
+# Reproducible binaries: the pinned commit's timestamp replaces the build
+# time, and the source path is mapped out of the debug information and
+# __FILE__ strings. The source is built in place, under $src.
+commit=$(git -C "$src" rev-parse HEAD)
+export SOURCE_DATE_EPOCH=$(git -C "$src" log -1 --format=%ct "$commit")
+CFLAGS="${CFLAGS:-} -ffile-prefix-map=$src=."
+CXXFLAGS="${CXXFLAGS:-} -ffile-prefix-map=$src=."
+export CFLAGS CXXFLAGS
 mkdir -p "$out"
 
 # SheepShaver: SDL video and audio, no GTK preferences editor (our own

@@ -17,9 +17,13 @@ sh "$root/emulation/build-emulators.sh"
 
 commit=$(git -C "$src" rev-parse HEAD)
 date=$(git -C "$src" log -1 --format=%cd --date=format:%Y%m%d)
+epoch=$(git -C "$src" log -1 --format=%ct "$commit")
 version=0~git$date.$(echo "$commit" | cut -c1-7)
 arch=$(dpkg --print-architecture)
 name=zacos9-emulators
+# dpkg-deb uses this for the archive timestamps; the build tools and the
+# changelog.gz use it for their dates.
+export SOURCE_DATE_EPOCH=$epoch
 
 work=$(mktemp -d /tmp/zacos9-emu.XXXXXX)
 trap 'rm -rf "$work"' EXIT
@@ -77,6 +81,9 @@ exit 0
 EOF
 chmod 755 "$pkg/DEBIAN/postinst"
 
+# The binaries and docs are copied now, but the package must not record the
+# build time: every entry gets the pinned commit's timestamp.
+find "$pkg" -exec touch -h -d "@$epoch" {} +
 dpkg-deb --root-owner-group --build "$pkg" "$out/${name}_${version}_$arch.deb"
 
 # GPL source: the pinned tree plus the Classic bridge changes that were
@@ -99,5 +106,5 @@ for sdl in video_sdl.cpp video_sdl2.cpp video_sdl3.cpp; do
 done
 cp "$root/emulation/patches/sheepshaver-classic-bridge.patch" \
 	"$srcstage/zacos9-classic-bridge.patch"
-tar -C "$work/source" -czf "$out/${name}_${version}.source.tar.gz" \
-	"macemu-$commit"
+sh "$here/source-tarball.sh" "$srcstage" "$epoch" \
+	"$out/${name}_${version}.source.tar.gz"
