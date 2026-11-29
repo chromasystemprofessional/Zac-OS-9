@@ -27,7 +27,8 @@ This page is what's true now and what's next. What changed and when is in
   ([Security hardening](docs/security.md)).
 - **The Debian packages build reproducibly.** Two builds of the same tree in
   different directories produce identical `.deb` hashes, including the
-  debug-symbol packages; CI checks it weekly and on release tags
+  debug-symbol packages; the `zacos9-emulators` package and its GPL source
+  tarball are reproducible too. CI checks both weekly and on release tags
   ([Security hardening](docs/security.md)).
 - **Removable media is built**: data and audio CDs/DVDs, blank discs, PC and
   USB floppy drives, Iomega Zip/Jaz, generic and Mac disk images,

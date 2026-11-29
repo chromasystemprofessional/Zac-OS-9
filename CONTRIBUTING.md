@@ -128,8 +128,10 @@ target-only builds), see [Build speed](docs/build-speed.md).
   `system/`; install `shellcheck` (or run `apt build-dep ./`) and run
   `meson test -C build system-shellcheck`.
 - **Reproducible packages:** `scripts/check-reproducible.sh` builds the
-  package twice and compares the hashes. It takes two full builds; CI runs
-  it weekly and on release tags.
+  desktop package twice and compares the hashes.
+  `scripts/check-emulators-reproducible.sh` does the same for the emulator
+  package and its GPL source tarball. Both take full builds; CI runs them
+  weekly and on release tags.
 
 Two checks look after the build itself (see
 [`tests/baseline/`](tests/baseline/README.md)):
