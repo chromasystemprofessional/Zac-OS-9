@@ -1,8 +1,10 @@
 """zacos9-classic: the guest cannot read the rest of the home.
 
-The launcher runs the emulator in bubblewrap. This test puts a fake
-``SheepShaver`` in the sandbox: it fails if ~/.ssh or a desktop setting is
-readable, and writes to the Classic folder and its private HOME. Skips when
+The launcher runs Basilisk II in bubblewrap by default; SheepShaver asks for
+the sandbox explicitly here, because it needs CAP_SYS_RAWIO to map low memory
+and a normal system's default launch leaves the sandbox off. This test puts
+fake emulators in the sandbox: they fail if ~/.ssh or a desktop setting is
+readable, and write to the Classic folder and their private HOME. Skips when
 bubblewrap or user namespaces are unavailable (for example inside some CI
 containers), because the sandbox then cannot be exercised.
 
@@ -94,5 +96,49 @@ with tempfile.TemporaryDirectory(dir=Path.home()) as d:
           "the test's key is still on the host")
     check("42" not in result.stderr and "43" not in result.stderr,
           "the guest could not read ~/.ssh or the desktop settings")
+
+    # SheepShaver maps low memory before it reads the ROM. With a normal
+    # vm.mmap_min_addr that needs CAP_SYS_RAWIO, which the sandbox drops, so
+    # the default launch must leave the sandbox off or no window appears.
+    try:
+        min_addr = int(Path("/proc/sys/vm/mmap_min_addr").read_text().strip())
+    except (OSError, ValueError):
+        min_addr = 65536
+    if min_addr:
+        auto_home = root / "auto-home"
+        sheep.write_text(
+            "#!/bin/sh\n"
+            f"printf '%s' \"$HOME\" > {shlex.quote(str(auto_home))}\n"
+            "exit 0\n")
+        env_auto = dict(env)
+        env_auto["ZACOS9_CLASSIC_SANDBOX"] = "auto"
+        check_result = subprocess.run([launcher, "--check"], env=env_auto,
+                                      capture_output=True, text=True, timeout=30)
+        check(check_result.returncode == 0 and
+              "sandbox: no" in check_result.stdout and
+              "sandbox note:" in check_result.stdout,
+              "auto leaves the sandbox off for SheepShaver when it needs low memory")
+        result = subprocess.run([launcher], env=env_auto, capture_output=True,
+                                text=True, timeout=30)
+        check(result.returncode == 0 and auto_home.is_file() and
+              auto_home.read_text() == str(home),
+              "an automatic launch runs SheepShaver without the sandbox")
+
+        # Basilisk II does not map low memory this way, so --68k keeps the
+        # sandbox as its default.
+        basilisk = emulators / "BasiliskII"
+        basilisk.write_text("#!/bin/sh\nexit 0\n")
+        basilisk.chmod(0o755)
+        (classic / "rom68").write_bytes(
+            bytes.fromhex("f1acad13") + bytes(1024 * 1024 - 4))
+        check_result = subprocess.run([launcher, "--68k", "--check"],
+                                      env=env_auto, capture_output=True,
+                                      text=True, timeout=30)
+        check(check_result.returncode == 0 and
+              "sandbox: bwrap" in check_result.stdout and
+              "sandbox note:" not in check_result.stdout,
+              "Basilisk II keeps the sandbox by default")
+    else:
+        print("skip: vm.mmap_min_addr is 0, so the sandbox can run SheepShaver")
 
 sys.exit(1 if failures else 0)

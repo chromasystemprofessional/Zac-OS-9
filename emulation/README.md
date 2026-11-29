@@ -76,9 +76,9 @@ so the Mac starts up from the installed system and only falls back to a CD.
 
 - The emulator window gets a Platinum frame from zacos9-wm.
 - The `Classic` folder appears on the Mac's desktop as the "Unix" volume.
-  Copy files across through it. The rest of your home is hidden by the
-  sandbox; the Classic folder is the only part of it the Mac can see or
-  write.
+  Copy files across through it. The Classic folder is the only part of your
+  home the Mac can see or write; with the sandbox on, the rest is hidden
+  from the emulator too.
 - RAM is 256 MB for SheepShaver and 64 MB for Basilisk II. Old Dog opens
   **full screen at the desktop's resolution**, read from the compositor's
   output list. Run `zacos9-classic --windowed` (or put `screen=window` in
@@ -91,7 +91,7 @@ used. Add `--68k` for Basilisk II.
 
 ## Sandbox
 
-`zacos9-classic` runs the emulator in a bubblewrap sandbox by default. The
+`zacos9-classic` runs Basilisk II in a bubblewrap sandbox by default. The
 sandbox gives the Mac the `Classic` folder as its "Unix" volume and hides
 the rest of your home, including `~/.ssh`, `~/.gnupg` and the desktop's
 settings. The emulator gets a private `HOME` for its preferences, and the
@@ -111,10 +111,19 @@ network=no          # no (default in the sandbox), yes or auto
 gpu=no              # no (default), yes
 ```
 
-`auto` uses the sandbox when bubblewrap and unprivileged user namespaces
-are available, and warns before running without it. The package installs
+SheepShaver normally runs without the sandbox: it maps the Mac's low-memory
+globals at address 0 before it reads the ROM, which needs `CAP_SYS_RAWIO`,
+and a bubblewrap sandbox cannot keep that capability. The launch then stops
+with `Cannot map Low Memory Globals: Operation not permitted` and no window
+appears. `auto` therefore leaves the sandbox off for SheepShaver unless
+`vm.mmap_min_addr` is 0, and `--check` says why. On such a system
+`--sandbox` keeps it; `--unsandboxed` asks for no sandbox explicitly.
+
+`auto` uses the sandbox when bubblewrap and unprivileged user namespaces are
+available, and warns before running without it. The package installs
 `bubblewrap`; a source checkout needs it too. `classic-sandbox` in the test
-suite checks that a guest cannot read `~/.ssh`.
+suite checks that a guest cannot read `~/.ssh`, and that Basilisk II keeps
+the sandbox while SheepShaver does not lose low memory.
 
 Direct launching (`--open`) only accepts applications in the Classic
 folder, because that is the Mac's Unix volume. Put the application there,
@@ -122,13 +131,15 @@ or open it inside the Mac.
 
 ## Known gaps
 
-- **Linux low-memory protection:** an Old World ROM can fail before the
-  window appears with `Cannot map Low Memory Globals: Operation not permitted`.
-  The `zacos9` and `zacos9-emulators` packages therefore give only the
-  packaged SheepShaver this permission when they're installed or upgraded.
-  A dpkg file trigger in `zacos9` grants it again whenever an emulator
-  upgrade replaces the binary. A standalone `build-emulators.sh` gives it
-  to the copy in `~/.local/libexec/zacos9`. To apply or check it by hand:
+- **Linux low-memory protection:** SheepShaver can fail before the window
+  appears with `Cannot map Low Memory Globals: Operation not permitted`.
+  It maps the Mac's low-memory globals at address 0 before it reads the ROM,
+  so this affects every ROM, not only an Old World one. The `zacos9` and
+  `zacos9-emulators` packages therefore give only the packaged SheepShaver
+  this permission when they're installed or upgraded. A dpkg file trigger in
+  `zacos9` grants it again whenever an emulator upgrade replaces the binary.
+  A standalone `build-emulators.sh` gives it to the copy in
+  `~/.local/libexec/zacos9`. To apply or check it by hand:
 
   ```sh
   sudo setcap cap_sys_rawio=ep /usr/libexec/zacos9/SheepShaver
@@ -142,12 +153,11 @@ or open it inside the Mac.
   `sudo setcap -r /usr/libexec/zacos9/SheepShaver`; the next upgrade of
   either package grants it again.
   Some emulator startup errors return exit status zero; `--check` verifies
-- **Sandbox and Old World ROMs:** the bubblewrap sandbox drops extra
-  capabilities, so SheepShaver's low-memory permission may not survive it.
-  If an Old World ROM fails with `Cannot map Low Memory Globals: Operation
-  not permitted`, run `zacos9-classic --unsandboxed` or use a New World
-  "Mac OS ROM" file. The sandbox is the safer default for everything else.
   file discovery, not successful emulation.
+- **SheepShaver and the sandbox:** the bubblewrap sandbox drops extra
+  capabilities, so SheepShaver's low-memory permission does not survive it.
+  SheepShaver runs without the sandbox on a normal system; `--sandbox` only
+  works when `vm.mmap_min_addr` is 0. Basilisk II keeps the sandbox.
 - SDL's Wayland backend never shows a window under zacos9-wm, so the
   emulators run through Xwayland.
 - Classic applications copied out through the "Unix" volume show in the

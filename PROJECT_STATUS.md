@@ -17,10 +17,11 @@ This page is what's true now and what's next. What changed and when is in
   package is built from the pinned macemu commit; the release workflow now
   publishes it beside the desktop packages, so a Debian install can install
   it instead of building the emulators from a source checkout
-  ([emulation/README.md](emulation/README.md)). The emulator runs in a
+  ([emulation/README.md](emulation/README.md)). Basilisk II runs in a
   bubblewrap sandbox by default: the Classic folder is the Mac's Unix volume,
   the rest of the home is hidden, and the guest has no network or GPU unless
-  asked for.
+  asked for. SheepShaver runs without it on a normal system, because it needs
+  `CAP_SYS_RAWIO` for the Mac's low memory, which the sandbox cannot keep.
 - **Releases carry their own inventory.** Every release publishes a
   CycloneDX SBOM beside the packages and `SHA256SUMS` signed with the archive
   key, so a download can be checked before it is installed
