@@ -113,9 +113,10 @@ This page is what's true now and what's next. What changed and when is in
   browser installed from its own GitHub releases as an ordinary application,
   with a **Browse the Web** alias on the Desktop, so it opens from there or
   from Applications rather than The Collar.
-- **ZacCard** is offered in Software's Extras: a read-only HyperCard 1.x/2.x
-  stack viewer built in ZacOS Extras (`zaccard-v0.1.0`), with stacks opened
-  from the Sniffer by content type. The Extras list now comes from
+- **ZacCard** is offered in Software's Extras: a HyperCard 1.x/2.x stack
+  editor built in ZacOS Extras (`zaccard-v0.2.0`), with stacks opened from
+  the Sniffer by content type and new stacks from File > New Stack. It
+  paints, adds buttons and fields, edits text and scripts, and saves. The Extras list now comes from
   `extras.json` in that repository, fetched when the page opens and cached
   for offline use, so a new extra needs a package release and one row rather
   than a ZacOS release.
