@@ -17,8 +17,9 @@
  * applications appear because they install desktop entries like any other.
  * Left out: ZacOS 9's own entries ("zacos9-*") and Wine's "Uninstall …".
  * Applications excludes the installation baseline and automatically installed
- * Debian apps, and system tools; shipped utilities and the user's own
- * utilities belong in Applications > Utilities.
+ * Debian apps. Shipped tools, and the utilities and system tools installed
+ * since the system, belong in Applications > Utilities; a system tool on the
+ * installation image stays out of both.
  *
  * An application's identity is its desktop file ID ("firefox.desktop",
  * "org.gnome.Nautilus.desktop"), never its display name: names are
@@ -43,11 +44,14 @@ struct AppEntry {
 	QStringList categories; /* Categories=, split on ';' */
 	bool systemUtility = false;
 	/* Shown in Applications > Utilities: what ZacOS 9 ships as a utility
-	 * (Disk Setup, balenaEtcher, marked X-ZacOS9-Utility), and a
-	 * Utility-category application the user installed themselves that
-	 * does not also name another main category (ChatGPT says
+	 * (Disk Setup, balenaEtcher, marked X-ZacOS9-Utility), and a utility
+	 * or system tool installed since the system that does not also name
+	 * another application category (ChatGPT says
 	 * "Utility;Development;", so it is an application). */
 	bool inUtilities = false;
+	/* False for the system's baseline and for an automatic dependency,
+	 * unless it belongs to a source package the user installed (the
+	 * automatic component of a metapackage or transitional package). */
 	bool userInstalled = true;
 	bool terminal = false;
 	std::vector<AppAction> actions;

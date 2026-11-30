@@ -172,8 +172,20 @@ void resolveBuiltinIcon(AppEntry *entry) {
 
 /* Cache package ownership until dpkg's database changes. */
 struct PackageInfo {
-	QString name, version;
+	QString name, version, source;
 };
+
+/* The source package a binary package was built from. dpkg leaves Source=
+ * empty for a native package, whose source is the binary itself; a
+ * versioned Source= ("libreoffice (4:25.2.3-2)") names the source only. */
+QString sourcePackage(const QString &source, const QString &package) {
+	QString name = source.trimmed();
+	const int version = name.indexOf(QLatin1String(" ("));
+	if (version > 0) {
+		name.truncate(version);
+	}
+	return name.isEmpty() ? package.section(':', 0, 0) : name;
+}
 
 QHash<QString, PackageInfo> &packageCache() {
 	static QHash<QString, PackageInfo> cache;
@@ -255,7 +267,8 @@ bool queryPackageOwners(const QStringList &paths, QHash<QString, PackageInfo> *f
 	return answered;
 }
 
-/* The installed versions, one query for every package the batch found. */
+/* The installed versions and source packages, one query for every package
+ * the batch found. */
 void queryPackageVersions(const QSet<QString> &names) {
 	if (names.isEmpty()) {
 		return;
@@ -265,7 +278,8 @@ void queryPackageVersions(const QSet<QString> &names) {
 		packages << name;
 	}
 	QProcess query;
-	query.start("dpkg-query", QStringList{ "-W", "-f=${Package}\t${Version}\n" } + packages);
+	query.start("dpkg-query", QStringList{ "-W",
+		"-f=${Package}\t${Version}\t${Source}\n" } + packages);
 	if (!waitForProcess(&query, 15000)) {
 		qWarning() << "Package version query timed out";
 		return;
@@ -275,23 +289,34 @@ void queryPackageVersions(const QSet<QString> &names) {
 		qWarning() << "Package version query failed:" << query.errorString();
 		return;
 	}
-	QHash<QString, QString> versions;
+	struct PackageDetail {
+		QString version, source;
+	};
+	QHash<QString, PackageDetail> details;
 	for (const QString &line : QString::fromUtf8(query.readAllStandardOutput()).split('\n')) {
-		const int tab = line.indexOf('\t');
-		if (tab > 0) {
-			versions.insert(line.left(tab), line.mid(tab + 1).trimmed());
+		const QStringList fields = line.split('\t');
+		if (fields.isEmpty() || fields.first().isEmpty()) {
+			continue;
 		}
+		PackageDetail detail;
+		if (fields.size() > 1) {
+			detail.version = fields[1].trimmed();
+		}
+		detail.source = sourcePackage(fields.size() > 2 ? fields[2] : QString(),
+			fields.first());
+		details.insert(fields.first().trimmed(), detail);
 	}
-	if (versions.isEmpty()) {
+	if (details.isEmpty()) {
 		return;
 	}
 	auto &cache = packageCache();
 	for (auto it = cache.begin(); it != cache.end(); ++it) {
 		/* -S may name pkg:arch; dpkg-query -W answers to pkg. */
 		const QString bare = it->name.section(':', 0, 0);
-		const auto version = versions.constFind(bare);
-		if (version != versions.constEnd()) {
-			it->version = *version;
+		const auto detail = details.constFind(bare);
+		if (detail != details.constEnd()) {
+			it->version = detail->version;
+			it->source = detail->source;
 		}
 	}
 }
@@ -325,11 +350,11 @@ void ensurePackages(const QStringList &paths) {
 			}
 		}
 	}
-	/* Versions a timed-out query left empty are tried again; with
-	 * nothing to do this is one empty call. */
+	/* Details a timed-out query left empty are tried again; with nothing
+	 * to do this is one empty call. */
 	QSet<QString> names;
 	for (auto it = cache.begin(); it != cache.end(); ++it) {
-		if (!it->name.isEmpty() && it->version.isEmpty()) {
+		if (!it->name.isEmpty() && (it->version.isEmpty() || it->source.isEmpty())) {
 			names.insert(it->name.section(':', 0, 0));
 		}
 	}
@@ -394,6 +419,74 @@ bool isAutomaticPackage(const PackageInfo &package, const QSet<QString> &automat
 	return false;
 }
 
+struct InstalledPackage {
+	QString name, source;
+};
+
+/* Every installed binary package and its source package, in one query, kept
+ * until dpkg's database changes. Only needed when an application's own
+ * package is automatic: see manuallyInstalledSources(). */
+const std::vector<InstalledPackage> &installedPackages() {
+	static std::vector<InstalledPackage> packages;
+	static qint64 statusTime = -1, statusSize = -1;
+	const QFileInfo status(QStringLiteral("/var/lib/dpkg/status"));
+	const qint64 time = status.lastModified().toMSecsSinceEpoch();
+	if (time == statusTime && status.size() == statusSize) {
+		return packages;
+	}
+	packages.clear();
+	QProcess query;
+	query.start("dpkg-query", QStringList{ "-W",
+		"-f=${Package}\t${Source}\t${Status}\n" });
+	if (!waitForProcess(&query, 15000)) {
+		qWarning() << "Installed package query timed out";
+		return packages;
+	}
+	if (query.error() == QProcess::FailedToStart ||
+			query.exitStatus() != QProcess::NormalExit) {
+		qWarning() << "Installed package query failed:" << query.errorString();
+		return packages;
+	}
+	std::vector<InstalledPackage> found;
+	for (const QString &line : QString::fromUtf8(query.readAllStandardOutput()).split('\n')) {
+		const QStringList fields = line.split('\t');
+		/* "hold ok installed" is installed too; "… config-files" is not. */
+		if (fields.size() < 3 ||
+				!fields[2].trimmed().endsWith(QLatin1String(" installed"))) {
+			continue;
+		}
+		const QString name = fields[0].trimmed();
+		if (name.isEmpty()) {
+			continue;
+		}
+		found.push_back({ name, sourcePackage(fields[1], name) });
+	}
+	packages = std::move(found);
+	statusTime = time;
+	statusSize = status.size();
+	return packages;
+}
+
+/* The source packages with a manually installed binary package. Installing a
+ * metapackage or a transitional package marks only that package manual, while
+ * the desktop entry lives in an automatic binary from the same source
+ * ("libreoffice" leaves "libreoffice-common" automatic; "keepassxc" leaves
+ * "keepassxc-full" automatic). The application is still one the user chose,
+ * so its entries stay in Applications. */
+QSet<QString> manuallyInstalledSources(const QSet<QString> &automatic) {
+	QSet<QString> automaticNames;
+	for (const QString &name : automatic) {
+		automaticNames.insert(name.section(':', 0, 0));
+	}
+	QSet<QString> sources;
+	for (const InstalledPackage &package : installedPackages()) {
+		if (!automaticNames.contains(package.name.section(':', 0, 0))) {
+			sources.insert(package.source);
+		}
+	}
+	return sources;
+}
+
 /* The application's origin, for Get Info: never guessed, and never
  * attributed to a package that merely runs it. A Flatpak export's
  * "Exec=flatpak run ..." would otherwise be read as belonging to the
@@ -435,15 +528,16 @@ void resolveOrigin(GDesktopAppInfo *desktop, AppEntry *entry) {
 	}
 }
 
-/* The desktop entry specification's main categories, other than Utility.
- * A program that names one of these is a development tool, a game, an
- * office application and so on, not a utility, however many categories it
- * lists: ChatGPT ships "Utility;Development;". Additional categories
- * ("TextEditor", "FileTools", ...) say what kind of utility it is and are
- * not considered. */
-bool hasAnotherMainCategory(const QStringList &categories) {
+/* The desktop entry specification's main application categories, other
+ * than Utility. A program that names one of these is a development tool, a
+ * game, an office application and so on, not a utility, however many
+ * categories it lists: ChatGPT ships "Utility;Development;". Settings and
+ * System describe the system tools that belong in Utilities, and additional
+ * categories ("TextEditor", "FileTools", ...) say what kind of utility it
+ * is, so neither counts. */
+bool namesAnotherApplicationCategory(const QStringList &categories) {
 	static const QStringList main = { "AudioVideo", "Development", "Education",
-		"Game", "Graphics", "Network", "Office", "Science", "Settings", "System" };
+		"Game", "Graphics", "Network", "Office", "Science" };
 	for (const QString &category : categories) {
 		if (main.contains(category, Qt::CaseInsensitive)) {
 			return true;
@@ -457,10 +551,10 @@ bool hasAnotherMainCategory(const QStringList &categories) {
 void disambiguate(std::vector<AppEntry> &apps) {
 	QHash<QString, int> count;
 	/* Only entries the Finder shows count: an app in Utilities does not
-	 * share a folder with one in Applications, and a system tool is in
-	 * neither. */
+	 * share a folder with one in Applications, and a baseline or
+	 * automatic entry is in neither. */
 	const auto shown = [](const AppEntry &app) {
-		return app.inUtilities || (app.userInstalled && !app.systemUtility);
+		return app.inUtilities || app.userInstalled;
 	};
 	const auto key = [](const AppEntry &app) {
 		return (app.inUtilities ? "utilities:" : "applications:") + app.name.toCaseFolded();
@@ -557,6 +651,10 @@ void load() {
 	ensurePackages(fallbackPaths);
 
 	std::vector<AppEntry> apps;
+	/* Read only when an automatic package is met: most systems have at
+	 * least one, but a Finder with none does no extra dpkg query. */
+	QSet<QString> manualSources;
+	bool manualSourcesRead = false;
 	for (GList *l = all; l; l = l->next) {
 		auto *info = static_cast<GAppInfo *>(l->data);
 		/* NoDisplay, and OnlyShowIn/NotShowIn for this desktop. */
@@ -603,7 +701,8 @@ void load() {
 			for (const QString category : { "System", "Settings", "FileManager", "X-ZacOS9-Utility" }) {
 				entry.systemUtility |= entry.categories.contains(category, Qt::CaseInsensitive);
 			}
-			entry.userInstalled = !baseApplications().contains(id);
+			const bool baseline = baseApplications().contains(id);
+			entry.userInstalled = !baseline;
 			const QString local = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
 			const bool userEntry = QFileInfo(entry.file).absoluteFilePath().startsWith(local + "/");
 			char *flatpak = g_desktop_app_info_get_string(desktop, "X-Flatpak");
@@ -612,20 +711,35 @@ void load() {
 			} else {
 				const PackageInfo package = packageForPath(entry.file);
 				if (!package.name.isEmpty() && isAutomaticPackage(package, automatic)) {
-					entry.userInstalled = false;
+					/* A package only automatic because it is one
+					 * component of a metapackage or transitional
+					 * package the user installed still counts. */
+					if (baseline) {
+						entry.userInstalled = false;
+					} else {
+						if (!manualSourcesRead) {
+							manualSources = manuallyInstalledSources(automatic);
+							manualSourcesRead = true;
+						}
+						entry.userInstalled = manualSources.contains(package.source);
+					}
 				}
 			}
 			g_free(flatpak);
-			/* Utilities: the tools ZacOS 9 ships, and what the user
-			 * installed as a utility themselves. Settings, file
-			 * managers and other system tools stay out, and so does
+			/* Utilities: the tools ZacOS 9 ships, and the utilities
+			 * and system tools installed since the system. A system
+			 * tool on the installation image stays out, and so does
 			 * an application that also calls itself a development
-			 * tool, a game or the like. */
+			 * tool, a game or the like. An automatic system tool is
+			 * still one the user can run (a desktop environment's
+			 * terminal, for one), so automatic status does not hide
+			 * it here. */
 			entry.inUtilities =
 				entry.categories.contains(QLatin1String("X-ZacOS9-Utility"), Qt::CaseInsensitive) ||
-				(entry.userInstalled &&
-					entry.categories.contains(QLatin1String("Utility"), Qt::CaseInsensitive) &&
-					!hasAnotherMainCategory(entry.categories));
+				(!baseline &&
+					(entry.systemUtility ||
+						entry.categories.contains(QLatin1String("Utility"), Qt::CaseInsensitive)) &&
+					!namesAnotherApplicationCategory(entry.categories));
 			readActions(desktop, &entry);
 			resolveOrigin(desktop, &entry);
 		}

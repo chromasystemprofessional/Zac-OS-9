@@ -46,12 +46,18 @@ the normal package build.
 ## Classic emulation
 
 Classic Mac OS has no memory protection, cooperative multitasking and an
-old network stack. `zacos9-classic` runs SheepShaver and Basilisk II in a
-bubblewrap sandbox by default: the `Classic` folder is the Mac's Unix
-volume (read-write), the rest of the home is hidden, the emulator gets a
-private `HOME`, and the guest has no network or GPU unless `--network` or
-`--gpu` is given. `--unsandboxed` runs without bubblewrap (network on by
-default); `classic.conf` accepts `sandbox=`, `network=` and `gpu=`. The
+old network stack. `zacos9-classic` runs Basilisk II in a bubblewrap sandbox
+by default: the `Classic` folder is the Mac's Unix volume (read-write), the
+rest of the home is hidden, the emulator gets a private `HOME`, and the guest
+has no network or GPU unless `--network` or `--gpu` is given.
+
+SheepShaver runs without the sandbox on a normal system. It maps the Mac's
+low-memory globals at address 0, which needs `CAP_SYS_RAWIO`, and a
+bubblewrap sandbox cannot keep that capability; the launch would stop before
+the Mac started. The Mac still sees only the `Classic` folder as its Unix
+volume. `--sandbox` keeps the sandbox for a system with `vm.mmap_min_addr`
+set to 0. `--unsandboxed` runs without bubblewrap (network on by default);
+`classic.conf` accepts `sandbox=`, `network=` and `gpu=`. The
 `classic-sandbox` test checks that a guest cannot read `~/.ssh` or the
 desktop's settings.
 

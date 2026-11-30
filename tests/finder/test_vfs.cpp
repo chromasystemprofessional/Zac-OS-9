@@ -282,11 +282,13 @@ int main(int argc, char **argv) {
 	const QString aptState = root + "/apt/extended_states";
 	setenv("ZACOS9_APT_STATE", aptState.toUtf8().constData(), 1);
 	writeEntry(root + "/apt", "extended_states",
-		"Package: finder-auto-demo\nArchitecture: amd64\nAuto-Installed: 1\n\n");
+		"Package: finder-auto-demo\nArchitecture: amd64\nAuto-Installed: 1\n\n"
+		"Package: finder-auto-suite\nArchitecture: amd64\nAuto-Installed: 1\n\n");
 	writeEntry(root + "/bin", "dpkg",
 		"#!/bin/sh\n"
 		"case \"$2\" in\n"
-		"*/automatic.desktop) printf 'finder-auto-demo:amd64: %s\\n' \"$2\" ;;\n"
+		"*/automatic.desktop|*/auto-terminal.desktop) printf 'finder-auto-demo:amd64: %s\\n' \"$2\" ;;\n"
+		"*/suite.desktop) printf 'finder-auto-suite:amd64: %s\\n' \"$2\" ;;\n"
 		"*/manual.desktop|*/qps.desktop) printf 'finder-manual-demo: %s\\n' \"$2\" ;;\n"
 		"*) exec /usr/bin/dpkg \"$@\" ;;\n"
 		"esac\n");
@@ -303,7 +305,8 @@ int main(int argc, char **argv) {
 		"	status=1\n"
 		"	for path in \"$@\"; do\n"
 		"		case \"$path\" in\n"
-		"		*/automatic.desktop) printf 'finder-auto-demo:amd64: %s\\n' \"$path\"; status=0 ;;\n"
+		"		*/automatic.desktop|*/auto-terminal.desktop) printf 'finder-auto-demo:amd64: %s\\n' \"$path\"; status=0 ;;\n"
+		"		*/suite.desktop) printf 'finder-auto-suite:amd64: %s\\n' \"$path\"; status=0 ;;\n"
 		"		*/manual.desktop|*/qps.desktop) printf 'finder-manual-demo: %s\\n' \"$path\"; status=0 ;;\n"
 		"		\"$ZACOS9_TEST_VFS_ROOT\"/*) : ;;\n"
 		"		*) rest=\"$rest $path\" ;;\n"
@@ -317,11 +320,20 @@ int main(int argc, char **argv) {
 		"-W)\n"
 		"	format=${2#-f=}\n"
 		"	shift 2\n"
+		"	# The whole installed set, for source-package ownership.\n"
+		"	if [ $# -eq 0 ]; then\n"
+		"		printf 'finder-suite\\t\\tinstall ok installed\\n'\n"
+		"		printf 'finder-auto-suite\\tfinder-suite\\tinstall ok installed\\n'\n"
+		"		printf 'finder-auto-demo\\t\\tinstall ok installed\\n'\n"
+		"		printf 'finder-manual-demo\\t\\tinstall ok installed\\n'\n"
+		"		exit 0\n"
+		"	fi\n"
 		"	rest=\n"
 		"	for package in \"$@\"; do\n"
 		"		case \"$package\" in\n"
-		"		finder-auto-demo|finder-auto-demo:*) printf 'finder-auto-demo\\t1.0\\n' ;;\n"
-		"		finder-manual-demo|finder-manual-demo:*) printf 'finder-manual-demo\\t1.0\\n' ;;\n"
+		"		finder-auto-demo|finder-auto-demo:*) printf 'finder-auto-demo\\t1.0\\t\\n' ;;\n"
+		"		finder-auto-suite|finder-auto-suite:*) printf 'finder-auto-suite\\t1.0\\tfinder-suite\\n' ;;\n"
+		"		finder-manual-demo|finder-manual-demo:*) printf 'finder-manual-demo\\t1.0\\t\\n' ;;\n"
 		"		*) rest=\"$rest $package\" ;;\n"
 		"		esac\n"
 		"	done\n"
@@ -467,7 +479,8 @@ int main(int argc, char **argv) {
 	/* What Applications leaves out: the system's own applications (listed
 	 * when the ISO is built), ZacOS 9's own pieces, Wine's uninstallers. */
 	writeEntry(dataDirs + "/zacos9", "base-applications",
-		"builtin.desktop\nfoot.desktop\nflasher.desktop\nxscreensaver-settings.desktop\n");
+		"builtin.desktop\nfoot.desktop\nflasher.desktop\nsystem-twin.desktop\n"
+		"xscreensaver-settings.desktop\n");
 	/* A utility ZacOS 9 ships (Applications > Utilities), though the
 	 * system came with it. */
 	writeEntry(appsDir, "flasher.desktop",
@@ -475,11 +488,26 @@ int main(int argc, char **argv) {
 	writeEntry(appsDir, "builtin.desktop", entry("Came With The System"));
 	writeEntry(appsDir, "automatic.desktop", entry("Automatic Dependency"));
 	writeEntry(appsDir, "manual.desktop", entry("Explicitly Installed"));
+	/* An automatic package from the same source as a manual one is a
+	 * metapackage or transitional package's component: installing
+	 * "libreoffice" or "keepassxc" leaves its desktop entries there. */
+	writeEntry(appsDir, "suite.desktop",
+		entry("Suite App", "/bin/true", "Categories=Graphics;\n"));
+	/* System is not enough to move an application of another kind out of
+	 * Applications. */
+	writeEntry(appsDir, "system-game.desktop",
+		entry("System Game", "/bin/true", "Categories=Game;System;\n"));
+	/* A desktop environment's terminal: an automatic dependency, but
+	 * still a tool installed since the system. */
+	writeEntry(appsDir, "auto-terminal.desktop",
+		entry("Auto Terminal", "/bin/true", "Categories=System;TerminalEmulator;\n"));
 	writeEntry(appsDir, "system-twin.desktop",
 		entry("SimpleText", "/bin/true", "Categories=System;\n"));
 	for (const auto &utility : std::vector<std::pair<QString, QString>>{
 			{ "qps", "System" }, { "pcmanfm-qt", "FileManager;Utility;Core;Qt" },
 			{ "pcmanfm-qt-desktop-pref", "Settings;Qt;DesktopSettings" },
+			{ "mc", "ConsoleOnly;Utility;FileManager;System;FileTools" },
+			{ "mcedit", "Utility;TextEditor" },
 			{ "xscreensaver-settings", "Settings;DesktopSettings;Security" },
 			{ "system-config-printer", "Settings;System;Printing" } }) {
 		writeEntry(appsDir, utility.first + ".desktop",
@@ -740,15 +768,25 @@ int main(int argc, char **argv) {
 		"an ordinary application stays in Applications");
 	check(!apps.contains("Automatic Dependency") && apps.contains("Explicitly Installed"),
 		"automatic Debian dependencies stay out, explicit Debian installs stay in Applications");
+	check(apps.contains("Suite App"),
+		"a metapackage's automatic component stays in Applications");
+	check(apps.contains("System Game"),
+		"an application of another kind with a System category stays in Applications");
 	check(appById("automatic.desktop") &&
 		appById("automatic.desktop")->origin == "dpkg:finder-auto-demo",
 		"architecture-qualified desktop ownership keeps a supported package uninstall identity");
-	for (const QString name : { "qps", "pcmanfm-qt-desktop-pref",
-			"xscreensaver-settings", "system-config-printer" }) {
+	for (const QString name : { "qps", "pcmanfm-qt-desktop-pref", "mc",
+			"mcedit", "system-config-printer" }) {
 		check(!apps.contains(name) &&
-				!namesIn(vfsPathFor("applications/utilities")).contains(name),
-			"a system tool is in neither Applications nor Utilities: " + name);
+				namesIn(vfsPathFor("applications/utilities")).contains(name),
+			"a system tool the user installed is in Utilities: " + name);
 	}
+	check(!apps.contains("Auto Terminal") &&
+			namesIn(vfsPathFor("applications/utilities")).contains("Auto Terminal"),
+		"an automatic system tool installed since the system is in Utilities");
+	check(!apps.contains("xscreensaver-settings") &&
+			!namesIn(vfsPathFor("applications/utilities")).contains("xscreensaver-settings"),
+		"a system tool on the installation image stays out of both");
 	check(!apps.contains("pcmanfm-qt") &&
 			namesIn(vfsPathFor("applications/utilities")).contains("pcmanfm-qt"),
 		"a file manager the user installed as a utility is in Utilities");

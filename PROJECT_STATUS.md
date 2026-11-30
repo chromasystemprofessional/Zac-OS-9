@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-29. Latest release: **1.18.36**
+Updated: 2026-11-30. Latest release: **1.18.39**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -17,10 +17,11 @@ This page is what's true now and what's next. What changed and when is in
   package is built from the pinned macemu commit; the release workflow now
   publishes it beside the desktop packages, so a Debian install can install
   it instead of building the emulators from a source checkout
-  ([emulation/README.md](emulation/README.md)). The emulator runs in a
+  ([emulation/README.md](emulation/README.md)). Basilisk II runs in a
   bubblewrap sandbox by default: the Classic folder is the Mac's Unix volume,
   the rest of the home is hidden, and the guest has no network or GPU unless
-  asked for.
+  asked for. SheepShaver runs without it on a normal system, because it needs
+  `CAP_SYS_RAWIO` for the Mac's low memory, which the sandbox cannot keep.
 - **Releases carry their own inventory.** Every release publishes a
   CycloneDX SBOM beside the packages and `SHA256SUMS` signed with the archive
   key, so a download can be checked before it is installed
@@ -117,6 +118,9 @@ This page is what's true now and what's next. What changed and when is in
   generic Classic Applications catalog, registry and bridge
   ([Classic applications](docs/classic-apps.md),
   [Illustrator 9](docs/illustrator9.md), [Photoshop 6](docs/photoshop6.md)).
+  The Inkscape-AI9 fork is published with its source and package at
+  [inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9),
+  and **Illustrator 9 Workspace** installs from Software ▸ Extras.
 - **The System Folder** works the way Mac OS 7 to 9's did, item by item:
   [`docs/system-folder.md`](docs/system-folder.md) has every item, what
   ZacOS has for it, and the order. All six items are done.

@@ -1,6 +1,7 @@
 # Hardware quirks: fixes for particular computers that the system, not the
 # desktop, has to apply. See docs/hardware.md.
 install_data('zacos9-hda-load', 'zacos9-gpe-guard', 'zacos9-hdmi-watchdog',
+  'zacos9-nouveau-legacy',
   install_dir: get_option('libexecdir') / 'zacos9', install_mode: 'rwxr-xr-x')
 # Haswell HDMI audio: the driver loads through zacos9-hda-load.
 install_data('zacos9-hda.conf',
@@ -17,7 +18,7 @@ install_data('zacos9-gpe-guard.service', 'zacos9-gpe-guard.timer',
 test('hardware-quirks', find_program('python3'),
   args: [files('../tests/hardware/test_quirks.py'),
          files('zacos9-hda-load'), files('zacos9-gpe-guard'),
-         files('zacos9-hdmi-watchdog')])
+         files('zacos9-hdmi-watchdog'), files('zacos9-nouveau-legacy')])
 
 # The built-in screen on the Intel GPU of a dual-GPU MacBook Pro
 # (zacos9-intel-graphics, setos.efi); setos.efi needs gnu-efi to build.

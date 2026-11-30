@@ -287,12 +287,34 @@ else
 fi
 exe=$(emulator $program) || fail "$program isn't installed. The ZacOS 9 ISO includes it; from a source checkout, build it with emulation/build-emulators.sh."
 
+# SheepShaver maps the Mac's low-memory globals at address 0 before it reads
+# the ROM. That needs CAP_SYS_RAWIO on a normal system, and a bubblewrap
+# sandbox cannot keep it: the launch stops with "Cannot map Low Memory
+# Globals: Operation not permitted" and no window appears. Basilisk II does
+# not need the mapping, and SheepShaver does not when vm.mmap_min_addr is 0.
+mmap_min_addr=$(cat /proc/sys/vm/mmap_min_addr 2>/dev/null || echo 65536)
+case $mmap_min_addr in ''|*[!0-9]*) mmap_min_addr=65536 ;; esac
+sandbox_reason=""
+case $sandbox in 0|false) sandbox=no ;; 1|true) sandbox=yes ;; esac
+if [ "$program" = SheepShaver ] && [ "$mmap_min_addr" != 0 ]; then
+	case $sandbox in
+	yes)
+		sandbox_reason="SheepShaver needs the low-memory permission the sandbox drops"
+		echo "Classic: warning: $sandbox_reason; the sandboxed launch will stop before the Mac starts." >&2
+		;;
+	auto)
+		sandbox=no
+		sandbox_reason="SheepShaver needs the low-memory permission the sandbox drops"
+		echo "Classic: $sandbox_reason; running without the sandbox. Use --sandbox only when vm.mmap_min_addr is 0, or pass --unsandboxed to silence this." >&2
+		;;
+	esac
+fi
+
 # The guest is a classic Mac with no memory protection and an old network
 # stack. Run it in a bubblewrap sandbox by default: the Classic folder and
 # the open-request queue are writable, the rest of the home is hidden, and
 # the guest has no network or GPU unless asked for. --unsandboxed runs
 # without bubblewrap; network is then on by default.
-case $sandbox in 0|false) sandbox=no ;; 1|true) sandbox=yes ;; esac
 use_sandbox=false
 case $sandbox in
 yes|auto)
@@ -394,6 +416,7 @@ if $check; then
 	if $network; then network_label=yes; else network_label=no; fi
 	if $gpu; then gpu_label=yes; else gpu_label=no; fi
 	echo "sandbox: $sandbox_label (network: $network_label, gpu: $gpu_label)"
+	[ -z "$sandbox_reason" ] || echo "sandbox note: $sandbox_reason"
 	[ -n "$disks" ] || echo "disks: none (the Mac will wait for a startup disk)"
 	[ -z "$open_path" ] || echo "open: $open_path -> Unix:$guest_path"
 	exit 0

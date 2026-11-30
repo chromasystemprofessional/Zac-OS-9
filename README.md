@@ -50,6 +50,16 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **2009 iMac GeForce 9400M:** legacy DRM keeps nouveau's display worker
+  from spinning and using a third of the CPU.
+- **Illustrator 9 Workspace** installs from Software ▸ Extras: the published
+  Inkscape-AI9 fork, with the AI9 icons, cursors and palettes read from the
+  user's own Illustrator 9 in Old Dog.
+- **Applications and Old Dog fixes:** Applications > Utilities lists the
+  system tools installed since the system, and Applications finds the
+  components of metapackages and transitional packages. Old Dog starts
+  again; SheepShaver runs without the sandbox on a normal system because it
+  needs its low-memory permission, while Basilisk II keeps the sandbox.
 - **Front Desk**, the shared-computer shell: real Unix accounts, a panel of
   chosen programs, per-account menus and Finder access, a Front Desk welcome
   at login, and The Collar. Each screen can have its own panel and front
