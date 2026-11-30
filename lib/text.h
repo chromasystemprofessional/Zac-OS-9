@@ -28,6 +28,10 @@ struct plat_text {
 	 * draw it again at another scale (text_render_scaled). */
 	char *utf8;
 	int font;
+	/* Lines stacked into one text (an icon's wrapped name): utf8 holds them
+	 * separated by '\n', each centred (2) or from the left (1); 0 for one
+	 * line. Redrawn line by line at another scale. */
+	int stacked;
 };
 
 enum pl_font {
@@ -44,8 +48,18 @@ struct plat_text *text_render(const char *utf8, int max_ink_width);
 /* The same text in the font for a 1.25x, 1.5x or 1.75x screen (quarters
  * 5, 6 or 7: assets/fonts/platinum-*-125|150|175.pfont), at the screen's
  * pixels: its pen and baseline where the 1x text's fall on that screen
- * (pl_snap), its letters even. NULL at other scales. */
+ * (pl_snap), its letters even. With outline text (pl_text_hires), any
+ * scale above 1x up to 4x (quarters 5-16), whole scales included. NULL at
+ * other scales. */
 struct plat_text *text_render_scaled(const struct plat_text *text, int quarters);
+/* With ui-text=outline in desktop.conf, text is drawn from outline faces,
+ * so it is redrawn at the screen's own pixels at every scale, 2x and 3x
+ * included, rather than the 1x letters enlarged. Off by default. */
+bool pl_text_hires(void);
+/* The scale (in quarters) to draw at the screen's own pixels, text redrawn
+ * there (pl_snap_scale_canvas), or 0 for the 1x picture enlarged exactly:
+ * 1.25x-1.75x always, 2x-4x with outline text. */
+int pl_redraw_quarters(int quarters);
 void text_destroy(struct plat_text *text);
 
 #ifdef __cplusplus

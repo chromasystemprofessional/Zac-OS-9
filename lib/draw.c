@@ -4,17 +4,20 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "text.h"
 #include "theme.h"
 
 /* A text drawn on a canvas with a log: what, where, and what it covered. */
 struct pl_text_entry {
 	char *utf8;
 	int font;
+	int stacked; /* plat_text's: lines to stack again when redrawn */
 	int pen_x, baseline_y; /* in the buffer's pixels */
 	int clip_x, clip_y, clip_w, clip_h; /* the canvas it was drawn on, there */
 	uint32_t color;
 	size_t *where; /* covered pixels, as indexes into the buffer */
 	uint32_t *was; /* and what they were */
+	uint32_t *now; /* and what the text made them: `color`, or a blend of it */
 	int n, cap;
 };
 
@@ -42,6 +45,7 @@ void pl_text_log_free(struct pl_text_log *log) {
 		free(log->entries[i].utf8);
 		free(log->entries[i].where);
 		free(log->entries[i].was);
+		free(log->entries[i].now);
 	}
 	free(log->entries);
 	free(log);
@@ -68,7 +72,7 @@ static struct pl_text_entry *log_text(struct pl_canvas *c, const struct plat_tex
 	const int bx = (int)(at % log->stride) - c->x, by = (int)(at / log->stride) - c->y;
 	struct pl_text_entry *e = &log->entries[log->n];
 	*e = (struct pl_text_entry){
-		.utf8 = strdup(t->utf8), .font = t->font,
+		.utf8 = strdup(t->utf8), .font = t->font, .stacked = t->stacked,
 		/* render_exact's pen starts at the mask's column 1. */
 		.pen_x = bx + ox + 1, .baseline_y = by + oy + t->baseline, .color = color,
 		.clip_x = bx + c->x, .clip_y = by + c->y, .clip_w = c->width, .clip_h = c->height,
@@ -80,7 +84,8 @@ static struct pl_text_entry *log_text(struct pl_canvas *c, const struct plat_tex
 	return e;
 }
 
-static void log_pixel(struct pl_text_log *log, struct pl_text_entry *e, const uint32_t *p) {
+static void log_pixel(struct pl_text_log *log, struct pl_text_entry *e, const uint32_t *p,
+		uint32_t now) {
 	if (e->n == e->cap) {
 		const int cap = e->cap ? e->cap * 2 : 64;
 		size_t *where = realloc(e->where, sizeof(*where) * cap);
@@ -91,13 +96,18 @@ static void log_pixel(struct pl_text_log *log, struct pl_text_entry *e, const ui
 		if (was) {
 			e->was = was;
 		}
-		if (!where || !was) {
+		uint32_t *now_ = realloc(e->now, sizeof(*now_) * cap);
+		if (now_) {
+			e->now = now_;
+		}
+		if (!where || !was || !now_) {
 			return;
 		}
 		e->cap = cap;
 	}
 	e->where[e->n] = (size_t)(p - log->base);
 	e->was[e->n] = *p;
+	e->now[e->n] = now;
 	e->n++;
 }
 
@@ -148,6 +158,20 @@ void pl_outline(struct pl_canvas *c, int x0, int y0, int x1, int y1, uint32_t co
 	pl_vline(c, x1, y0, y1, color);
 }
 
+/* `color` over `under` at coverage a (0-255): smoothed Japanese text
+ * (lib/text.c) has partly covered pixels. Premultiplied, like the canvas. */
+static uint32_t blend_over(uint32_t under, uint32_t color, unsigned a) {
+	/* Text colours are opaque; a translucent one is weakened as a whole. */
+	a = a * (color >> 24) / 255;
+	color |= 0xFF000000u;
+	uint32_t out = 0;
+	for (int sh = 0; sh < 32; sh += 8) {
+		const unsigned s = (color >> sh) & 0xFF, d = (under >> sh) & 0xFF;
+		out |= (uint32_t)((s * a + d * (255 - a) + 127) / 255) << sh;
+	}
+	return out;
+}
+
 void pl_text(struct pl_canvas *c, const struct plat_text *t, int ink_x,
 		int baseline_y, uint32_t color) {
 	if (!t || t->ink_l < 0) {
@@ -178,12 +202,20 @@ void pl_text(struct pl_canvas *c, const struct plat_text *t, int ink_x,
 	struct pl_text_entry *e = c->log ? log_text(c, t, ox, oy, color) : NULL;
 	for (int y = 0; y < t->height; y++) {
 		for (int x = 0; x < t->width; x++) {
-			if (t->mask[y * t->stride + x]) {
+			const unsigned m = t->mask[y * t->stride + x];
+			if (m) {
 				const int px = ox + x, py = oy + y;
-				if (e && px >= c->x && py >= c->y && px < c->x + c->width && py < c->y + c->height) {
-					log_pixel(c->log, e, &c->px[(py - c->y) * c->stride + (px - c->x)]);
+				if (px < c->x || py < c->y || px >= c->x + c->width || py >= c->y + c->height) {
+					continue;
 				}
-				pl_put_raw(c, px, py, color);
+				uint32_t *p = &c->px[(py - c->y) * c->stride + (px - c->x)];
+				const uint32_t now = m == 255 ? color : blend_over(*p, color, m);
+				/* Logged with what it became, so a fractional scale can take
+				 * exactly these pixels back, blended ones included. */
+				if (e) {
+					log_pixel(c->log, e, p, now);
+				}
+				*p = now;
 			}
 		}
 	}
@@ -291,7 +323,10 @@ void pl_snap_scale_canvas(const struct pl_canvas *c, int ux, int uy, int quarter
 	 * comparing pictures with the 1x ones: tests). */
 	const char *fonts = getenv("ZACOS9_SCALED_FONTS");
 	const bool scaled_fonts = !fonts || strcmp(fonts, "0") != 0;
-	uint32_t *src = scaled_fonts && log && log->n && quarters % 4 && log->base == c->px && c->stride == w ?
+	/* Fractional scales have scaled bitmap fonts; outline text is redrawn
+	 * at whole scales too (pl_text_hires). */
+	const bool redraw = quarters % 4 || (quarters > 4 && pl_text_hires());
+	uint32_t *src = scaled_fonts && log && log->n && redraw && log->base == c->px && c->stride == w ?
 		malloc((size_t)w * h * sizeof(*src)) : NULL;
 	if (!src) {
 		pl_snap_scale(c->px, w, h, ux, uy, quarters, dst);
@@ -302,7 +337,7 @@ void pl_snap_scale_canvas(const struct pl_canvas *c, int ux, int uy, int quarter
 	for (int i = log->n - 1; i >= 0; i--) {
 		const struct pl_text_entry *e = &log->entries[i];
 		for (int k = e->n - 1; k >= 0; k--) {
-			if (e->where[k] < (size_t)w * h && src[e->where[k]] == e->color) {
+			if (e->where[k] < (size_t)w * h && src[e->where[k]] == e->now[k]) {
 				src[e->where[k]] = e->was[k];
 			}
 		}
@@ -314,7 +349,7 @@ void pl_snap_scale_canvas(const struct pl_canvas *c, int ux, int uy, int quarter
 	const int dw = pl_snap(ux + w, quarters) - dx0, dh = pl_snap(uy + h, quarters) - dy0;
 	for (int i = 0; i < log->n; i++) {
 		const struct pl_text_entry *e = &log->entries[i];
-		const struct plat_text one = { .utf8 = e->utf8, .font = e->font };
+		const struct plat_text one = { .utf8 = e->utf8, .font = e->font, .stacked = e->stacked };
 		struct plat_text *t = text_render_scaled(&one, quarters);
 		if (!t) {
 			continue;
@@ -329,7 +364,9 @@ void pl_snap_scale_canvas(const struct pl_canvas *c, int ux, int uy, int quarter
 		for (int y = 0; y < t->height; y++) {
 			for (int x = 0; x < t->width; x++) {
 				const int px = ox + x, py = oy + y;
-				if (t->mask[y * t->stride + x] && px >= 0 && py >= 0 && px < dw && py < dh &&
+				/* 1-bit like the 1x canvas it stands in for: a fractional
+				 * scale redraws only in the colours the 1x picture has. */
+				if (t->mask[y * t->stride + x] >= 128 && px >= 0 && py >= 0 && px < dw && py < dh &&
 						px >= cx0 && py >= cy0 && px < cx1 && py < cy1) {
 					dst[(size_t)py * dw + px] = e->color;
 				}

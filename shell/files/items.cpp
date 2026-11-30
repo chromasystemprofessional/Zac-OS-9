@@ -118,6 +118,15 @@ static Text stacked(std::vector<Text> &lines, bool centred) {
 	t->ink_l = 0;
 	t->ink_r = width - 1;
 	t->mask = static_cast<uint8_t *>(calloc(static_cast<size_t>(t->stride * t->height), 1));
+	/* Its lines, so a 2x or 1.5x screen draws them again at its own pixels
+	 * (lib/text.c render_stacked) rather than enlarging these. */
+	QStringList joined;
+	for (const Text &l : lines) {
+		joined << QString::fromUtf8(l.t->utf8 ? l.t->utf8 : "");
+	}
+	t->utf8 = strdup(joined.join('\n').toUtf8().constData());
+	t->font = lines.front().t->font;
+	t->stacked = centred ? 2 : 1;
 	for (size_t i = 0; i < lines.size(); i++) {
 		const plat_text *l = lines[i].t;
 		if (l->ink_l < 0) {

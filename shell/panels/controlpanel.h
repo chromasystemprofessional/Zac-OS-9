@@ -147,11 +147,14 @@ protected:
 			k->paint(c);
 		}
 		paintExtra(c);
-		int y = h - 8 - 12 * (static_cast<int>(m_notes.size()) - 1);
+		/* Outline letters are taller than the bitmap ones: 14 px apart, or
+		 * the lines' ascenders and descenders touch. */
+		const int pitch = pl_text_hires() ? 14 : 12;
+		int y = h - 8 - pitch * (static_cast<int>(m_notes.size()) - 1);
 		for (const QString &note : m_notes) {
 			Text t(note, W - 2 * M, PL_FONT_VIEWS);
 			pl_text(c, t.t, M, y, GRAY(0x5));
-			y += 12;
+			y += pitch;
 		}
 		QPainter p(this);
 		px.blit(p);

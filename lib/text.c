@@ -1,5 +1,6 @@
 #include <stdbool.h>
 #include <cairo.h>
+#include <cairo-ft.h>
 #include <fontconfig/fontconfig.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,6 +14,7 @@
 #include "text.h"
 #include "theme.h"
 #include "shaping.h"
+#include "settings.h"
 
 #include "fonts_data.h"
 
@@ -495,7 +497,34 @@ static const struct pl_bitmap_font *theme_font(int family, int scale) {
 
 /* The effective style: the built-in metrics with the theme's bitmap
  * swapped in when the bundle supplies one. */
+static bool outline_text(void);
+
+/* Outline text at a scale: the 1x style's line box and sizes, scaled, with
+ * no bitmap letters at all. Any scale, whole or fractional, up to 4x. */
+#define MAX_QUARTERS 16
+static void outline_style_for(enum pl_font font, int quarters, struct style *out) {
+	static struct pl_bitmap_font boxes[3][MAX_QUARTERS + 1];
+	*out = styles[font];
+	const int family = font == PL_FONT_SYSTEM ? 0 : 1;
+	const struct pl_bitmap_font *themed = theme_font(family, 0);
+	const struct pl_bitmap_font *base = themed ? themed : styles[font].font;
+	struct pl_bitmap_font *box = &boxes[font][quarters];
+	box->name = base->name;
+	box->height = (base->height * quarters + 2) / 4;
+	box->baseline = (base->baseline * quarters + 2) / 4;
+	box->glyphs = NULL;
+	box->n = 0;
+	box->rows = NULL;
+	out->font = box;
+	out->fallback_px = styles[font].fallback_px * quarters / 4.0;
+	out->quarters = quarters;
+}
+
 static void style_for(enum pl_font font, int quarters, struct style *out) {
+	if (quarters > 4 && quarters <= MAX_QUARTERS && outline_text()) {
+		outline_style_for(font, quarters, out);
+		return;
+	}
 	const struct style *base;
 	int scale;
 	if (quarters >= 5 && quarters <= 7) {
@@ -684,7 +713,189 @@ static const struct fallback_face *find_face(uint32_t cp, bool bold) {
 	return NULL;
 }
 
-static const struct fallback_face *fallback_face_for(uint32_t cp, bool bold) {
+/* Appearance ▸ Fonts (font-family, font-smoothing in desktop.conf) for the
+ * desktop's own text. By default the bitmap letters draw the interface, as
+ * ZacOS 9 always has, kana and kanji from an outline face. ui-text=outline
+ * in desktop.conf (or ZACOS9_UI_TEXT=outline) draws every letter from the
+ * outline face instead - the system font (system-font-family, else Noto
+ * Sans CJK JP), smoothed unless "Smooth text in programs" is off - at the
+ * screen's own pixels: the bitmap letters are crisp at 1x but are the 1x
+ * picture enlarged at 2x and 3x, and Japanese, which has no bitmaps, never
+ * quite matches them. */
+struct text_prefs {
+	char family[128];       /* kana, kanji and the rest (the Japanese font) */
+	char latin_family[128]; /* every other letter, when chosen apart; else "" */
+	bool smooth;
+	bool outline;    /* every letter from the outline face, not only CJK */
+	int bold_weight; /* Fontconfig weight for the (bold) system font */
+	double system_px; /* the system font's size at 1x (12-15) */
+};
+
+/* system-font-weight in desktop.conf: how heavy the system font is. Noto Sans
+ * CJK's Bold reads too heavy at menu sizes; Regular, as Mac OS 9's Osaka
+ * menus were, is the default. Fontconfig takes the nearest weight a family
+ * has (Medium and the rest come with fonts-noto-cjk-extra). */
+static int cjk_weight_named(const char *name) {
+	static const struct { const char *name; int weight; } weights[] = {
+		{ "thin", FC_WEIGHT_THIN }, { "light", FC_WEIGHT_LIGHT },
+		{ "demilight", FC_WEIGHT_DEMILIGHT }, { "regular", FC_WEIGHT_REGULAR },
+		{ "medium", FC_WEIGHT_MEDIUM }, { "bold", FC_WEIGHT_BOLD },
+		{ "black", FC_WEIGHT_BLACK },
+	};
+	for (size_t i = 0; i < sizeof(weights) / sizeof(weights[0]); i++) {
+		if (strcmp(name, weights[i].name) == 0) {
+			return weights[i].weight;
+		}
+	}
+	return FC_WEIGHT_REGULAR;
+}
+
+static bool outline_text(void) {
+	const char *env = getenv("ZACOS9_UI_TEXT");
+	if (env && *env) {
+		return strcmp(env, "outline") == 0;
+	}
+	char v[16];
+	return pl_setting("ui-text", v, sizeof(v)) && strcmp(v, "outline") == 0;
+}
+
+bool pl_text_hires(void) {
+	return outline_text();
+}
+
+int pl_redraw_quarters(int quarters) {
+	if (quarters <= 4) {
+		return 0;
+	}
+	if (quarters % 4) {
+		return quarters;
+	}
+	return quarters <= MAX_QUARTERS && outline_text() ? quarters : 0;
+}
+
+static struct text_prefs text_prefs(void) {
+	struct text_prefs p = { .smooth = true, .bold_weight = FC_WEIGHT_REGULAR, .system_px = 13 };
+	char v[16];
+	/* The system font's family, weight and size (desktop.conf), apart from
+	 * the program font. The views font shares the family. */
+	if (pl_setting("system-font-weight", v, sizeof(v))) {
+		p.bold_weight = cjk_weight_named(v);
+	}
+	if (pl_setting("system-font-size", v, sizeof(v)) && atoi(v) >= 12 && atoi(v) <= 15) {
+		p.system_px = atoi(v);
+	}
+	if (!pl_setting("system-font-family", p.family, sizeof(p.family)) || !p.family[0]) {
+		snprintf(p.family, sizeof(p.family), "%s", "Noto Sans CJK JP");
+	}
+	/* The Latin font: Japanese typesetting often sets Latin letters in a
+	 * face of their own. Empty: the Japanese font's own Latin letters. */
+	if (!pl_setting("system-latin-family", p.latin_family, sizeof(p.latin_family))) {
+		p.latin_family[0] = '\0';
+	}
+	if (pl_setting("font-smoothing", v, sizeof(v)) && strcmp(v, "false") == 0) {
+		p.smooth = false;
+	}
+	p.outline = outline_text();
+	return p;
+}
+
+/* ---- glyphs, cached --------------------------------------------------------- */
+
+struct fallback {
+	int width, advance;
+	double advance_f; /* unrounded, for smoothed glyphs placed between pixels */
+	uint8_t *mask;    /* the line box's height, `width` wide; pen at column 0 */
+};
+
+#define GLYPH_CACHE 4096
+static struct cached_glyph {
+	bool used;
+	uint32_t cp;
+	const void *face;
+	int px64, h, baseline, frac4, flags;
+	struct fallback fb;
+} glyph_cache[GLYPH_CACHE];
+
+static void glyph_cache_flush(void) {
+	for (int i = 0; i < GLYPH_CACHE; i++) {
+		if (glyph_cache[i].used) {
+			free(glyph_cache[i].fb.mask);
+		}
+		glyph_cache[i].used = false;
+	}
+}
+
+/* A chosen family's regular and bold faces, looked up again when the
+ * choice changes: the Japanese font's, and the Latin font's. */
+struct chosen {
+	struct fallback_face faces[2];
+	char family[128];
+};
+static struct chosen chosen_japanese, chosen_latin;
+
+static const struct fallback_face *chosen_face_for(struct chosen *chosen, uint32_t cp, bool bold,
+		const char *family) {
+	if (!family[0]) {
+		return NULL;
+	}
+	if (strcmp(family, chosen->family) != 0) {
+		for (int i = 0; i < 2; i++) {
+			free(chosen->faces[i].family);
+			if (chosen->faces[i].charset) {
+				FcCharSetDestroy(chosen->faces[i].charset);
+			}
+			chosen->faces[i] = (struct fallback_face){ 0 };
+		}
+		snprintf(chosen->family, sizeof(chosen->family), "%s", family);
+		glyph_cache_flush(); /* cached glyphs are keyed by these faces */
+	}
+	struct fallback_face *face = &chosen->faces[bold ? 1 : 0];
+	if (!face->family) {
+		FcPattern *pat = FcPatternCreate();
+		FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)family);
+		FcPatternAddInteger(pat, FC_WEIGHT, bold ? FC_WEIGHT_BOLD : FC_WEIGHT_REGULAR);
+		FcPatternAddBool(pat, FC_SCALABLE, FcTrue);
+		FcPatternAddString(pat, FC_LANG, (const FcChar8 *)"ja");
+		FcConfigSubstitute(NULL, pat, FcMatchPattern);
+		FcDefaultSubstitute(pat);
+		FcResult result;
+		FcPattern *match = FcFontMatch(NULL, pat, &result);
+		FcPatternDestroy(pat);
+		FcCharSet *charset = NULL;
+		FcChar8 *matched = NULL;
+		face->bold = bold;
+		/* An empty family marks "looked up"; a family that isn't installed
+		 * matches some other face, which is fine: its charset decides. */
+		face->family = strdup("");
+		if (match && FcPatternGetCharSet(match, FC_CHARSET, 0, &charset) == FcResultMatch &&
+				FcPatternGetString(match, FC_FAMILY, 0, &matched) == FcResultMatch && matched) {
+			free(face->family);
+			face->family = strdup((const char *)matched);
+			face->charset = FcCharSetCopy(charset);
+		}
+		if (match) {
+			FcPatternDestroy(match);
+		}
+	}
+	return face->charset && FcCharSetHasChar(face->charset, cp) ? face : NULL;
+}
+
+static const struct fallback_face *fallback_face_for(uint32_t cp, bool bold,
+		const struct text_prefs *prefs) {
+	/* A Latin letter in the Latin font when one is chosen and has it; else
+	 * (and kana and kanji always) the Japanese font. */
+	if (prefs->outline && !cjk_cp(cp) && prefs->latin_family[0]) {
+		const struct fallback_face *latin = chosen_face_for(&chosen_latin, cp, bold, prefs->latin_family);
+		if (latin) {
+			return latin;
+		}
+	}
+	if (prefs->outline || cjk_cp(cp)) {
+		const struct fallback_face *chosen = chosen_face_for(&chosen_japanese, cp, bold, prefs->family);
+		if (chosen) {
+			return chosen;
+		}
+	}
 	if (!fallback_faces_ready) {
 		fallback_faces_ready = true;
 		remember_family("DejaVu Sans", false);
@@ -709,26 +920,102 @@ static const struct fallback_face *fallback_face_for(uint32_t cp, bool bold) {
 	return fallback_face_count ? &fallback_faces[0] : NULL;
 }
 
-struct fallback {
-	int width, advance;
-	uint8_t *mask; /* the line box's height, `width` wide; pen at column 0 */
-};
+/* The face for a family at a Fontconfig weight and slant; cairo's own
+ * selection only knows normal and bold, and searches Fontconfig every time. */
+static cairo_font_face_t *weighted_face(const char *family, int weight, bool italic) {
+	static struct { char *family; int weight; bool italic; cairo_font_face_t *face; } faces[16];
+	static int next;
+	for (int i = 0; i < 16; i++) {
+		if (faces[i].face && faces[i].weight == weight && faces[i].italic == italic &&
+				strcmp(faces[i].family, family) == 0) {
+			return faces[i].face;
+		}
+	}
+	FcPattern *pat = FcPatternCreate();
+	FcPatternAddString(pat, FC_FAMILY, (const FcChar8 *)family);
+	FcPatternAddInteger(pat, FC_WEIGHT, weight);
+	if (italic) {
+		/* Fontconfig makes an oblique of a face with no italic. */
+		FcPatternAddInteger(pat, FC_SLANT, FC_SLANT_ITALIC);
+	}
+	FcPatternAddString(pat, FC_LANG, (const FcChar8 *)"ja");
+	FcConfigSubstitute(NULL, pat, FcMatchPattern);
+	FcDefaultSubstitute(pat);
+	FcResult result;
+	FcPattern *match = FcFontMatch(NULL, pat, &result);
+	FcPatternDestroy(pat);
+	if (!match) {
+		return NULL;
+	}
+	cairo_font_face_t *face = cairo_ft_font_face_create_for_pattern(match);
+	FcPatternDestroy(match);
+	const int at = next++ % 16;
+	if (faces[at].face) {
+		glyph_cache_flush(); /* a cached glyph may have come from it */
+		cairo_font_face_destroy(faces[at].face);
+		free(faces[at].family);
+	}
+	faces[at].family = strdup(family);
+	faces[at].weight = weight;
+	faces[at].italic = italic;
+	faces[at].face = face;
+	return face;
+}
 
-static void fallback_font(cairo_t *cr, const struct style *st,
-		const struct fallback_face *face) {
-	cairo_select_font_face(cr, face ? face->family : "DejaVu Sans", CAIRO_FONT_SLANT_NORMAL,
-		st->fallback_bold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
-	cairo_set_font_size(cr, st->fallback_px);
+/* Outline letters are drawn larger than the bitmap letters' size: an outline
+ * face at 12 px has too few pixels for a kanji's strokes and blurs. The
+ * system font (menus, titles, buttons) is 13 px, kana and Latin alike; the
+ * views font (icon names, lists) 13 px for kana and a pixel less for Latin,
+ * so English names still fit an icon's 72 px. Both fit their line boxes
+ * (16 and 15 px). */
+static double cjk_px(const struct style *st, const struct text_prefs *prefs) {
+	return st->fallback_bold ? st->fallback_px * prefs->system_px / 12.0 : st->fallback_px * 13.0 / 11.0;
+}
+
+static double glyph_px(const struct style *st, uint32_t cp, bool big, const struct text_prefs *prefs) {
+	if (!big) {
+		return st->fallback_px;
+	}
+	if (cjk_cp(cp)) {
+		return cjk_px(st, prefs);
+	}
+	return st->fallback_bold ? st->fallback_px * prefs->system_px / 12.0 : st->fallback_px * 12.0 / 11.0;
+}
+
+/* big: an outline letter at cjk_px, in the chosen weight and slant; else a
+ * bitmap font's missing European letter, at its old size and look. */
+static void fallback_font(cairo_t *cr, const struct style *st, const struct fallback_face *face,
+		bool smooth, bool big, const struct text_prefs *prefs, double px) {
+	cairo_font_face_t *weighted = big && face && face->family[0] ?
+		weighted_face(face->family, st->fallback_bold ? prefs->bold_weight : FC_WEIGHT_REGULAR,
+			false) : NULL;
+	if (weighted) {
+		cairo_set_font_face(cr, weighted);
+	} else {
+		cairo_select_font_face(cr, face ? face->family : "DejaVu Sans", CAIRO_FONT_SLANT_NORMAL,
+			st->fallback_bold ? CAIRO_FONT_WEIGHT_BOLD : CAIRO_FONT_WEIGHT_NORMAL);
+	}
+	cairo_set_font_size(cr, px);
+	if (big && st->italic && prefs->outline) {
+		/* An alias's name: leaned here, as most outline faces (Noto
+		 * Sans CJK among them) have no italic of their own. */
+		cairo_matrix_t m;
+		cairo_matrix_init(&m, px, 0, -0.2 * px, px, 0, 0);
+		cairo_set_font_matrix(cr, &m);
+	}
 	cairo_font_options_t *opts = cairo_font_options_create();
-	cairo_font_options_set_antialias(opts, CAIRO_ANTIALIAS_NONE);
-	cairo_font_options_set_hint_style(opts, CAIRO_HINT_STYLE_FULL);
-	cairo_font_options_set_hint_metrics(opts, CAIRO_HINT_METRICS_ON);
+	cairo_font_options_set_antialias(opts, smooth ? CAIRO_ANTIALIAS_GRAY : CAIRO_ANTIALIAS_NONE);
+	cairo_font_options_set_hint_style(opts, smooth ? CAIRO_HINT_STYLE_SLIGHT : CAIRO_HINT_STYLE_FULL);
+	/* Smoothed: unrounded advances, so a run is spaced evenly as Pango
+	 * spaces it, rather than each glyph snapped to a whole pixel. */
+	cairo_font_options_set_hint_metrics(opts, smooth ? CAIRO_HINT_METRICS_OFF : CAIRO_HINT_METRICS_ON);
 	cairo_set_font_options(cr, opts);
 	cairo_font_options_destroy(opts);
 }
 
-static struct fallback render_fallback(uint32_t cp, const struct style *st,
-		const struct fallback_face *face) {
+static struct fallback draw_glyph(uint32_t cp, const struct style *st,
+		const struct fallback_face *face, const struct text_prefs *prefs, bool smooth, bool big,
+		double frac) {
 	char utf8[5] = { 0 };
 	if (cp < 0x80) {
 		utf8[0] = (char)cp;
@@ -746,20 +1033,42 @@ static struct fallback render_fallback(uint32_t cp, const struct style *st,
 		utf8[3] = (char)(0x80 | (cp & 0x3F));
 	}
 	const int h = st->font->height;
+	const double px = glyph_px(st, cp, big, prefs);
 	cairo_surface_t *scratch = cairo_image_surface_create(CAIRO_FORMAT_A8, 1, 1);
 	cairo_t *cr = cairo_create(scratch);
-	fallback_font(cr, st, face);
+	fallback_font(cr, st, face, smooth, big, prefs, px);
 	cairo_text_extents_t ext;
 	cairo_text_extents(cr, utf8, &ext);
 	cairo_destroy(cr);
 	cairo_surface_destroy(scratch);
 
-	struct fallback fb = { .advance = (int)(ext.x_advance + 0.5) };
-	fb.width = fb.advance + 2;
+	struct fallback fb = { .advance = (int)(ext.x_advance + 0.5), .advance_f = ext.x_advance };
+	if (!smooth) {
+		frac = 0;
+	}
+	/* Room for an oblique's lean and a glyph's ink past its advance. */
+	fb.width = (int)(frac + ext.x_advance) + 3 + (st->italic ? h / 3 : 0);
+	/* The larger letters reach above the bitmap letters' ascent; lowered
+	 * by the overshoot (a pixel at most at 1x), as long as the line's
+	 * descent has room, they aren't cut at the top of the line box. */
+	int drop = 0;
+	if (big) {
+		/* One drop for the whole line, kana's, so Latin letters beside
+		 * them share their baseline. */
+		const double line_px = cjk_px(st, prefs);
+		const int over = (int)(line_px * 0.88 + 0.999) - st->font->baseline;
+		const int room = h - st->font->baseline - (int)(line_px * 0.12 + 0.999);
+		/* And a pixel lower (scaled): on the bitmap letters' baseline the
+		 * outline letters' middle sat above the line's, and above the
+		 * icons beside them. */
+		const int nudge = prefs->outline ? (int)(st->fallback_px / 12.0 + 0.5) : 0;
+		drop = (over < 0 ? 0 : over) + nudge;
+		drop = drop < room ? drop : room;
+	}
 	cairo_surface_t *surf = cairo_image_surface_create(CAIRO_FORMAT_A8, fb.width, h);
 	cr = cairo_create(surf);
-	fallback_font(cr, st, face);
-	cairo_move_to(cr, 0, st->font->baseline);
+	fallback_font(cr, st, face, smooth, big, prefs, px);
+	cairo_move_to(cr, frac, st->font->baseline + drop);
 	cairo_show_text(cr, utf8);
 	cairo_destroy(cr);
 	cairo_surface_flush(surf);
@@ -768,14 +1077,53 @@ static struct fallback render_fallback(uint32_t cp, const struct style *st,
 	fb.mask = calloc((size_t)fb.width * h, 1);
 	for (int y = 0; y < h; y++) {
 		for (int x = 0; x < fb.width; x++) {
-			fb.mask[y * fb.width + x] = data[y * stride + x] >= 128 ? 255 : 0;
+			fb.mask[y * fb.width + x] = smooth ? data[y * stride + x] : data[y * stride + x] >= 128 ? 255 : 0;
 		}
 	}
 	cairo_surface_destroy(surf);
 	return fb;
 }
 
+/* A glyph's mask, kept for later: a desktop draws the same letters over
+ * and over, and every letter is an outline now. The pointer lasts until
+ * the next call. The pen's fraction is kept to a quarter pixel. */
+static const struct fallback *render_fallback(uint32_t cp, const struct style *st,
+		const struct fallback_face *face, const struct text_prefs *prefs, bool smooth, bool big,
+		double frac) {
+	const int frac4 = smooth ? (int)(frac * 4 + 0.5) % 4 : 0;
+	const int px64 = (int)(glyph_px(st, cp, big, prefs) * 64 + 0.5);
+	const int flags = (smooth ? 1 : 0) | (big ? 2 : 0) | (st->fallback_bold ? 4 : 0) |
+		(st->italic ? 8 : 0) | (prefs->outline ? 16 : 0);
+	const int weight = prefs->bold_weight;
+	uint32_t hash = cp * 2654435761u ^ (uint32_t)px64 * 40503u ^ (uint32_t)(uintptr_t)face ^
+		(uint32_t)(frac4 * 7 + flags * 131 + st->font->height * 31 + weight);
+	struct cached_glyph *slot = &glyph_cache[hash % GLYPH_CACHE];
+	if (slot->used && slot->cp == cp && slot->face == face && slot->px64 == px64 &&
+			slot->h == st->font->height && slot->baseline == st->font->baseline &&
+			slot->frac4 == frac4 && slot->flags == (flags | weight << 8)) {
+		return &slot->fb;
+	}
+	if (slot->used) {
+		free(slot->fb.mask);
+	}
+	*slot = (struct cached_glyph){
+		.used = true, .cp = cp, .face = face, .px64 = px64, .h = st->font->height,
+		.baseline = st->font->baseline, .frac4 = frac4, .flags = flags | weight << 8,
+		.fb = draw_glyph(cp, st, face, prefs, smooth, big, frac4 / 4.0),
+	};
+	return &slot->fb;
+}
+
 /* ---- rendering ------------------------------------------------------------ */
+
+/* Whole pixels for the pen (positive values only, as pens are). */
+static double pen_floor(double v) {
+	return (double)(long)v;
+}
+static double pen_ceil(double v) {
+	const double f = pen_floor(v);
+	return v - f > 1e-6 ? f + 1 : f;
+}
 
 static struct plat_text *render_exact(const char *utf8, const struct style *st) {
 	const struct pl_bitmap_font *f = st->font;
@@ -790,20 +1138,26 @@ static struct plat_text *render_exact(const char *utf8, const struct style *st) 
 		}
 	}
 
-	/* Measure: the pen starts at column 1, as callers expect. */
-	int advance = 0;
+	const struct text_prefs prefs = text_prefs();
+	/* Measure: the pen starts at column 1, as callers expect. Smoothed
+	 * outline letters advance by fractions of a pixel; a bitmap letter after
+	 * them starts on the next whole pixel. */
+	double pen_f = 0;
 	for (const char *s = utf8; *s;) {
 		uint32_t cp = next_cp(&s);
-		const struct pl_glyph *g = find_glyph(f, cp);
+		const struct pl_glyph *g = prefs.outline ? NULL : find_glyph(f, cp);
 		if (g) {
-			advance += g->advance;
-		} else {
-			const struct fallback_face *face = fallback_face_for(cp, st->fallback_bold);
-			struct fallback fb = render_fallback(cp, st, face);
-			advance += fb.advance;
-			free(fb.mask);
+			pen_f = pen_ceil(pen_f) + g->advance;
+			continue;
 		}
+		const bool big = prefs.outline || cjk_cp(cp);
+		const bool smooth = big && prefs.smooth;
+		const struct fallback_face *face = fallback_face_for(cp, st->fallback_bold, &prefs);
+		const struct fallback *fb = render_fallback(cp, st, face, &prefs, smooth, big,
+			pen_f - pen_floor(pen_f));
+		pen_f = smooth ? pen_f + fb->advance_f : pen_ceil(pen_f) + fb->advance;
 	}
+	const int advance = (int)pen_ceil(pen_f);
 	const int slant = st->italic ? (f->baseline + 1) / 2 : 0;
 	struct plat_text *text = calloc(1, sizeof(*text));
 	text->width = 1 + advance + slant + 4;
@@ -814,10 +1168,20 @@ static struct plat_text *render_exact(const char *utf8, const struct style *st) 
 	text->mask = calloc((size_t)text->stride * text->height, 1);
 	text->utf8 = strdup(utf8);
 
-	int pen = 1;
+	pen_f = 1;
+	int first_pen = -1; /* where the first letter (not a space) is set */
 	for (const char *s = utf8; *s;) {
 		uint32_t cp = next_cp(&s);
-		const struct pl_glyph *g = find_glyph(f, cp);
+		const struct pl_glyph *g = prefs.outline ? NULL : find_glyph(f, cp);
+		const bool big = !g && (prefs.outline || cjk_cp(cp));
+		const bool smooth = big && prefs.smooth;
+		if (!smooth) {
+			pen_f = pen_ceil(pen_f);
+		}
+		const int pen = (int)pen_floor(pen_f);
+		if (first_pen < 0 && cp != ' ') {
+			first_pen = pen;
+		}
 		if (g) {
 			for (int r = 0; r < g->rows; r++) {
 				const int y = g->top + r;
@@ -831,33 +1195,51 @@ static struct plat_text *render_exact(const char *utf8, const struct style *st) 
 					}
 				}
 			}
-			pen += g->advance;
+			pen_f += g->advance;
 			continue;
 		}
-		const struct fallback_face *face = fallback_face_for(cp, st->fallback_bold);
-		struct fallback fb = render_fallback(cp, st, face);
+		const struct fallback_face *face = fallback_face_for(cp, st->fallback_bold, &prefs);
+		const struct fallback *fb = render_fallback(cp, st, face, &prefs, smooth, big, pen_f - pen);
 		for (int y = 0; y < f->height; y++) {
-			for (int x = 0; x < fb.width && pen + x < text->width; x++) {
-				if (fb.mask[y * fb.width + x]) {
-					text->mask[y * text->stride + pen + x] = 255;
+			for (int x = 0; x < fb->width && pen + x < text->width; x++) {
+				uint8_t *m = &text->mask[y * text->stride + pen + x];
+				if (fb->mask[y * fb->width + x] > *m) {
+					*m = fb->mask[y * fb->width + x]; /* coverage, 255 when not smoothed */
 				}
 			}
 		}
-		pen += fb.advance;
-		free(fb.mask);
+		pen_f += smooth ? fb->advance_f : fb->advance;
 	}
 
-	text->ink_l = text->ink_r = -1;
-	for (int x = 0; x < text->width; x++) {
-		for (int y = 0; y < text->height; y++) {
-			if (text->mask[y * text->stride + x]) {
-				if (text->ink_l < 0) {
-					text->ink_l = x;
+	/* Where the ink is, for aligning and centring. Smoothed letters have
+	 * faint edge pixels a round letter's shows a column early, so left-
+	 * aligned lines (a menu's items) wandered by a pixel or two: only
+	 * pixels at least 40% covered count, unless a text has none. */
+	const uint8_t at_least = prefs.outline && prefs.smooth ? 100 : 1;
+	for (int pass = 0; pass < 2; pass++) {
+		const uint8_t threshold = pass ? 1 : at_least;
+		text->ink_l = text->ink_r = -1;
+		for (int x = 0; x < text->width; x++) {
+			for (int y = 0; y < text->height; y++) {
+				if (text->mask[y * text->stride + x] >= threshold) {
+					if (text->ink_l < 0) {
+						text->ink_l = x;
+					}
+					text->ink_r = x;
+					break;
 				}
-				text->ink_r = x;
-				break;
 			}
 		}
+		if (text->ink_l >= 0 || threshold == 1) {
+			break;
+		}
+	}
+	/* Outline text lines up on where its first letter is set, not on that
+	 * letter's ink: a kanji or kana sits in its square with some room on
+	 * the left (キ, 一, 数 more than ア), so lines aligned on ink looked a
+	 * pixel apart. Japanese is set on the squares, as Mac OS did. */
+	if (prefs.outline && first_pen >= 0 && text->ink_l > first_pen) {
+		text->ink_l = first_pen;
 	}
 	return text;
 }
@@ -876,12 +1258,74 @@ struct plat_text *text_render_font(const char *utf8, int max_ink_width, enum pl_
 	return text;
 }
 
+/* A stacked text's lines, each redrawn in `st`, stacked as items.cpp stacks
+ * them at 1x: one line's height apart, each centred or from the left, ink
+ * from column 0. */
+static struct plat_text *render_stacked(const struct plat_text *text, const struct style *st) {
+	char *copy = strdup(text->utf8);
+	struct plat_text *lines[16];
+	int n = 0, width = 0, pitch = 0;
+	for (char *save = NULL, *line = strtok_r(copy, "\n", &save); line && n < 16;
+			line = strtok_r(NULL, "\n", &save)) {
+		struct plat_text *l = render_exact(line, st);
+		if (!l) {
+			continue;
+		}
+		lines[n++] = l;
+		if (l->ink_l >= 0 && l->ink_r - l->ink_l + 1 > width) {
+			width = l->ink_r - l->ink_l + 1;
+		}
+		if (l->height > pitch) {
+			pitch = l->height;
+		}
+	}
+	free(copy);
+	if (!n || !width) {
+		for (int i = 0; i < n; i++) {
+			text_destroy(lines[i]);
+		}
+		return NULL;
+	}
+	struct plat_text *t = calloc(1, sizeof(*t));
+	t->width = t->stride = t->advance = width;
+	t->height = pitch * n;
+	t->baseline = lines[0]->baseline;
+	t->mask = calloc((size_t)t->stride * t->height, 1);
+	for (int i = 0; i < n; i++) {
+		const struct plat_text *l = lines[i];
+		if (l->ink_l >= 0) {
+			const int inkw = l->ink_r - l->ink_l + 1;
+			const int x0 = (text->stacked == 2 ? (width - inkw) / 2 : 0) - l->ink_l;
+			for (int y = 0; y < l->height; y++) {
+				for (int x = l->ink_l; x <= l->ink_r; x++) {
+					t->mask[(pitch * i + y) * t->stride + x0 + x] = l->mask[y * l->stride + x];
+				}
+			}
+		}
+		text_destroy(lines[i]);
+	}
+	t->ink_l = 0;
+	t->ink_r = width - 1;
+	t->utf8 = strdup(text->utf8);
+	t->font = text->font;
+	t->stacked = text->stacked;
+	return t;
+}
+
 struct plat_text *text_render_scaled(const struct plat_text *text, int quarters) {
-	if (!text || !text->utf8 || quarters < 5 || quarters > 7 || text->font < 0 || text->font > 2) {
+	if (!text || !text->utf8 || quarters < 5 || text->font < 0 || text->font > 2 ||
+			quarters > (outline_text() ? MAX_QUARTERS : 7)) {
 		return NULL;
 	}
 	struct style st;
 	style_for(text->font, quarters, &st);
+	if (text->stacked) {
+		struct plat_text *scaled = render_stacked(text, &st);
+		if (scaled) {
+			scaled->font = text->font;
+		}
+		return scaled;
+	}
 	struct plat_text *scaled = render_exact(text->utf8, &st);
 	if (scaled) {
 		scaled->font = text->font;
