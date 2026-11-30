@@ -25,7 +25,6 @@
 
 #include "alert.h"
 #include "platinumshell.h"
-#include "process.h"
 #include "tr.h"
 
 static constexpr int LATER_DAYS = 14;
@@ -93,15 +92,6 @@ static bool nativeInstalled(const Adapter &adapter) {
      * the user's own assets into their profile; keep offering setup until
      * the profile is ready. */
     return adapter.ready.isEmpty() || QFileInfo::exists(expandHome(adapter.ready));
-}
-
-static bool nativeApplication(const Adapter &adapter) {
-    for (const QString &path : adapter.nativePaths) {
-        if (QFileInfo::exists(expandHome(path))) {
-            return true;
-        }
-    }
-    return false;
 }
 
 static bool recentlyLater(const QString &id) {
@@ -311,26 +301,6 @@ private:
             setup->setEnabled(false);
             later->setEnabled(false);
             never->setEnabled(false);
-            /* The workspace can be a package the adapter only sets up
-             * (it reads the user's own Illustrator 9 for the artwork). */
-            if (!c.adapter.package.isEmpty() && !nativeApplication(c.adapter)) {
-                bool installed = false;
-                QString error;
-                runHelper("appstore", "appstore", "software",
-                    { "install", c.adapter.package }, &installed, &error);
-                if (!installed) {
-                    QString text = c.adapter.nativeName + " could not be installed.";
-                    if (!error.isEmpty()) {
-                        text += "\n\n" + error;
-                    }
-                    text += "\n\nInstall it from Software ▸ Extras, then try again.";
-                    Alert::ask(text, "OK", {});
-                    setup->setEnabled(true);
-                    later->setEnabled(true);
-                    never->setEnabled(true);
-                    return;
-                }
-            }
             auto *process = new QProcess(this);
             auto *errors = new QString;
             connect(process, &QProcess::readyReadStandardError, [process, errors] {
@@ -340,13 +310,16 @@ private:
                 }
             });
             connect(process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-                    [this, row, process, errors, c](int code, QProcess::ExitStatus status) {
+                    [this, row, setup, later, never, process, errors, c](int code, QProcess::ExitStatus status) {
                 if (status == QProcess::NormalExit && code == 0) {
                     writeState(c.adapter.id, "done");
                     row->deleteLater();
                     Alert::ask(c.adapter.nativeName + " is now in your Applications folder.", "OK", {});
                     maybeDone();
                 } else {
+                    setup->setEnabled(true);
+                    later->setEnabled(true);
+                    never->setEnabled(true);
                     QString text = c.adapter.nativeName + " could not be set up.";
                     if (!errors->trimmed().isEmpty()) {
                         text += "\n\n" + errors->trimmed().right(1200);
@@ -356,8 +329,11 @@ private:
                 delete errors;
                 process->deleteLater();
             });
-            connect(process, &QProcess::errorOccurred, [this, process, errors](QProcess::ProcessError error) {
+            connect(process, &QProcess::errorOccurred, [this, setup, later, never, process, errors](QProcess::ProcessError error) {
                 if (error == QProcess::FailedToStart) {
+                    setup->setEnabled(true);
+                    later->setEnabled(true);
+                    never->setEnabled(true);
                     Alert::ask("The setup helper could not be started.", "OK", {});
                     delete errors;
                     process->deleteLater();

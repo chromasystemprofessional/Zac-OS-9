@@ -39,7 +39,8 @@ one:
   "native": {
     "name": "Illustrator 9 Workspace",
     "desktop": "illustrator9-workspace",
-    "paths": ["~/.local/opt/inkscape-ai9/bin/inkscape"],
+    "paths": ["~/.local/opt/inkscape-ai9/bin/inkscape",
+              "/usr/lib/zacos9/illustrator9/bin/inkscape"],
     "package": "zacos9-illustrator9",
     "ready": "~/.config/inkscape-ai9/icons/AI9/index.theme"
   },
@@ -54,10 +55,9 @@ from the classic application is installed system-wide or redistributed.
 The Photoshop 6 adapter works the same way and builds the GIMP workspace
 described in [Photoshop 6 workspace](photoshop6.md).
 
-`package` names the native replacement's Debian package.  When the native
-application is missing, **Set Up** asks Software's privileged helper to
-install that package (or reports that it should be installed from Software ▸
-Extras), then runs the adapter.  `ready` is the file the adapter creates
+`package` names the native replacement's Debian package.  The adapter
+downloads and installs that package when the native application is missing;
+**Set Up** then runs the adapter.  `ready` is the file the adapter creates
 once the user's own artwork is in the profile; with it set, a just-installed
 package keeps the setup offer until that file exists.
 
@@ -76,8 +76,8 @@ more specific version (`9.0` over `9`).
 
 Each row has:
 
-- **Set Up** — install the native package if it is missing, run the
-  adapter and report the result
+- **Set Up** — run the adapter, which installs the native package if it is
+  missing, and report the result
 - **Later** — do not offer this application again for 14 days
 - **Don’t Ask** — never offer it again
 

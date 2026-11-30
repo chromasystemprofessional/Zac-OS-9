@@ -33,10 +33,15 @@ static QString markerFile() {
 
 static bool workspaceReady() {
     const QString profile = profileDir();
-    const QString entry = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)
-        + "/applications/illustrator9-workspace.desktop";
+    bool entry = false;
+    for (const QString &dir : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation)) {
+        if (QFileInfo::exists(dir + "/applications/illustrator9-workspace.desktop")) {
+            entry = true;
+            break;
+        }
+    }
     return QFileInfo::exists(profile + "/icons/AI9/index.theme") &&
-        QFileInfo::exists(entry) &&
+        entry &&
         (QFileInfo::exists(QDir::homePath() + "/.local/opt/inkscape-ai9/bin/inkscape") ||
          QFileInfo::exists("/usr/lib/zacos9/illustrator9/bin/inkscape"));
 }
@@ -94,7 +99,9 @@ public:
         setWindowTitle("Illustrator 9 Workspace");
         setFixedSize(360, 96);
         auto *layout = new QVBoxLayout(this);
-        auto *label = new QLabel("Setting up the native Illustrator 9 workspace…", this);
+        auto *label = new QLabel(
+            "Setting up the native Illustrator 9 workspace…\n"
+            "An administrator password may be requested for the native app.", this);
         label->setWordWrap(true);
         auto *bar = new QProgressBar(this);
         bar->setRange(0, 0);
