@@ -84,6 +84,7 @@ usr/libexec/zacos9/zacos9-intel-graphics
 usr/libexec/zacos9/zacos9-mac-mount
 usr/libexec/zacos9/zacos9-memory-helper
 usr/libexec/zacos9/zacos9-modules-helper
+usr/libexec/zacos9/zacos9-nouveau-legacy
 usr/libexec/zacos9/zacos9-sharing-helper
 usr/share/applications/zacos9-accessibility.desktop
 usr/share/applications/zacos9-appearance.desktop

@@ -10,6 +10,8 @@ import tempfile
 import unittest
 
 root = Path(__file__).resolve().parents[2]
+nouveau_legacy = (sys.argv.pop(4) if len(sys.argv) > 4
+                  else str(root / "hardware/zacos9-nouveau-legacy"))
 hdmi_watchdog = sys.argv.pop(3) if len(sys.argv) > 3 else str(root / "hardware/zacos9-hdmi-watchdog")
 gpe_guard = sys.argv.pop(2) if len(sys.argv) > 2 else str(root / "hardware/zacos9-gpe-guard")
 hda_load = sys.argv.pop(1) if len(sys.argv) > 1 else str(root / "hardware/zacos9-hda-load")
@@ -142,6 +144,51 @@ class GpeGuardTests(unittest.TestCase):
         out = self.guard({"gpe6E": counter(0)}, {"gpe6E": counter(90000)})
         self.assertEqual((self.gpes / "gpe6E").read_text(), counter(0))
         self.assertEqual(out, "")
+
+
+class NouveauLegacyTests(unittest.TestCase):
+    """The GeForce 9400M IDs select legacy DRM; every other card leaves it
+    alone."""
+
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp())
+        self.sysfs = self.dir / "sys"
+        self.driver = self.sysfs / "bus/pci/drivers/nouveau"
+        self.driver.mkdir(parents=True)
+
+    def card(self, vendor, device, driver="nouveau"):
+        node = self.sysfs / "class/drm/renderD128/device"
+        write(node / "vendor", vendor + "\n")
+        write(node / "device", device + "\n")
+        link = node / "driver"
+        if link.is_symlink() or link.exists():
+            link.unlink()
+        link.symlink_to(self.sysfs / "bus/pci/drivers" / driver)
+        (self.sysfs / "bus/pci/drivers" / driver).mkdir(parents=True, exist_ok=True)
+
+    def legacy(self):
+        env = dict(os.environ, ZACOS9_SYSFS=str(self.sysfs))
+        return subprocess.run(["sh", nouveau_legacy], env=env, check=True,
+                              capture_output=True, text=True).stdout
+
+    def test_imac_9400m_uses_legacy_drm(self):
+        self.card("0x10de", "0x0869")
+        self.assertEqual(self.legacy(), "1\n")
+
+    def test_macbook_9400m_uses_legacy_drm(self):
+        self.card("0x10de", "0x0863")
+        self.assertEqual(self.legacy(), "1\n")
+
+    def test_other_nvidia_keeps_atomic(self):
+        self.card("0x10de", "0x065b")  # GeForce GT 120
+        self.assertEqual(self.legacy(), "")
+
+    def test_other_driver_keeps_atomic(self):
+        self.card("0x10de", "0x0869", "nvidia")
+        self.assertEqual(self.legacy(), "")
+
+    def test_no_render_node_keeps_atomic(self):
+        self.assertEqual(self.legacy(), "")
 
 
 def pcm_status(hw, trigger="2077.837486253", state="RUNNING"):
