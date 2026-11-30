@@ -8,9 +8,9 @@ side.
 
 The fork is published at
 [inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9),
-with its source and a `zacos9-illustrator9` package. In ZacOS, **Apple menu >
-New Tricks > Extras > Illustrator 9 Workspace** installs that package and
-starts the setup; the Classic Applications prompt at login does the same.
+with its source and a `zacos9-illustrator9` package. The Classic Applications
+prompt installs that package and starts the setup automatically; the
+Software ▸ Extras entry remains available for a manual install.
 
 ## Install paths
 
@@ -28,6 +28,7 @@ The supported user install is self-contained:
 | Desktop entry | `~/.local/share/applications/illustrator9-workspace.desktop` |
 | Desktop icon | `~/.local/share/icons/illustrator9.png` |
 | Cached copy of the user's AI9 app | `~/.cache/zacos9/illustrator9/app` |
+| Downloaded Inkscape-AI9 package | `~/.cache/zacos9/illustrator9/release` |
 
 The launcher is independent of the source checkout; it always runs the
 installed application and resets the six palette groups from
@@ -48,22 +49,25 @@ No Adobe artwork is shipped with ZacOS. The installer reads the user's own
 Illustrator 9 and writes the AI9 tool icons used by the fork into the user's
 profile. Cursor overrides already present in the profile are kept.
 
-1. Install the Inkscape-AI9 application: **New Tricks > Extras > Illustrator
-   9 Workspace**, or a source build into `~/.local/opt/inkscape-ai9` (or set
-   `PREFIX` to another location).
-2. Run the installer:
+1. Run the installer (or let **Classic Applications** run it):
 
    ```sh
    tools/ai9/install-illustrator9.sh
    ```
 
-   or, from an installed system:
+   From an installed system, run
+   `/usr/share/zacos9/tools/ai9/install-illustrator9.sh`. If the native
+   application is missing, the installer downloads the latest
+   `zacos9-illustrator9` package from the Inkscape-AI9 release, checks its
+   SHA-256 against the release metadata, and installs it through the Software
+   helper.  `pkexec` may ask for an administrator password.  A source build
+   into `~/.local/opt/inkscape-ai9` (or `PREFIX` pointing at another
+   location) is still used when present.
 
-   ```sh
-   /usr/share/zacos9/tools/ai9/install-illustrator9.sh
-   ```
+   To install from a package you already downloaded, set
+   `AI9_PACKAGE_DEB=/path/to/zacos9-illustrator9_*.deb`.
 
-3. The installer finds Illustrator 9 in this order:
+2. The installer finds Illustrator 9 in this order:
 
    - `~/Classic/Adobe Illustrator 9.0` (an extracted copy with `.rsrc`)
    - the Macintosh HD image in Old Dog, `~/Classic/Macintosh HD (PPC).dsk`,
@@ -73,7 +77,7 @@ profile. Cursor overrides already present in the profile are kept.
    It extracts the AI9 resource fork, rebuilds `icons/AI9`, and preserves the
    user's existing profile, preferences and palette state.
 
-4. Launch **Illustrator 9 Workspace** from Applications, or run:
+3. Launch **Illustrator 9 Workspace** from Applications, or run:
 
    ```sh
    illustrator9
@@ -98,10 +102,11 @@ it shows a **Classic Applications** window with:
 > Set up **Illustrator 9 Workspace**
 > **Set Up**   **Later**   **Don't Ask**
 
-**Set Up** runs the installer and asset extractor, then says the workspace is
-in Applications. **Later** remembers the choice for 14 days. **Don't Ask**
-stops the offer. If the workspace is already set up, the check exits silently;
-if Old Dog has no Illustrator 9, it also exits silently.
+**Set Up** installs the `zacos9-illustrator9` package when it is missing,
+reads the AI9 artwork into the profile, and puts the workspace in
+Applications. **Later** remembers the choice for 14 days. **Don't Ask** stops
+the offer. If the workspace is already set up, the check exits silently; if
+Old Dog has no Illustrator 9, it also exits silently.
 
 See [Classic applications](classic-apps.md) for the catalog, registry and
 adapter design.
