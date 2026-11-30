@@ -50,6 +50,9 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **Illustrator 9 Workspace** installs from Software ▸ Extras: the published
+  Inkscape-AI9 fork, with the AI9 icons, cursors and palettes read from the
+  user's own Illustrator 9 in Old Dog.
 - **Applications and Old Dog fixes:** Applications > Utilities lists the
   system tools installed since the system, and Applications finds the
   components of metapackages and transitional packages. Old Dog starts

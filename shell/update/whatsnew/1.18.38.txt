@@ -1,0 +1,8 @@
+ZacOS 9 1.18.38 makes the native Illustrator 9 workspace installable from
+Software. Choose Apple menu > New Tricks > Extras > Illustrator 9 Workspace:
+it installs the published Inkscape-AI9 fork, then reads the AI9 icons,
+cursors and palettes from your own Illustrator 9 in Old Dog into your
+profile.
+
+The Classic Applications prompt at login can install the workspace too, and
+keeps offering it until that artwork is set up.

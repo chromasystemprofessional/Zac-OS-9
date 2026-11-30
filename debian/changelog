@@ -1,3 +1,13 @@
+zacos9 (1.18.38) trixie; urgency=medium
+
+  * Software: Extras offers Illustrator 9 Workspace, the published
+    Inkscape-AI9 fork, and starts its setup after installing the package.
+  * Classic Applications: Set Up installs zacos9-illustrator9 when it is
+    missing and keeps the offer until the user's own AI9 artwork is in the
+    profile.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 17:17:00 -0500
+
 zacos9 (1.18.37) trixie; urgency=medium
 
   * Finder: Applications > Utilities shows the system tools installed since
