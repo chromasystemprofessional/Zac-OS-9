@@ -1,18 +1,20 @@
 # Illustrator 9 workspace (native Inkscape-AI9)
 
-This is the native Illustrator 9-style workspace: an Inkscape 1.4 fork with
-AI9's toolbox, palettes, menus, cursors, startup art and workspace geometry.
-It is not the Classic Illustrator in Old Dog. Old Dog keeps running the real
-AI9 for classic-only features; this fork is what users draw in on the Linux
+This is the native Illustrator 9-style workspace: an Inkscape 1.4 workspace
+with AI9's toolbox, palettes, menus, cursors, startup art and workspace
+geometry.  It uses the optional Inkscape-AI9 build when it is installed and
+otherwise the system Inkscape with the same profile and window rules.  It is
+not the Classic Illustrator in Old Dog. Old Dog keeps running the real AI9
+for classic-only features; this workspace is what users draw in on the Linux
 side.
 
 ## Final install path (per user)
 
-The supported user install is self-contained:
+The supported user install is self-contained apart from Inkscape itself:
 
 | What | Path |
 | --- | --- |
-| Inkscape-AI9 application | `~/.local/opt/inkscape-ai9` |
+| Inkscape application (Inkscape-AI9 when installed) | `~/.local/opt/inkscape-ai9` |
 | Stable launcher | `~/.local/bin/illustrator9` |
 | Profile, themes and dialog state | `~/.config/inkscape-ai9` |
 | Extracted AI9 icon theme | `~/.config/inkscape-ai9/icons/AI9` |
@@ -36,11 +38,15 @@ A distribution package should use:
 ## Bringing the artwork over from Old Dog
 
 No Adobe artwork is shipped with ZacOS. The installer reads the user's own
-Illustrator 9 and writes the AI9 tool icons used by the fork into the user's
-profile. Cursor overrides already present in the profile are kept.
+Illustrator 9 and writes the AI9 tool icons into the user's profile. Cursor
+overrides already present in the profile are kept.
 
-1. Install the Inkscape-AI9 application into `~/.local/opt/inkscape-ai9`
-   (or set `PREFIX` to a system location).
+1. Install Inkscape 1.4, or the optional Inkscape-AI9 build into
+   `~/.local/opt/inkscape-ai9` (or set `PREFIX` to a system location).  The
+   Inkscape-AI9 build is separate from ZacOS and is not part of this
+   repository; build it from its own source if you have it.  Without it, the
+   installer links the system Inkscape into the same place, with the AI9
+   profile and the compositor's AI9 window rules.
 2. Run the installer:
 
    ```sh
@@ -98,7 +104,7 @@ adapter design.
 
 ## What still comes from Inkscape
 
-The native fork uses Inkscape's engines for the layer tree, align and
+The workspace uses Inkscape's engines for the layer tree, align and
 transform maths, undo history and document resources. Those panels keep their
 full functionality and wear AI9's tab names and chrome. The Appearance, Color
 and Swatches panels have custom AI9 controls (fill/stroke, stroke width,

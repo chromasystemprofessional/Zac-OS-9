@@ -16,11 +16,22 @@ CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/zacos9/illustrator9
 say() { printf '%s\n' "$*"; }
 die() { printf 'install-illustrator9: %s\n' "$*" >&2; exit 1; }
 
-# 1. The native fork itself.
+# 1. The native application.  Inkscape-AI9 gives the exact AI9 chrome; without
+# it, the system Inkscape uses the same profile and the compositor's AI9 window
+# rules, so the workspace still opens.
 if [ ! -x "$PREFIX/bin/inkscape" ]; then
-    [ -d "$BUILD" ] || die "no Inkscape-AI9 build at $BUILD; build it first (see CONTRIBUTING.md)"
-    say "Installing Inkscape-AI9 into $PREFIX"
-    cmake --install "$BUILD" --prefix "$PREFIX" >/dev/null
+    if [ -d "$BUILD" ]; then
+        say "Installing Inkscape-AI9 into $PREFIX"
+        cmake --install "$BUILD" --prefix "$PREFIX" >/dev/null
+    elif command -v inkscape >/dev/null 2>&1; then
+        if ! mkdir -p "$PREFIX/bin" 2>/dev/null; then
+            die "cannot write the Inkscape launcher into $PREFIX; install Inkscape-AI9 there first"
+        fi
+        ln -sf "$(command -v inkscape)" "$PREFIX/bin/inkscape"
+        say "Inkscape-AI9 is not installed; using the system Inkscape at $(command -v inkscape)"
+    else
+        die "no Inkscape-AI9 build at $BUILD and Inkscape is not installed; install Inkscape first"
+    fi
 fi
 
 # 2. The user's own Illustrator 9 app is the source of the artwork.
@@ -78,7 +89,7 @@ cat > "$HOME/.local/share/applications/illustrator9-workspace.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=Illustrator 9 Workspace
-Comment=Inkscape fork styled after Illustrator 9
+Comment=Inkscape workspace styled after Illustrator 9
 Exec=$HOME/.local/bin/illustrator9 %F
 Icon=$HOME/.local/share/icons/illustrator9.png
 Terminal=false
