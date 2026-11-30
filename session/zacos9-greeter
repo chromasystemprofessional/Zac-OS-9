@@ -34,6 +34,14 @@ if [ -z "${WLR_RENDERER:-}" ]; then
 	$gpu || export WLR_RENDERER=pixman
 fi
 
+# NVIDIA MCP79/MCP7A (GeForce 9400M, the 2009 Macs): see zacos9-session
+# for why legacy DRM avoids the spinning nouveau display worker.
+nouveau_legacy=/usr/libexec/zacos9/zacos9-nouveau-legacy
+if [ -z "${WLR_DRM_NO_ATOMIC:-}" ] && [ -x "$nouveau_legacy" ] &&
+		[ "$("$nouveau_legacy")" = 1 ]; then
+	export WLR_DRM_NO_ATOMIC=1
+fi
+
 login=/usr/libexec/zacos9/zacos9-login
 status=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/zacos9-login.XXXXXX") || status=
 if [ -x "$login" ] && [ -n "$status" ]; then
