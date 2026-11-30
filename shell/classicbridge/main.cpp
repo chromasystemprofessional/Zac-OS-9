@@ -25,6 +25,7 @@
 
 #include "alert.h"
 #include "platinumshell.h"
+#include "process.h"
 #include "tr.h"
 
 static constexpr int LATER_DAYS = 14;
@@ -34,7 +35,7 @@ struct CatalogApp {
 };
 
 struct Adapter {
-    QString id, matchName, matchVersion, nativeName, desktop, package, prompt, setup;
+    QString id, matchName, matchVersion, nativeName, desktop, package, prompt, setup, ready;
     QStringList nativePaths;
 };
 
@@ -78,6 +79,23 @@ static bool nativeInstalled(const Adapter &adapter) {
     if (!entry) {
         return false;
     }
+    bool found = false;
+    for (const QString &path : adapter.nativePaths) {
+        if (QFileInfo::exists(expandHome(path))) {
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        return false;
+    }
+    /* A package can install the application before the adapter has read
+     * the user's own assets into their profile; keep offering setup until
+     * the profile is ready. */
+    return adapter.ready.isEmpty() || QFileInfo::exists(expandHome(adapter.ready));
+}
+
+static bool nativeApplication(const Adapter &adapter) {
     for (const QString &path : adapter.nativePaths) {
         if (QFileInfo::exists(expandHome(path))) {
             return true;
@@ -210,6 +228,7 @@ private:
             a.nativeName = o.value("native").toObject().value("name").toString();
             a.desktop = o.value("native").toObject().value("desktop").toString();
             a.package = o.value("native").toObject().value("package").toString();
+            a.ready = o.value("native").toObject().value("ready").toString();
             for (const QJsonValue &p : o.value("native").toObject().value("paths").toArray()) {
                 a.nativePaths << p.toString();
             }
@@ -292,6 +311,26 @@ private:
             setup->setEnabled(false);
             later->setEnabled(false);
             never->setEnabled(false);
+            /* The workspace can be a package the adapter only sets up
+             * (it reads the user's own Illustrator 9 for the artwork). */
+            if (!c.adapter.package.isEmpty() && !nativeApplication(c.adapter)) {
+                bool installed = false;
+                QString error;
+                runHelper("appstore", "appstore", "software",
+                    { "install", c.adapter.package }, &installed, &error);
+                if (!installed) {
+                    QString text = c.adapter.nativeName + " could not be installed.";
+                    if (!error.isEmpty()) {
+                        text += "\n\n" + error;
+                    }
+                    text += "\n\nInstall it from Software ▸ Extras, then try again.";
+                    Alert::ask(text, "OK", {});
+                    setup->setEnabled(true);
+                    later->setEnabled(true);
+                    never->setEnabled(true);
+                    return;
+                }
+            }
             auto *process = new QProcess(this);
             auto *errors = new QString;
             connect(process, &QProcess::readyReadStandardError, [process, errors] {
