@@ -198,6 +198,27 @@ Description: ZacOS 9 login window for greetd
  own, draws the ZacOS 9 login screen, and falls back to tuigreet when the
  graphical window cannot start.
 
+Package: zacos9-illustrator9
+Architecture: amd64
+Version: 1.4-ai9-1
+Priority: optional
+Section: graphics
+Maintainer: adamjlawson-ctrl <adamjlawson@gmail.com>
+Installed-Size: 199928
+Depends: lib2geom1.4.0 (>= 1.4), libatkmm-1.6-1v5 (>= 2.28.4), libboost-filesystem1.83.0 (>= 1.83.0), libc6 (>= 2.38), libcairo-gobject2 (>= 1.10.0), libcairo2 (>= 1.18.0), libcairomm-1.0-1v5 (>= 1.14.5), libcdr-0.1-1, libepoxy0 (>= 1.0), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.7.1), libgc1 (>= 1:7.2d), libgcc-s1 (>= 4.0), libgdk-pixbuf-2.0-0 (>= 2.22.0), libglib2.0-0t64 (>= 2.80.0), libglibmm-2.4-1t64 (>= 2.66.8), libgomp1 (>= 4.9), libgsl28 (>= 2.8+dfsg), libgspell-1-3 (>= 1.8.2), libgtk-3-0t64 (>= 3.23.1), libgtkmm-3.0-1t64 (>= 3.24.10), libgtksourceview-4-0 (>= 2.91.4), libharfbuzz0b (>= 2.6.5), libjpeg62-turbo (>= 1.3.1), liblcms2-2 (>= 2.2+git20110628), libpango-1.0-0 (>= 1.44.3), libpangocairo-1.0-0 (>= 1.14.0), libpangoft2-1.0-0 (>= 1.47.0), libpangomm-1.4-1v5 (>= 2.46.4), libpng16-16t64 (>= 1.6.46), libpoppler-glib8t64 (>= 0.18.0), libpoppler147 (>= 25.03.0), libpotrace0, libreadline8t64 (>= 6.0), librevenge-0.0-0, libsigc++-2.0-0v5 (>= 2.8.0), libstdc++6 (>= 14), libvisio-0.1-1, libwpg-0.3-3, libxml2 (>= 2.7.4), libxslt1.1 (>= 1.1.25), zlib1g (>= 1:1.1.4)
+Filename: ./zacos9-illustrator9_1.4-ai9-1_amd64.deb
+Size: 26343016
+MD5sum: d38c6bc6992743ec3f79db0202372af4
+SHA1: 0ba61d5ffa7cd5f4094612445ebf6145b209d8ae
+SHA256: cf3f0591427ca60adf9be42b3aca5181b747fe07a5b1002f007c4177bd2ef292
+SHA512: f170e43b0dd997f65b743c282bf9734e9c1d3416fe620e73c872cdac894237127003f142d36dfd89e240962003198df6f5fd25d43f20bf4fdf5b4338f06bf37d
+Homepage: https://github.com/chromasystemprofessional/inkscape-ai9
+Description: Inkscape-AI9, the Illustrator 9 workspace for ZacOS 9
+ An Inkscape 1.4 fork with Illustrator 9's floating two-column tool
+ palette, menu names and workspace geometry. No Adobe artwork is
+ included; the ZacOS setup adapter reads the user's own Illustrator 9
+ installation for icons, cursors and templates.
+
 Package: zacos9-session
 Architecture: amd64
 Version: 1.18.28
