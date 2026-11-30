@@ -1,3 +1,14 @@
+zacos9 (1.18.41) trixie; urgency=medium
+
+  * ZacOS 9 1.18.41 fixes setting up the Photoshop 6 workspace when the
+    Illustrator 9 package is installed. The workspace now writes its
+    launcher to ~/.local/bin instead of the read-only Illustrator 9 package
+    folder, so Classic Applications completes the setup instead of reporting
+    "Permission denied". An unwritable PREFIX now falls back to ~/.local as
+    well.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 17:06:32 -0500
+
 zacos9 (1.18.40) trixie; urgency=medium
 
   * ZacOS 9 1.18.40 makes the Illustrator 9 workspace set itself up from

@@ -76,8 +76,15 @@ cp "$HERE/themes/Photoshop6/gimp-light.css" "$THEME/gimp-light.css"
 say "Installed the Photoshop6 GIMP theme"
 
 # 4. Stable launcher.  It keeps one GIMP process for this profile and restores
-#    the fixed Photoshop 6 dock layout on a cold start.
-mkdir -p "$PREFIX/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons"
+#    the fixed Photoshop 6 dock layout on a cold start.  A system prefix (for
+#    example the Illustrator 9 package's /usr/lib/zacos9/illustrator9) is not
+#    writable by the user, so fall back to ~/.local instead of failing.
+if ! mkdir -p "$PREFIX/bin" 2>/dev/null || [ ! -w "$PREFIX/bin" ]; then
+    say "Cannot write to $PREFIX/bin; installing the launcher in $HOME/.local/bin"
+    PREFIX=$HOME/.local
+    mkdir -p "$PREFIX/bin"
+fi
+mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons"
 cat > "$PREFIX/bin/photoshop6" <<'LAUNCH'
 #!/bin/sh
 profile="${GIMP3_DIRECTORY:-$HOME/.config/gimp-photoshop6}"

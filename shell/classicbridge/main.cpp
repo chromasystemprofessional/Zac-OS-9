@@ -350,7 +350,8 @@ private:
             if (c.app.source == "host" && c.adapter.id == "photoshop-6") {
                 env.insert("PS6_SOURCE", c.app.path);
             }
-            if (QFileInfo::exists("/usr/lib/zacos9/illustrator9/bin/inkscape")) {
+            if (c.adapter.id == "illustrator-9" &&
+                QFileInfo::exists("/usr/lib/zacos9/illustrator9/bin/inkscape")) {
                 env.insert("PREFIX", "/usr/lib/zacos9/illustrator9");
             }
             process->setProcessEnvironment(env);
