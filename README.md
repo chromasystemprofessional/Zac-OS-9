@@ -52,9 +52,6 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 - **2009 iMac GeForce 9400M:** legacy DRM keeps nouveau's display worker
   from spinning and using a third of the CPU.
-- **Illustrator 9 Workspace** installs from Software ▸ Extras: the published
-  Inkscape-AI9 fork, with the AI9 icons, cursors and palettes read from the
-  user's own Illustrator 9 in Old Dog.
 - **Applications and Old Dog fixes:** Applications > Utilities lists the
   system tools installed since the system, and Applications finds the
   components of metapackages and transitional packages. Old Dog starts
@@ -65,9 +62,14 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
   at login, and The Collar. Each screen can have its own panel and front
   program. Install it from Software ▸ Extras.
 - **Illustrator 9 and Photoshop 6 workspaces** run in the Inkscape-AI9 and
-  GIMP Photoshop 6 workspaces. Classic Applications finds both in Old Dog
-  and sets them up from your own Adobe installation, with the AI9 palettes
-  and the Photoshop 6 splash, icons, grey theme and toolbox.
+  GIMP Photoshop 6 workspaces. Classic Applications finds both in Old Dog,
+  installs the Illustrator 9 package automatically (falling back to the
+  system Inkscape if needed), and reads the AI9 artwork from your own Adobe
+  installation. The Photoshop 6 workspace has its own splash, icons, grey
+  theme and toolbox.
+- **Outline text** is available with `ui-text=outline`: kana, kanji and Latin
+  share an outline face at every scale, while the bitmap letters remain the
+  default.
 - **Bloodhound 1.4** brings Sherlock 2's channel bar, with People and ZacOS
   Help channels. **Classic** can open supported Mac OS 9 applications from
   the Sniffer and show their windows as ordinary ZacOS windows.

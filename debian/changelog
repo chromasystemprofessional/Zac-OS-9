@@ -1,3 +1,20 @@
+zacos9 (1.18.40) trixie; urgency=medium
+
+  * ZacOS 9 1.18.40 makes the Illustrator 9 workspace set itself up from
+    Classic Applications. It downloads and verifies the zacos9-illustrator9
+    package, installs it through Software, and falls back to the system
+    Inkscape if that is not possible. The AI9 icons, cursors and palettes
+    still come from your own Illustrator 9 in Old Dog.
+
+  * Outline text is available with ui-text=outline: kana, kanji and Latin
+    share an outline face at every scale, while the bitmap letters remain
+    the default. Large HFS files whose data or resource forks continue in
+    extents overflow records now copy correctly. Transition monoliths also
+    replace split packages at the same version, so a repository install can
+    convert cleanly.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 15:46:24 -0500
+
 zacos9 (1.18.39) trixie; urgency=medium
 
   * Hardware: the GeForce 9400M (MCP79/MCP7A) uses legacy DRM, so wlroots'
