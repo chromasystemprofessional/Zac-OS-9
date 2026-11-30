@@ -6,7 +6,16 @@ It is not the Classic Illustrator in Old Dog. Old Dog keeps running the real
 AI9 for classic-only features; this fork is what users draw in on the Linux
 side.
 
-## Final install path (per user)
+The fork is published at
+[inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9),
+with its source and a `zacos9-illustrator9` package. In ZacOS, **Apple menu >
+New Tricks > Extras > Illustrator 9 Workspace** installs that package and
+starts the setup; the Classic Applications prompt at login does the same.
+
+## Install paths
+
+The package installs the application, launcher and Applications entry; the
+per-user install is also supported for a source build.
 
 The supported user install is self-contained:
 
@@ -24,7 +33,7 @@ The launcher is independent of the source checkout; it always runs the
 installed application and resets the six palette groups from
 `~/.config/inkscape-ai9/dialogs-state-ai9.ini`.
 
-A distribution package should use:
+The `zacos9-illustrator9` package uses:
 
 | What | Path |
 | --- | --- |
@@ -39,8 +48,9 @@ No Adobe artwork is shipped with ZacOS. The installer reads the user's own
 Illustrator 9 and writes the AI9 tool icons used by the fork into the user's
 profile. Cursor overrides already present in the profile are kept.
 
-1. Install the Inkscape-AI9 application into `~/.local/opt/inkscape-ai9`
-   (or set `PREFIX` to a system location).
+1. Install the Inkscape-AI9 application: **New Tricks > Extras > Illustrator
+   9 Workspace**, or a source build into `~/.local/opt/inkscape-ai9` (or set
+   `PREFIX` to another location).
 2. Run the installer:
 
    ```sh

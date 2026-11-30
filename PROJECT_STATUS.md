@@ -118,6 +118,9 @@ This page is what's true now and what's next. What changed and when is in
   generic Classic Applications catalog, registry and bridge
   ([Classic applications](docs/classic-apps.md),
   [Illustrator 9](docs/illustrator9.md), [Photoshop 6](docs/photoshop6.md)).
+  The Inkscape-AI9 fork is published with its source and package at
+  [inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9),
+  and **Illustrator 9 Workspace** installs from Software ▸ Extras.
 - **The System Folder** works the way Mac OS 7 to 9's did, item by item:
   [`docs/system-folder.md`](docs/system-folder.md) has every item, what
   ZacOS has for it, and the order. All six items are done.
