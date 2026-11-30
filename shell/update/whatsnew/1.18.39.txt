@@ -1,0 +1,8 @@
+ZacOS 9 1.18.39 fixes the high idle CPU some 2009 iMacs showed. On the
+GeForce 9400M, wlroots' atomic display commits could leave a nouveau kernel
+worker spinning and using about a third of the processor. The session now
+uses legacy DRM for that card, which keeps the same screen, scaling and
+cursor without the busy worker.
+
+The login window gets the same fix, and a WLR_DRM_NO_ATOMIC setting of your
+own still wins.

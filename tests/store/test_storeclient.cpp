@@ -186,6 +186,23 @@ int main(int argc, char **argv) {
 		"file: is only for tests");
 	check(!parseExtraReleases("not json", "hue-v", "zacos9-extra-hue", "amd64").valid, "a bad reply is no release");
 
+	/* The shipped catalog's Illustrator extra: the package name must match
+	 * the release asset, and the setup program must be one the store may
+	 * start. */
+	qputenv("ZACOS9_STORE_CATALOG", (sourceTreePath("assets") + "/store/catalog.json").toUtf8());
+	const std::vector<StoreItem> shipped = storeItems();
+	const StoreItem *illustrator = nullptr;
+	for (const StoreItem &item : shipped) {
+		if (item.id == "extra-illustrator9") {
+			illustrator = &item;
+		}
+	}
+	check(illustrator && illustrator->source == "extra" &&
+		illustrator->extra == "illustrator9" &&
+		illustrator->packages == QStringList{ "zacos9-illustrator9" } &&
+		illustrator->extraStart == "zacos9-ai9setup",
+		"the shipped catalog offers the Illustrator 9 workspace and starts its setup");
+
 	/* ---- the catalog's Desktop alias, made and taken away as the app is --- */
 	QTemporaryDir aliasRoot;
 	QDir().mkpath(aliasRoot.path() + "/Desktop");

@@ -1,0 +1,24 @@
+#!/bin/sh
+# zacos9-nouveau-legacy: print 1 when this computer's nouveau GPU needs
+# wlroots' legacy DRM interface.
+#
+# The GeForce 9400M (MCP79/MCP7A, 10de:0863 and 10de:0869 — the 2009 Macs)
+# can leave nouveau's nv50_disp_atomic_commit_work waiting for a display
+# completion that never arrives. wlroots' atomic commits then spin in
+# kworker/u8:*-events_unbound and burn a CPU (issue #234). The kernel's
+# curs507a_prepare fix is a different path. Legacy DRM does not queue the
+# atomic worker and keeps the same screen, scale and software cursor.
+#
+# zacos9-session and zacos9-greeter use this before starting the compositor;
+# it prints nothing (and exits 0) for any other GPU. ZACOS9_SYSFS is for
+# tests.
+set -eu
+
+sysfs=${ZACOS9_SYSFS:-/sys}
+for node in "$sysfs"/class/drm/renderD*; do
+	[ -e "$node/device/driver" ] || continue
+	[ "$(basename "$(readlink -f "$node/device/driver")")" = nouveau ] || continue
+	case "$(cat "$node/device/vendor" 2>/dev/null):$(cat "$node/device/device" 2>/dev/null)" in
+	0x10de:0x0863 | 0x10de:0x0869) printf '1\n' ;;
+	esac
+done

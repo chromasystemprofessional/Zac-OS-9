@@ -4,7 +4,14 @@
 # nothing from Adobe is shipped with ZacOS.
 set -eu
 
-PREFIX=${PREFIX:-$HOME/.local/opt/inkscape-ai9}
+PREFIX=${PREFIX:-}
+if [ -z "$PREFIX" ]; then
+    if [ -x /usr/lib/zacos9/illustrator9/bin/inkscape ]; then
+        PREFIX=/usr/lib/zacos9/illustrator9
+    else
+        PREFIX=$HOME/.local/opt/inkscape-ai9
+    fi
+fi
 PROFILE=${INKSCAPE_PROFILE_DIR:-$HOME/.config/inkscape-ai9}
 AI9_SOURCE=${AI9_SOURCE:-$HOME/Classic/Adobe Illustrator 9.0}
 AI9_DISK=${AI9_DISK:-$HOME/Classic/Macintosh HD (PPC).dsk}
