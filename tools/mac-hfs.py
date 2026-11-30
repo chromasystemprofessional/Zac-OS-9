@@ -232,17 +232,19 @@ class HFSVolume(_Volume):
 		if self.extents:
 			node_size = _u16(self.extents, 32)
 			first_leaf = _u32(self.extents, 24)
-			if node_size >= 512 and node_size % 2:
+			if node_size >= 512 and not node_size % 2:
 				for node, offset in self._btree_records(self.extents, node_size, first_leaf):
 					length = node[offset]
-					if length < 8 or offset + 1 + length > node_size:
+					# HFS extents keys are seven bytes: fork type, file ID
+					# and the first logical block in the overflow fork.
+					if length < 7 or offset + 1 + length > node_size:
 						continue
 					file_id = _u32(node, offset + 2)
 					record = offset + 1 + length
 					if record & 1:
 						record += 1
-					self.overflows.setdefault((node[offset + 1], file_id), []).extend(
-						_extents16(node, record, 3))
+					self.overflows.setdefault((node[offset + 1], file_id), []).append(
+						(_u16(node, offset + 6), _extents16(node, record, 3)))
 
 	def fork(self, entry, resource):
 		if resource:
@@ -254,9 +256,10 @@ class HFSVolume(_Volume):
 			size = entry["data_size"]
 			kind = 0
 		extra = self.overflows.get((kind, entry["id"]), [])
-		if extra:
-			extents.extend(extra)
-			extents.sort(key=lambda extent: extent[0])
+		# The catalog holds the first extents; the overflow records follow
+		# in logical-block order, which need not match physical order.
+		for _start, more in sorted(extra):
+			extents.extend(more)
 		return self._fork(extents, size)
 
 
@@ -323,7 +326,7 @@ class HFSPlusVolume(_Volume):
 		if self.extents:
 			node_size = _u16(self.extents, 32)
 			first_leaf = _u32(self.extents, 24)
-			if node_size >= 512 and node_size % 2:
+			if node_size >= 512 and not node_size % 2:
 				for node, offset in self._btree_records(self.extents, node_size, first_leaf):
 					length = _u16(node, offset)
 					if length < 10 or offset + 2 + length > node_size:
@@ -332,8 +335,8 @@ class HFSPlusVolume(_Volume):
 					record = offset + 2 + length
 					if record & 1:
 						record += 1
-					self.overflows.setdefault((node[offset + 2], file_id), []).extend(
-						_extents(node, record, 8))
+					self.overflows.setdefault((node[offset + 2], file_id), []).append(
+						(_u32(node, offset + 8), _extents(node, record, 8)))
 
 	def fork(self, entry, resource):
 		if resource:
@@ -345,9 +348,10 @@ class HFSPlusVolume(_Volume):
 			size = entry["data_size"]
 			kind = 0
 		extra = self.overflows.get((kind, entry["id"]), [])
-		if extra:
-			extents.extend(extra)
-			extents.sort(key=lambda extent: extent[0])
+		# As for HFS: append overflow extents by their key's logical block,
+		# not by where they happen to sit on the volume.
+		for _start, more in sorted(extra):
+			extents.extend(more)
 		return self._fork(extents, size)
 
 
