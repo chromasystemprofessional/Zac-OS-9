@@ -14,7 +14,8 @@
           "~/.local/opt/inkscape-ai9/bin/inkscape",
           "/usr/lib/zacos9/illustrator9/bin/inkscape"
         ],
-        "package": "zacos9-illustrator9"
+        "package": "zacos9-illustrator9",
+        "ready": "~/.config/inkscape-ai9/icons/AI9/index.theme"
       },
       "prompt": "Illustrator 9 is installed in Old Dog. Set up the native Illustrator 9 workspace in your Applications folder?",
       "setup": "/usr/share/zacos9/tools/ai9/install-illustrator9.sh"
