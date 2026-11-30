@@ -87,6 +87,13 @@ else:
         "packages":["org.example.Paint"],"source":"flathub"}]}))
 )PY", true);
 	qputenv("ZACOS9_SOFTWARE_CATALOG_HELPER", discovery.toUtf8());
+	/* The extras repository's catalog: tests serve a file, and keep the
+	 * cache in this private home. Until the test at the end, it is empty. */
+	const QString remoteExtras = root.path() + "/remote-extras.json";
+	writeFile(remoteExtras, R"JSON({"items":[]})JSON");
+	const QString extrasCache = root.path() + "/cache/extras.json";
+	qputenv("ZACOS9_EXTRAS_CATALOG_URL", QUrl::fromLocalFile(remoteExtras).toString().toUtf8());
+	qputenv("ZACOS9_EXTRAS_CATALOG_CACHE", extrasCache.toUtf8());
 	writeFile(root.path() + "/flatpak", R"PY(#!/usr/bin/python3
 import os, pathlib, sys
 root = pathlib.Path(os.environ["TEST_STATE"])
@@ -359,5 +366,44 @@ elif args[0] == "remove":
 	assert(helperCalls.open(QIODevice::ReadOnly));
 	const QByteArray helperLog = helperCalls.readAll();
 	assert(helperLog.count("install-deb ") == 1 && helperLog.contains("remove zacos9-extra-hue"));
+
+	/* The extras catalog from the repository: a new extra appears without a
+	 * ZacOS release, a remote row replaces the shipped one with its name,
+	 * and the result is cached for the next visit. */
+	writeFile(remoteExtras, R"JSON({"items":[
+		{"id":"extra-hue","name":"Hue Lights","category":"Extras","blurb":"Remote lights",
+		 "packages":["zacos9-extra-hue"],"extra":{"id":"hue","start":"zacos9-collar-hue"}},
+		{"id":"extra-zaccard","name":"ZacCard","category":"Extras","blurb":"HyperCard stacks",
+		 "packages":["zacos9-extra-zaccard"],"extra":{"id":"zaccard"}}]})JSON");
+	{
+		StoreWindow remoteWindow;
+		remoteWindow.m_categoryList.select(remoteWindow.m_categories.indexOf("Extras"), true);
+		assert(waitFor([&] { return remoteWindow.m_extrasFetched; }));
+		assert(remoteWindow.m_shown.size() == 2);
+		assert(remoteWindow.m_shown[0]->blurb == "Remote lights");
+		assert(remoteWindow.m_shown[1]->name == "ZacCard" &&
+			remoteWindow.m_shown[1]->extra == "zaccard");
+		assert(QFile::exists(extrasCache));
+	}
+	/* Offline: the cache still lists them. */
+	qputenv("ZACOS9_EXTRAS_CATALOG_URL",
+		QUrl::fromLocalFile(root.path() + "/missing-extras.json").toString().toUtf8());
+	{
+		StoreWindow cachedWindow;
+		cachedWindow.m_categoryList.select(cachedWindow.m_categories.indexOf("Extras"), true);
+		assert(cachedWindow.m_shown.size() == 2 && cachedWindow.m_shown[1]->name == "ZacCard");
+		assert(waitFor([&] { return cachedWindow.m_extrasFetched; }));
+		assert(cachedWindow.m_shown.size() == 2);
+	}
+	/* A damaged reply leaves the cached list alone. */
+	writeFile(remoteExtras, "not json");
+	qputenv("ZACOS9_EXTRAS_CATALOG_URL", QUrl::fromLocalFile(remoteExtras).toString().toUtf8());
+	{
+		StoreWindow damagedWindow;
+		damagedWindow.m_categoryList.select(damagedWindow.m_categories.indexOf("Extras"), true);
+		assert(waitFor([&] { return damagedWindow.m_extrasFetched; }));
+		assert(damagedWindow.m_shown.size() == 2 &&
+			damagedWindow.m_shown[1]->name == "ZacCard");
+	}
 	return 0;
 }

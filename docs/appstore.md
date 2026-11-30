@@ -66,6 +66,7 @@ updates can be applied separately with `flatpak --user update`.
 | The window | `shell/store/store.{h,cpp}` | `StoreWindow`: two `PanelList`s (category, item) and a details pane, built entirely from existing HIG-measured widgets (`lib/widgets.h`) — nothing new was added to the pixel-art toolkit except the icon blend (below). |
 | The catalog | `shell/store/storeclient.{h,cpp}` | Reads the shipped catalog and talks to the helper. |
 | The data | `assets/store/catalog.json` | Shipped, read-only; installed to `$datadir/zacos9/store/catalog.json`, found through `pl_data_dir()` (the same function the alert sounds use), so a build tree and an install both just work. |
+| The extras list | `extras.json` in `chromasystemprofessional/ZacOS-Extras` | Read when Extras opens and cached in `~/.cache/zacos9/store/extras.json`; lets a new extra appear without a ZacOS release. Shipped extras stay as the fallback. |
 | Discovery | `system/appstore/zacos9-software-catalog` | Unprivileged JSON helper: distro AppStream desktop applications or the enabled user Flathub remote. Asynchronous GUI loading has a two-minute timeout and explicit error status. |
 | The privileged half | `system/appstore/zacos9-appstore-helper` | A root shell script behind pkexec; validates every package name before `apt-get` ever sees it. |
 | Authorization | `system/appstore/org.zacos9.appstore.policy`, `system/appstore/50-zacos9-appstore.rules` | A local administrator (the `sudo` group, active at the computer) installs, removes and updates software from Debian's archive without a password. `install-deb` (a downloaded package, whose setup scripts run as root and that apt can't vouch for) is never granted by the rule: polkit asks for an administrator's password through `lxqt-policykit-agent`, started by `session/zacos9-session`. Tested by `tests/store/test_appstore_rule.py`. |
@@ -165,14 +166,16 @@ Every argument that reaches `apt-get` is validated in the helper itself
 starting with `-`, so an argument can't be read as an option), **before**
 the helper's root check, so the validation is defense in depth regardless
 of who calls it — the GUI is not the only thing trusted to get this
-right. `zacos9-store`'s package names come from the shipped catalog or validated
-AppStream metadata, never directly from the search field. Flatpak identifiers
-are validated separately and commands receive argument arrays, not shell strings.
-An extra's own `repo` and `tag` come from the shipped catalog too: the
-repository must be two plain GitHub path pieces, the tag a plain prefix, and
-the package still has to arrive over https, match GitHub's digest and be the
-package the catalog names. The privileged helper still checks Debian
-arguments independently. `DEBIAN_FRONTEND=noninteractive` keeps apt from ever
+right. `zacos9-store`'s package names come from the shipped catalog, the
+extras catalog or validated AppStream metadata, never directly from the
+search field. Flatpak identifiers are validated separately and commands
+receive argument arrays, not shell strings. An extra's own `repo` and `tag`
+come from one of the catalogs: the repository must be two plain GitHub path
+pieces, the tag a plain prefix, and the package still has to arrive over
+https, match GitHub's digest and be the package the catalog names. A remote
+extras row is accepted only with one valid package name and an extra id;
+rows that would collide with ordinary catalog items are ignored. The
+privileged helper still checks Debian arguments independently. `DEBIAN_FRONTEND=noninteractive` keeps apt from ever
 blocking on a question with no one positioned to answer it.
 
 `installed` needs no privilege (reading dpkg's own status is not a
@@ -197,12 +200,13 @@ privileged operation) and is never run through pkexec.
 `tests/store/test_storeclient.cpp` (`meson test store-client`)
 checks catalog parsing (category order, Featured's synthesis, an entry
 with no name or no packages being dropped rather than shown broken, a
-missing catalog file reading as empty rather than crashing), and runs the
-real helper script directly — never through pkexec, and never with a
-package name that could install or remove anything real — to prove its
-validation rejects a leading `-`, shell metacharacters, a space, and an
-empty argument list, for both `install` and `remove`, before the root
-check is ever reached.
+missing catalog file reading as empty rather than crashing), the remote
+extras catalog (only extras, always in Extras, bad rows and replies, and
+the cache), and runs the real helper script directly — never through
+pkexec, and never with a package name that could install or remove
+anything real — to prove its validation rejects a leading `-`, shell
+metacharacters, a space, and an empty argument list, for both `install`
+and `remove`, before the root check is ever reached.
 
 `tests/ui/store-install.sh` is the matching look at the screen: it really
 installs and removes a small package (`galculator`) through the window,
@@ -212,9 +216,10 @@ review was based on.
 `software-catalog` exercises metadata filtering, schema, remote URL validation,
 disabled remotes, subprocess failures and timeouts using isolated mocks.
 `store-browser` exercises the offscreen window, keeping Featured as default,
-expanded results, search, source confirmation, Flathub install/remove routing
-and visible errors. It uses private mock commands, never real installs or
-repository mutations.
+expanded results, search, source confirmation, Flathub install/remove routing,
+the remote extras list (a row replaces the shipped one, the cache works
+offline, a damaged reply changes nothing) and visible errors. It uses private
+mock commands, never real installs or repository mutations.
 
 ## ZacOS Extras
 
@@ -226,6 +231,18 @@ such as **Netzac**. Most extras are released there on their own, tagged
 `EXTRA-vVERSION` (`hue-v0.1.0`), with a `PACKAGE_VERSION_ARCH.deb` attached.
 A Collar extra's package puts its program in `/usr/bin` and starts it at
 login from `/etc/xdg/autostart`.
+
+The list of extras is not fixed in the ZacOS package. Software also reads
+`extras.json` from the extras repository's `main` branch
+(`https://raw.githubusercontent.com/chromasystemprofessional/ZacOS-Extras/main/extras.json`).
+It is the same item format as the shipped catalog, but only rows with an
+`"extra"` object are used, and they are always put in Extras and never
+Featured. The first visit to Extras shows the cached copy immediately and
+asks for a newer one in the background; the copy is kept in
+`~/.cache/zacos9/store/extras.json`, so an extra stays listed offline. A
+damaged reply leaves the cache and the shipped list alone. A remote row
+replaces the shipped row with the same id (or the same extra id); a remote
+row that would collide with an ordinary catalog item is ignored.
 
 A catalog item is an extra when it has an `"extra"` object:
 `{ "id": "hue", "start": "zacos9-collar-hue" }`, with exactly one package.
@@ -262,6 +279,19 @@ Install:
 Remove is the helper's ordinary `remove`. An extra's package stops its
 program when removed, and its Desktop alias goes too if it is still the one
 Software made. The status line reads "ZacOS Extras: Installed."
+
+**Adding an extra** takes a package release and one row, not a ZacOS
+release: publish the extra's `.deb` from
+`chromasystemprofessional/ZacOS-Extras`, then add its row to `extras.json`
+there. Software picks it up the next time it is opened and Extras is
+chosen. The first release with the remote catalog must ship once (an older
+Software only knows the shipped list); after that, new extras and changes
+to their names, blurbs, repositories and start programs need only
+`extras.json`.
+
+For tests and forks, `ZACOS9_EXTRAS_CATALOG_URL` replaces the catalog URL
+(a `file://` URL works) and `ZACOS9_EXTRAS_CATALOG_CACHE` replaces the
+cache file.
 
 Software Update looks for newer releases of installed extras too, asking
 each extra's repository once; see [Updates](updates.md).

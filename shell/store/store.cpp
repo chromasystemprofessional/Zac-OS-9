@@ -3,6 +3,8 @@
 #include <QCloseEvent>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QWheelEvent>
 #include <QPainter>
 #include <QImageReader>
@@ -47,7 +49,15 @@ StoreWindow::StoreWindow() {
 	setFixedSize(W, H);
 
 	m_categories = storeCategories();
+	if (!m_categories.contains("Extras")) {
+		m_categories << "Extras";
+	}
 	m_allItems = storeItems();
+	for (const StoreItem &item : m_allItems) {
+		if (item.source == "extra") {
+			m_shippedExtras.push_back(item);
+		}
+	}
 	m_categories << "All Applications" << "Flathub" << "Additional Sources";
 	m_categoryList.frame = QRect(MARGIN, 64, CAT_W, LIST_BOTTOM - 64);
 	m_itemList.frame =
@@ -124,6 +134,9 @@ void StoreWindow::selectCategory(int row) {
 	if (row < 0 || row >= m_categories.size()) {
 		return;
 	}
+	if (m_categories[row] == "Extras") {
+		loadExtrasCatalog();
+	}
 	m_status.clear();
 	m_host.buttons = sourcesPage() ? std::vector<PanelButton *>{ &m_sourceButton, &m_refreshButton }
 		: std::vector<PanelButton *>{ &m_actionButton };
@@ -173,7 +186,7 @@ bool StoreWindow::sourcesPage() const {
 		m_categories.value(m_categoryList.state.selected) == "Additional Sources";
 }
 
-void StoreWindow::filterItems() {
+void StoreWindow::filterItems(const QString &selectId) {
 	m_shown.clear();
 	const QString category = m_categories.value(m_categoryList.state.selected);
 	const QString query = m_search.text.trimmed();
@@ -190,17 +203,115 @@ void StoreWindow::filterItems() {
 		}
 	}
 	QStringList names;
-	for (const StoreItem *item : m_shown) {
-		names << item->name;
+	int keep = -1;
+	for (size_t i = 0; i < m_shown.size(); i++) {
+		names << m_shown[i]->name;
+		if (!selectId.isEmpty() && m_shown[i]->id == selectId) {
+			keep = static_cast<int>(i);
+		}
 	}
 	m_itemList.setItems(names);
 	if (!m_shown.empty()) {
-		m_itemList.select(0, true);
+		m_itemList.select(keep >= 0 ? keep : 0, true);
 	} else {
 		m_itemList.state.selected = -1;
 		m_actionButton.enabled = false;
 	}
 	update();
+}
+
+/* The first visit to Extras shows the cached list at once and asks the
+ * extras repository for a newer one in the background. A failed fetch
+ * leaves the cache and the shipped list as they are. */
+void StoreWindow::loadExtrasCatalog() {
+	if (!m_extrasCacheLoaded) {
+		m_extrasCacheLoaded = true;
+		const QByteArray cached = readExtrasCatalogCache();
+		if (!cached.isEmpty()) {
+			std::vector<StoreItem> items;
+			QString error;
+			if (parseExtrasCatalog(cached, &items, &error)) {
+				mergeExtras(items);
+			} else {
+				qWarning().noquote() << error;
+			}
+		}
+	}
+	if (m_extrasStarted) {
+		return;
+	}
+	m_extrasStarted = true;
+	QNetworkRequest request{ QUrl(extrasCatalogUrl()) };
+	request.setRawHeader("Accept", "application/json");
+	request.setRawHeader("User-Agent", "zacos9-store");
+	request.setTransferTimeout(15000);
+	QNetworkReply *reply = m_network.get(request);
+	connect(reply, &QNetworkReply::finished, this, [this, reply] {
+		m_extrasFetched = true;
+		if (reply->error() == QNetworkReply::NoError) {
+			const QByteArray json = reply->readAll();
+			std::vector<StoreItem> items;
+			QString error;
+			if (parseExtrasCatalog(json, &items, &error)) {
+				if (!writeExtrasCatalogCache(json)) {
+					qWarning() << "The extras catalog couldn't be cached.";
+				}
+				mergeExtras(items);
+			} else {
+				qWarning().noquote() << error;
+			}
+		} else {
+			qWarning() << "The extras catalog couldn't be read:" << reply->errorString();
+		}
+		reply->deleteLater();
+	});
+}
+
+/* Rebuilds the extras from the shipped list and the remote catalog: a
+ * remote row replaces the shipped one with the same id or extra name,
+ * and rows only found remotely are added after it. Non-extra items are
+ * untouched; a remote row that would collide with one is ignored. */
+void StoreWindow::mergeExtras(const std::vector<StoreItem> &items) {
+	const QString selected = currentItem() ? currentItem()->id : QString();
+	std::vector<StoreItem> merged;
+	merged.reserve(m_allItems.size() + items.size());
+	for (const StoreItem &item : m_allItems) {
+		if (item.source != "extra") {
+			merged.push_back(item);
+		}
+	}
+	std::vector<bool> used(items.size(), false);
+	for (const StoreItem &shipped : m_shippedExtras) {
+		size_t remote = items.size();
+		for (size_t i = 0; i < items.size(); i++) {
+			if (!used[i] && (items[i].id == shipped.id || items[i].extra == shipped.extra)) {
+				remote = i;
+				break;
+			}
+		}
+		if (remote < items.size()) {
+			merged.push_back(items[remote]);
+			used[remote] = true;
+		} else {
+			merged.push_back(shipped);
+		}
+	}
+	for (size_t i = 0; i < items.size(); i++) {
+		if (used[i]) {
+			continue;
+		}
+		const StoreItem &item = items[i];
+		const bool collision = std::any_of(merged.begin(), merged.end(),
+			[&item](const StoreItem &other) {
+				return other.id == item.id ||
+					(other.source != "extra" && other.packages.contains(item.packages.first()));
+			});
+		if (!collision) {
+			merged.push_back(item);
+		}
+	}
+	m_allItems = std::move(merged);
+	filterItems(selected);
 }
 
 void StoreWindow::loadSource(const QString &source) {
