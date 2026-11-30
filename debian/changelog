@@ -1,3 +1,63 @@
+zacos9 (1.18.39) trixie; urgency=medium
+
+  * Hardware: the GeForce 9400M (MCP79/MCP7A) uses legacy DRM, so wlroots'
+    atomic commits cannot leave nouveau's display worker spinning and use
+    a third of the CPU (issue #234). The login window gets the same fix.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 17:52:00 -0500
+
+zacos9 (1.18.38) trixie; urgency=medium
+
+  * Software: Extras offers Illustrator 9 Workspace, the published
+    Inkscape-AI9 fork, and starts its setup after installing the package.
+  * Classic Applications: Set Up installs zacos9-illustrator9 when it is
+    missing and keeps the offer until the user's own AI9 artwork is in the
+    profile.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 17:17:00 -0500
+
+zacos9 (1.18.37) trixie; urgency=medium
+
+  * Finder: Applications > Utilities shows the system tools installed since
+    the system, and Applications recognises the automatic components of
+    metapackages and transitional packages. Synaptic, terminals, task
+    managers, Midnight Commander, LibreOffice and KeePassXC are reachable
+    again (issue #231).
+  * Classic: SheepShaver needs its low-memory permission, which the sandbox
+    cannot pass on, so a normal launch runs it without the bubblewrap
+    sandbox; Old Dog starts again instead of stopping before the Mac boots.
+    Basilisk II keeps the sandbox (issue #232).
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 29 Nov 2026 18:35:24 -0500
+
+zacos9 (1.18.36) trixie; urgency=medium
+
+  * Native Classic app workspaces: Illustrator 9 opens in the Inkscape-AI9
+    workspace, and Photoshop 6 opens in the GIMP Photoshop 6 workspace. The
+    new Classic Applications bridge finds both in Old Dog and sets up
+    either one from your own Adobe installation, including the AI9 palettes
+    and the Photoshop 6 splash, icons, grey theme and toolbox. This release
+    also completes the Japanese catalog and help, hardens the HFS and APFS
+    readers, sandboxes the Classic emulator, makes the packages
+    reproducible, and adds the emulator package and its source plus signed
+    SBOM checksums to the release assets.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 29 Nov 2026 08:59:41 -0500
+
+zacos9 (1.18.35) trixie; urgency=medium
+
+  * Software's Extras now offers Netzac Navigator, a Navigator 4.0-style
+    web browser drawn with ZacOS 9's Platinum look, with tabs, Calm Mode
+    and an adblocker. Installing it from Extras adds a Browse the Web alias
+    to the Desktop, and Software Update checks its releases for new
+    versions. Extras can also name their own GitHub release repository, so
+    independently released apps keep updating. The GitHub release is a
+    transition monolith built from this
+    release's split packages for computers whose updater is older than
+    1.18.30.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 26 Nov 2026 12:37:48 -0500
+
 zacos9 (1.18.34) trixie; urgency=medium
 
   * Front Desk can give each screen its own panel and front program, with

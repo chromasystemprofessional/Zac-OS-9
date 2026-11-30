@@ -8,6 +8,7 @@ Name[pt]=Quebra-cabeça
 Name[es]=Rompecabezas
 Name[ru]=Пазл
 Name[it]=Puzzle
+Name[ja]=ジグソーパズル
 Comment=Put a picture back together
 Exec=zacos9-jigsaw
 Categories=Game;LogicGame;

@@ -4,6 +4,7 @@ Name=Scribble
 Name[ar]=Scribble
 Name[fr_CA]=Scribble
 Name[fr_FR]=Scribble
+Name[ja]=スクリブル
 Comment=Read and write plain text documents
 Exec=zacos9-scribble %F
 Terminal=false

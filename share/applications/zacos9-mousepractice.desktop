@@ -8,6 +8,7 @@ Name[pt]=Prática com o mouse
 Name[es]=Práctica con el ratón
 Name[ru]=Тренировка мыши
 Name[it]=Esercitati con il mouse
+Name[ja]=マウス練習
 Comment=Learn to point, click, double-click and drag
 Exec=zacos9-mousepractice
 Categories=Education;

@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-18. Latest release: **1.18.20**
+Updated: 2026-11-30. Latest release: **1.18.39**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -13,10 +13,24 @@ This page is what's true now and what's next. What changed and when is in
 - **The Mac OS 9 plan is built.** Every work package in
   [`docs/mac-os-9-gap-plan.md`](docs/mac-os-9-gap-plan.md) (milestones 1–9,
   83 packages) had landed by 2026-10-20.
-- **Classic Mac emulation is ISO-only for now.** The `zacos9-emulators`
-  package is built for the ISO, not published as a release asset. On a Debian
-  install, Old Dog needs the emulators built from a source checkout
-  ([emulation/README.md](emulation/README.md)).
+- **Classic Mac emulation joins the release assets.** The `zacos9-emulators`
+  package is built from the pinned macemu commit; the release workflow now
+  publishes it beside the desktop packages, so a Debian install can install
+  it instead of building the emulators from a source checkout
+  ([emulation/README.md](emulation/README.md)). Basilisk II runs in a
+  bubblewrap sandbox by default: the Classic folder is the Mac's Unix volume,
+  the rest of the home is hidden, and the guest has no network or GPU unless
+  asked for. SheepShaver runs without it on a normal system, because it needs
+  `CAP_SYS_RAWIO` for the Mac's low memory, which the sandbox cannot keep.
+- **Releases carry their own inventory.** Every release publishes a
+  CycloneDX SBOM beside the packages and `SHA256SUMS` signed with the archive
+  key, so a download can be checked before it is installed
+  ([Security hardening](docs/security.md)).
+- **The Debian packages build reproducibly.** Two builds of the same tree in
+  different directories produce identical `.deb` hashes, including the
+  debug-symbol packages; the `zacos9-emulators` package and its GPL source
+  tarball are reproducible too. CI checks both weekly and on release tags
+  ([Security hardening](docs/security.md)).
 - **Removable media is built**: data and audio CDs/DVDs, blank discs, PC and
   USB floppy drives, Iomega Zip/Jaz, generic and Mac disk images,
   single-data-track CUE/BIN images, one eject path, and VLC AutoPlay
@@ -93,15 +107,34 @@ This page is what's true now and what's next. What changed and when is in
   channels; Classic opens Mac OS 9 applications from the Finder and can show
   their windows as ordinary ZacOS windows
   ([Bloodhound](docs/bloodhound.md), [Classic](docs/classic-seamless.md)).
+  The later Bloodhound ideas — optional local channels, Smart Folders, a
+  global hotkey and local semantic search — are not scheduled.
+- **Netzac** is offered in Software's Extras: a Navigator 4.0-style web
+  browser installed from its own GitHub releases as an ordinary application,
+  with a **Browse the Web** alias on the Desktop, so it opens from there or
+  from Applications rather than The Collar.
+- **Native Classic app workspaces** set up Illustrator 9 in Inkscape-AI9 and
+  Photoshop 6 in GIMP 3 from the user's own Adobe installation, through the
+  generic Classic Applications catalog, registry and bridge
+  ([Classic applications](docs/classic-apps.md),
+  [Illustrator 9](docs/illustrator9.md), [Photoshop 6](docs/photoshop6.md)).
+  The Inkscape-AI9 fork is published with its source and package at
+  [inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9),
+  and **Illustrator 9 Workspace** installs from Software ▸ Extras.
+- **The System Folder** works the way Mac OS 7 to 9's did, item by item:
+  [`docs/system-folder.md`](docs/system-folder.md) has every item, what
+  ZacOS has for it, and the order. All six items are done.
+- **1.18.28 splits the package for other distributions.**
+  `zacos9-session` is the desktop alone, `zacos9-greeter` the optional
+  greetd login window, and `zacos9` the full system integration; the full
+  package depends on both pieces. Software Update installs the whole package
+  set together, and transition releases bridge computers whose updater
+  predates 1.18.30.
 
 ## Being worked on
 
-**Bloodhound (Search)**: 1.4 shipped in 1.18.9. The later ideas — optional
-local channels, Smart Folders, a global hotkey and local semantic search —
-are not scheduled ([Bloodhound](docs/bloodhound.md)).
-
 **Front Desk**: the shared-computer session shell is released as Front Desk
-0.1.0 in ZacOS Extras (`zacos9-extra-frontdesk`; ZacOS 9 1.18.19 carries its
+0.1.5 in ZacOS Extras (`zacos9-extra-frontdesk`; ZacOS 9 1.18.35 carries its
 session, compositor, menu-bar and greeter hooks). It uses the real Unix
 accounts as the people and the existing **Use only chosen programs** list as
 its panel. The tabbed panel, Front Desk Setup (a control panel, so it opens
@@ -114,10 +147,6 @@ Special ▸ Folders…. Front Desk sessions keep The Collar, and the panel's
 tabs, icons and pages click with ZacOS's original sounds. The save-location
 enforcement through the file chooser portal is still to come
 ([Front Desk](docs/frontdesk.md)).
-
-**The System Folder**, made to work the way Mac OS 7 to 9's did, item by
-item: [`docs/system-folder.md`](docs/system-folder.md) has every item, what
-ZacOS has for it, and the order. All six items are done.
 
 **Themes**: the Appearance panel's Themes tab has **New Theme…** and **Edit
 Theme…**, and the built-in **Silver Coat Dark** alongside Silver Coat. The
@@ -168,14 +197,13 @@ book and tutorial are in, and Bark Recorder and Neighbourhood are translated
 ([Languages](docs/i18n.md)). The remaining product-named apps and a native
 review are next.
 
-**Japanese (display and input pilot)**: `lib/text.c` falls back through
-Fontconfig to Noto Sans CJK, `wrapText()` breaks Japanese without spaces,
-and `po/ja.po` translates the Mouse panel, every control panel's name and
-title, and the Mouse desktop entry. Input works through Fcitx 5 and Mozc:
+**Japanese**: `po/ja.po` is complete at 975 strings in the Japanese
+edition of Mac OS 9's wording and reviewed by a native speaker; `Name[ja]`
+is in 58 desktop entries and the help book is under `share/zacos9/help/ja/`.
+`lib/text.c` falls back through Fontconfig to Noto Sans CJK, `wrapText()`
+breaks Japanese without spaces, and input works through Fcitx 5 and Mozc:
 the compositor relays input-method-v2 to text-input-v3, and a login item
-starts Fcitx only in a Japanese session. The catalog is still small; a
-native speaker's review and the other panels are next
-([Languages](docs/i18n.md)).
+starts Fcitx only in a Japanese session ([Languages](docs/i18n.md)).
 
 **Arabic**: `po/ar.po` is complete at 818 strings, including the Finder,
 menu bar, application names, installer and Setup Assistant; `Name[ar]` is in

@@ -7,6 +7,7 @@ Name[fr_FR]=Software
 Name[pt]=Software
 Name[es]=Software
 Name[ru]=Программы
+Name[ja]=ソフトウェア
 Comment=Install and remove applications
 Exec=zacos9-store
 Categories=System;

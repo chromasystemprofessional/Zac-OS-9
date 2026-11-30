@@ -1,5 +1,6 @@
 {prefix}/bin/zacos9-afp
 {prefix}/bin/zacos9-afterdark
+{prefix}/bin/zacos9-ai9setup
 {prefix}/bin/zacos9-appearance
 {prefix}/bin/zacos9-appinstall
 {prefix}/bin/zacos9-autostart
@@ -9,6 +10,7 @@
 {prefix}/bin/zacos9-calculator
 {prefix}/bin/zacos9-capture
 {prefix}/bin/zacos9-classic
+{prefix}/bin/zacos9-classic-bridge
 {prefix}/bin/zacos9-classic-windows
 {prefix}/bin/zacos9-collar
 {prefix}/bin/zacos9-collarpanel
@@ -101,6 +103,7 @@
 {prefix}/libexec/zacos9/zacos9-mac-mount
 {prefix}/libexec/zacos9/zacos9-memory-helper
 {prefix}/libexec/zacos9/zacos9-modules-helper
+{prefix}/libexec/zacos9/zacos9-nouveau-legacy
 {prefix}/libexec/zacos9/zacos9-parade
 {prefix}/libexec/zacos9/zacos9-release-disk
 {prefix}/libexec/zacos9/zacos9-rotate-boot
@@ -230,11 +233,11 @@
 {prefix}/share/zacos9/Internet Search Sites/BBC News.searchsite
 {prefix}/share/zacos9/Internet Search Sites/Bing.searchsite
 {prefix}/share/zacos9/Internet Search Sites/DuckDuckGo.searchsite
-{prefix}/share/zacos9/Internet Search Sites/eBay.searchsite
 {prefix}/share/zacos9/Internet Search Sites/Google.searchsite
 {prefix}/share/zacos9/Internet Search Sites/NPR.searchsite
 {prefix}/share/zacos9/Internet Search Sites/Wikipedia.searchsite
 {prefix}/share/zacos9/Internet Search Sites/Wiktionary.searchsite
+{prefix}/share/zacos9/Internet Search Sites/eBay.searchsite
 {prefix}/share/zacos9/boot/happy-zac-1x.png
 {prefix}/share/zacos9/boot/happy-zac-2x.png
 {prefix}/share/zacos9/boot/happy-zac-3x.png
@@ -247,6 +250,7 @@
 {prefix}/share/zacos9/boot/zacos-logo-4x.png
 {prefix}/share/zacos9/boot/zacos-logo-5x.png
 {prefix}/share/zacos9/boot/zacos-logo-6x.png
+{prefix}/share/zacos9/classic-apps.json
 {prefix}/share/zacos9/fontconfig/zacos9-fonts.conf
 {prefix}/share/zacos9/help
 {prefix}/share/zacos9/japanese/xdg/fcitx5/config
@@ -260,7 +264,13 @@
 {prefix}/share/zacos9/store/catalog.json
 {prefix}/share/zacos9/themes/Default/theme.conf
 {prefix}/share/zacos9/themes/Silver Coat Dark/theme.conf
+{prefix}/share/zacos9/tools/ai9/ai9-assets.py
+{prefix}/share/zacos9/tools/ai9/dialogs-state-ai9.ini
+{prefix}/share/zacos9/tools/ai9/illustrator9.png
+{prefix}/share/zacos9/tools/ai9/install-illustrator9.sh
+{prefix}/share/zacos9/tools/ai9/preferences-template.xml
 {prefix}/share/zacos9/tools/build_cursors.py
+{prefix}/share/zacos9/tools/classic/classic-apps.py
 {prefix}/share/zacos9/tools/extract-macos9-theme.py
 {prefix}/share/zacos9/tools/mac-hfs.py
 {prefix}/share/zacos9/tools/macfont.py
@@ -268,6 +278,13 @@
 {prefix}/share/zacos9/tools/macpat.py
 {prefix}/share/zacos9/tools/macpict.py
 {prefix}/share/zacos9/tools/macsnd.py
+{prefix}/share/zacos9/tools/photoshop6/gimprc-template
+{prefix}/share/zacos9/tools/photoshop6/install-photoshop6.sh
+{prefix}/share/zacos9/tools/photoshop6/ps6-assets.py
+{prefix}/share/zacos9/tools/photoshop6/sessionrc-template
+{prefix}/share/zacos9/tools/photoshop6/shortcutsrc-template
+{prefix}/share/zacos9/tools/photoshop6/themes/Photoshop6/gimp-light.css
+{prefix}/share/zacos9/tools/photoshop6/toolrc-template
 {prefix}/share/zacos9/tools/pngwrite.py
 {prefix}/share/zacos9/whatsnew/1.11.0.txt
 {prefix}/share/zacos9/whatsnew/1.12.0.txt
@@ -278,14 +295,6 @@
 {prefix}/share/zacos9/whatsnew/1.14.3.txt
 {prefix}/share/zacos9/whatsnew/1.18.0.txt
 {prefix}/share/zacos9/whatsnew/1.18.1.txt
-{prefix}/share/zacos9/whatsnew/1.18.2.txt
-{prefix}/share/zacos9/whatsnew/1.18.3.txt
-{prefix}/share/zacos9/whatsnew/1.18.4.txt
-{prefix}/share/zacos9/whatsnew/1.18.5.txt
-{prefix}/share/zacos9/whatsnew/1.18.6.txt
-{prefix}/share/zacos9/whatsnew/1.18.7.txt
-{prefix}/share/zacos9/whatsnew/1.18.8.txt
-{prefix}/share/zacos9/whatsnew/1.18.9.txt
 {prefix}/share/zacos9/whatsnew/1.18.10.txt
 {prefix}/share/zacos9/whatsnew/1.18.11.txt
 {prefix}/share/zacos9/whatsnew/1.18.12.txt
@@ -295,8 +304,35 @@
 {prefix}/share/zacos9/whatsnew/1.18.16.txt
 {prefix}/share/zacos9/whatsnew/1.18.17.txt
 {prefix}/share/zacos9/whatsnew/1.18.18.txt
+{prefix}/share/zacos9/whatsnew/1.18.19.txt
+{prefix}/share/zacos9/whatsnew/1.18.2.txt
 {prefix}/share/zacos9/whatsnew/1.18.20.txt
+{prefix}/share/zacos9/whatsnew/1.18.21.txt
+{prefix}/share/zacos9/whatsnew/1.18.22.txt
+{prefix}/share/zacos9/whatsnew/1.18.23.txt
+{prefix}/share/zacos9/whatsnew/1.18.24.txt
+{prefix}/share/zacos9/whatsnew/1.18.25.txt
+{prefix}/share/zacos9/whatsnew/1.18.26.txt
+{prefix}/share/zacos9/whatsnew/1.18.27.txt
+{prefix}/share/zacos9/whatsnew/1.18.28.txt
+{prefix}/share/zacos9/whatsnew/1.18.29.txt
+{prefix}/share/zacos9/whatsnew/1.18.3.txt
 {prefix}/share/zacos9/whatsnew/1.18.30.txt
+{prefix}/share/zacos9/whatsnew/1.18.31.txt
+{prefix}/share/zacos9/whatsnew/1.18.32.txt
+{prefix}/share/zacos9/whatsnew/1.18.33.txt
+{prefix}/share/zacos9/whatsnew/1.18.34.txt
+{prefix}/share/zacos9/whatsnew/1.18.35.txt
+{prefix}/share/zacos9/whatsnew/1.18.36.txt
+{prefix}/share/zacos9/whatsnew/1.18.37.txt
+{prefix}/share/zacos9/whatsnew/1.18.38.txt
+{prefix}/share/zacos9/whatsnew/1.18.39.txt
+{prefix}/share/zacos9/whatsnew/1.18.4.txt
+{prefix}/share/zacos9/whatsnew/1.18.5.txt
+{prefix}/share/zacos9/whatsnew/1.18.6.txt
+{prefix}/share/zacos9/whatsnew/1.18.7.txt
+{prefix}/share/zacos9/whatsnew/1.18.8.txt
+{prefix}/share/zacos9/whatsnew/1.18.9.txt
 {prefix}/share/zacos9/whatsnew/1.7.0.txt
 {prefix}/share/zacos9/whatsnew/1.7.1.txt
 {prefix}/share/zacos9/whatsnew/1.7.2.txt
@@ -309,8 +345,10 @@
 {prefix}/share/zacos9/xdg/foot/foot.ini
 {prefix}/share/zacos9/xdg/xdg-desktop-portal/zacos9-portals.conf
 {prefix}/share/zacos9/xdg/zacos9-mimeapps.list
+{prefix}/share/zacos9/xkb/rules/zacos9.xml
 {sysconfdir}/grub.d/09_zacos9
 {sysconfdir}/grub.d/31_zacos9_haiku
 {sysconfdir}/pam.d/zacos9-lock
 {sysconfdir}/pam.d/zacos9-screenshare
+{sysconfdir}/xdg/autostart/zacos9-classic-bridge.desktop
 {sysconfdir}/xdg/autostart/zacos9-whatsnew.desktop

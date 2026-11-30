@@ -11,7 +11,8 @@ an installed ZacOS 9 current. It covers three things in one window:
 - **New versions of ZacOS Extras.** Extras you installed from Software's
   Extras page (Steam, Game Player, Hue Lights and the rest) are GitHub
   releases of `chromasystemprofessional/ZacOS-Extras`, tagged
-  `EXTRA-vVERSION`.
+  `EXTRA-vVERSION`. An extra may name its own repository and tag prefix in
+  the catalog (Netzac does), and Software Update asks that repository too.
 
 ## What it does
 
@@ -24,9 +25,9 @@ an installed ZacOS 9 current. It covers three things in one window:
      `dpkg --compare-versions`.
    - A repository with no releases yet (GitHub answers 404) counts as up to
      date.
-   - It asks the extras repository for its releases once, and compares each
-     installed extra's `dpkg` version with the newest release the catalog
-     still offers. An extra removed from the catalog is not updated.
+   - It asks each installed extra's release repository once, and compares
+     its `dpkg` version with the newest release the catalog still offers.
+     An extra removed from the catalog is not updated.
    - Meanwhile it runs `zacos9-appstore-helper refresh` (`apt-get update`, as
      root) and then `apt-get -s --with-new-pkgs upgrade` as the user. The
      second is a simulation whose `Inst` lines are the Debian updates.
@@ -45,7 +46,8 @@ an installed ZacOS 9 current. It covers three things in one window:
      for the signed repository to catch up with a new release. Each updated
      extra's `.deb` is downloaded the same way (checksum and package/version
      checked) and installed with `install-deb`; the extra's program is then
-     stopped and started again so it uses the new version.
+     stopped and started again so it uses the new version, and its catalog
+     Desktop alias is put back if it is missing.
    - Then it installs Debian's updates with `upgrade`. That command is
      `apt-get upgrade --with-new-pkgs` with `--force-confdef --force-confold`:
      it never removes packages and keeps configuration files the user changed.
@@ -79,8 +81,9 @@ Settings for tests and forks:
 - `ZACOS9_UPDATE_REPO` sets the repository (`owner/name`).
 - `ZACOS9_UPDATE_URL` sets the whole release URL. A `file://` URL works for
   trying the window without the network.
-- `ZACOS9_EXTRAS_URL` sets the extras releases URL; a `file://` URL works
-  for trying extras updates without the network.
+- `ZACOS9_EXTRAS_URL` sets the official extras releases URL; a `file://`
+  URL works for trying extras updates without the network. It does not
+  replace a third-party extra's own repository URL.
 - `ZACOS9_WHATSNEW_DIR` sets where `--whatsnew` looks for `<version>.txt`
   notes, for tests.
 
@@ -139,12 +142,14 @@ It does the following:
    previous monolith.
 2. Commits both files and tags the commit: `0.2.0` for a transition release
    (the default), or `v0.2.0` for a split release.
-3. Builds the split packages with `scripts/build-debs.sh`.
+3. Builds the split packages and the Classic emulators with
+   `scripts/build-debs.sh --emulators`.
 4. For a transition release, builds the monolith from those packages with
    `scripts/build-transition-package.py`, writes `SHA256SUMS`, and attaches
-   only `zacos9_0.2.0_amd64.deb` and `SHA256SUMS` to the GitHub release. The
-   split packages are left in `build/packages` for the signed repository.
-   For a split release, attaches the split package set.
+   the monolith, `SHA256SUMS`, and the `zacos9-emulators` package and its
+   source tarball to the GitHub release. The split packages are left in
+   `build/packages` for the signed repository. For a split release, attaches
+   the split package set and the emulators.
 5. Pushes the commit and the tag, and runs `gh release create`.
 
 Transition is the default because a computer that skipped an earlier
@@ -166,14 +171,15 @@ and `zacos9-greeter`. The updater on 1.18.27 and 1.18.29 downloads only the
 metapackage, so those computers cannot install a newer release without the
 signed repository; the fixed updater is in 1.18.30.
 
-1.18.31 onward are transition releases: the GitHub release asset is a
-single monolith built from that release's split packages, with their files
+1.18.31 onward are transition releases: the GitHub release's update asset is
+a single monolith built from that release's split packages, with their files
 and maintainer scripts and no dependency on `zacos9-session` or
 `zacos9-greeter`. It carries the fixed updater, so an old updater can install
-it with no repository. It breaks and replaces the split session and greeter
-up to and including its own version, so a computer that already installed
-that version from the signed repository converts to the monolith instead of
-failing on files both packages own.
+it with no repository. The emulator package and its source are also attached
+for direct download; Software Update ignores them. The monolith breaks and
+replaces the split session and greeter up to and including its own version,
+so a computer that already installed that version from the signed repository
+converts to the monolith instead of failing on files both packages own.
 
 A computer that skips one transition release never installs it, and the old
 updater always fetches the latest release. Until pre-1.18.30 updaters are no
@@ -188,10 +194,14 @@ scripts/build-transition-package.py --version 1.18.35 \
     --base-version 1.18.35 --debs build/packages --output build/transition
 ```
 
-It publishes only `zacos9_1.18.35_amd64.deb` and `SHA256SUMS` in that GitHub
-release. Do not attach `zacos9-session` or `zacos9-greeter` there: the fixed
-updater downloads the whole set, which would conflict with the monolith.
-Publish the split packages to the signed repository instead.
+It publishes the monolith, `SHA256SUMS`, and the `zacos9-emulators` package
+and its source tarball in that GitHub release. The monolith breaks and
+replaces the split session and greeter up to and including its own version.
+Do not attach `zacos9-session` or `zacos9-greeter` there: the fixed updater
+downloads the whole set, which would conflict with the monolith. The updater
+selects only `zacos9_`, `zacos9-session_` and `zacos9-greeter_` assets, so it
+ignores the emulator files. Publish the split packages to the signed
+repository instead.
 
 The release tag is the version without the leading `v` (`1.18.35`), so the
 normal `v*` tag workflow does not build split packages over the transition.

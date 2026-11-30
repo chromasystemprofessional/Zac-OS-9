@@ -1,18 +1,20 @@
 # Japanese translation of ZacOS 9.
-# A pilot: the Mouse control panel, and every control panel's name and
-# title, so the CJK font fallback, line breaking and scale can be
-# judged before the rest is translated.
-# Needs a native speaker's review before it is advertised as complete.
+# Complete: the Finder, control panels, menu bar and Hint Bubbles, application
+# names, installer and Setup Assistant, in Mac OS 9 Japanese edition wording.
+# The help pages are under share/zacos9/help/ja/.
+# Translated by wainohito, with an AI assistant (Claude), and reviewed by a
+# native speaker.
 #
 # This file is distributed under the same license as the zacos9 package.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: zacos9\n"
-"Report-Msgid-Bugs-To: https://github.com/chromasystemprofessional/Zac-OS-9/issues\n"
-"POT-Creation-Date: 2026-11-05 09:38-0500\n"
-"PO-Revision-Date: 2026-11-05 09:11-0500\n"
-"Last-Translator: ZacOS 9 contributors\n"
+"Report-Msgid-Bugs-To: https://github.com/chromasystemprofessional/Zac-OS-9/"
+"issues\n"
+"POT-Creation-Date: 2026-11-29 12:18+0900\n"
+"PO-Revision-Date: 2026-11-29 12:30+0900\n"
+"Last-Translator: wainohito\n"
 "Language-Team: Japanese\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
@@ -20,2961 +22,3980 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: shell/appinstall/appinstall.cpp:179 shell/installer/installer.cpp:254
+#: shell/appinstall/appinstall.cpp:179 shell/installer/installer.cpp:273
 msgid "Install"
-msgstr ""
+msgstr "インストール"
 
 #: shell/appinstall/main.cpp:16 shell/installer/main.cpp:19
 msgid "Installer"
-msgstr ""
+msgstr "インストーラ"
 
 #: shell/barkrecorder/barkrecorder.cpp:17
 #: shell/barkrecorder/barkrecorder.cpp:188
 #: shell/barkrecorder/barkrecorder.cpp:198
 #: shell/barkrecorder/barkrecorder.cpp:211
 #: shell/barkrecorder/barkrecorder.cpp:217 shell/barkrecorder/main.cpp:12
-#: shell/menubar/hints.c:74
+#: shell/menubar/hints.c:97
 msgid "Bark Recorder"
-msgstr ""
+msgstr "サウンドレコーダ"
 
 #: shell/barkrecorder/barkrecorder.cpp:21
 msgid "Choose Record to make a sound recording."
-msgstr ""
+msgstr "「録音」を選ぶと録音を始めます。"
 
 #: shell/barkrecorder/barkrecorder.cpp:25
 msgid "Record…"
-msgstr ""
+msgstr "録音…"
 
-#: shell/barkrecorder/barkrecorder.cpp:27 shell/finder/resourcewindows.cpp:69
-#: shell/finder/resourcewindows.cpp:429 shell/finder/transferdialog.cpp:89
+#: shell/barkrecorder/barkrecorder.cpp:27
+#: shell/bloodhound/bloodhoundwindow.cpp:159
+#: shell/bloodhound/bloodhoundwindow.cpp:167
+#: shell/finder/resourcewindows.cpp:69 shell/finder/resourcewindows.cpp:429
+#: shell/finder/transferdialog.cpp:89
 msgid "Stop"
-msgstr ""
+msgstr "停止"
 
 #: shell/barkrecorder/barkrecorder.cpp:30
 msgid "Play"
-msgstr ""
+msgstr "再生"
 
 #: shell/barkrecorder/barkrecorder.cpp:33
 msgid "Open…"
-msgstr ""
+msgstr "開く…"
 
 #: shell/barkrecorder/barkrecorder.cpp:53
 msgid "Recording to %1…"
-msgstr ""
+msgstr "%1 に録音中…"
 
 #: shell/barkrecorder/barkrecorder.cpp:78
 msgid "Recording saved to %1."
-msgstr ""
+msgstr "録音を %1 に保存しました。"
 
 #: shell/barkrecorder/barkrecorder.cpp:89
 msgid "Playing %1…"
-msgstr ""
+msgstr "%1 を再生中…"
 
 #: shell/barkrecorder/barkrecorder.cpp:115
 msgid "Playback stopped."
-msgstr ""
+msgstr "再生を停止しました。"
 
 #: shell/barkrecorder/barkrecorder.cpp:117
 msgid "Ready. Recording: %1"
-msgstr ""
+msgstr "準備完了。録音先: %1"
 
 #: shell/barkrecorder/barkrecorder.cpp:136
 msgid "Starting recording…"
-msgstr ""
+msgstr "録音を開始しています…"
 
 #: shell/barkrecorder/barkrecorder.cpp:162
 msgid "Starting playback…"
-msgstr ""
+msgstr "再生を開始しています…"
 
 #: shell/barkrecorder/barkrecorder.cpp:185
 msgid "Record a Sound"
-msgstr ""
+msgstr "サウンドを録音"
 
 #: shell/barkrecorder/barkrecorder.cpp:186
 #: shell/barkrecorder/barkrecorder.cpp:196
 msgid "WAVE audio (*.wav)"
-msgstr ""
+msgstr "WAVE オーディオ (*.wav)"
 
 #: shell/barkrecorder/barkrecorder.cpp:189
 msgid "Choose a .wav file, and stop playback before recording."
-msgstr ""
+msgstr ".wav ファイルを選び、録音する前に再生を停止してください。"
 
 #: shell/barkrecorder/barkrecorder.cpp:194
 msgid "Open a Sound Recording"
-msgstr ""
+msgstr "録音したサウンドを開く"
 
 #: shell/barkrecorder/barkrecorder.cpp:199
 msgid "Choose a readable .wav file, and stop recording before playback."
-msgstr ""
+msgstr "読み込める .wav ファイルを選び、再生する前に録音を停止してください。"
 
 #: shell/barkrecorder/barkrecorder.cpp:206
 msgid "The audio command exited with status %1."
-msgstr ""
+msgstr "オーディオコマンドがステータス %1 で終了しました。"
 
 #: shell/barkrecorder/barkrecorder.cpp:208
 msgid "start recording"
-msgstr ""
+msgstr "録音を開始"
 
 #: shell/barkrecorder/barkrecorder.cpp:209
 msgid "finish recording"
-msgstr ""
+msgstr "録音を終了"
 
 #: shell/barkrecorder/barkrecorder.cpp:210
 msgid "play recording"
-msgstr ""
+msgstr "録音を再生"
 
 #: shell/barkrecorder/barkrecorder.cpp:211
 msgid "Could not %1. %2%3"
-msgstr ""
+msgstr "%1できませんでした。%2%3"
 
 #: shell/barkrecorder/barkrecorder.cpp:218
 msgid "Stop the recording and close Bark Recorder?"
+msgstr "録音を停止して サウンドレコーダ を閉じますか？"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:123
+msgid "Live Search"
+msgstr "ライブ検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:124
+#: shell/bloodhound/bloodhoundwindow.cpp:128 shell/bloodhound/main.cpp:19
+#: shell/menubar/hints.c:98 shell/menubar/launch.c:489
+msgid "Bloodhound (Search)"
+msgstr "Bloodhound（検索）"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:129
+msgid "Search files and the web."
+msgstr "ファイルと Web を検索します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:133
+#: shell/bloodhound/bloodhoundwindow.cpp:601
+#: shell/bloodhound/bloodhoundwindow.cpp:762
+#: shell/bloodhound/bloodhoundwindow.cpp:1533
+msgid "Search for"
+msgstr "検索する語句"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:145
+msgid "Where to search."
+msgstr "検索する場所。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:151
+msgid "Search with"
+msgstr "検索先"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:160
+#: shell/bloodhound/bloodhoundwindow.cpp:164 shell/help/helpwindow.cpp:83
+msgid "Search"
+msgstr "検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:165
+msgid "Search the chosen place."
+msgstr "選んだ場所を検索します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:168
+msgid "Stop this search."
+msgstr "この検索を中止します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:172 shell/finder/findwindow.cpp:85
+msgid "More Choices"
+msgstr "条件を追加"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:174
+msgid "Add another criterion."
+msgstr "検索条件を追加します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:176 shell/finder/findwindow.cpp:90
+msgid "Fewer Choices"
+msgstr "条件を減らす"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:178
+msgid "Remove the last criterion."
+msgstr "最後の検索条件を削除します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:180 shell/finder/findwindow.cpp:99
+msgid "Save Search…"
+msgstr "検索を保存…"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:182
+msgid "Save these criteria."
+msgstr "この検索条件を保存します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:184
+#: shell/bloodhound/bloodhoundwindow.cpp:185
+msgid "Saved…"
+msgstr "保存済み…"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:186
+msgid "Use a saved search."
+msgstr "保存した検索を使います。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:188
+#: shell/bloodhound/bloodhoundwindow.cpp:189
+msgid "Index…"
+msgstr "インデックス…"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:190
+msgid "Add, remove, report or rebuild the contents index."
+msgstr "内容インデックスの追加・削除・状況表示・再作成を行います。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:192
+msgid "Recents…"
+msgstr "最近の検索…"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:194
+msgid "Use a recent search."
+msgstr "最近の検索を使います。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:196
+msgid "Preview"
+msgstr "プレビュー"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:197
+msgid "Show or hide the preview pane."
+msgstr "プレビュー区画を表示または非表示にします。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:202
+msgid "Search as you type."
+msgstr "入力しながら検索します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:234 shell/finder/findwindow.cpp:73
+msgid "on all disks"
+msgstr "すべてのディスク"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:234 shell/finder/findwindow.cpp:73
+msgid "in my Home folder"
+msgstr "ホームフォルダ内"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:237
+#: shell/bloodhound/bloodhoundwindow.cpp:246 shell/finder/findwindow.cpp:75
+msgid "in “%1”"
+msgstr "“%1” 内"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:330
+msgid "No recent searches yet."
+msgstr "最近の検索はまだありません。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:334
+msgid "Clear Recent Searches"
+msgstr "最近の検索を消去"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:429
+msgid "Files"
+msgstr "ファイル"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:430 shell/panels/internet.cpp:10
+#: shell/panels/internet.cpp:155 shell/setup/setup.cpp:37
+msgid "Internet"
+msgstr "インターネット"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:431
+msgid "People"
+msgstr "人物"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:432
+msgid "Shopping"
+msgstr "ショッピング"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:433
+msgid "News"
+msgstr "ニュース"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:434
+msgid "ZacOS"
+msgstr "ZacOS"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:435
+msgid "Reference"
+msgstr "リファレンス"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:451
+msgid "My Channel"
+msgstr "マイチャンネル"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:485
+msgid "Files on this computer."
+msgstr "このコンピュータ上のファイル。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:487
+msgid "Search sites on the Internet."
+msgstr "インターネット上のサイトを検索します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:489
+msgid "The people who can use this computer."
+msgstr "このコンピュータを使える人。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:491
+msgid "Search shopping sites."
+msgstr "ショッピングサイトを検索します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:493
+msgid "Search news sites."
+msgstr "ニュースサイトを検索します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:495
+msgid "Search ZacOS Help."
+msgstr "ZacOS ヘルプを検索します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:497
+msgid "Search reference sites."
+msgstr "リファレンスサイトを検索します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:499
+msgid "Your own search sites."
+msgstr "自分で追加した検索サイト。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:501
+msgid "“%1”: the sites grouped in this channel."
+msgstr "“%1”: このチャンネルにまとめられたサイト。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:506
+msgid "The rest of the channels."
+msgstr "その他のチャンネル。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:603
+msgid "Search ZacOS Help for"
+msgstr "ZacOS ヘルプで検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:605
+msgid "Search for a person"
+msgstr "人物を検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:607
+msgid "Search the web for"
+msgstr "Web で検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:613
+msgid "Search files and the web. The %1 channel is chosen."
+msgstr "ファイルと Web を検索します。%1 チャンネルが選ばれています。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:836
+msgid "The Help Center isn't installed."
+msgstr "ヘルプセンターがインストールされていません。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:846
+msgid "The Help Center couldn't be opened."
+msgstr "ヘルプセンターを開けませんでした。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:848
+msgid "Opened the Help Center."
+msgstr "ヘルプセンターを開きました。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:850
+msgid "The Help Center is searching for “%1”."
+msgstr "ヘルプセンターで “%1” を検索しています。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:874
+msgid "Could not read the account list."
+msgstr "アカウントの一覧を読み込めませんでした。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:907
+msgid "Person"
+msgstr "人物"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:942
+msgid "Type the words to search the web for."
+msgstr "Web で検索する語句を入力してください。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:948
+msgid "There are no search sites in this channel."
+msgstr "このチャンネルには検索サイトがありません。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:955
+msgid "Opened “%1” in your browser."
+msgstr "“%1” をブラウザで開きました。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1136
+msgid "Select an item to preview."
+msgstr "プレビューする項目を選んでください。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1137
+msgid "%1 items selected."
+msgstr "%1 項目を選択中。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1196 shell/finder/findwindow.cpp:102
+msgid "Save Find Search"
+msgstr "検索を保存"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1197 shell/finder/findwindow.cpp:103
+#: shell/network/logindialog.cpp:165 shell/setup/setup.cpp:470
+msgid "Name:"
+msgstr "名前:"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1220 shell/finder/findwindow.cpp:126
+msgid "No saved Find searches yet."
+msgstr "保存した検索はまだありません。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1269 shell/menubar/hints.c:51
+#: shell/menubar/menus.c:202
+msgid "Index Selection"
+msgstr "選択部分をインデックス作成"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1284
+msgid ""
+"“%1” will be indexed in the background. Bloodhound can search its contents "
+"once that's done."
 msgstr ""
+"“%1” のインデックスをバックグラウンドで作成します。完了すると Bloodhound で内"
+"容を検索できます。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1291
+msgid "Add Folder to Index…"
+msgstr "フォルダをインデックスに追加…"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1292
+msgid "Remove Folder from Index…"
+msgstr "フォルダをインデックスから削除…"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1294
+msgid "Index Status…"
+msgstr "インデックスの状況…"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1295
+msgid "Rebuild Index…"
+msgstr "インデックスを再作成…"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1310
+msgid "Remove Folder from Index"
+msgstr "フォルダをインデックスから削除"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1324
+msgid "“%1” is no longer in the contents index."
+msgstr "“%1” は内容インデックスから外れました。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1340
+msgid ""
+"Rebuild the contents index? Its index is cleared and everything is read "
+"again in the background."
+msgstr ""
+"内容インデックスを再作成しますか？インデックスは消去され、すべてをバックグラ"
+"ウンドで読み直します。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1341
+msgid "Rebuild"
+msgstr "再作成"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1341 shell/common/alert.cpp:27
+#: shell/finder/desktop.cpp:186 shell/finder/finder.cpp:835
+#: shell/finder/viewoptionsdialog.cpp:247 shell/network/connectdialog.cpp:22
+#: shell/network/logindialog.cpp:64 shell/network/volumedialog.cpp:39
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1349
+msgid "The contents index is being rebuilt in the background."
+msgstr "内容インデックスをバックグラウンドで再作成しています。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1452 shell/menubar/hints.c:35
+#: shell/menubar/menus.c:180 shell/menubar/menus.c:707
+#: shell/menubar/menus.c:722 shell/menubar/menus.c:740
+msgid "Open"
+msgstr "開く"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1453
+msgid "Reveal"
+msgstr "場所を表示"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1454 shell/menubar/hints.c:41
+#: shell/menubar/menus.c:189 shell/menubar/menus.c:714
+#: shell/menubar/menus.c:723 shell/menubar/menus.c:760
+msgid "Get Info"
+msgstr "情報を見る"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1456
+msgid "Copy Path"
+msgstr "パスをコピー"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1457 shell/menubar/hints.c:50
+#: shell/menubar/menus.c:201
+msgid "Find Similar Items"
+msgstr "似た項目を検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1565
+msgid "“%1” couldn't be installed in your Internet Search Sites folder."
+msgstr ""
+"“%1” をインターネット検索サイトフォルダにインストールできませんでした。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1585
+msgid "Installed “%1”."
+msgstr "“%1” をインストールしました。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1703
+msgid "Search ZacOS Help"
+msgstr "ZacOS ヘルプを検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1711
+msgid ""
+"Type words and press Search. The Help Center opens with every topic that "
+"mentions them."
+msgstr ""
+"語句を入力して「検索」を押してください。その語句を含むすべてのトピックがヘル"
+"プセンターに表示されます。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1721
+msgid "With the field empty, Search opens the Help Center."
+msgstr "欄が空のまま「検索」を押すと、ヘルプセンターが開きます。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1736
+msgid "No sites in %1 yet"
+msgstr "%1 にはまだサイトがありません"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1738
+msgid "Search the web with %1"
+msgstr "%1 で Web を検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1740
+msgid "Search the web"
+msgstr "Web を検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1742
+msgid "Search %1"
+msgstr "%1 を検索"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1745
+msgid ""
+"Drop a search site on Bloodhound, or add one to your Internet Search Sites "
+"folder."
+msgstr ""
+"検索サイトを Bloodhound にドロップするか、インターネット検索サイトフォルダに"
+"追加してください。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1748
+msgid "Type words and press Search. The results open in your browser."
+msgstr "語句を入力して「検索」を押してください。結果はブラウザで開きます。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1759 shell/help/helpwindow.cpp:185
+#: shell/menubar/hints.c:95 shell/menubar/menus.c:258
+msgid "ZacOS Help"
+msgstr "ZacOS ヘルプ"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1769
+msgid "Contents are searched in indexed folders; Index Selection adds one."
+msgstr ""
+"内容の検索はインデックス作成済みのフォルダが対象です。「選択部分をインデック"
+"ス作成」で追加できます。"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1779
+msgid "Searching…  %1 found"
+msgstr "検索中…  %1 件見つかりました"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1780
+msgid "Searching contents…  %1 found"
+msgstr "内容を検索中…  %1 件見つかりました"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1784
+msgid "Similar to “%1” — 1 item"
+msgstr "“%1” に似た項目 — 1 件"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1785
+msgid "Similar to “%1” — %2 items"
+msgstr "“%1” に似た項目 — %2 件"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1787
+#: shell/bloodhound/bloodhoundwindow.cpp:1877
+msgid "1 person"
+msgstr "1 人"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1787
+#: shell/bloodhound/bloodhoundwindow.cpp:1877
+msgid "%1 people"
+msgstr "%1 人"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1789
+msgid "No items found"
+msgstr "見つかりませんでした"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1791
+msgid "1 item found"
+msgstr "1 件見つかりました"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1793
+msgid "%1 items found"
+msgstr "%1 件見つかりました"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1814 shell/finder/findwindow.cpp:663
+#: shell/finder/infowindow.cpp:793 shell/setup/setup.cpp:36
+msgid "Name"
+msgstr "名前"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1815
+msgid "Where"
+msgstr "場所"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1816 shell/finder/findwindow.cpp:664
+msgid "Date Modified"
+msgstr "変更日"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1817
+msgid "Size"
+msgstr "サイズ"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1818 shell/finder/findwindow.cpp:665
+msgid "Kind"
+msgstr "種類"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1879 shell/finder/findwindow.cpp:639
+msgid "1 item"
+msgstr "1 項目"
+
+#: shell/bloodhound/bloodhoundwindow.cpp:1879 shell/finder/findwindow.cpp:640
+msgid "%1 items"
+msgstr "%1 項目"
 
 #: shell/calculator/main.cpp:47 shell/calculator/main.cpp:155
-#: shell/menubar/hints.c:75
+#: shell/menubar/hints.c:99
 msgid "Calculator"
-msgstr ""
+msgstr "計算機"
 
-#: shell/common/alert.cpp:24 shell/finder/viewoptionsdialog.cpp:249
+#: shell/common/alert.cpp:24 shell/finder/desktop.cpp:185
+#: shell/finder/finder.cpp:834 shell/finder/viewoptionsdialog.cpp:249
 msgid "OK"
-msgstr ""
-
-#: shell/common/alert.cpp:27 shell/finder/viewoptionsdialog.cpp:247
-#: shell/network/connectdialog.cpp:22 shell/network/logindialog.cpp:57
-#: shell/network/volumedialog.cpp:30
-msgid "Cancel"
-msgstr ""
+msgstr "OK"
 
 #: shell/common/alert.cpp:30
 msgid "Don't Save"
-msgstr ""
+msgstr "保存しない"
 
 #: shell/common/alert.cpp:33
 msgid "Save"
-msgstr ""
+msgstr "保存"
 
-#: shell/common/alert.cpp:36 shell/installer/installer.cpp:150
-#: shell/installer/installer.cpp:189
+#: shell/common/alert.cpp:36 shell/installer/installer.cpp:161
+#: shell/installer/installer.cpp:162 shell/installer/installer.cpp:206
+#: shell/installer/installer.cpp:207
 msgid "Continue"
-msgstr ""
+msgstr "続ける"
 
 #: shell/common/alert.cpp:39 shell/help/helpwindow.cpp:170
-#: shell/menubar/hints.c:90 shell/menubar/menus.c:275
+#: shell/menubar/hints.c:115 shell/menubar/menus.c:289
 msgid "Quit"
-msgstr ""
+msgstr "終了"
 
 #: shell/disksetup/main.cpp:80 shell/disksetup/main.cpp:1027
 msgid "Disk Setup"
-msgstr ""
+msgstr "ディスク設定"
 
 #: shell/disksetup/plan.cpp:156
 msgid "ZacOS (ext4)"
-msgstr ""
+msgstr "ZacOS (ext4)"
 
 #: shell/disksetup/plan.cpp:156
 msgid "Haiku (BFS)"
-msgstr ""
+msgstr "Haiku (BFS)"
 
 #: shell/disksetup/plan.cpp:157
 msgid "Mac OS Extended"
-msgstr ""
+msgstr "Mac OS 拡張"
 
 #: shell/disksetup/plan.cpp:158
 msgid "unformatted"
-msgstr ""
+msgstr "未フォーマット"
 
-#: shell/disksetup/plan.cpp:162 shell/installer/installer.cpp:51
-#: shell/installer/installer.cpp:447 shell/installer/installer.cpp:746
+#: shell/disksetup/plan.cpp:162 shell/installer/installer.cpp:58
+#: shell/installer/installer.cpp:470 shell/installer/installer.cpp:774
 msgid "“%1”"
-msgstr ""
+msgstr "“%1”"
 
 #: shell/disksetup/plan.cpp:162
 msgid "the EFI System partition"
-msgstr ""
+msgstr "EFI システムパーティション"
 
 #: shell/disksetup/plan.cpp:163
 msgid "the BIOS boot partition"
-msgstr ""
+msgstr "BIOS 起動パーティション"
 
 #: shell/disksetup/plan.cpp:164
 msgid "the new partition"
-msgstr ""
+msgstr "新しいパーティション"
 
 #: shell/disksetup/plan.cpp:171
 msgid "Erase %1 and give it a new %2 partition table"
-msgstr ""
+msgstr "%1 を消去し、新しい %2 パーティションテーブルを作成"
 
 #: shell/disksetup/plan.cpp:173
 msgid "Delete %1 (%2)"
-msgstr ""
+msgstr "%1 (%2) を削除"
 
 #: shell/disksetup/plan.cpp:176
 msgid "Make a %1 BIOS boot partition, for starting up with GRUB"
-msgstr ""
+msgstr "GRUB で起動するための %1 の BIOS 起動パーティションを作成"
 
 #: shell/disksetup/plan.cpp:179
 msgid "Make a %1 EFI System partition, for starting up"
-msgstr ""
+msgstr "起動用の %1 の EFI システムパーティションを作成"
 
 #: shell/disksetup/plan.cpp:181
 msgid "Make a %1 %2 partition%3"
-msgstr ""
+msgstr "%1 の %2 パーティションを作成%3"
 
 #: shell/disksetup/plan.cpp:182
 msgid " named “%1”"
-msgstr ""
+msgstr "（名前: “%1”）"
 
 #: shell/disksetup/plan.cpp:184
 msgid "Erase %1 as %2%3"
-msgstr ""
+msgstr "%1 を %2 として消去%3"
 
 #: shell/disksetup/plan.cpp:185
 msgid ", named “%1”"
-msgstr ""
+msgstr "（名前: “%1”）"
 
 #: shell/disksetup/plan.cpp:187
 msgid "Resize %1 to %2"
-msgstr ""
+msgstr "%1 を %2 にサイズ変更"
 
 #: shell/disksetup/plan.cpp:203
 msgid "ZacOS is running from this drive, so it can't be changed."
-msgstr ""
+msgstr "ZacOS はこのドライブから起動しているため、変更できません。"
 
 #: shell/disksetup/plan.cpp:209
 msgid "The running system is on this drive, so it can't be erased."
-msgstr ""
+msgstr "実行中のシステムがこのドライブにあるため、消去できません。"
 
 #: shell/disksetup/plan.cpp:213 shell/disksetup/plan.cpp:227
 msgid "%1 is in use. Eject it first."
-msgstr ""
+msgstr "%1 は使用中です。先に取り出してください。"
 
 #: shell/disksetup/plan.cpp:216
 msgid "Choose GPT or MBR."
-msgstr ""
+msgstr "GPT か MBR を選んでください。"
 
 #: shell/disksetup/plan.cpp:221
 msgid "Choose a partition."
-msgstr ""
+msgstr "パーティションを選んでください。"
 
 #: shell/disksetup/plan.cpp:224
 msgid "Apply the changes so far first."
-msgstr ""
+msgstr "先にここまでの変更を適用してください。"
 
 #: shell/disksetup/plan.cpp:230
-msgid "The running system starts up from the EFI System partition, so it can't be deleted or erased."
+msgid ""
+"The running system starts up from the EFI System partition, so it can't be "
+"deleted or erased."
 msgstr ""
+"実行中のシステムは EFI システムパーティションから起動しているため、削除や消去"
+"はできません。"
 
 #: shell/disksetup/plan.cpp:233 shell/disksetup/plan.cpp:255
 msgid "Choose a format."
-msgstr ""
+msgstr "フォーマットを選んでください。"
 
 #: shell/disksetup/plan.cpp:237
 msgid "%1 can't be resized: only ZacOS (ext4) and NTFS partitions can."
 msgstr ""
+"%1 はサイズ変更できません。サイズ変更できるのは ZacOS (ext4) と NTFS のパー"
+"ティションだけです。"
 
 #: shell/disksetup/plan.cpp:242
 msgid "Choose a size between 16 MB and %1."
-msgstr ""
+msgstr "16 MB から %1 の間のサイズを選んでください。"
 
 #: shell/disksetup/plan.cpp:245
 msgid "%1 can't be made smaller than %2: its files need that much."
-msgstr ""
+msgstr "%1 は %2 より小さくできません。ファイルにそれだけの容量が必要です。"
 
 #: shell/disksetup/plan.cpp:252
 msgid "Give the drive a partition table first."
-msgstr ""
+msgstr "先にドライブにパーティションテーブルを作成してください。"
 
 #: shell/disksetup/plan.cpp:259
 msgid "That kind of partition can't go on this drive."
-msgstr ""
+msgstr "その種類のパーティションはこのドライブに作成できません。"
 
 #: shell/disksetup/plan.cpp:262
 msgid "An MBR drive holds four partitions at most."
-msgstr ""
+msgstr "MBR ドライブのパーティションは最大 4 つです。"
 
 #: shell/disksetup/plan.cpp:269
 msgid "There isn't room for that partition there."
-msgstr ""
+msgstr "そこにはそのパーティションを作成する空きがありません。"
 
-#: shell/finder/desktop.cpp:118 shell/finder/viewoptionsdialog.cpp:438
+#: shell/files/findcriteria.cpp:77
+msgid "Nothing to look for."
+msgstr "検索する対象がありません。"
+
+#: shell/files/findcriteria.cpp:84
+msgid "Type what to look for."
+msgstr "検索する内容を入力してください。"
+
+#: shell/files/findcriteria.cpp:87
+msgid "Type the date as year-month-day, such as 2026-10-14."
+msgstr "日付は 2026-10-14 のように 年-月-日 で入力してください。"
+
+#: shell/files/findcriteria.cpp:92
+msgid "Type the size as a number of K."
+msgstr "サイズは K 単位の数値で入力してください。"
+
+#: shell/files/findcriteria.cpp:96
+msgid "The folder to look in isn't there any more."
+msgstr "検索するフォルダがもうありません。"
+
+#: shell/files/findcriteria.cpp:110
+msgid " “%1”"
+msgstr " “%1”"
+
+#: shell/files/findcriteria.cpp:117
+msgid " and "
+msgstr " かつ "
+
+#: shell/files/findcriteria.cpp:146
+msgid "contains"
+msgstr "を含む"
+
+#: shell/files/findcriteria.cpp:147
+msgid "starts with"
+msgstr "で始まる"
+
+#: shell/files/findcriteria.cpp:148
+msgid "ends with"
+msgstr "で終わる"
+
+#: shell/files/findcriteria.cpp:149
+msgid "is"
+msgstr "が次と一致"
+
+#: shell/files/findcriteria.cpp:150
+msgid "is not"
+msgstr "が次と一致しない"
+
+#: shell/files/findcriteria.cpp:151
+msgid "doesn't contain"
+msgstr "を含まない"
+
+#: shell/files/findcriteria.cpp:152
+msgid "is today"
+msgstr "が今日"
+
+#: shell/files/findcriteria.cpp:153
+msgid "is within the past week"
+msgstr "が過去 1 週間以内"
+
+#: shell/files/findcriteria.cpp:154
+msgid "is within the past month"
+msgstr "が過去 1 か月以内"
+
+#: shell/files/findcriteria.cpp:155
+msgid "is before"
+msgstr "が次より前"
+
+#: shell/files/findcriteria.cpp:156
+msgid "is after"
+msgstr "が次より後"
+
+#: shell/files/findcriteria.cpp:157
+msgid "is larger than"
+msgstr "が次より大きい"
+
+#: shell/files/findcriteria.cpp:158
+msgid "is smaller than"
+msgstr "が次より小さい"
+
+#: shell/files/findcriteria.cpp:159
+msgid "is locked"
+msgstr "がロックされている"
+
+#: shell/files/findcriteria.cpp:160
+msgid "is unlocked"
+msgstr "がロックされていない"
+
+#: shell/files/findcriteria.cpp:161
+msgid "is empty"
+msgstr "が空"
+
+#: shell/files/findcriteria.cpp:162
+msgid "is shared"
+msgstr "が共有されている"
+
+#: shell/files/findcriteria.cpp:163
+msgid "include"
+msgstr "含める"
+
+#: shell/files/findcriteria.cpp:170
+msgid "name"
+msgstr "名前"
+
+#: shell/files/findcriteria.cpp:171
+msgid "contents"
+msgstr "内容"
+
+#: shell/files/findcriteria.cpp:172
+msgid "date modified"
+msgstr "変更日"
+
+#: shell/files/findcriteria.cpp:173
+msgid "date created"
+msgstr "作成日"
+
+#: shell/files/findcriteria.cpp:174
+msgid "size"
+msgstr "サイズ"
+
+#: shell/files/findcriteria.cpp:175
+msgid "kind"
+msgstr "種類"
+
+#: shell/files/findcriteria.cpp:176
+msgid "label"
+msgstr "ラベル"
+
+#: shell/files/findcriteria.cpp:177
+msgid "lock"
+msgstr "ロック"
+
+#: shell/files/findcriteria.cpp:178 shell/files/findcriteria.cpp:201
+#: shell/finder/infowindow.cpp:273
+msgid "folder"
+msgstr "フォルダ"
+
+#: shell/files/findcriteria.cpp:179
+msgid "custom icon"
+msgstr "カスタムアイコン"
+
+#: shell/files/findcriteria.cpp:180
+msgid "comments"
+msgstr "コメント"
+
+#: shell/files/findcriteria.cpp:181
+msgid "invisible"
+msgstr "不可視"
+
+#: shell/files/findcriteria.cpp:182
+msgid "version"
+msgstr "バージョン"
+
+#: shell/files/findcriteria.cpp:201
+msgid "document"
+msgstr "書類"
+
+#: shell/files/findcriteria.cpp:201
+msgid "application"
+msgstr "アプリケーション"
+
+#: shell/files/findcriteria.cpp:201 shell/finder/infowindow.cpp:283
+msgid "alias"
+msgstr "エイリアス"
+
+#: shell/files/findcriteria.cpp:201
+msgid "picture"
+msgstr "ピクチャ"
+
+#: shell/files/findcriteria.cpp:202
+msgid "music"
+msgstr "ミュージック"
+
+#: shell/files/findcriteria.cpp:202
+msgid "movie"
+msgstr "ムービー"
+
+#: shell/files/findcriteria.cpp:202
+msgid "text document"
+msgstr "テキスト書類"
+
+#: shell/files/findcriteria.cpp:202
+msgid "clipping"
+msgstr "クリッピング"
+
+#: shell/files/findcriteria.cpp:203
+msgid "Internet location"
+msgstr "インターネットロケーション"
+
+#: shell/files/findcriteria.cpp:203
+msgid "archive"
+msgstr "アーカイブ"
+
+#: shell/files/findcriteria.cpp:203
+msgid "disk image"
+msgstr "ディスクイメージ"
+
+#: shell/files/findcriteria.cpp:398
+msgid "Could not read saved searches: %1"
+msgstr "保存した検索を読み込めませんでした: %1"
+
+#: shell/files/findcriteria.cpp:406 shell/files/findcriteria.cpp:442
+msgid "Saved searches are damaged or use an unsupported format."
+msgstr "保存した検索が壊れているか、対応していない形式です。"
+
+#: shell/files/findcriteria.cpp:416
+msgid "Could not create the saved searches folder."
+msgstr "保存した検索のフォルダを作成できませんでした。"
+
+#: shell/files/findcriteria.cpp:421
+msgid "Could not write saved searches: %1"
+msgstr "保存した検索を書き込めませんでした: %1"
+
+#: shell/files/findcriteria.cpp:426
+msgid "Could not save Find searches: %1"
+msgstr "検索を保存できませんでした: %1"
+
+#: shell/files/findcriteria.cpp:456
+msgid "Enter a saved-search name of 1 to 80 characters."
+msgstr "保存する検索の名前は 1〜80 文字で入力してください。"
+
+#: shell/files/findcriteria.cpp:493
+msgid "No query destination was provided."
+msgstr "検索の送り先が指定されていません。"
+
+#: shell/files/findcriteria.cpp:547
+msgid "The saved search has invalid criteria: %1"
+msgstr "保存した検索の条件が無効です: %1"
+
+#: shell/files/findcriteria.cpp:553
+msgid "The saved search could not be found or has invalid criteria."
+msgstr "保存した検索が見つからないか、条件が無効です。"
+
+#: shell/files/searchsites.cpp:53
+msgid "“%1” isn't an http or https search URL."
+msgstr "“%1” は http または https の検索 URL ではありません。"
+
+#: shell/files/searchsites.cpp:86
+msgid "The OpenSearch site “%1” is damaged."
+msgstr "OpenSearch サイト “%1” は壊れています。"
+
+#: shell/files/searchsites.cpp:100
+msgid "The OpenSearch site “%1” has no search URL."
+msgstr "OpenSearch サイト “%1” には検索 URL がありません。"
+
+#: shell/files/searchsites.cpp:137
+msgid "The search site “%1” has no URL."
+msgstr "検索サイト “%1” には URL がありません。"
+
+#: shell/files/searchsites.cpp:176
+msgid "The Sherlock search site “%1” has no search action."
+msgstr "Sherlock 検索サイト “%1” には検索アクションがありません。"
+
+#: shell/files/searchsites.cpp:189
+msgid "No search-site destination was provided."
+msgstr "検索サイトの送り先が指定されていません。"
+
+#: shell/files/searchsites.cpp:196
+msgid "Could not read the search site “%1”: %2"
+msgstr "検索サイト “%1” を読み込めませんでした: %2"
+
+#: shell/files/searchsites.cpp:285
+msgid ""
+"The web search could not be opened. Check that a web browser is available."
+msgstr "Web 検索を開けませんでした。Web ブラウザが使えるか確認してください。"
+
+#: shell/files/searchsites.cpp:300
+msgid "The search site “%1” isn't installed any more."
+msgstr "検索サイト “%1” はもうインストールされていません。"
+
+#: shell/finder/desktop.cpp:123 shell/finder/viewoptionsdialog.cpp:438
 msgid "Trash"
-msgstr ""
+msgstr "ゴミ箱"
 
-#: shell/finder/diskinit.cpp:453
-msgid "The disk has been initialized as FAT32 with the name you entered. It will appear on the desktop when mounted."
-msgstr ""
+#: shell/finder/desktop.cpp:174
+msgid "disc"
+msgstr "ディスク"
 
-#: shell/finder/diskinit.cpp:474
-msgid "Select a mounted USB disk to erase. Internal and system disks cannot be erased here."
-msgstr ""
+#: shell/finder/desktop.cpp:176
+msgid "audio CD"
+msgstr "オーディオ CD"
 
-#: shell/finder/fileops.cpp:88
-msgid "The font files changed, but the font cache could not be updated for %1. %2"
-msgstr ""
+#: shell/finder/desktop.cpp:178
+msgid "video DVD"
+msgstr "ビデオ DVD"
 
-#: shell/finder/fileops.cpp:98
+#: shell/finder/desktop.cpp:182
+msgid "No player is installed for this %1. Install VLC from Software?"
+msgstr ""
+"この%1を再生するプレーヤーがインストールされていません。「ソフトウェア」から "
+"VLC をインストールしますか？"
+
+#: shell/finder/desktop.cpp:184
+msgid "No player is installed for this %1."
+msgstr "この%1を再生するプレーヤーがインストールされていません。"
+
+#: shell/finder/desktop.cpp:185 shell/finder/finder.cpp:834
+msgid "Open Software"
+msgstr "「ソフトウェア」を開く"
+
+#: shell/finder/diskinit.cpp:462
+msgid ""
+"The disk has been initialized as FAT32 with the name you entered. It will "
+"appear on the desktop when mounted."
+msgstr ""
+"ディスクを、入力した名前で FAT32 として初期化しました。マウントされるとデスク"
+"トップに表示されます。"
+
+#: shell/finder/diskinit.cpp:483
+msgid ""
+"Select a mounted USB disk to erase. Internal and system disks cannot be "
+"erased here."
+msgstr ""
+"消去するマウント済みの USB ディスクを選んでください。内蔵ディスクやシステム"
+"ディスクはここでは消去できません。"
+
+#: shell/finder/fileops.cpp:90
+msgid ""
+"The font files changed, but the font cache could not be updated for %1. %2"
+msgstr ""
+"フォントファイルは変更されましたが、%1 のフォントキャッシュを更新できませんで"
+"した。%2"
+
+#: shell/finder/fileops.cpp:100
 msgid "The font files changed, but fc-cache could not be started."
-msgstr ""
+msgstr "フォントファイルは変更されましたが、fc-cache を起動できませんでした。"
 
-#: shell/finder/fileops.cpp:113
-msgid "This font cannot be removed: %1. Only your own installed fonts can be moved out or put in Trash. Option-drag to export a copy instead."
+#: shell/finder/fileops.cpp:115
+msgid ""
+"This font cannot be removed: %1. Only your own installed fonts can be moved "
+"out or put in Trash. Option-drag to export a copy instead."
 msgstr ""
+"このフォントは削除できません: %1。移動したりゴミ箱に入れたりできるのは、自分"
+"でインストールしたフォントだけです。コピーを書き出すには Option キーを押しな"
+"がらドラッグしてください。"
 
-#: shell/finder/fileops.cpp:127
-msgid "Moving a font collection removes every font face in that file. Continue?"
+#: shell/finder/fileops.cpp:129
+msgid ""
+"Moving a font collection removes every font face in that file. Continue?"
 msgstr ""
+"フォントコレクションを移動すると、そのファイル内のすべての書体が削除されま"
+"す。続けますか？"
 
-#: shell/finder/fileops.cpp:150
+#: shell/finder/fileops.cpp:152
 msgid "The font could not be moved to Trash: %1"
-msgstr ""
+msgstr "フォントをゴミ箱に移動できませんでした: %1"
 
-#: shell/finder/fileops.cpp:323 shell/finder/fileops.cpp:351
-msgid "The alias cannot be made because its original or destination is unavailable."
-msgstr ""
+#: shell/finder/fileops.cpp:329 shell/finder/fileops.cpp:350
+msgid ""
+"The alias cannot be made because its original or destination is unavailable."
+msgstr "オリジナルまたは移動先が利用できないため、エイリアスを作成できません。"
 
-#: shell/finder/fileops.cpp:334 shell/finder/fileops.cpp:362
+#: shell/finder/fileops.cpp:333 shell/finder/fileops.cpp:361
 msgid "The alias could not be created in %1. Check folder permissions."
 msgstr ""
+"%1 にエイリアスを作成できませんでした。フォルダのアクセス権を確認してくださ"
+"い。"
 
-#: shell/finder/fileops.cpp:340
-msgid "The alias was not created because its identity record could not be saved."
-msgstr ""
+#: shell/finder/fileops.cpp:337
+msgid ""
+"The alias was not created because its identity record could not be saved."
+msgstr "識別情報を保存できなかったため、エイリアスは作成されませんでした。"
 
-#: shell/finder/fileops.cpp:392
+#: shell/finder/fileops.cpp:391
 msgid "Another file transfer is in progress. Finish or stop it first."
-msgstr ""
+msgstr "別のファイル転送が進行中です。先に完了するか停止してください。"
 
-#: shell/finder/fileops.cpp:403
+#: shell/finder/fileops.cpp:402
 msgid "The destination folder is unavailable. Nothing was transferred."
-msgstr ""
+msgstr "移動先のフォルダが利用できません。何も転送されませんでした。"
 
-#: shell/finder/fileops.cpp:417
-msgid "Queued applications cannot be copied or moved as files. Use Put Away or drag back to Applications to cancel removal."
+#: shell/finder/fileops.cpp:416
+msgid ""
+"Queued applications cannot be copied or moved as files. Use Put Away or drag "
+"back to Applications to cancel removal."
 msgstr ""
+"削除待ちのアプリケーションはファイルとしてコピーや移動ができません。削除を取"
+"り消すには「元に戻す」を選ぶか、アプリケーションフォルダにドラッグして戻して"
+"ください。"
 
-#: shell/finder/fileops.cpp:427
+#: shell/finder/fileops.cpp:426
 msgid "A folder cannot be transferred into itself, including through an alias."
 msgstr ""
+"フォルダをそのフォルダ自身の中へ転送することはできません（エイリアス経由でも"
+"同様です）。"
 
-#: shell/finder/fileops.cpp:441
+#: shell/finder/fileops.cpp:440
 msgid "“%1” already exists in the destination and was not replaced."
-msgstr ""
+msgstr "“%1” は移動先にすでにあるため、置き換えませんでした。"
 
-#: shell/finder/fileops.cpp:459
-msgid "More than one selected item has the same destination name: “%1”. The duplicate was not transferred."
+#: shell/finder/fileops.cpp:458
+msgid ""
+"More than one selected item has the same destination name: “%1”. The "
+"duplicate was not transferred."
 msgstr ""
+"選択した複数の項目の移動先の名前が同じです: “%1”。重複した項目は転送されませ"
+"んでした。"
 
-#: shell/finder/fileops.cpp:468
-msgid "The resource fork for “%1” cannot be transferred safely; the file has not been moved."
+#: shell/finder/fileops.cpp:467
+msgid ""
+"The resource fork for “%1” cannot be transferred safely; the file has not "
+"been moved."
 msgstr ""
+"“%1” のリソースフォークを安全に転送できないため、ファイルは移動されていませ"
+"ん。"
 
-#: shell/finder/fileops.cpp:846
-msgid "“%1” stays in the Applications folder. To remove an application, select it and choose Move To Trash."
+#: shell/finder/fileops.cpp:809
+msgid ""
+"“%1” stays in the Applications folder. To remove an application, select it "
+"and choose Move To Trash."
 msgstr ""
+"“%1” はアプリケーションフォルダに残ります。アプリケーションを削除するには、選"
+"択して「ゴミ箱に入れる」を選んでください。"
 
-#: shell/finder/fileops.cpp:849
+#: shell/finder/fileops.cpp:812
 msgid "To stop “%1” opening at login, drag it to the Trash."
 msgstr ""
+"ログイン時に “%1” が開かないようにするには、ゴミ箱にドラッグしてください。"
 
-#: shell/finder/fileops.cpp:852
+#: shell/finder/fileops.cpp:815
 msgid "“%1” is part of this computer and can't be moved out of its window."
-msgstr ""
+msgstr "“%1” はこのコンピュータの一部なので、ウインドウの外に移動できません。"
 
-#: shell/finder/fileops.cpp:951
+#: shell/finder/fileops.cpp:840
+msgid "Installing applications isn't available in this session."
+msgstr "このセッションではアプリケーションのインストールは利用できません。"
+
+#: shell/finder/fileops.cpp:919
 msgid "“%1” isn't an application. Only applications can be startup items."
 msgstr ""
+"“%1” はアプリケーションではありません。起動項目にできるのはアプリケーションだ"
+"けです。"
 
-#: shell/finder/fileops.cpp:979
+#: shell/finder/fileops.cpp:947
 msgid "The dragged control panel information is invalid."
-msgstr ""
+msgstr "ドラッグしたコントロールパネルの情報が無効です。"
 
-#: shell/finder/fileops.cpp:1018
+#: shell/finder/fileops.cpp:986
 msgid "The dragged module information is invalid."
-msgstr ""
+msgstr "ドラッグしたモジュールの情報が無効です。"
 
-#: shell/finder/fileops.cpp:1087
+#: shell/finder/fileops.cpp:1055
 msgid "The dragged extension information is invalid."
-msgstr ""
+msgstr "ドラッグした機能拡張の情報が無効です。"
 
-#: shell/finder/fileops.cpp:1103
+#: shell/finder/fileops.cpp:1071
 msgid "That is not an extension the Extensions Manager knows."
-msgstr ""
+msgstr "機能拡張マネージャが認識していない機能拡張です。"
 
-#: shell/finder/fileops.cpp:1207
+#: shell/finder/fileops.cpp:1175
 msgid "The clipping couldn't be made. %1"
-msgstr ""
+msgstr "クリッピングを作成できませんでした。%1"
 
-#: shell/finder/fileops.cpp:1231
+#: shell/finder/fileops.cpp:1208
 msgid "The dragged font information is invalid."
-msgstr ""
+msgstr "ドラッグしたフォントの情報が無効です。"
 
-#: shell/finder/fileops.cpp:1342
+#: shell/finder/fileops.cpp:1341
 msgid "The dragged application information is invalid."
-msgstr ""
+msgstr "ドラッグしたアプリケーションの情報が無効です。"
 
-#: shell/finder/fileops.cpp:1349
+#: shell/finder/fileops.cpp:1348
 msgid "The dragged application is no longer available."
-msgstr ""
+msgstr "ドラッグしたアプリケーションはもう利用できません。"
 
-#: shell/finder/fileops.cpp:1382
-msgid "This drag source does not support aliases. Use File > Make Alias instead."
+#: shell/finder/fileops.cpp:1381
+msgid ""
+"This drag source does not support aliases. Use File > Make Alias instead."
 msgstr ""
+"このドラッグ元はエイリアスに対応していません。代わりに「ファイル」>「エイリア"
+"スを作る」を使ってください。"
 
-#: shell/finder/fileops.cpp:1393
+#: shell/finder/fileops.cpp:1402
 msgid "Aliases must be placed in a real folder or on the Desktop."
-msgstr ""
+msgstr "エイリアスは実在するフォルダかデスクトップに置く必要があります。"
 
-#: shell/finder/fileops.cpp:1401 shell/finder/fileops.cpp:1413
+#: shell/finder/fileops.cpp:1410 shell/finder/fileops.cpp:1422
 msgid "The dragged alias information is invalid."
-msgstr ""
+msgstr "ドラッグしたエイリアスの情報が無効です。"
 
 #: shell/finder/fileops.cpp:1487
+msgid "Drop one game disc at a time."
+msgstr "ゲームディスクは 1 枚ずつドロップしてください。"
+
+#: shell/finder/fileops.cpp:1494
+msgid "The disc's drive could not be found."
+msgstr "ディスクのドライブが見つかりませんでした。"
+
+#: shell/finder/fileops.cpp:1500
+msgid "The disc could not be opened. Game Player may not be installed."
+msgstr ""
+"ディスクを開けませんでした。Game Player がインストールされていない可能性があ"
+"ります。"
+
+#: shell/finder/fileops.cpp:1513
+msgid "That disc isn't a game Game Player can play."
+msgstr "そのディスクは Game Player で遊べるゲームではありません。"
+
+#: shell/finder/fileops.cpp:1561
 msgid "The user Fonts folder could not be created: %1"
-msgstr ""
+msgstr "ユーザのフォントフォルダを作成できませんでした: %1"
 
-#: shell/finder/fileops.cpp:1585
-msgid "The other items do not belong in the System Folder itself. Put each where it belongs, inside one of its folders."
+#: shell/finder/fileops.cpp:1659
+msgid ""
+"The other items do not belong in the System Folder itself. Put each where it "
+"belongs, inside one of its folders."
 msgstr ""
+"その他の項目はシステムフォルダの直下には置けません。それぞれ適切なフォルダの"
+"中に入れてください。"
 
-#: shell/finder/fileops.cpp:1602
-msgid "Items in the System Folder belong in one of the folders inside it (such as Appearance, Extensions or Fonts)."
+#: shell/finder/fileops.cpp:1676
+msgid ""
+"Items in the System Folder belong in one of the folders inside it (such as "
+"Appearance, Extensions or Fonts)."
 msgstr ""
+"システムフォルダ内の項目は、その中のフォルダ（アピアランス、機能拡張、フォン"
+"トなど）のいずれかに入れます。"
 
-#: shell/finder/findcriteria.cpp:77
-msgid "Nothing to look for."
+#: shell/finder/finder.cpp:175
+msgid ""
+"The server disk \"%1\" has been disconnected. Connect to the server again to "
+"use it. Unsaved changes may have been lost."
 msgstr ""
+"サーバディスク \"%1\" の接続が切れました。使うにはサーバに再接続してくださ"
+"い。保存していない変更は失われた可能性があります。"
 
-#: shell/finder/findcriteria.cpp:84
-msgid "Type what to look for."
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:87
-msgid "Type the date as year-month-day, such as 2026-10-14."
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:92
-msgid "Type the size as a number of K."
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:96
-msgid "The folder to look in isn't there any more."
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:110
-msgid " “%1”"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:117
-msgid " and "
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:146
-msgid "contains"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:147
-msgid "starts with"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:148
-msgid "ends with"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:149
-msgid "is"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:150
-msgid "is not"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:151
-msgid "doesn't contain"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:152
-msgid "is today"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:153
-msgid "is within the past week"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:154
-msgid "is within the past month"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:155
-msgid "is before"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:156
-msgid "is after"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:157
-msgid "is larger than"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:158
-msgid "is smaller than"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:159
-msgid "is locked"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:160
-msgid "is unlocked"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:161
-msgid "is empty"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:162
-msgid "is shared"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:163
-msgid "include"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:170
-msgid "name"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:171
-msgid "contents"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:172
-msgid "date modified"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:173
-msgid "date created"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:174
-msgid "size"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:175
-msgid "kind"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:176
-msgid "label"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:177
-msgid "lock"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:178 shell/finder/findcriteria.cpp:201
-#: shell/finder/infowindow.cpp:251
-msgid "folder"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:179
-msgid "custom icon"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:180
-msgid "comments"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:181
-msgid "invisible"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:182
-msgid "version"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:201
-msgid "document"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:201
-msgid "application"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:201 shell/finder/infowindow.cpp:261
-msgid "alias"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:201
-msgid "picture"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:202
-msgid "music"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:202
-msgid "movie"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:202
-msgid "text document"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:202
-msgid "clipping"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:203
-msgid "Internet location"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:203
-msgid "archive"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:203
-msgid "disk image"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:398
-msgid "Could not read saved searches: %1"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:406 shell/finder/findcriteria.cpp:442
-msgid "Saved searches are damaged or use an unsupported format."
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:416
-msgid "Could not create the saved searches folder."
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:421
-msgid "Could not write saved searches: %1"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:426
-msgid "Could not save Find searches: %1"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:456
-msgid "Enter a saved-search name of 1 to 80 characters."
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:493
-msgid "No query destination was provided."
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:547
-msgid "The saved search has invalid criteria: %1"
-msgstr ""
-
-#: shell/finder/findcriteria.cpp:553
-msgid "The saved search could not be found or has invalid criteria."
-msgstr ""
-
-#: shell/finder/finder.cpp:75
-msgid "The web search could not be opened. Check that a web browser is available."
-msgstr ""
-
-#: shell/finder/finder.cpp:185
-msgid "The server disk \"%1\" has been disconnected. Connect to the server again to use it. Unsaved changes may have been lost."
-msgstr ""
-
-#: shell/finder/finder.cpp:190
+#: shell/finder/finder.cpp:180
 msgid "Server Disconnected"
-msgstr ""
+msgstr "サーバの接続が切れました"
 
-#: shell/finder/finder.cpp:326
+#: shell/finder/finder.cpp:343
 msgid "Force “%1” to quit? Any unsaved changes in it will be lost."
-msgstr ""
+msgstr "“%1” を強制終了しますか？保存していない変更はすべて失われます。"
 
-#: shell/finder/finder.cpp:327 shell/menubar/hints.c:20
-#: shell/menubar/launch.c:523
+#: shell/finder/finder.cpp:344 shell/menubar/hints.c:22
+#: shell/menubar/launch.c:634
 msgid "Force Quit"
-msgstr ""
+msgstr "強制終了"
 
-#: shell/finder/finder.cpp:329
+#: shell/finder/finder.cpp:346
 msgid "“%1” couldn't be forced to quit."
-msgstr ""
+msgstr "“%1” を強制終了できませんでした。"
 
-#: shell/finder/finder.cpp:337
+#: shell/finder/finder.cpp:354
 msgid "“%1” couldn't be attached to “%2”."
-msgstr ""
+msgstr "“%1” を “%2” に添付できませんでした。"
 
-#: shell/finder/finder.cpp:398
+#: shell/finder/finder.cpp:415
 msgid "Log Out was cancelled because a program didn't quit."
-msgstr ""
+msgstr "終了しないプログラムがあったため、ログアウトはキャンセルされました。"
 
-#: shell/finder/finder.cpp:412
+#: shell/finder/finder.cpp:437
 msgid "Select one USB disk on the desktop to erase."
-msgstr ""
+msgstr "消去する USB ディスクをデスクトップで 1 つ選んでください。"
 
-#: shell/finder/finder.cpp:478 shell/finder/finder.cpp:483
+#: shell/finder/finder.cpp:504
+msgid ""
+"There are no Internet search sites. Add one to System Folder ▸ Internet "
+"Search Sites or to your own Internet Search Sites folder."
+msgstr ""
+"インターネット検索サイトがありません。システムフォルダ ▸ インターネット検索サ"
+"イト、または自分のインターネット検索サイトフォルダに追加してください。"
+
+#: shell/finder/finder.cpp:509 shell/finder/finder.cpp:514
 msgid "Search Internet"
-msgstr ""
+msgstr "インターネットを検索"
 
-#: shell/finder/finder.cpp:479
+#: shell/finder/finder.cpp:510
 msgid "Search the web with:"
-msgstr ""
+msgstr "Web 検索に使うサイト:"
 
-#: shell/finder/finder.cpp:484
+#: shell/finder/finder.cpp:515
 msgid "Search for:"
-msgstr ""
+msgstr "検索する語句:"
 
-#: shell/finder/finder.cpp:493
+#: shell/finder/finder.cpp:527
 msgid "Select one document to find items similar to it."
-msgstr ""
+msgstr "似た項目を探す書類を 1 つ選んでください。"
 
-#: shell/finder/finder.cpp:572
-msgid "New folders can't be made here. Home, and the folders inside it, hold your own files."
+#: shell/finder/finder.cpp:606
+msgid ""
+"New folders can't be made here. Home, and the folders inside it, hold your "
+"own files."
 msgstr ""
+"ここには新しいフォルダを作れません。ホームとその中のフォルダに自分のファイル"
+"を置いてください。"
 
-#: shell/finder/finder.cpp:578
+#: shell/finder/finder.cpp:612
 msgid "untitled folder"
-msgstr ""
+msgstr "名称未設定フォルダ"
 
-#: shell/finder/finder.cpp:584
+#: shell/finder/finder.cpp:618
 msgid "The folder could not be created in %1. Check folder permissions."
 msgstr ""
-
-#: shell/finder/finder.cpp:600
-msgid "“%1” could not be opened. Its original is gone."
-msgstr ""
-
-#: shell/finder/finder.cpp:621
-msgid "“%1” could not be opened. Its application may have been removed."
-msgstr ""
+"%1 にフォルダを作成できませんでした。フォルダのアクセス権を確認してください。"
 
 #: shell/finder/finder.cpp:634
-msgid "This application is queued for uninstall when Trash is emptied. Choose Put Away to cancel removal and return it to Applications."
-msgstr ""
+msgid "“%1” could not be opened. Its original is gone."
+msgstr "“%1” を開けませんでした。オリジナルがありません。"
 
-#: shell/finder/finder.cpp:663
+#: shell/finder/finder.cpp:655
+msgid "“%1” could not be opened. Its application may have been removed."
+msgstr ""
+"“%1” を開けませんでした。アプリケーションが削除された可能性があります。"
+
+#: shell/finder/finder.cpp:668
+msgid ""
+"This application is queued for uninstall when Trash is emptied. Choose Put "
+"Away to cancel removal and return it to Applications."
+msgstr ""
+"このアプリケーションはゴミ箱を空にしたときにアンインストールされる予定です。"
+"削除を取り消してアプリケーションフォルダに戻すには「元に戻す」を選んでくださ"
+"い。"
+
+#: shell/finder/finder.cpp:697
 msgid "Restart the Sniffer?"
-msgstr ""
+msgstr "Sniffer を再起動しますか？"
 
-#: shell/finder/finder.cpp:663 shell/greeter/main.cpp:144
-#: shell/installer/installer.cpp:544 shell/menubar/hints.c:68
-#: shell/menubar/menus.c:232
+#: shell/finder/finder.cpp:697 shell/greeter/main.cpp:157
+#: shell/installer/installer.cpp:567 shell/installer/installer.cpp:568
+#: shell/menubar/hints.c:90 shell/menubar/menus.c:243
 msgid "Restart"
-msgstr ""
+msgstr "再起動"
 
-#: shell/finder/finder.cpp:786
+#: shell/finder/finder.cpp:823
+msgid "“%1” is blank. There is nothing to open."
+msgstr "“%1” は空です。開くものがありません。"
+
+#: shell/finder/finder.cpp:830
+msgid "No player is installed for this audio CD. Install VLC from Software?"
+msgstr ""
+"このオーディオ CD を再生するプレーヤーがインストールされていません。「ソフト"
+"ウェア」から VLC をインストールしますか？"
+
+#: shell/finder/finder.cpp:832
+msgid "No player is installed for this audio CD."
+msgstr "このオーディオ CD を再生するプレーヤーがインストールされていません。"
+
+#: shell/finder/finder.cpp:849
+msgid "“%1” has no files to open."
+msgstr "“%1” には開くファイルがありません。"
+
+#: shell/finder/finder.cpp:855
+msgid "The disk “%1” is no longer inserted."
+msgstr "ディスク “%1” はもう挿入されていません。"
+
+#: shell/finder/finder.cpp:872 shell/finder/finder.cpp:894
 msgid "The disk image could not be mounted. %1"
-msgstr ""
+msgstr "ディスクイメージをマウントできませんでした。%1"
 
-#: shell/finder/finder.cpp:801
-msgid "“%1” couldn't be mounted. %2"
-msgstr ""
-
-#: shell/finder/finder.cpp:807
-msgid "“%1” couldn't be mounted: udisksctl isn't installed."
-msgstr ""
-
-#: shell/finder/finder.cpp:846
+#: shell/finder/finder.cpp:938
 msgid "“%1” couldn’t be expanded. %2"
-msgstr ""
+msgstr "“%1” を展開できませんでした。%2"
 
-#: shell/finder/finder.cpp:847
+#: shell/finder/finder.cpp:939
 msgid "The expanding tool stopped."
-msgstr ""
+msgstr "展開ツールが停止しました。"
 
-#: shell/finder/finder.cpp:864
+#: shell/finder/finder.cpp:956
 msgid "“%1” couldn’t be expanded: zacos9-expand isn't installed."
 msgstr ""
+"“%1” を展開できませんでした: zacos9-expand がインストールされていません。"
 
-#: shell/finder/finder.cpp:899
+#: shell/finder/finder.cpp:1092
+msgid "Only aliases can be pasted into the Macintosh view's read-only folders."
+msgstr ""
+"Macintosh 表示の読み出し専用フォルダにはエイリアスしかペーストできません。"
+
+#: shell/finder/finder.cpp:1125
 msgid "The Windows Installer could not be opened."
-msgstr ""
+msgstr "Windows Installer を開けませんでした。"
 
-#: shell/finder/finder.cpp:916
-msgid "No printer has been chosen. Choose one in Printer Picker, then print again."
+#: shell/finder/finder.cpp:1142
+msgid ""
+"No printer has been chosen. Choose one in Printer Picker, then print again."
 msgstr ""
+"プリンタが選ばれていません。プリンタ選択 でプリンタを選んでから、もう一度プリ"
+"ントしてください。"
 
-#: shell/finder/finder.cpp:917 shell/menubar/launch.c:553
-#: shell/print/picker_main.cpp:17 shell/print/pickerwindow.cpp:49
+#: shell/finder/finder.cpp:1143 shell/menubar/hints.c:27
+#: shell/menubar/launch.c:664 shell/print/picker_main.cpp:17
+#: shell/print/pickerwindow.cpp:49
 msgid "Printer Picker"
-msgstr ""
+msgstr "プリンタ選択"
 
-#: shell/finder/finder.cpp:974
+#: shell/finder/finder.cpp:1200
 msgid "Select one regular file."
-msgstr ""
+msgstr "通常のファイルを 1 つ選んでください。"
 
-#: shell/finder/finder.cpp:979
+#: shell/finder/finder.cpp:1205
 msgid "The selected file is not readable."
-msgstr ""
+msgstr "選んだファイルは読み込めません。"
 
-#: shell/finder/finder.cpp:987 shell/finder/finder.cpp:1002
+#: shell/finder/finder.cpp:1213 shell/finder/finder.cpp:1228
 msgid "Encrypt File"
-msgstr ""
+msgstr "ファイルを暗号化"
 
-#: shell/finder/finder.cpp:987 shell/finder/finder.cpp:1082
+#: shell/finder/finder.cpp:1213 shell/finder/finder.cpp:1308
 msgid "Decrypt File"
-msgstr ""
+msgstr "ファイルを復号"
 
-#: shell/finder/finder.cpp:988
+#: shell/finder/finder.cpp:1214
 msgid "Enter a passphrase (at least 8 characters):"
-msgstr ""
+msgstr "パスフレーズを入力してください（8 文字以上）:"
 
-#: shell/finder/finder.cpp:988
+#: shell/finder/finder.cpp:1214
 msgid "Enter the passphrase:"
-msgstr ""
+msgstr "パスフレーズを入力してください:"
 
-#: shell/finder/finder.cpp:996
+#: shell/finder/finder.cpp:1222
 msgid "Use a passphrase of at least 8 characters without line breaks."
-msgstr ""
+msgstr "改行を含まない 8 文字以上のパスフレーズを使ってください。"
 
-#: shell/finder/finder.cpp:997
+#: shell/finder/finder.cpp:1223
 msgid "The passphrase cannot contain a line break."
-msgstr ""
+msgstr "パスフレーズに改行は使えません。"
 
-#: shell/finder/finder.cpp:1002
+#: shell/finder/finder.cpp:1228
 msgid "Re-enter the passphrase:"
-msgstr ""
+msgstr "パスフレーズをもう一度入力してください:"
 
-#: shell/finder/finder.cpp:1008
+#: shell/finder/finder.cpp:1234
 msgid "The passphrases did not match."
-msgstr ""
+msgstr "パスフレーズが一致しませんでした。"
 
-#: shell/finder/finder.cpp:1019
+#: shell/finder/finder.cpp:1245
 msgid "File Encryption"
-msgstr ""
+msgstr "ファイルの暗号化"
 
-#: shell/finder/finder.cpp:1039
+#: shell/finder/finder.cpp:1265
 msgid "The encrypted copy must be saved as a different file."
-msgstr ""
+msgstr "暗号化したコピーは別のファイルとして保存する必要があります。"
 
-#: shell/finder/finder.cpp:1046
+#: shell/finder/finder.cpp:1272
 msgid "Encrypting “%1”…"
-msgstr ""
+msgstr "“%1” を暗号化しています…"
 
-#: shell/finder/finder.cpp:1053
-msgid "Encrypted copy saved to “%1”. Add its passphrase to your keychain, so Decrypt can open it without asking?"
+#: shell/finder/finder.cpp:1279
+msgid ""
+"Encrypted copy saved to “%1”. Add its passphrase to your keychain, so "
+"Decrypt can open it without asking?"
 msgstr ""
+"暗号化したコピーを “%1” に保存しました。復号時に入力を求められないよう、パス"
+"フレーズをキーチェーンに追加しますか？"
 
-#: shell/finder/finder.cpp:1055
+#: shell/finder/finder.cpp:1281
 msgid "Add to Keychain"
-msgstr ""
+msgstr "キーチェーンに追加"
 
-#: shell/finder/finder.cpp:1055
+#: shell/finder/finder.cpp:1281
 msgid "Don't Add"
-msgstr ""
+msgstr "追加しない"
 
-#: shell/finder/finder.cpp:1058
-msgid "The passphrase couldn't be added to your keychain. Is the keychain unlocked?"
+#: shell/finder/finder.cpp:1284
+msgid ""
+"The passphrase couldn't be added to your keychain. Is the keychain unlocked?"
 msgstr ""
+"パスフレーズをキーチェーンに追加できませんでした。キーチェーンのロックは解除"
+"されていますか？"
 
-#: shell/finder/finder.cpp:1065
+#: shell/finder/finder.cpp:1291
 msgid "The file could not be encrypted. %1"
-msgstr ""
+msgstr "ファイルを暗号化できませんでした。%1"
 
-#: shell/finder/finder.cpp:1088
+#: shell/finder/finder.cpp:1314
 msgid "The decrypted file must be saved as a different file."
-msgstr ""
+msgstr "復号したファイルは別のファイルとして保存する必要があります。"
 
-#: shell/finder/finder.cpp:1099
+#: shell/finder/finder.cpp:1325
 msgid "Decrypting “%1”…"
-msgstr ""
+msgstr "“%1” を復号しています…"
 
-#: shell/finder/finder.cpp:1104
+#: shell/finder/finder.cpp:1330
 msgid "Decrypted file saved to “%1”."
-msgstr ""
+msgstr "復号したファイルを “%1” に保存しました。"
 
-#: shell/finder/finder.cpp:1107
+#: shell/finder/finder.cpp:1333
 msgid "The file could not be decrypted. %1"
-msgstr ""
+msgstr "ファイルを復号できませんでした。%1"
 
-#: shell/finder/finder.cpp:1149
+#: shell/finder/finder.cpp:1375
 msgid "“%1” is open in its application. Choose Print there to print it."
 msgstr ""
+"“%1” をアプリケーションで開きました。プリントするには、そのアプリケーションで"
+"「プリント」を選んでください。"
 
-#: shell/finder/finder.cpp:1151
-msgid "%1 documents are open in their applications. Choose Print in each application to print them."
+#: shell/finder/finder.cpp:1377
+msgid ""
+"%1 documents are open in their applications. Choose Print in each "
+"application to print them."
 msgstr ""
+"%1 個の書類をそれぞれのアプリケーションで開きました。プリントするには、各アプ"
+"リケーションで「プリント」を選んでください。"
 
-#: shell/finder/finder.cpp:1154
+#: shell/finder/finder.cpp:1380
 msgid "Some documents could not be opened in their applications: %1.%2"
-msgstr ""
+msgstr "アプリケーションで開けなかった書類があります: %1。%2"
 
-#: shell/finder/finder.cpp:1157
+#: shell/finder/finder.cpp:1383
 msgid " The others were opened; choose Print in their applications."
 msgstr ""
+" その他の書類は開きました。それぞれのアプリケーションで「プリント」を選んでく"
+"ださい。"
 
-#: shell/finder/finder.cpp:1165
+#: shell/finder/finder.cpp:1391
 msgid "The print queue couldn't be opened."
-msgstr ""
+msgstr "プリントキューを開けませんでした。"
 
-#: shell/finder/finder.cpp:1185
+#: shell/finder/finder.cpp:1414
 msgid "Old Dog could not be started: %1"
-msgstr ""
+msgstr "Old Dog を起動できませんでした: %1"
 
-#: shell/finder/finder.cpp:1201
+#: shell/finder/finder.cpp:1430
 msgid "Old Dog could not be started."
-msgstr ""
+msgstr "Old Dog を起動できませんでした。"
 
-#: shell/finder/finder.cpp:1246
+#: shell/finder/finder.cpp:1475
 msgid "Labels aren't available for this read-only system resource."
-msgstr ""
+msgstr "この読み出し専用のシステムリソースにはラベルを付けられません。"
 
-#: shell/finder/finder.cpp:1320
+#: shell/finder/finder.cpp:1562
 msgid "The disk \"%1\" could not be unmounted. It may no longer be mounted."
 msgstr ""
+"ディスク \"%1\" をアンマウントできませんでした。すでにマウントされていない可"
+"能性があります。"
 
-#: shell/finder/finder.cpp:1339
+#: shell/finder/finder.cpp:1581
 msgid "The disk \"%1\" is no longer mounted."
-msgstr ""
+msgstr "ディスク \"%1\" はもうマウントされていません。"
 
-#: shell/finder/finder.cpp:1470
+#: shell/finder/finder.cpp:1712
 msgid "“%1” can't be added to Favorites."
-msgstr ""
+msgstr "“%1” はよく使う項目に追加できません。"
 
-#: shell/finder/finder.cpp:1491
+#: shell/finder/finder.cpp:1733
 msgid "Select a folder or disk to index."
-msgstr ""
+msgstr "インデックスを作成するフォルダかディスクを選んでください。"
 
-#: shell/finder/finder.cpp:1515
+#: shell/finder/finder.cpp:1757
 msgid "“%1” could not be found."
-msgstr ""
+msgstr "“%1” が見つかりませんでした。"
 
-#: shell/finder/finder.cpp:1536
+#: shell/finder/finder.cpp:1778
 msgid "Select a disk on the desktop to eject."
-msgstr ""
+msgstr "取り出すディスクをデスクトップで選んでください。"
 
-#: shell/finder/finder.cpp:1545
+#: shell/finder/finder.cpp:1787
 msgid "Are you sure you want to quit all programs and log out now?"
-msgstr ""
+msgstr "すべてのプログラムを終了してログアウトしますか？"
 
-#: shell/finder/finder.cpp:1545
+#: shell/finder/finder.cpp:1787
 msgid "Log Out"
-msgstr ""
+msgstr "ログアウト"
 
-#: shell/finder/finder.cpp:1560
+#: shell/finder/finder.cpp:1802
 msgid "Select one network disk on the desktop to disconnect."
 msgstr ""
+"接続を解除するネットワークディスクをデスクトップで 1 つ選んでください。"
 
-#: shell/finder/finder.cpp:1561
+#: shell/finder/finder.cpp:1803
 msgid "Select one mounted disk on the desktop to unmount."
-msgstr ""
+msgstr "アンマウントするディスクをデスクトップで 1 つ選んでください。"
 
-#: shell/finder/finder.cpp:1639
-msgid "The original for “%1” has been replaced by a different item. Use the new item?"
+#: shell/finder/finder.cpp:1881
+msgid ""
+"The original for “%1” has been replaced by a different item. Use the new "
+"item?"
 msgstr ""
+"“%1” のオリジナルが別の項目に置き換えられています。新しい項目を使いますか？"
 
-#: shell/finder/finder.cpp:1640
+#: shell/finder/finder.cpp:1882
 msgid "Use New Item"
-msgstr ""
+msgstr "新しい項目を使う"
 
-#: shell/finder/finder.cpp:1915
-msgid "The Trash contains 1 item, which uses %1 of disk space. Are you sure you want to permanently remove it?"
+#: shell/finder/finder.cpp:2161
+msgid ""
+"The Trash contains 1 item, which uses %1 of disk space. Are you sure you "
+"want to permanently remove it?"
 msgstr ""
+"ゴミ箱には 1 個の項目があり、ディスク領域を %1 使用しています。完全に削除して"
+"もよろしいですか？"
 
-#: shell/finder/finder.cpp:1917
-msgid "The Trash contains %1 items, which use %2 of disk space. Are you sure you want to permanently remove them?"
+#: shell/finder/finder.cpp:2163
+msgid ""
+"The Trash contains %1 items, which use %2 of disk space. Are you sure you "
+"want to permanently remove them?"
 msgstr ""
+"ゴミ箱には %1 個の項目があり、ディスク領域を %2 使用しています。完全に削除し"
+"てもよろしいですか？"
 
-#: shell/finder/finder.cpp:1924
+#: shell/finder/finder.cpp:2170
 msgid ""
 "\n"
 "\n"
-"This will uninstall: %1. Personal application data is kept. Debian removal may also remove dependent packages."
+"This will uninstall: %1. Personal application data is kept. Debian removal "
+"may also remove dependent packages."
 msgstr ""
+"\n"
+"\n"
+"次のものがアンインストールされます: %1。アプリケーションの個人データは残りま"
+"す。Debian での削除により、依存するパッケージも削除される場合があります。"
 
-#: shell/finder/finder.cpp:1931
+#: shell/finder/finder.cpp:2177
 msgid ""
 "\n"
 "\n"
-"1 locked item will stay in the Trash. To remove it too, hold down Option while you choose Empty Trash."
+"1 locked item will stay in the Trash. To remove it too, hold down Option "
+"while you choose Empty Trash."
 msgstr ""
+"\n"
+"\n"
+"ロックされている 1 個の項目はゴミ箱に残ります。これも削除するには、Option "
+"キーを押しながら「ゴミ箱を空にする」を選んでください。"
 
-#: shell/finder/finder.cpp:1933
+#: shell/finder/finder.cpp:2179
 msgid ""
 "\n"
 "\n"
-"%1 locked items will stay in the Trash. To remove them too, hold down Option while you choose Empty Trash."
+"%1 locked items will stay in the Trash. To remove them too, hold down Option "
+"while you choose Empty Trash."
 msgstr ""
+"\n"
+"\n"
+"ロックされている %1 個の項目はゴミ箱に残ります。これらも削除するには、Option "
+"キーを押しながら「ゴミ箱を空にする」を選んでください。"
 
-#: shell/finder/finder.cpp:2043
+#: shell/finder/finder.cpp:2289
 msgid "The Trash could not be completely emptied."
-msgstr ""
+msgstr "ゴミ箱を完全には空にできませんでした。"
 
-#: shell/finder/findwindow.cpp:70 shell/finder/findwindow.cpp:96
+#: shell/finder/findwindow.cpp:71 shell/finder/findwindow.cpp:97
 msgid "Find"
-msgstr ""
+msgstr "検索"
 
-#: shell/finder/findwindow.cpp:71
+#: shell/finder/findwindow.cpp:72
 msgid "Find items"
-msgstr ""
+msgstr "項目を検索"
 
-#: shell/finder/findwindow.cpp:72
-msgid "on all disks"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:72
-msgid "in my Home folder"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:74
-msgid "in “%1”"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:80
+#: shell/finder/findwindow.cpp:81
 msgid "on the Internet with %1"
-msgstr ""
+msgstr "%1 でインターネット上を"
 
-#: shell/finder/findwindow.cpp:84
-msgid "More Choices"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:89
-msgid "Fewer Choices"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:98
-msgid "Save Search…"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:101
-msgid "Save Find Search"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:102 shell/network/logindialog.cpp:122
-#: shell/setup/setup.cpp:462
-msgid "Name:"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:115
+#: shell/finder/findwindow.cpp:116
 msgid "Saved Searches…"
-msgstr ""
+msgstr "保存した検索…"
 
-#: shell/finder/findwindow.cpp:125
-msgid "No saved Find searches yet."
-msgstr ""
-
-#: shell/finder/findwindow.cpp:268
+#: shell/finder/findwindow.cpp:269
 msgid "Type the words to search the Internet for."
-msgstr ""
+msgstr "インターネットで検索する語句を入力してください。"
 
-#: shell/finder/findwindow.cpp:293
+#: shell/finder/findwindow.cpp:299
 msgid "whose"
-msgstr ""
+msgstr "条件:"
 
-#: shell/finder/findwindow.cpp:301
-msgid "Contents are searched in indexed folders; File ▸ Index Selection adds one."
+#: shell/finder/findwindow.cpp:307
+msgid ""
+"Contents are searched in indexed folders; File ▸ Index Selection adds one."
 msgstr ""
+"内容の検索はインデックス作成済みのフォルダが対象です。「ファイル」▸「選択部分"
+"をインデックス作成」で追加できます。"
 
-#: shell/finder/findwindow.cpp:403
+#: shell/finder/findwindow.cpp:409
 msgid "similar to “%1”"
-msgstr ""
+msgstr "“%1” に似た項目"
 
-#: shell/finder/findwindow.cpp:540
+#: shell/finder/findwindow.cpp:546
 msgid "Items Found: %1"
-msgstr ""
+msgstr "見つかった項目: %1"
 
-#: shell/finder/findwindow.cpp:633
-msgid "1 item"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:634
-msgid "%1 items"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:635
+#: shell/finder/findwindow.cpp:641
 msgid "1 item found %1"
-msgstr ""
+msgstr "1 件見つかりました %1"
 
-#: shell/finder/findwindow.cpp:636
+#: shell/finder/findwindow.cpp:642
 msgid "%1 items found %2"
-msgstr ""
+msgstr "%1 件見つかりました %2"
 
-#: shell/finder/findwindow.cpp:637
+#: shell/finder/findwindow.cpp:643
 msgid "Searching…  %1"
-msgstr ""
+msgstr "検索中…  %1"
 
-#: shell/finder/findwindow.cpp:657 shell/finder/infowindow.cpp:694
-#: shell/setup/setup.cpp:31
-msgid "Name"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:658
-msgid "Date Modified"
-msgstr ""
-
-#: shell/finder/findwindow.cpp:659
-msgid "Kind"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:103
+#: shell/finder/infowindow.cpp:114
 msgid "Read & Write"
-msgstr ""
+msgstr "読み／書き"
 
-#: shell/finder/infowindow.cpp:103
+#: shell/finder/infowindow.cpp:114
 msgid "Read only"
-msgstr ""
+msgstr "読み出しのみ"
 
-#: shell/finder/infowindow.cpp:103
+#: shell/finder/infowindow.cpp:114
 msgid "Write only (Drop Box)"
-msgstr ""
+msgstr "書き込みのみ（ドロップボックス）"
 
-#: shell/finder/infowindow.cpp:103 shell/finder/viewoptionsdialog.cpp:98
+#: shell/finder/infowindow.cpp:114 shell/finder/viewoptionsdialog.cpp:98
 msgid "None"
-msgstr ""
+msgstr "なし"
 
-#: shell/finder/infowindow.cpp:211
+#: shell/finder/infowindow.cpp:229
 msgid "Info for %1"
-msgstr ""
+msgstr "%1 の情報"
 
-#: shell/finder/infowindow.cpp:219
+#: shell/finder/infowindow.cpp:237
 msgid "startup disk"
-msgstr ""
+msgstr "起動ディスク"
 
-#: shell/finder/infowindow.cpp:220 shell/finder/infowindow.cpp:259
+#: shell/finder/infowindow.cpp:238 shell/finder/infowindow.cpp:281
 #: shell/finder/viewoptionsdialog.cpp:226
 msgid "Desktop"
-msgstr ""
+msgstr "デスクトップ"
 
-#: shell/finder/infowindow.cpp:227 shell/finder/infowindow.cpp:229
-#: shell/finder/infowindow.cpp:231 shell/finder/infowindow.cpp:1004
-#: shell/finder/infowindow.cpp:1005
+#: shell/finder/infowindow.cpp:245 shell/finder/infowindow.cpp:247
+#: shell/finder/infowindow.cpp:249 shell/finder/infowindow.cpp:1267
+#: shell/finder/infowindow.cpp:1268
 msgid "Not reported"
-msgstr ""
+msgstr "報告なし"
 
-#: shell/finder/infowindow.cpp:235 shell/finder/infowindow.cpp:277
-#: shell/menubar/menus.c:171
+#: shell/finder/infowindow.cpp:254 shell/finder/infowindow.cpp:299
+#: shell/menubar/hints.c:42 shell/menubar/menus.c:191
 msgid "General Information"
-msgstr ""
+msgstr "一般情報"
 
-#: shell/finder/infowindow.cpp:235 shell/finder/infowindow.cpp:277
+#: shell/finder/infowindow.cpp:254 shell/finder/infowindow.cpp:299
 msgid "Sharing"
-msgstr ""
+msgstr "共有"
 
-#: shell/finder/infowindow.cpp:244
+#: shell/finder/infowindow.cpp:264
 msgid "trash"
-msgstr ""
+msgstr "ゴミ箱"
 
-#: shell/finder/infowindow.cpp:245
+#: shell/finder/infowindow.cpp:265
 msgid "Warn before emptying"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:249
-msgid "disk"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:256
-msgid "application program"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:265 shell/finder/infowindow.cpp:270
-msgid "(missing)"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:268
-msgid " (replaced)"
-msgstr ""
+msgstr "空にする前に警告する"
 
 #: shell/finder/infowindow.cpp:269
+msgid "disk"
+msgstr "ディスク"
+
+#: shell/finder/infowindow.cpp:271
+msgid "PlayStation 3 game"
+msgstr "PlayStation 3 ゲーム"
+
+#: shell/finder/infowindow.cpp:278
+msgid "application program"
+msgstr "アプリケーションプログラム"
+
+#: shell/finder/infowindow.cpp:287 shell/finder/infowindow.cpp:292
+msgid "(missing)"
+msgstr "（見つかりません）"
+
+#: shell/finder/infowindow.cpp:290
+msgid " (replaced)"
+msgstr "（置き換え済み）"
+
+#: shell/finder/infowindow.cpp:291
 msgid "(alias loop)"
-msgstr ""
+msgstr "（エイリアスのループ）"
 
-#: shell/finder/infowindow.cpp:298
+#: shell/finder/infowindow.cpp:320
 msgid "%1 on disk (%2 bytes)"
-msgstr ""
+msgstr "ディスク上 %1（%2 バイト）"
 
-#: shell/finder/infowindow.cpp:302
+#: shell/finder/infowindow.cpp:324
 msgid "calculating…"
-msgstr ""
+msgstr "計算中…"
 
-#: shell/finder/infowindow.cpp:317
+#: shell/finder/infowindow.cpp:339
 msgid "%1 on disk, for 1 item"
-msgstr ""
+msgstr "ディスク上 %1、1 項目"
 
-#: shell/finder/infowindow.cpp:318
+#: shell/finder/infowindow.cpp:340
 msgid "%1 on disk, for %2 items"
-msgstr ""
+msgstr "ディスク上 %1、%2 項目"
 
-#: shell/finder/infowindow.cpp:341
-msgid "Folders cannot be shared until file sharing is turned on using the File Sharing control panel. Do you want the control panel opened now?"
+#: shell/finder/infowindow.cpp:363
+msgid ""
+"Folders cannot be shared until file sharing is turned on using the File "
+"Sharing control panel. Do you want the control panel opened now?"
 msgstr ""
+"「ファイル共有」コントロールパネルでファイル共有を入にするまで、フォルダは共"
+"有できません。今すぐコントロールパネルを開きますか？"
 
-#: shell/finder/infowindow.cpp:423
+#: shell/finder/infowindow.cpp:427
+msgid ""
+"⌘-C copies this icon. ⌘-V pastes a picture from the Clipboard as this item's "
+"icon."
+msgstr ""
+"⌘-C でこのアイコンをコピーします。⌘-V でクリップボードのピクチャをこの項目の"
+"アイコンとしてペーストします。"
+
+#: shell/finder/infowindow.cpp:526
 msgid "Show:"
-msgstr ""
+msgstr "表示:"
 
-#: shell/finder/infowindow.cpp:434 shell/finder/infowindow.cpp:474
+#: shell/finder/infowindow.cpp:537 shell/finder/infowindow.cpp:577
 msgid "Kind:"
-msgstr ""
+msgstr "種類:"
 
-#: shell/finder/infowindow.cpp:435 shell/finder/infowindow.cpp:476
-#: shell/finder/infowindow.cpp:680
+#: shell/finder/infowindow.cpp:538 shell/finder/infowindow.cpp:579
+#: shell/finder/infowindow.cpp:779
 msgid "Where:"
-msgstr ""
+msgstr "場所:"
 
-#: shell/finder/infowindow.cpp:437 shell/finder/infowindow.cpp:475
+#: shell/finder/infowindow.cpp:540 shell/finder/infowindow.cpp:578
 msgid "Size:"
-msgstr ""
+msgstr "サイズ:"
 
-#: shell/finder/infowindow.cpp:438
+#: shell/finder/infowindow.cpp:541
 msgid "Available:"
-msgstr ""
+msgstr "空き:"
 
-#: shell/finder/infowindow.cpp:452
+#: shell/finder/infowindow.cpp:555
 msgid "Source:"
-msgstr ""
+msgstr "ソース:"
 
-#: shell/finder/infowindow.cpp:453
+#: shell/finder/infowindow.cpp:556
 msgid "None (virtual; no physical equivalent)"
-msgstr ""
+msgstr "なし（仮想。物理的な実体はありません）"
 
-#: shell/finder/infowindow.cpp:454
+#: shell/finder/infowindow.cpp:557
 msgid "Access:"
-msgstr ""
+msgstr "アクセス:"
 
-#: shell/finder/infowindow.cpp:458
+#: shell/finder/infowindow.cpp:561
 msgid "Description: %1"
-msgstr ""
+msgstr "説明: %1"
 
-#: shell/finder/infowindow.cpp:477
+#: shell/finder/infowindow.cpp:580
 msgid "Created:"
-msgstr ""
+msgstr "作成日:"
 
-#: shell/finder/infowindow.cpp:478
+#: shell/finder/infowindow.cpp:581
 msgid "Modified:"
-msgstr ""
+msgstr "変更日:"
 
-#: shell/finder/infowindow.cpp:480
+#: shell/finder/infowindow.cpp:583
 msgid "Original:"
-msgstr ""
+msgstr "オリジナル:"
 
-#: shell/finder/infowindow.cpp:485
+#: shell/finder/infowindow.cpp:588
 msgid "Comments:"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:605
-msgid "Share this item and its contents"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:610 shell/help/helpwindow.cpp:172
-#: shell/menubar/hints.c:47 shell/menubar/menus.c:54
-msgid "Copy"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:660
-msgid "Only %1, the owner, can change these."
-msgstr ""
-
-#: shell/finder/infowindow.cpp:663
-msgid "This folder can’t be shared, because the folder “%1” inside it is shared."
-msgstr ""
-
-#: shell/finder/infowindow.cpp:667
-msgid "File Sharing is off. Turn it on in the File Sharing control panel so others can connect."
-msgstr ""
-
-#: shell/finder/infowindow.cpp:671
-msgid "Shared on the network as “%1”."
-msgstr ""
-
-#: shell/finder/infowindow.cpp:674
-msgid "This folder will be shared when you close this window."
-msgstr ""
-
-#: shell/finder/infowindow.cpp:684
-msgid "Shared as part of “%1”."
-msgstr ""
-
-#: shell/finder/infowindow.cpp:695
-msgid "Privilege"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:697
-msgid "Owner:"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:698
-msgid "User/Group:"
-msgstr ""
-
-#: shell/finder/infowindow.cpp:699
-msgid "Everyone"
-msgstr ""
+msgstr "コメント:"
 
 #: shell/finder/infowindow.cpp:702
+msgid "Share this item and its contents"
+msgstr "この項目とその内容を共有"
+
+#: shell/finder/infowindow.cpp:707 shell/finder/infowindow.cpp:708
+#: shell/help/helpwindow.cpp:172 shell/menubar/hints.c:59
+#: shell/menubar/menus.c:54 shell/menubar/menus.c:162
+msgid "Copy"
+msgstr "コピー"
+
+#: shell/finder/infowindow.cpp:759
+msgid "Only %1, the owner, can change these."
+msgstr "これらを変更できるのは所有者の %1 だけです。"
+
+#: shell/finder/infowindow.cpp:762
+msgid ""
+"This folder can’t be shared, because the folder “%1” inside it is shared."
+msgstr ""
+"中にあるフォルダ “%1” が共有されているため、このフォルダは共有できません。"
+
+#: shell/finder/infowindow.cpp:766
+msgid ""
+"File Sharing is off. Turn it on in the File Sharing control panel so others "
+"can connect."
+msgstr ""
+"ファイル共有が切です。他の人が接続できるように、「ファイル共有」コントロール"
+"パネルで入にしてください。"
+
+#: shell/finder/infowindow.cpp:770
+msgid "Shared on the network as “%1”."
+msgstr "ネットワーク上で “%1” として共有中。"
+
+#: shell/finder/infowindow.cpp:773
+msgid "This folder will be shared when you close this window."
+msgstr "このウインドウを閉じると、このフォルダが共有されます。"
+
+#: shell/finder/infowindow.cpp:783
+msgid "Shared as part of “%1”."
+msgstr "“%1” の一部として共有中。"
+
+#: shell/finder/infowindow.cpp:794
+msgid "Privilege"
+msgstr "アクセス権"
+
+#: shell/finder/infowindow.cpp:796
+msgid "Owner:"
+msgstr "所有者:"
+
+#: shell/finder/infowindow.cpp:797
+msgid "User/Group:"
+msgstr "ユーザ／グループ:"
+
+#: shell/finder/infowindow.cpp:798
+msgid "Everyone"
+msgstr "全員"
+
+#: shell/finder/infowindow.cpp:801
 msgid "Copy these privileges to all enclosed folders"
-msgstr ""
+msgstr "このアクセス権を内側のすべてのフォルダにコピー"
 
-#: shell/finder/infowindow.cpp:718
+#: shell/finder/infowindow.cpp:817
 msgid "The privileges of “%1” couldn’t be changed. %2"
-msgstr ""
+msgstr "“%1” のアクセス権を変更できませんでした。%2"
 
-#: shell/finder/infowindow.cpp:746
+#: shell/finder/infowindow.cpp:845
 msgid "“%1” couldn’t be shared. %2"
-msgstr ""
+msgstr "“%1” を共有できませんでした。%2"
 
-#: shell/finder/infowindow.cpp:747
+#: shell/finder/infowindow.cpp:846
 msgid "“%1” couldn’t be unshared. %2"
-msgstr ""
+msgstr "“%1” の共有を解除できませんでした。%2"
 
-#: shell/finder/infowindow.cpp:882
-msgid "This item's icon couldn't be changed. The file system may not support custom icons, or the picture may be too large."
+#: shell/finder/infowindow.cpp:1123
+msgid ""
+"This item's icon couldn't be changed. The file system may not support custom "
+"icons, or the picture may be too large."
 msgstr ""
+"この項目のアイコンを変更できませんでした。ファイルシステムがカスタムアイコン"
+"に対応していないか、ピクチャが大きすぎる可能性があります。"
 
-#: shell/finder/infowindow.cpp:905
+#: shell/finder/infowindow.cpp:1153
 msgid "The Clipboard doesn’t contain a picture to use as an icon."
-msgstr ""
+msgstr "クリップボードにアイコンとして使えるピクチャがありません。"
 
-#: shell/finder/infowindow.cpp:907
-msgid "This item’s icon couldn’t be changed. The file system may not support custom icons, or the picture may be too large."
+#: shell/finder/infowindow.cpp:1156
+msgid ""
+"This item’s icon couldn’t be changed. The file system may not support custom "
+"icons, or the picture may be too large."
 msgstr ""
+"この項目のアイコンを変更できませんでした。ファイルシステムがカスタムアイコン"
+"に対応していないか、ピクチャが大きすぎる可能性があります。"
 
-#: shell/finder/infowindow.cpp:918
+#: shell/finder/infowindow.cpp:1168
 msgid "This item’s custom icon couldn’t be removed."
-msgstr ""
+msgstr "この項目のカスタムアイコンを削除できませんでした。"
 
-#: shell/finder/infowindow.cpp:998
+#: shell/finder/infowindow.cpp:1259
+msgid "Credits…"
+msgstr "クレジット…"
+
+#: shell/finder/infowindow.cpp:1261
 msgid "About This Computer"
-msgstr ""
+msgstr "このコンピュータについて"
 
-#: shell/finder/infowindow.cpp:1003
+#: shell/finder/infowindow.cpp:1266
 msgid "System version not reported"
-msgstr ""
+msgstr "システムのバージョンは報告されていません"
 
-#: shell/finder/infowindow.cpp:1003
+#: shell/finder/infowindow.cpp:1266
 msgid "Version %1"
-msgstr ""
+msgstr "バージョン %1"
 
-#: shell/finder/infowindow.cpp:1004
+#: shell/finder/infowindow.cpp:1267
 msgid "Processor:"
-msgstr ""
+msgstr "プロセッサ:"
 
-#: shell/finder/infowindow.cpp:1005
+#: shell/finder/infowindow.cpp:1268
 msgid "Graphics:"
-msgstr ""
+msgstr "グラフィックス:"
 
-#: shell/finder/infowindow.cpp:1007
+#: shell/finder/infowindow.cpp:1270
 msgid "Memory:"
-msgstr ""
+msgstr "メモリ:"
 
-#: shell/finder/infowindow.cpp:1008
+#: shell/finder/infowindow.cpp:1271
 msgid "Virtual Memory:"
-msgstr ""
+msgstr "仮想メモリ:"
 
-#: shell/finder/infowindow.cpp:1009
+#: shell/finder/infowindow.cpp:1272
 msgid "%1 allocated on disk"
-msgstr ""
+msgstr "ディスク上に %1 割り当て済み"
 
-#: shell/finder/infowindow.cpp:1009
+#: shell/finder/infowindow.cpp:1272
 msgid "None configured"
-msgstr ""
+msgstr "設定なし"
 
-#: shell/finder/infowindow.cpp:1010
+#: shell/finder/infowindow.cpp:1273
 msgid "Available Memory:"
-msgstr ""
+msgstr "使用可能なメモリ:"
 
-#: shell/finder/labeleditor.cpp:35
+#: shell/finder/infowindow.cpp:1277
+msgid "Shows the people who helped make ZacOS 9."
+msgstr "ZacOS 9 の制作に協力してくれた人たちを表示します。"
+
+#: shell/finder/infowindow.cpp:1312
+msgid "Thanks to everyone who reported an issue."
+msgstr "問題を報告してくれたすべての方に感謝します。"
+
+#: shell/finder/labeleditor.cpp:37
 msgid "This system resource is read-only and can't be renamed or labelled."
 msgstr ""
+"このシステムリソースは読み出し専用のため、名前の変更やラベル付けはできませ"
+"ん。"
 
-#: shell/finder/labeleditor.cpp:200 shell/finder/labeleditor.cpp:218
+#: shell/finder/labeleditor.cpp:363 shell/finder/labeleditor.cpp:381
+#: shell/finder/labeleditor.cpp:390
 msgid "That name is already taken. Please use a different name."
-msgstr ""
+msgstr "その名前はすでに使われています。別の名前を使ってください。"
 
-#: shell/finder/labeleditor.cpp:205
+#: shell/finder/labeleditor.cpp:368
 msgid "The item “%1” can't be renamed."
-msgstr ""
+msgstr "項目 “%1” の名前を変更できません。"
 
-#: shell/finder/main.cpp:44 shell/menubar/menus.c:474 shell/menubar/menus.c:490
+#: shell/finder/main.cpp:45 shell/menubar/menus.c:488 shell/menubar/menus.c:505
 msgid "Sniffer"
-msgstr ""
+msgstr "Sniffer"
 
-#: shell/finder/main.cpp:52
-msgid "You don't have permission to use \"%1\". Ask the computer's administrator to add it to your programs."
+#: shell/finder/main.cpp:53
+msgid ""
+"You don't have permission to use \"%1\". Ask the computer's administrator to "
+"add it to your programs."
 msgstr ""
+"\"%1\" を使うアクセス権がありません。コンピュータの管理者にプログラムへの追加"
+"を依頼してください。"
 
 #: shell/finder/resourcewindows.cpp:53 shell/finder/resourcewindows.cpp:55
 msgid "System Information"
-msgstr ""
+msgstr "システム情報"
 
 #: shell/finder/resourcewindows.cpp:53 shell/finder/resourcewindows.cpp:55
 msgid "Extensions Manager"
-msgstr ""
+msgstr "機能拡張マネージャ"
 
-#: shell/finder/resourcewindows.cpp:59 shell/menubar/hints.c:89
-#: shell/menubar/menus.c:487
+#: shell/finder/resourcewindows.cpp:59 shell/menubar/hints.c:114
+#: shell/menubar/menus.c:502
 msgid "Show All"
-msgstr ""
+msgstr "すべてを表示"
 
 #: shell/finder/resourcewindows.cpp:61
 msgid "Extensions"
-msgstr ""
+msgstr "機能拡張"
 
 #: shell/finder/resourcewindows.cpp:62
 msgid "Login Items"
-msgstr ""
+msgstr "ログイン項目"
 
 #: shell/finder/resourcewindows.cpp:63
 msgid "Background Services"
-msgstr ""
+msgstr "バックグラウンドサービス"
 
 #: shell/finder/resourcewindows.cpp:65
 msgid "Item Information…"
-msgstr ""
+msgstr "項目の情報…"
 
 #: shell/finder/resourcewindows.cpp:67 shell/finder/resourcewindows.cpp:338
 #: shell/finder/resourcewindows.cpp:394
 msgid "Turn Off"
-msgstr ""
+msgstr "切にする"
 
 #: shell/finder/resourcewindows.cpp:74
 msgid "Set:"
-msgstr ""
+msgstr "セット:"
 
 #: shell/finder/resourcewindows.cpp:80
 msgid "Current system details; viewing does not change this computer."
-msgstr ""
+msgstr "現在のシステムの詳細です。表示してもこのコンピュータは変更されません。"
 
 #: shell/finder/resourcewindows.cpp:241
 msgid "Every loaded kernel module, by its technical name. For viewing only."
-msgstr ""
+msgstr "読み込まれているすべてのカーネルモジュール（技術名）。表示のみです。"
 
 #: shell/finder/resourcewindows.cpp:242
-msgid "Extensions add features to this computer. Turn one off to stop it loading at start-up, or on to start it at every start-up. Changes take effect after restart."
+msgid ""
+"Extensions add features to this computer. Turn one off to stop it loading at "
+"start-up, or on to start it at every start-up. Changes take effect after "
+"restart."
 msgstr ""
+"機能拡張はこのコンピュータに機能を追加します。切にすると起動時に読み込まれな"
+"くなり、入にすると毎回起動時に読み込まれます。変更は再起動後に有効になりま"
+"す。"
 
 #: shell/finder/resourcewindows.cpp:258
-msgid "Applications that open when you log in. Changes affect only your account and take effect at your next login."
+msgid ""
+"Applications that open when you log in. Changes affect only your account and "
+"take effect at your next login."
 msgstr ""
+"ログイン時に開くアプリケーションです。変更は自分のアカウントにのみ適用され、"
+"次回のログインから有効になります。"
 
 #: shell/finder/resourcewindows.cpp:263
 msgid " (off)"
-msgstr ""
+msgstr "（切）"
 
 #: shell/finder/resourcewindows.cpp:264
 msgid "login item"
-msgstr ""
+msgstr "ログイン項目"
 
 #: shell/finder/resourcewindows.cpp:266
 msgid "A login item."
-msgstr ""
+msgstr "ログイン項目。"
 
 #: shell/finder/resourcewindows.cpp:267
 msgid "Status: %1"
-msgstr ""
+msgstr "状態: %1"
 
 #: shell/finder/resourcewindows.cpp:267
 msgid "opens at login"
-msgstr ""
+msgstr "ログイン時に開く"
 
 #: shell/finder/resourcewindows.cpp:268
 msgid "off"
-msgstr ""
+msgstr "切"
 
 #: shell/finder/resourcewindows.cpp:269
 msgid "Source: %1"
-msgstr ""
+msgstr "ソース: %1"
 
 #: shell/finder/resourcewindows.cpp:269
 msgid "your settings (overrides a system item)"
-msgstr ""
+msgstr "自分の設定（システムの項目より優先）"
 
 #: shell/finder/resourcewindows.cpp:270
 msgid "your account"
-msgstr ""
+msgstr "自分のアカウント"
 
 #: shell/finder/resourcewindows.cpp:270
 msgid "this computer (shared by all users)"
-msgstr ""
+msgstr "このコンピュータ（全ユーザで共有）"
 
 #: shell/finder/resourcewindows.cpp:271
 msgid "Takes effect: at your next login"
-msgstr ""
+msgstr "有効になる時期: 次回のログイン時"
 
 #: shell/finder/resourcewindows.cpp:276 shell/finder/resourcewindows.cpp:320
 msgid "Read-only: %1"
-msgstr ""
+msgstr "読み出し専用: %1"
 
 #: shell/finder/resourcewindows.cpp:282
 msgid "No login items were found."
-msgstr ""
+msgstr "ログイン項目は見つかりませんでした。"
 
 #: shell/finder/resourcewindows.cpp:288
 msgid "Checking your account's background services…"
-msgstr ""
+msgstr "アカウントのバックグラウンドサービスを確認しています…"
 
 #: shell/finder/resourcewindows.cpp:289
 msgid "Background service status is not available."
-msgstr ""
+msgstr "バックグラウンドサービスの状態は取得できません。"
 
 #: shell/finder/resourcewindows.cpp:296
 msgid "Background services could not be listed: %1"
-msgstr ""
+msgstr "バックグラウンドサービスの一覧を取得できませんでした: %1"
 
 #: shell/finder/resourcewindows.cpp:299
-msgid "Background services of your own account. Essential services are shown but can't be changed here."
+msgid ""
+"Background services of your own account. Essential services are shown but "
+"can't be changed here."
 msgstr ""
+"自分のアカウントのバックグラウンドサービスです。必須のサービスは表示されます"
+"が、ここでは変更できません。"
 
 #: shell/finder/resourcewindows.cpp:305
 msgid "background service"
-msgstr ""
+msgstr "バックグラウンドサービス"
 
 #: shell/finder/resourcewindows.cpp:307
 msgid "A background service."
-msgstr ""
+msgstr "バックグラウンドサービス。"
 
 #: shell/finder/resourcewindows.cpp:308
 msgid "Running now: %1"
-msgstr ""
+msgstr "現在実行中: %1"
 
 #: shell/finder/resourcewindows.cpp:308 shell/finder/resourcewindows.cpp:309
 msgid "yes"
-msgstr ""
+msgstr "はい"
 
 #: shell/finder/resourcewindows.cpp:308 shell/finder/resourcewindows.cpp:310
 msgid "no"
-msgstr ""
+msgstr "いいえ"
 
 #: shell/finder/resourcewindows.cpp:309
 msgid "Starts at login: %1"
-msgstr ""
+msgstr "ログイン時に起動: %1"
 
 #: shell/finder/resourcewindows.cpp:310
 msgid "set by the system"
-msgstr ""
+msgstr "システムが設定"
 
 #: shell/finder/resourcewindows.cpp:317
 msgid "Login changes take effect: at your next login"
-msgstr ""
+msgstr "ログイン関連の変更が有効になる時期: 次回のログイン時"
 
 #: shell/finder/resourcewindows.cpp:318
 msgid "Start and Stop take effect: immediately"
-msgstr ""
+msgstr "開始と停止が有効になる時期: すぐに"
 
 #: shell/finder/resourcewindows.cpp:326
 msgid "No user services are available."
-msgstr ""
+msgstr "利用できるユーザサービスはありません。"
 
 #: shell/finder/resourcewindows.cpp:337
 msgid "Don't Start at Login"
-msgstr ""
+msgstr "ログイン時に起動しない"
 
 #: shell/finder/resourcewindows.cpp:337
 msgid "Start at Login"
-msgstr ""
+msgstr "ログイン時に起動"
 
 #: shell/finder/resourcewindows.cpp:338
 msgid "Turn On"
-msgstr ""
+msgstr "入にする"
 
 #: shell/finder/resourcewindows.cpp:340
 msgid "Stop Now"
-msgstr ""
+msgstr "今すぐ停止"
 
 #: shell/finder/resourcewindows.cpp:340
 msgid "Start Now"
-msgstr ""
+msgstr "今すぐ開始"
 
 #: shell/finder/resourcewindows.cpp:359
 msgid "Turn it on or off; the change takes effect after restart."
-msgstr ""
+msgstr "入／切を切り替えます。変更は再起動後に有効になります。"
 
 #: shell/finder/resourcewindows.cpp:361
 msgid "Changes affect only your account and take effect at your next login."
 msgstr ""
+"変更は自分のアカウントにのみ適用され、次回のログインから有効になります。"
 
 #: shell/finder/resourcewindows.cpp:362
 msgid "Changes affect only your account's user services."
-msgstr ""
+msgstr "変更は自分のアカウントのユーザサービスにのみ適用されます。"
 
 #: shell/finder/resourcewindows.cpp:393
-msgid "Turn off “%1”? It will no longer start when you log in. This takes effect at your next login."
+msgid ""
+"Turn off “%1”? It will no longer start when you log in. This takes effect at "
+"your next login."
 msgstr ""
+"“%1” を切にしますか？ログイン時に起動しなくなります。次回のログインから有効に"
+"なります。"
 
 #: shell/finder/resourcewindows.cpp:428
-msgid "Stop “%1” now? Programs that depend on it may stop working until it is started again."
+msgid ""
+"Stop “%1” now? Programs that depend on it may stop working until it is "
+"started again."
 msgstr ""
+"“%1” を今すぐ停止しますか？再び開始するまで、これに依存するプログラムが動作し"
+"なくなる場合があります。"
 
 #: shell/finder/resourcewindows.cpp:593
 msgid "(none chosen)"
-msgstr ""
+msgstr "（未選択）"
 
 #: shell/finder/resourcewindows.cpp:597
 msgid "Save Set…"
-msgstr ""
+msgstr "セットを保存…"
 
 #: shell/finder/resourcewindows.cpp:598
 msgid "Delete Set…"
-msgstr ""
+msgstr "セットを削除…"
 
 #: shell/finder/resourcewindows.cpp:616
 msgid "Save Set"
-msgstr ""
+msgstr "セットを保存"
 
 #: shell/finder/resourcewindows.cpp:616
 msgid "Name of the set:"
-msgstr ""
+msgstr "セットの名前:"
 
 #: shell/finder/resourcewindows.cpp:645
 msgid "Delete the set “%1”? The items stay as they are."
-msgstr ""
+msgstr "セット “%1” を削除しますか？各項目はそのままです。"
 
 #: shell/finder/resourcewindows.cpp:646
 msgid "Delete"
-msgstr ""
+msgstr "削除"
 
 #: shell/finder/resourcewindows.cpp:687
 msgid "Some items couldn't be changed: %1"
-msgstr ""
+msgstr "変更できなかった項目があります: %1"
 
 #: shell/finder/transferdialog.cpp:14
 msgid "Copying Files"
-msgstr ""
+msgstr "ファイルをコピー中"
 
 #: shell/finder/transferdialog.cpp:21
 msgid "Copying"
-msgstr ""
+msgstr "コピー中"
 
 #: shell/finder/transferdialog.cpp:22
 msgid "Moving"
-msgstr ""
+msgstr "移動中"
 
 #: shell/finder/transferdialog.cpp:28
 msgid "%1 Files"
-msgstr ""
+msgstr "%1 個のファイル"
 
 #: shell/finder/transferdialog.cpp:78
 msgid "Stopping…"
-msgstr ""
+msgstr "停止しています…"
 
 #: shell/finder/transferdialog.cpp:78
 msgid "Preparing to transfer files…"
-msgstr ""
+msgstr "ファイルの転送を準備しています…"
 
 #: shell/finder/transferdialog.cpp:80
 msgid "To: %1"
-msgstr ""
+msgstr "コピー先: %1"
 
 #: shell/finder/transferdialog.cpp:85
 msgid "Counting files…"
-msgstr ""
+msgstr "ファイルを数えています…"
 
 #: shell/finder/transferdialog.cpp:86
 msgid "%1% complete"
-msgstr ""
+msgstr "%1% 完了"
 
-#: shell/finder/viewoptionsdialog.cpp:37 shell/menubar/menus.c:90
-#: shell/menubar/menus.c:102
+#: shell/finder/viewoptionsdialog.cpp:37 shell/menubar/hints.c:74
+#: shell/menubar/menus.c:90 shell/menubar/menus.c:102
 msgid "by Name"
-msgstr ""
+msgstr "名前順"
 
-#: shell/finder/viewoptionsdialog.cpp:37 shell/menubar/menus.c:91
-#: shell/menubar/menus.c:102
+#: shell/finder/viewoptionsdialog.cpp:37 shell/menubar/hints.c:75
+#: shell/menubar/menus.c:91 shell/menubar/menus.c:102
 msgid "by Date Modified"
-msgstr ""
+msgstr "変更日順"
 
-#: shell/finder/viewoptionsdialog.cpp:37 shell/menubar/menus.c:92
-#: shell/menubar/menus.c:103
+#: shell/finder/viewoptionsdialog.cpp:37 shell/menubar/hints.c:76
+#: shell/menubar/menus.c:92 shell/menubar/menus.c:103
 msgid "by Date Created"
-msgstr ""
+msgstr "作成日順"
 
-#: shell/finder/viewoptionsdialog.cpp:37 shell/menubar/menus.c:93
-#: shell/menubar/menus.c:103
+#: shell/finder/viewoptionsdialog.cpp:37 shell/menubar/hints.c:77
+#: shell/menubar/menus.c:93 shell/menubar/menus.c:103
 msgid "by Size"
-msgstr ""
+msgstr "サイズ順"
 
-#: shell/finder/viewoptionsdialog.cpp:38 shell/menubar/menus.c:94
-#: shell/menubar/menus.c:103
+#: shell/finder/viewoptionsdialog.cpp:38 shell/menubar/hints.c:78
+#: shell/menubar/menus.c:94 shell/menubar/menus.c:103
 msgid "by Kind"
-msgstr ""
+msgstr "種類順"
 
-#: shell/finder/viewoptionsdialog.cpp:38 shell/menubar/menus.c:95
-#: shell/menubar/menus.c:104
+#: shell/finder/viewoptionsdialog.cpp:38 shell/menubar/hints.c:79
+#: shell/menubar/menus.c:95 shell/menubar/menus.c:104
 msgid "by Label"
-msgstr ""
+msgstr "ラベル順"
 
 #: shell/finder/viewoptionsdialog.cpp:67
 msgid "Show Columns"
-msgstr ""
+msgstr "表示する項目"
 
-#: shell/finder/viewoptionsdialog.cpp:79 shell/panels/mouse.cpp:11
+#: shell/finder/viewoptionsdialog.cpp:79 shell/panels/mouse.cpp:12
 msgid "Options"
 msgstr "オプション"
 
 #: shell/finder/viewoptionsdialog.cpp:80
 msgid "Use relative date"
-msgstr ""
+msgstr "相対的な日付を使用"
 
 #: shell/finder/viewoptionsdialog.cpp:85
 msgid "Calculate folder sizes"
-msgstr ""
+msgstr "フォルダのサイズを計算"
 
 #: shell/finder/viewoptionsdialog.cpp:95
 msgid "Icon Arrangement"
-msgstr ""
+msgstr "アイコンの整列"
 
 #: shell/finder/viewoptionsdialog.cpp:99
 msgid "Always snap to grid"
-msgstr ""
+msgstr "常にグリッドに揃える"
 
 #: shell/finder/viewoptionsdialog.cpp:100
 #: shell/finder/viewoptionsdialog.cpp:190
 msgid "Keep arranged:"
-msgstr ""
+msgstr "常に整列:"
 
 #: shell/finder/viewoptionsdialog.cpp:119
 msgid "Icon Size"
-msgstr ""
+msgstr "アイコンのサイズ"
 
 #: shell/finder/viewoptionsdialog.cpp:120
 msgid "Standard"
-msgstr ""
+msgstr "標準"
 
 #: shell/finder/viewoptionsdialog.cpp:121
 msgid "Small"
-msgstr ""
+msgstr "小"
 
 #: shell/finder/viewoptionsdialog.cpp:123
 msgid "Tiny"
-msgstr ""
+msgstr "極小"
 
 #: shell/finder/viewoptionsdialog.cpp:227
 msgid "View Options"
-msgstr ""
+msgstr "表示オプション"
 
 #: shell/finder/viewoptionsdialog.cpp:233
 msgid "Set to Standard Views"
-msgstr ""
+msgstr "標準表示に戻す"
 
 #: shell/finder/viewoptionsdialog.cpp:302
 msgid "White"
-msgstr ""
+msgstr "白"
 
 #: shell/finder/viewoptionsdialog.cpp:302
 msgid "Yellow"
-msgstr ""
+msgstr "黄"
 
 #: shell/finder/viewoptionsdialog.cpp:302
 msgid "Orange"
-msgstr ""
+msgstr "オレンジ"
 
 #: shell/finder/viewoptionsdialog.cpp:302
 msgid "Red"
-msgstr ""
+msgstr "赤"
 
 #: shell/finder/viewoptionsdialog.cpp:303
 msgid "Magenta"
-msgstr ""
+msgstr "マゼンタ"
 
 #: shell/finder/viewoptionsdialog.cpp:303
 msgid "Purple"
-msgstr ""
+msgstr "紫"
 
 #: shell/finder/viewoptionsdialog.cpp:303
 msgid "Blue"
-msgstr ""
+msgstr "青"
 
 #: shell/finder/viewoptionsdialog.cpp:303
 msgid "Cyan"
-msgstr ""
+msgstr "シアン"
 
 #: shell/finder/viewoptionsdialog.cpp:303
 msgid "Green"
-msgstr ""
+msgstr "緑"
 
 #: shell/finder/viewoptionsdialog.cpp:303
 msgid "Dark Green"
-msgstr ""
+msgstr "深緑"
 
 #: shell/finder/viewoptionsdialog.cpp:303
 msgid "Brown"
-msgstr ""
+msgstr "茶"
 
 #: shell/finder/viewoptionsdialog.cpp:303
 msgid "Tan"
-msgstr ""
+msgstr "タン"
 
 #: shell/finder/viewoptionsdialog.cpp:303
 msgid "Light Gray"
-msgstr ""
+msgstr "ライトグレイ"
 
 #: shell/finder/viewoptionsdialog.cpp:304
 msgid "Medium Gray"
-msgstr ""
+msgstr "ミディアムグレイ"
 
 #: shell/finder/viewoptionsdialog.cpp:304
 msgid "Dark Gray"
-msgstr ""
+msgstr "ダークグレイ"
 
 #: shell/finder/viewoptionsdialog.cpp:304
 msgid "Black"
-msgstr ""
+msgstr "黒"
 
 #: shell/finder/viewoptionsdialog.cpp:324
 msgid "Preferences"
-msgstr ""
+msgstr "環境設定"
 
 #: shell/finder/viewoptionsdialog.cpp:327
 msgid "General"
-msgstr ""
+msgstr "一般"
 
 #: shell/finder/viewoptionsdialog.cpp:327
 msgid "Views"
-msgstr ""
+msgstr "表示"
 
 #: shell/finder/viewoptionsdialog.cpp:327
 msgid "Labels"
-msgstr ""
+msgstr "ラベル"
 
 #: shell/finder/viewoptionsdialog.cpp:335
 msgid "Spring-loaded folders"
-msgstr ""
+msgstr "スプリングフォルダ"
 
 #: shell/finder/viewoptionsdialog.cpp:350
 msgid "Short"
-msgstr ""
+msgstr "短い"
 
 #: shell/finder/viewoptionsdialog.cpp:350
 msgid "Long"
-msgstr ""
+msgstr "長い"
 
 #: shell/finder/viewoptionsdialog.cpp:357
 msgid "Tight (more items)"
-msgstr ""
+msgstr "狭い（項目が多く入る）"
 
 #: shell/finder/viewoptionsdialog.cpp:358
 msgid "Wide (neater arrangement)"
-msgstr ""
+msgstr "広い（きれいに並ぶ）"
 
 #: shell/finder/viewoptionsdialog.cpp:362
 msgid "Warn before emptying Trash"
-msgstr ""
+msgstr "ゴミ箱を空にする前に警告する"
 
 #: shell/finder/viewoptionsdialog.cpp:372
 msgid "Use Puppy Mode"
-msgstr ""
+msgstr "パピーモードを使用"
 
 #: shell/finder/viewoptionsdialog.cpp:375
-msgid "Shows only the essential commands in the Sniffer's menus, for children and people new to computers."
+msgid ""
+"Shows only the essential commands in the Sniffer's menus, for children and "
+"people new to computers."
 msgstr ""
+"Sniffer のメニューに基本的なコマンドだけを表示します。子供やコンピュータに不"
+"慣れな人向けです。"
 
 #: shell/finder/viewoptionsdialog.cpp:379
 msgid "Play audio CDs and video DVDs when inserted"
-msgstr ""
+msgstr "オーディオ CD とビデオ DVD を挿入したときに再生する"
 
 #: shell/finder/viewoptionsdialog.cpp:383
-msgid "Starts the program that plays the disc. Programs on a disc never start by themselves."
+msgid ""
+"Starts the program that plays the disc. Programs on a disc never start by "
+"themselves."
 msgstr ""
+"ディスクを再生するプログラムを起動します。ディスク上のプログラムが自動的に起"
+"動することはありません。"
 
 #: shell/finder/viewoptionsdialog.cpp:388
 msgid "Icon"
-msgstr ""
+msgstr "アイコン"
 
 #: shell/finder/viewoptionsdialog.cpp:388
 msgid "Button"
-msgstr ""
+msgstr "ボタン"
 
 #: shell/finder/viewoptionsdialog.cpp:388
 msgid "List"
-msgstr ""
+msgstr "リスト"
 
 #: shell/finder/viewoptionsdialog.cpp:430
 msgid "Spring-loaded Folders"
-msgstr ""
+msgstr "スプリングフォルダ"
 
 #: shell/finder/viewoptionsdialog.cpp:431
 msgid "Delay before opening:"
-msgstr ""
+msgstr "開くまでの時間:"
 
 #: shell/finder/viewoptionsdialog.cpp:435
 msgid "Grid Spacing"
-msgstr ""
+msgstr "グリッドの間隔"
 
 #: shell/finder/viewoptionsdialog.cpp:441
 msgid "Puppy Mode"
-msgstr ""
+msgstr "パピーモード"
 
 #: shell/finder/viewoptionsdialog.cpp:442
 msgid "Only the essential commands and features."
-msgstr ""
+msgstr "基本的なコマンドと機能だけを使います。"
 
 #: shell/finder/viewoptionsdialog.cpp:445
 msgid "Media"
-msgstr ""
+msgstr "メディア"
 
 #: shell/finder/viewoptionsdialog.cpp:447
 msgid "Standard View Options for:"
-msgstr ""
+msgstr "標準の表示オプション:"
 
 #: shell/finder/viewoptionsdialog.cpp:455
 msgid "Click a colour to change it."
-msgstr ""
+msgstr "色をクリックすると変更できます。"
 
-#: shell/greeter/main.cpp:112 shell/greeter/main.cpp:145
-#: shell/greeter/main.cpp:344
+#: shell/greeter/main.cpp:113 shell/greeter/main.cpp:135
+#: shell/greeter/main.cpp:373
 msgid "Log In"
-msgstr ""
+msgstr "ログイン"
 
-#: shell/greeter/main.cpp:143 shell/menubar/hints.c:69
-#: shell/menubar/menus.c:233
+#: shell/greeter/main.cpp:135 shell/greeter/main.cpp:211
+msgid "Welcome to Front Desk!"
+msgstr "Front Desk へようこそ！"
+
+#: shell/greeter/main.cpp:156 shell/menubar/hints.c:91
+#: shell/menubar/menus.c:244
 msgid "Shut Down"
-msgstr ""
+msgstr "システム終了"
 
-#: shell/greeter/main.cpp:173
+#: shell/greeter/main.cpp:158
+msgid "Start"
+msgstr "開始"
+
+#: shell/greeter/main.cpp:187
 msgid "There are no accounts to log in to."
-msgstr ""
+msgstr "ログインできるアカウントがありません。"
 
-#: shell/greeter/main.cpp:197 shell/setup/setup.cpp:421
+#: shell/greeter/main.cpp:212 shell/setup/setup.cpp:429
 msgid "Welcome to ZacOS 9."
-msgstr ""
+msgstr "ZacOS 9 へようこそ。"
 
-#: shell/greeter/main.cpp:211 shell/network/logindialog.cpp:123
-#: shell/setup/setup.cpp:435
+#: shell/greeter/main.cpp:238 shell/network/logindialog.cpp:166
+#: shell/setup/setup.cpp:443
 msgid "Password:"
-msgstr ""
+msgstr "パスワード:"
 
-#: shell/greeter/main.cpp:212
+#: shell/greeter/main.cpp:239
 msgid "Logging in…"
-msgstr ""
+msgstr "ログインしています…"
 
-#: shell/greeter/main.cpp:213
+#: shell/greeter/main.cpp:240
 msgid "Safe mode: Startup Items will not run."
-msgstr ""
+msgstr "セーフモード: 起動項目は実行されません。"
 
 #: shell/help/helpbook.cpp:292 shell/help/helpbook.cpp:293
 #: shell/help/helpwindow.cpp:79 shell/help/helpwindow.cpp:141
-#: shell/help/helpwindow.cpp:184 shell/help/helpwindow.cpp:255
-#: shell/help/main.cpp:21 shell/menubar/hints.c:71 shell/menubar/menus.c:243
+#: shell/help/helpwindow.cpp:184 shell/help/helpwindow.cpp:256
+#: shell/help/main.cpp:21 shell/menubar/hints.c:93 shell/menubar/menus.c:254
 msgid "Help Center"
-msgstr ""
+msgstr "ヘルプセンター"
 
 #: shell/help/helpbook.cpp:294
-msgid "Choose a book, or type words in the search field above and click Search."
+msgid ""
+"Choose a book, or type words in the search field above and click Search."
 msgstr ""
+"ブックを選ぶか、上の検索欄に語句を入力して「検索」をクリックしてください。"
 
 #: shell/help/helpbook.cpp:296
 msgid "No help is installed."
-msgstr ""
+msgstr "ヘルプがインストールされていません。"
 
 #: shell/help/helpbook.cpp:310
 msgid "Search Results"
-msgstr ""
+msgstr "検索結果"
 
 #: shell/help/helpbook.cpp:312
 msgid "No topics found"
-msgstr ""
+msgstr "トピックが見つかりません"
 
 #: shell/help/helpbook.cpp:313
 msgid "Nothing in the help mentions “%1”. Try fewer or other words."
 msgstr ""
+"ヘルプには “%1” に関する記述がありません。語句を減らすか、別の語句で試してく"
+"ださい。"
 
 #: shell/help/helpbook.cpp:315
 msgid "1 topic found"
-msgstr ""
+msgstr "1 件のトピックが見つかりました"
 
 #: shell/help/helpbook.cpp:315
 msgid "%1 topics found"
-msgstr ""
+msgstr "%1 件のトピックが見つかりました"
 
 #: shell/help/helpbook.cpp:317
 msgid "For “%1”, the best match first."
-msgstr ""
+msgstr "“%1” の検索結果（関連性の高い順）。"
 
 #: shell/help/helpwindow.cpp:75 shell/help/helpwindow.cpp:181
 msgid "Back"
-msgstr ""
+msgstr "戻る"
 
 #: shell/help/helpwindow.cpp:77 shell/help/helpwindow.cpp:182
 msgid "Forward"
-msgstr ""
+msgstr "進む"
 
-#: shell/help/helpwindow.cpp:83
-msgid "Search"
-msgstr ""
-
-#: shell/help/helpwindow.cpp:167 shell/menubar/menus.c:157
-#: shell/menubar/menus.c:272
+#: shell/help/helpwindow.cpp:167 shell/menubar/menus.c:177
+#: shell/menubar/menus.c:286
 msgid "File"
-msgstr ""
+msgstr "ファイル"
 
 #: shell/help/helpwindow.cpp:168
 msgid "Close"
-msgstr ""
+msgstr "閉じる"
 
 #: shell/help/helpwindow.cpp:171 shell/menubar/menus.c:50
+#: shell/menubar/menus.c:156
 msgid "Edit"
-msgstr ""
+msgstr "編集"
 
-#: shell/help/helpwindow.cpp:173 shell/menubar/hints.c:50
-#: shell/menubar/menus.c:57
+#: shell/help/helpwindow.cpp:173 shell/menubar/hints.c:62
+#: shell/menubar/menus.c:57 shell/menubar/menus.c:165
 msgid "Select All"
-msgstr ""
+msgstr "すべてを選択"
 
 #: shell/help/helpwindow.cpp:175
 msgid "Find in Help…"
-msgstr ""
+msgstr "ヘルプ内を検索…"
 
 #: shell/help/helpwindow.cpp:180
 msgid "Go"
-msgstr ""
+msgstr "移動"
 
-#: shell/help/helpwindow.cpp:185 shell/menubar/hints.c:73
-#: shell/menubar/menus.c:247
-msgid "ZacOS Help"
-msgstr ""
+#: shell/help/helpwindow.cpp:186 shell/menubar/hints.c:96
+#: shell/menubar/menus.c:267
+msgid "Thanks and Credits"
+msgstr "謝辞とクレジット"
 
-#: shell/installer/installer.cpp:44
+#: shell/installer/installer.cpp:51
 msgid "Hard Disk"
-msgstr ""
+msgstr "ハードディスク"
 
-#: shell/installer/installer.cpp:50
+#: shell/installer/installer.cpp:57
 msgid "Partition %1"
-msgstr ""
+msgstr "パーティション %1"
 
-#: shell/installer/installer.cpp:52
+#: shell/installer/installer.cpp:59
 msgid "%1 on %2"
-msgstr ""
+msgstr "%2 上の %1"
 
-#: shell/installer/installer.cpp:69 shell/installer/installer.cpp:694
+#: shell/installer/installer.cpp:76 shell/installer/installer.cpp:722
 msgid "ZacOS 9 Installer"
-msgstr ""
+msgstr "ZacOS 9 インストーラ"
 
-#: shell/installer/installer.cpp:158
+#: shell/installer/installer.cpp:170
 msgid "Choose a language first."
-msgstr ""
+msgstr "先に言語を選んでください。"
 
-#: shell/installer/installer.cpp:180
+#: shell/installer/installer.cpp:197
 msgid "The installer couldn't restart in that language."
-msgstr ""
+msgstr "インストーラをその言語で再起動できませんでした。"
 
-#: shell/installer/installer.cpp:200
+#: shell/installer/installer.cpp:218
 msgid "Erase the whole disk"
-msgstr ""
+msgstr "ディスク全体を消去"
 
-#: shell/installer/installer.cpp:201
+#: shell/installer/installer.cpp:219
 msgid "Next to what's on it"
-msgstr ""
+msgstr "既存のシステムと共存"
 
-#: shell/installer/installer.cpp:202
-msgid "Erase the whole disk for ZacOS 9 alone, or keep what's on it (Windows, Haiku...) and give ZacOS 9 room beside it."
+#: shell/installer/installer.cpp:220
+msgid ""
+"Erase the whole disk for ZacOS 9 alone, or keep what's on it (Windows, "
+"Haiku...) and give ZacOS 9 room beside it."
 msgstr ""
+"ディスク全体を消去して ZacOS 9 だけにするか、ディスク上のもの（Windows、"
+"Haiku など）を残して ZacOS 9 の領域をその隣に作ります。"
 
-#: shell/installer/installer.cpp:232
+#: shell/installer/installer.cpp:250 shell/installer/installer.cpp:251
 msgid "Prepare Disk…"
-msgstr ""
+msgstr "ディスクを準備…"
 
-#: shell/installer/installer.cpp:233
-msgid "Opens Disk Setup to partition or erase a disk first: to keep Windows beside ZacOS 9, make a ZacOS (ext4) partition there, then choose it here."
+#: shell/installer/installer.cpp:252
+msgid ""
+"Opens Disk Setup to partition or erase a disk first: to keep Windows beside "
+"ZacOS 9, make a ZacOS (ext4) partition there, then choose it here."
 msgstr ""
+"「ディスク設定」を開いて、先にディスクのパーティション分割や消去を行います。"
+"Windows と共存させるには、そこで ZacOS (ext4) パーティションを作成してから、"
+"ここで選んでください。"
 
-#: shell/installer/installer.cpp:254 shell/installer/installer.cpp:736
+#: shell/installer/installer.cpp:273 shell/installer/installer.cpp:764
 msgid "Reinstall"
-msgstr ""
+msgstr "再インストール"
 
-#: shell/installer/installer.cpp:254 shell/installer/installer.cpp:736
+#: shell/installer/installer.cpp:274 shell/installer/installer.cpp:764
 msgid "Update"
-msgstr ""
+msgstr "アップデート"
 
-#: shell/installer/installer.cpp:256
+#: shell/installer/installer.cpp:277 shell/installer/installer.cpp:278
 msgid "Erase & Install"
-msgstr ""
+msgstr "消去してインストール"
 
-#: shell/installer/installer.cpp:341
+#: shell/installer/installer.cpp:364
 msgid "This disk couldn't be read (UDisks isn't answering)."
-msgstr ""
+msgstr "このディスクを読み込めませんでした（UDisks が応答しません）。"
 
-#: shell/installer/installer.cpp:430
+#: shell/installer/installer.cpp:453
 msgid "Looking at what's on the disk…"
-msgstr ""
+msgstr "ディスクの内容を確認しています…"
 
-#: shell/installer/installer.cpp:440
-msgid "ZacOS 9 gets %1 (the new partition). Drag the line above or below it for more or less room; it needs 16 GB at least."
+#: shell/installer/installer.cpp:463
+msgid ""
+"ZacOS 9 gets %1 (the new partition). Drag the line above or below it for "
+"more or less room; it needs 16 GB at least."
 msgstr ""
+"ZacOS 9 には %1（新しいパーティション）が割り当てられます。上下の線をド"
+"ラッグして領域を増減できます。16 GB 以上必要です。"
 
-#: shell/installer/installer.cpp:446
-msgid " %1 will be made smaller, %2 to %3: its files stay, but back up anything important first."
+#: shell/installer/installer.cpp:469
+msgid ""
+" %1 will be made smaller, %2 to %3: its files stay, but back up anything "
+"important first."
 msgstr ""
+" %1 は %2 から %3 に縮小されます。ファイルは残りますが、大切なものは先にバッ"
+"クアップしてください。"
 
-#: shell/installer/installer.cpp:450
+#: shell/installer/installer.cpp:473
 msgid " A %1 partition is made for starting up."
-msgstr ""
+msgstr " 起動用の %1 パーティションが作成されます。"
 
-#: shell/installer/installer.cpp:486
+#: shell/installer/installer.cpp:509
 msgid "Preparing..."
-msgstr ""
+msgstr "準備しています..."
 
-#: shell/installer/installer.cpp:516
+#: shell/installer/installer.cpp:539
 msgid "Error: %1"
-msgstr ""
+msgstr "エラー: %1"
 
-#: shell/installer/installer.cpp:529
+#: shell/installer/installer.cpp:552
 msgid "Installation failed (exit %1)"
-msgstr ""
+msgstr "インストールに失敗しました（終了コード %1）"
 
-#: shell/installer/installer.cpp:677
+#: shell/installer/installer.cpp:701
 msgid "Language"
-msgstr ""
+msgstr "言語"
 
-#: shell/installer/installer.cpp:678
+#: shell/installer/installer.cpp:702
 msgid "Choose the language for the installed system."
-msgstr ""
+msgstr "インストールするシステムの言語を選んでください。"
 
-#: shell/installer/installer.cpp:681
-msgid "The installed system, its login window and its own programs use this language. Debian programs get theirs from Debian's language packages."
+#: shell/installer/installer.cpp:705
+msgid ""
+"The installed system, its login window and its own programs use this "
+"language. Debian programs get theirs from Debian's language packages."
 msgstr ""
-
-#: shell/installer/installer.cpp:699
-msgid "This will install ZacOS 9 on a hard disk, or update the ZacOS 9 already on one, keeping its accounts, files and settings. ZacOS 9 can have a whole disk, or go next to what's already on one (Windows, say). Either way, back up any files you want to keep first."
-msgstr ""
+"インストールされるシステム、そのログインウインドウ、ZacOS 自身のプログラムが"
+"この言語を使います。Debian のプログラムは Debian の言語パッケージに従います。"
 
 #: shell/installer/installer.cpp:709
+msgid ""
+"ZacOS 9 needs help translating its interface and help. If you can help, or "
+"find a language problem, report it at github.com/chromasystemprofessional/"
+"Zac-OS-9/issues."
+msgstr ""
+"ZacOS 9 はインターフェースとヘルプの翻訳を手伝ってくれる人を探しています。協"
+"力できる場合や、言語の問題を見つけた場合は、github.com/"
+"chromasystemprofessional/Zac-OS-9/issues で報告してください。"
+
+#: shell/installer/installer.cpp:727
+msgid ""
+"This will install ZacOS 9 on a hard disk, or update the ZacOS 9 already on "
+"one, keeping its accounts, files and settings. ZacOS 9 can have a whole "
+"disk, or go next to what's already on one (Windows, say). Either way, back "
+"up any files you want to keep first."
+msgstr ""
+"ZacOS 9 をハードディスクにインストールするか、ディスク上の ZacOS 9 をア"
+"カウント・ファイル・設定を残したままアップデートします。ZacOS 9 はディスク"
+"全体を使うことも、既存のもの（Windows など）と共存することもできます。いずれ"
+"の場合も、残したいファイルは先にバックアップしてください。"
+
+#: shell/installer/installer.cpp:737
 msgid "Select a Destination"
-msgstr ""
+msgstr "インストール先を選択"
 
-#: shell/installer/installer.cpp:710
+#: shell/installer/installer.cpp:738
 msgid "Select the disk to install ZacOS 9 on."
-msgstr ""
-
-#: shell/installer/installer.cpp:722
-msgid "Disk name:"
-msgstr ""
-
-#: shell/installer/installer.cpp:728
-msgid "No suitable disks were found."
-msgstr ""
-
-#: shell/installer/installer.cpp:730
-msgid "This disk has ZacOS 9 %1 (“%2”). "
-msgstr ""
-
-#: shell/installer/installer.cpp:733
-msgid "That is newer than this installer's %1; Erase & Install would erase it and everything on the disk."
-msgstr ""
-
-#: shell/installer/installer.cpp:735
-msgid "%1 keeps its accounts, files and settings; Erase & Install erases everything on it."
-msgstr ""
-
-#: shell/installer/installer.cpp:745
-msgid "EFI System"
-msgstr ""
+msgstr "ZacOS 9 をインストールするディスクを選んでください。"
 
 #: shell/installer/installer.cpp:750
+msgid "Disk name:"
+msgstr "ディスク名:"
+
+#: shell/installer/installer.cpp:756
+msgid "No suitable disks were found."
+msgstr "適切なディスクが見つかりませんでした。"
+
+#: shell/installer/installer.cpp:758
+msgid "This disk has ZacOS 9 %1 (“%2”). "
+msgstr "このディスクには ZacOS 9 %1（“%2”）があります。"
+
+#: shell/installer/installer.cpp:761
+msgid ""
+"That is newer than this installer's %1; Erase & Install would erase it and "
+"everything on the disk."
+msgstr ""
+"これはこのインストーラの %1 より新しいバージョンです。「消去してインストー"
+"ル」を選ぶと、それとディスク上のすべてが消去されます。"
+
+#: shell/installer/installer.cpp:763
+msgid ""
+"%1 keeps its accounts, files and settings; Erase & Install erases everything "
+"on it."
+msgstr ""
+"%1 ではアカウント・ファイル・設定が残ります。「消去してインストール」ではディ"
+"スク上のすべてが消去されます。"
+
+#: shell/installer/installer.cpp:773
+msgid "EFI System"
+msgstr "EFI システム"
+
+#: shell/installer/installer.cpp:778
 msgid "⚠ %1 will be completely erased"
-msgstr ""
+msgstr "⚠ %1 は完全に消去されます"
 
-#: shell/installer/installer.cpp:751
+#: shell/installer/installer.cpp:779
 msgid ", with everything on %1."
-msgstr ""
+msgstr "（%1 上のすべてを含む）。"
 
-#: shell/installer/installer.cpp:765
+#: shell/installer/installer.cpp:793
 msgid "Updating ZacOS 9…"
-msgstr ""
+msgstr "ZacOS 9 をアップデートしています…"
 
-#: shell/installer/installer.cpp:765
+#: shell/installer/installer.cpp:793
 msgid "Installing ZacOS 9…"
-msgstr ""
+msgstr "ZacOS 9 をインストールしています…"
 
-#: shell/installer/installer.cpp:779
+#: shell/installer/installer.cpp:807
 msgid "Update Complete"
-msgstr ""
+msgstr "アップデート完了"
 
-#: shell/installer/installer.cpp:779
+#: shell/installer/installer.cpp:807
 msgid "Installation Complete"
-msgstr ""
+msgstr "インストール完了"
 
-#: shell/installer/installer.cpp:784
-msgid "ZacOS 9 has been updated; your accounts, files and settings are as they were. Remove the installer disk and click Restart."
+#: shell/installer/installer.cpp:812
+msgid ""
+"ZacOS 9 has been updated; your accounts, files and settings are as they "
+"were. Remove the installer disk and click Restart."
 msgstr ""
+"ZacOS 9 をアップデートしました。アカウント、ファイル、設定は以前のままで"
+"す。インストールディスクを取り出して「再起動」をクリックしてください。"
 
-#: shell/installer/installer.cpp:786
-msgid "ZacOS 9 has been installed. Remove the installer disk and click Restart to start your new system."
+#: shell/installer/installer.cpp:814
+msgid ""
+"ZacOS 9 has been installed. Remove the installer disk and click Restart to "
+"start your new system."
 msgstr ""
+"ZacOS 9 をインストールしました。インストールディスクを取り出して「再起動」"
+"をクリックすると、新しいシステムが起動します。"
 
-#: shell/jigsaw/main.cpp:200 shell/jigsaw/main.cpp:226 shell/menubar/hints.c:77
+#: shell/jigsaw/main.cpp:200 shell/jigsaw/main.cpp:226
+#: shell/menubar/hints.c:101
 msgid "Jigsaw Puzzle"
-msgstr ""
+msgstr "ジグソーパズル"
 
 #: shell/keytags/keytagswindow.cpp:146 shell/keytags/main.cpp:18
-#: shell/menubar/hints.c:78
+#: shell/menubar/hints.c:102
 msgid "Key Tags"
-msgstr ""
+msgstr "キータグ"
 
 #: shell/menubar/appmenu.c:883
 msgid "Application"
-msgstr ""
+msgstr "アプリケーション"
 
-#: shell/menubar/hints.c:19 shell/menubar/launch.c:492
+#: shell/menubar/hints.c:19 shell/menubar/launch.c:587
 msgid "About This Computer…"
-msgstr ""
+msgstr "このコンピュータについて…"
 
 #: shell/menubar/hints.c:19
 msgid "Shows how much memory this computer has and what it is running."
-msgstr ""
+msgstr "このコンピュータのメモリ容量と、実行中のものを表示します。"
+
+#: shell/menubar/hints.c:20 shell/menubar/launch.c:603
+msgid "New Tricks"
+msgstr "ソフトウェアを探す"
 
 #: shell/menubar/hints.c:20
-msgid "Quits a program that has stopped responding. Unsaved changes in it are lost."
-msgstr ""
+msgid "Opens the catalog of programs you can install."
+msgstr "インストールできるプログラムのカタログを開きます。"
 
-#: shell/menubar/hints.c:21 shell/menubar/launch.c:556
-msgid "Control Panels"
-msgstr ""
+#: shell/menubar/hints.c:21 shell/menubar/launch.c:613
+msgid "Fetch Updates"
+msgstr "アップデートを取得"
 
 #: shell/menubar/hints.c:21
-msgid "Opens a control panel, to change how this computer works."
+msgid ""
+"Checks for a new version of ZacOS and for system updates, and installs them."
 msgstr ""
-
-#: shell/menubar/hints.c:22 shell/menubar/launch.c:334
-msgid "Favorites"
-msgstr ""
+"ZacOS の新しいバージョンとシステムアップデートを確認し、インストールします。"
 
 #: shell/menubar/hints.c:22
-msgid "Opens one of your favourite items. Add one with File ▸ Add To Favorites."
+msgid ""
+"Quits a program that has stopped responding. Unsaved changes in it are lost."
 msgstr ""
+"応答しなくなったプログラムを終了します。保存していない変更は失われます。"
 
-#: shell/menubar/hints.c:23 shell/menubar/recent.c:134
-msgid "Recent Applications"
-msgstr ""
+#: shell/menubar/hints.c:23 shell/menubar/launch.c:639
+msgid "Old Dog"
+msgstr "Old Dog"
 
 #: shell/menubar/hints.c:23
-msgid "Opens one of the programs you used most recently."
+msgid "Runs classic Mac OS in a window, for programs written for it."
 msgstr ""
+"クラシック Mac OS 用に作られたプログラムのために、クラシック Mac OS をウイン"
+"ドウ内で実行します。"
 
-#: shell/menubar/hints.c:24 shell/menubar/recent.c:171
-msgid "Recent Documents"
-msgstr ""
+#: shell/menubar/hints.c:24 shell/menubar/launch.c:645
+msgid "Screen Snapshot"
+msgstr "スクリーンスナップショット"
 
 #: shell/menubar/hints.c:24
-msgid "Opens one of the documents you opened most recently."
-msgstr ""
+msgid "Drags out part of the screen and saves it as a picture on the desktop."
+msgstr "画面の一部をドラッグで選び、ピクチャとしてデスクトップに保存します。"
 
-#: shell/menubar/hints.c:25 shell/menubar/recent.c:218
-msgid "Recent Servers"
-msgstr ""
+#: shell/menubar/hints.c:25 shell/menubar/launch.c:651
+#: shell/wininstall/main.cpp:12 shell/wininstall/wininstall.cpp:158
+msgid "Windows Installer"
+msgstr "Windows インストーラ"
 
 #: shell/menubar/hints.c:25
-msgid "Connects again to one of the servers you used most recently."
-msgstr ""
+msgid "Installs a Windows program, to run it with Wine."
+msgstr "Windows のプログラムを Wine で実行できるようにインストールします。"
 
-#: shell/menubar/hints.c:26 shell/menubar/menus.c:159 shell/menubar/menus.c:730
-#: shell/menubar/menus.c:750
-msgid "New Folder"
-msgstr ""
+#: shell/menubar/hints.c:26 shell/menubar/launch.c:658
+#: shell/network/main.cpp:17 shell/network/netbrowser.cpp:33
+msgid "Neighbourhood"
+msgstr "ネットワークブラウザ"
 
 #: shell/menubar/hints.c:26
-msgid "Makes a new, empty folder in the active window."
-msgstr ""
-
-#: shell/menubar/hints.c:27 shell/menubar/menus.c:160 shell/menubar/menus.c:692
-#: shell/menubar/menus.c:707 shell/menubar/menus.c:725
-msgid "Open"
-msgstr ""
+msgid "Connects to other computers on your network that share files."
+msgstr "ネットワーク上でファイルを共有している他のコンピュータに接続します。"
 
 #: shell/menubar/hints.c:27
-msgid "Opens the selected items."
-msgstr ""
+msgid "Chooses the printer documents print to."
+msgstr "書類をプリントするプリンタを選びます。"
 
-#: shell/menubar/hints.c:28 shell/menubar/menus.c:161 shell/menubar/menus.c:695
-msgid "Print"
-msgstr ""
+#: shell/menubar/hints.c:28 shell/menubar/launch.c:667
+msgid "Control Panels"
+msgstr "コントロールパネル"
 
 #: shell/menubar/hints.c:28
-msgid "Prints the selected documents."
-msgstr ""
+msgid "Opens a control panel, to change how this computer works."
+msgstr "コントロールパネルを開いて、このコンピュータの動作を変更します。"
 
-#: shell/menubar/hints.c:29 shell/menubar/menus.c:164 shell/menubar/menus.c:697
-msgid "Move To Trash"
-msgstr ""
+#: shell/menubar/hints.c:29 shell/menubar/launch.c:352
+msgid "Favorites"
+msgstr "よく使う項目"
 
 #: shell/menubar/hints.c:29
-msgid "Moves the selected items to the Trash. They are deleted when you empty it."
+msgid ""
+"Opens one of your favourite items. Add one with File ▸ Add To Favorites."
 msgstr ""
+"よく使う項目を開きます。「ファイル」▸「よく使う項目に追加」で追加できます。"
 
-#: shell/menubar/hints.c:30 shell/menubar/menus.c:165 shell/menubar/menus.c:273
-#: shell/menubar/menus.c:746
-msgid "Close Window"
-msgstr ""
+#: shell/menubar/hints.c:30 shell/menubar/recent.c:134
+msgid "Recent Applications"
+msgstr "最近使ったアプリケーション"
 
 #: shell/menubar/hints.c:30
-msgid "Closes the active window."
-msgstr ""
+msgid "Opens one of the programs you used most recently."
+msgstr "最近使ったプログラムを開きます。"
 
-#: shell/menubar/hints.c:31 shell/menubar/menus.c:169 shell/menubar/menus.c:699
-#: shell/menubar/menus.c:708 shell/menubar/menus.c:745
-msgid "Get Info"
-msgstr ""
+#: shell/menubar/hints.c:31 shell/menubar/recent.c:171
+msgid "Recent Documents"
+msgstr "最近使った書類"
 
 #: shell/menubar/hints.c:31
-msgid "Shows information about the selected item, such as its size, where it is and its comments."
-msgstr ""
+msgid "Opens one of the documents you opened most recently."
+msgstr "最近開いた書類を開きます。"
 
-#: shell/menubar/hints.c:32 shell/menubar/menus.c:71
-msgid "Label"
-msgstr ""
+#: shell/menubar/hints.c:32 shell/menubar/recent.c:218
+msgid "Recent Servers"
+msgstr "最近使ったサーバ"
 
 #: shell/menubar/hints.c:32
-msgid "Gives the selected items a label, which colours their icons."
-msgstr ""
+msgid "Connects again to one of the servers you used most recently."
+msgstr "最近使ったサーバに再接続します。"
 
-#: shell/menubar/hints.c:33 shell/menubar/menus.c:174 shell/menubar/menus.c:701
-msgid "Duplicate"
-msgstr ""
+#: shell/menubar/hints.c:33 shell/menubar/launch.c:401
+msgid "Automated Tasks"
+msgstr "自動処理"
 
 #: shell/menubar/hints.c:33
-msgid "Makes a copy of the selected items in the same folder."
-msgstr ""
+msgid "Runs one of the scripts you keep in the Automated Tasks folder."
+msgstr "「自動処理」フォルダに入れたスクリプトを実行します。"
 
-#: shell/menubar/hints.c:34 shell/menubar/menus.c:175 shell/menubar/menus.c:702
-msgid "Make Alias"
-msgstr ""
+#: shell/menubar/hints.c:34 shell/menubar/menus.c:179 shell/menubar/menus.c:745
+#: shell/menubar/menus.c:765
+msgid "New Folder"
+msgstr "新規フォルダ"
 
 #: shell/menubar/hints.c:34
-msgid "Makes an alias of the selected item: a small file that opens the original."
-msgstr ""
-
-#: shell/menubar/hints.c:35 shell/menubar/menus.c:177
-msgid "Put Away"
-msgstr ""
+msgid "Makes a new, empty folder in the active window."
+msgstr "作業中のウインドウに空の新しいフォルダを作ります。"
 
 #: shell/menubar/hints.c:35
-msgid "Returns the selected items to where they came from: out of the Trash, or a disk off the desktop."
-msgstr ""
+msgid "Opens the selected items."
+msgstr "選択した項目を開きます。"
 
-#: shell/menubar/hints.c:36 shell/menubar/menus.c:176 shell/menubar/menus.c:703
-#: shell/menubar/menus.c:712
-msgid "Add To Favorites"
-msgstr ""
+#: shell/menubar/hints.c:36 shell/menubar/menus.c:181 shell/menubar/menus.c:710
+msgid "Print"
+msgstr "プリント"
 
 #: shell/menubar/hints.c:36
-msgid "Adds the selected item to Favorites in the Zac menu and in Open and Save dialogs."
-msgstr ""
+msgid "Prints the selected documents."
+msgstr "選択した書類をプリントします。"
 
-#: shell/menubar/hints.c:37 shell/menubar/menus.c:180
-msgid "Find…"
-msgstr ""
+#: shell/menubar/hints.c:37 shell/menubar/menus.c:206
+msgid "Print Window…"
+msgstr "ウインドウをプリント…"
 
 #: shell/menubar/hints.c:37
-msgid "Finds files and folders by name, date, kind and more."
-msgstr ""
+msgid "Prints everything in the active window, laid out on paper."
+msgstr "作業中のウインドウの内容をすべて用紙にレイアウトしてプリントします。"
 
-#: shell/menubar/hints.c:38 shell/menubar/menus.c:181
-msgid "Find Similar Items"
-msgstr ""
+#: shell/menubar/hints.c:38 shell/menubar/menus.c:206
+msgid "Print Desktop…"
+msgstr "デスクトップをプリント…"
 
 #: shell/menubar/hints.c:38
-msgid "Finds items like the selected one."
-msgstr ""
+msgid "Prints the desktop's icons on white."
+msgstr "デスクトップのアイコンを白地にプリントします。"
 
-#: shell/menubar/hints.c:39 shell/menubar/menus.c:182
-msgid "Index Selection"
-msgstr ""
+#: shell/menubar/hints.c:39 shell/menubar/menus.c:184 shell/menubar/menus.c:712
+msgid "Move To Trash"
+msgstr "ゴミ箱に入れる"
 
 #: shell/menubar/hints.c:39
-msgid "Indexes the selected folders, so Find can search what is in their files."
-msgstr ""
+msgid ""
+"Moves the selected items to the Trash. They are deleted when you empty it."
+msgstr "選択した項目をゴミ箱に移動します。ゴミ箱を空にすると削除されます。"
 
-#: shell/menubar/hints.c:40 shell/menubar/menus.c:179
-msgid "Search Internet…"
-msgstr ""
+#: shell/menubar/hints.c:40 shell/menubar/menus.c:185 shell/menubar/menus.c:287
+#: shell/menubar/menus.c:761
+msgid "Close Window"
+msgstr "ウインドウを閉じる"
 
 #: shell/menubar/hints.c:40
-msgid "Searches the web with the search site you choose."
-msgstr ""
-
-#: shell/menubar/hints.c:41 shell/menubar/menus.c:183
-msgid "Show Original"
-msgstr ""
+msgid "Closes the active window."
+msgstr "作業中のウインドウを閉じます。"
 
 #: shell/menubar/hints.c:41
-msgid "Finds the original item of the selected alias."
-msgstr ""
-
-#: shell/menubar/hints.c:42 shell/menubar/menus.c:162
-msgid "Encrypt…"
-msgstr ""
+msgid ""
+"Shows information about the selected item, such as its size, where it is and "
+"its comments."
+msgstr "選択した項目のサイズ、場所、コメントなどの情報を表示します。"
 
 #: shell/menubar/hints.c:42
-msgid "Makes a password-protected copy of the selected file."
-msgstr ""
+msgid "Shows the item's kind, size, where it is, its dates and its comments."
+msgstr "項目の種類、サイズ、場所、日付、コメントを表示します。"
 
-#: shell/menubar/hints.c:43 shell/menubar/menus.c:163
-msgid "Decrypt…"
-msgstr ""
+#: shell/menubar/hints.c:43 shell/menubar/menus.c:192
+msgid "Sharing…"
+msgstr "共有…"
 
 #: shell/menubar/hints.c:43
-msgid "Makes an ordinary copy of the selected encrypted file, after asking for its password."
-msgstr ""
+msgid "Shows who may read or change the item, and lets you share it."
+msgstr "項目を読み書きできる人を表示し、共有を設定します。"
 
-#: shell/menubar/hints.c:44 shell/menubar/menus.c:185
-msgid "Page Setup…"
-msgstr ""
+#: shell/menubar/hints.c:44 shell/menubar/menus.c:71
+msgid "Label"
+msgstr "ラベル"
 
 #: shell/menubar/hints.c:44
-msgid "Sets the paper size, orientation and scale for printing a window."
-msgstr ""
+msgid "Gives the selected items a label, which colours their icons."
+msgstr "選択した項目にラベルを付け、アイコンに色を付けます。"
 
-#: shell/menubar/hints.c:45 shell/menubar/menus.c:51
-msgid "Undo"
-msgstr ""
+#: shell/menubar/hints.c:45 shell/menubar/menus.c:194 shell/menubar/menus.c:716
+msgid "Duplicate"
+msgstr "複製"
 
 #: shell/menubar/hints.c:45
-msgid "Undoes your last action."
-msgstr ""
+msgid "Makes a copy of the selected items in the same folder."
+msgstr "選択した項目のコピーを同じフォルダに作ります。"
 
-#: shell/menubar/hints.c:46 shell/menubar/menus.c:53
-msgid "Cut"
-msgstr ""
+#: shell/menubar/hints.c:46 shell/menubar/menus.c:195 shell/menubar/menus.c:717
+msgid "Make Alias"
+msgstr "エイリアスを作る"
 
 #: shell/menubar/hints.c:46
-msgid "Removes the selection and places it on the Clipboard."
-msgstr ""
+msgid ""
+"Makes an alias of the selected item: a small file that opens the original."
+msgstr "選択した項目のエイリアス（オリジナルを開く小さなファイル）を作ります。"
+
+#: shell/menubar/hints.c:47 shell/menubar/menus.c:197
+msgid "Put Away"
+msgstr "元に戻す"
 
 #: shell/menubar/hints.c:47
-msgid "Copies the selection to the Clipboard."
+msgid ""
+"Returns the selected items to where they came from: out of the Trash, or a "
+"disk off the desktop."
 msgstr ""
+"選択した項目を元の場所に戻します（ゴミ箱から出す、またはディスクをデスクトッ"
+"プから外す）。"
 
-#: shell/menubar/hints.c:48 shell/menubar/menus.c:55
-msgid "Paste"
-msgstr ""
+#: shell/menubar/hints.c:48 shell/menubar/menus.c:196 shell/menubar/menus.c:718
+#: shell/menubar/menus.c:727
+msgid "Add To Favorites"
+msgstr "よく使う項目に追加"
 
 #: shell/menubar/hints.c:48
-msgid "Inserts the contents of the Clipboard."
+msgid ""
+"Adds the selected item to Favorites in the Zac menu and in Open and Save "
+"dialogs."
 msgstr ""
+"選択した項目を、Zac メニューと「開く」「保存」ダイアログのよく使う項目に追加"
+"します。"
 
-#: shell/menubar/hints.c:49 shell/menubar/menus.c:56
-msgid "Clear"
-msgstr ""
+#: shell/menubar/hints.c:49 shell/menubar/menus.c:200
+msgid "Find…"
+msgstr "検索…"
 
 #: shell/menubar/hints.c:49
-msgid "Removes the selection without placing it on the Clipboard."
-msgstr ""
+msgid "Finds files and folders by name, date, kind and more."
+msgstr "名前、日付、種類などでファイルやフォルダを検索します。"
 
 #: shell/menubar/hints.c:50
-msgid "Selects everything in the active window."
-msgstr ""
-
-#: shell/menubar/hints.c:51 shell/menubar/menus.c:196
-msgid "Show Clipboard"
-msgstr ""
+msgid "Finds items like the selected one."
+msgstr "選択した項目に似た項目を検索します。"
 
 #: shell/menubar/hints.c:51
-msgid "Shows what is on the Clipboard."
+msgid ""
+"Indexes the selected folders, so Find can search what is in their files."
 msgstr ""
+"選択したフォルダのインデックスを作成し、ファイルの内容を検索できるようにしま"
+"す。"
 
-#: shell/menubar/hints.c:52 shell/menubar/menus.c:201 shell/menubar/menus.c:734
-msgid "as Icons"
-msgstr ""
+#: shell/menubar/hints.c:52 shell/menubar/menus.c:199
+msgid "Search Internet…"
+msgstr "インターネットを検索…"
 
 #: shell/menubar/hints.c:52
-msgid "Shows the active window's items as icons."
-msgstr ""
+msgid "Searches the web with the search site you choose."
+msgstr "選んだ検索サイトで Web を検索します。"
 
-#: shell/menubar/hints.c:53 shell/menubar/menus.c:203 shell/menubar/menus.c:735
-msgid "as Buttons"
-msgstr ""
+#: shell/menubar/hints.c:53 shell/menubar/menus.c:203
+msgid "Show Original"
+msgstr "オリジナルを表示"
 
 #: shell/menubar/hints.c:53
-msgid "Shows the active window's items as buttons, which open with one click."
-msgstr ""
+msgid "Finds the original item of the selected alias."
+msgstr "選択したエイリアスのオリジナル項目を探します。"
 
-#: shell/menubar/hints.c:54 shell/menubar/menus.c:205 shell/menubar/menus.c:736
-msgid "as List"
-msgstr ""
+#: shell/menubar/hints.c:54 shell/menubar/menus.c:182
+msgid "Encrypt…"
+msgstr "暗号化…"
 
 #: shell/menubar/hints.c:54
-msgid "Shows the active window's items in a list."
-msgstr ""
+msgid "Makes a password-protected copy of the selected file."
+msgstr "選択したファイルのパスワード付きコピーを作ります。"
 
-#: shell/menubar/hints.c:55 shell/menubar/menus.c:209
-msgid "as Window"
-msgstr ""
+#: shell/menubar/hints.c:55 shell/menubar/menus.c:183
+msgid "Decrypt…"
+msgstr "復号…"
 
 #: shell/menubar/hints.c:55
-msgid "Makes the active pop-up window an ordinary window."
+msgid ""
+"Makes an ordinary copy of the selected encrypted file, after asking for its "
+"password."
 msgstr ""
+"パスワードを尋ねたうえで、選択した暗号化ファイルの通常のコピーを作ります。"
 
-#: shell/menubar/hints.c:56 shell/menubar/menus.c:211
-msgid "as Pop-up Window"
-msgstr ""
+#: shell/menubar/hints.c:56 shell/menubar/menus.c:205
+msgid "Page Setup…"
+msgstr "用紙設定…"
 
 #: shell/menubar/hints.c:56
-msgid "Makes the active window a pop-up window, with a tab at the bottom of the screen."
+msgid "Sets the paper size, orientation and scale for printing a window."
 msgstr ""
+"ウインドウをプリントするときの用紙サイズ、方向、拡大縮小率を設定します。"
 
-#: shell/menubar/hints.c:57 shell/menubar/menus.c:217 shell/menubar/menus.c:738
-#: shell/menubar/menus.c:752
-msgid "Clean Up"
-msgstr ""
+#: shell/menubar/hints.c:57 shell/menubar/menus.c:51 shell/menubar/menus.c:159
+msgid "Undo"
+msgstr "取り消し"
 
 #: shell/menubar/hints.c:57
-msgid "Lines up the icons in the active window."
-msgstr ""
+msgid "Undoes your last action."
+msgstr "最後に行った操作を取り消します。"
 
-#: shell/menubar/hints.c:58 shell/menubar/menus.c:88
-msgid "Arrange"
-msgstr ""
+#: shell/menubar/hints.c:58 shell/menubar/menus.c:53 shell/menubar/menus.c:161
+msgid "Cut"
+msgstr "カット"
 
 #: shell/menubar/hints.c:58
-msgid "Puts the icons in order, by name, date, size, kind or label."
-msgstr ""
-
-#: shell/menubar/hints.c:59 shell/menubar/menus.c:106
-msgid "Sort List"
-msgstr ""
+msgid "Removes the selection and places it on the Clipboard."
+msgstr "選択部分を削除してクリップボードに入れます。"
 
 #: shell/menubar/hints.c:59
-msgid "Sorts the list by one of its columns."
-msgstr ""
+msgid "Copies the selection to the Clipboard."
+msgstr "選択部分をクリップボードにコピーします。"
 
-#: shell/menubar/hints.c:60 shell/menubar/menus.c:220
-msgid "Reset Column Positions"
-msgstr ""
+#: shell/menubar/hints.c:60 shell/menubar/menus.c:55 shell/menubar/menus.c:163
+msgid "Paste"
+msgstr "ペースト"
 
 #: shell/menubar/hints.c:60
-msgid "Puts the list's columns back in their standard order and widths."
-msgstr ""
+msgid "Inserts the contents of the Clipboard."
+msgstr "クリップボードの内容を挿入します。"
 
-#: shell/menubar/hints.c:61 shell/menubar/menus.c:223 shell/menubar/menus.c:743
-#: shell/menubar/menus.c:754
-msgid "View Options…"
-msgstr ""
+#: shell/menubar/hints.c:61 shell/menubar/menus.c:56 shell/menubar/menus.c:164
+msgid "Clear"
+msgstr "消去"
 
 #: shell/menubar/hints.c:61
-msgid "Sets how the active window shows its items."
-msgstr ""
+msgid "Removes the selection without placing it on the Clipboard."
+msgstr "選択部分をクリップボードに入れずに削除します。"
 
-#: shell/menubar/hints.c:62 shell/menubar/menus.c:65
-msgid "Empty Trash…"
-msgstr ""
+#: shell/menubar/hints.c:62
+msgid "Selects everything in the active window."
+msgstr "作業中のウインドウ内のすべてを選択します。"
 
-#: shell/menubar/hints.c:62 shell/menubar/hints.c:63
-msgid "Deletes the items in the Trash for good."
-msgstr ""
+#: shell/menubar/hints.c:63 shell/menubar/menus.c:167
+msgid "Show Clipboard"
+msgstr "クリップボードを表示"
 
-#: shell/menubar/hints.c:63 shell/menubar/menus.c:65
-msgid "Empty Trash"
-msgstr ""
+#: shell/menubar/hints.c:63
+msgid "Shows what is on the Clipboard."
+msgstr "クリップボードの内容を表示します。"
 
-#: shell/menubar/hints.c:64 shell/menubar/menus.c:226 shell/menubar/menus.c:718
-msgid "Eject"
-msgstr ""
+#: shell/menubar/hints.c:64 shell/menubar/menus.c:169
+msgid "Preferences…"
+msgstr "環境設定…"
 
 #: shell/menubar/hints.c:64
-msgid "Ejects the selected disks, or disconnects from the selected servers."
-msgstr ""
+msgid ""
+"Sets the Sniffer's own choices, such as spring-loaded folders and icon "
+"spacing."
+msgstr "スプリングフォルダやアイコンの間隔など、Sniffer 自体の設定を行います。"
 
-#: shell/menubar/hints.c:65 shell/menubar/menus.c:227 shell/menubar/menus.c:721
-msgid "Erase Disk…"
-msgstr ""
+#: shell/menubar/hints.c:65 shell/menubar/menus.c:210 shell/menubar/menus.c:747
+msgid "View"
+msgstr "表示"
 
 #: shell/menubar/hints.c:65
-msgid "Erases everything on the selected disk."
-msgstr ""
+msgid "Shows the window's items as icons, buttons or a list."
+msgstr "ウインドウの項目をアイコン、ボタン、リストのいずれかで表示します。"
 
-#: shell/menubar/hints.c:66 shell/menubar/menus.c:229
-msgid "Show All Applications"
-msgstr ""
+#: shell/menubar/hints.c:66 shell/menubar/menus.c:212 shell/menubar/menus.c:749
+msgid "as Icons"
+msgstr "アイコン表示"
 
 #: shell/menubar/hints.c:66
-msgid "Shows the applications you have hidden from the Applications folder."
-msgstr ""
+msgid "Shows the active window's items as icons."
+msgstr "作業中のウインドウの項目をアイコンで表示します。"
 
-#: shell/menubar/hints.c:67 shell/menubar/menus.c:231
-msgid "Sleep"
-msgstr ""
+#: shell/menubar/hints.c:67 shell/menubar/menus.c:214 shell/menubar/menus.c:750
+msgid "as Buttons"
+msgstr "ボタン表示"
 
 #: shell/menubar/hints.c:67
-msgid "Puts the computer to sleep. Press a key or move the mouse to wake it."
-msgstr ""
+msgid "Shows the active window's items as buttons, which open with one click."
+msgstr "作業中のウインドウの項目を、1 回のクリックで開くボタンで表示します。"
+
+#: shell/menubar/hints.c:68 shell/menubar/menus.c:216 shell/menubar/menus.c:751
+msgid "as List"
+msgstr "リスト表示"
 
 #: shell/menubar/hints.c:68
-msgid "Quits your programs and starts the computer again."
-msgstr ""
+msgid "Shows the active window's items in a list."
+msgstr "作業中のウインドウの項目をリストで表示します。"
+
+#: shell/menubar/hints.c:69 shell/menubar/menus.c:220
+msgid "as Window"
+msgstr "通常のウインドウ"
 
 #: shell/menubar/hints.c:69
-msgid "Quits your programs and turns the computer off."
-msgstr ""
+msgid "Makes the active pop-up window an ordinary window."
+msgstr "作業中のポップアップウインドウを通常のウインドウにします。"
 
-#: shell/menubar/hints.c:70 shell/menubar/menus.c:235
-msgid "Log Out…"
-msgstr ""
+#: shell/menubar/hints.c:70 shell/menubar/menus.c:222
+msgid "as Pop-up Window"
+msgstr "ポップアップウインドウ"
 
 #: shell/menubar/hints.c:70
-msgid "Quits your programs and returns to the login window."
+msgid ""
+"Makes the active window a pop-up window, with a tab at the bottom of the "
+"screen."
 msgstr ""
+"作業中のウインドウを、画面下部にタブがあるポップアップウインドウにします。"
+
+#: shell/menubar/hints.c:71 shell/menubar/menus.c:228 shell/menubar/menus.c:753
+#: shell/menubar/menus.c:767
+msgid "Clean Up"
+msgstr "整頓"
 
 #: shell/menubar/hints.c:71
-msgid "Opens the Help Center, where you can read help for ZacOS and your programs."
-msgstr ""
+msgid "Lines up the icons in the active window."
+msgstr "作業中のウインドウのアイコンを整列させます。"
 
-#: shell/menubar/hints.c:72 shell/menubar/menus.c:256
-msgid "Show Hint Bubbles"
-msgstr ""
+#: shell/menubar/hints.c:72 shell/menubar/menus.c:88
+msgid "Arrange"
+msgstr "整列"
 
 #: shell/menubar/hints.c:72
-msgid "Turns hint bubbles like this one on or off."
-msgstr ""
+msgid "Puts the icons in order, by name, date, size, kind or label."
+msgstr "アイコンを名前、日付、サイズ、種類、ラベルのいずれかの順に並べます。"
+
+#: shell/menubar/hints.c:73 shell/menubar/menus.c:106
+msgid "Sort List"
+msgstr "リストを並べ替え"
 
 #: shell/menubar/hints.c:73
-msgid "Opens help for ZacOS."
-msgstr ""
+msgid "Sorts the list by one of its columns."
+msgstr "リストをいずれかの列で並べ替えます。"
 
 #: shell/menubar/hints.c:74
-msgid "Opens Bark Recorder, to record a sound and play it back."
-msgstr ""
+msgid "Puts the items in order by name."
+msgstr "項目を名前順に並べます。"
 
 #: shell/menubar/hints.c:75
-msgid "Opens the Calculator, for adding, subtracting, multiplying and dividing."
-msgstr ""
+msgid "Puts the items in order by when they were last changed."
+msgstr "項目を最後に変更された順に並べます。"
 
 #: shell/menubar/hints.c:76
-msgid "Dog Ears"
-msgstr ""
-
-#: shell/menubar/hints.c:76
-msgid "Opens Dog Ears: notes that stay on your screen, saved as you type."
-msgstr ""
+msgid "Puts the items in order by when they were created."
+msgstr "項目を作成された順に並べます。"
 
 #: shell/menubar/hints.c:77
-msgid "Opens Jigsaw Puzzle, a picture in pieces to put back together."
-msgstr ""
+msgid "Puts the items in order by size."
+msgstr "項目をサイズ順に並べます。"
 
 #: shell/menubar/hints.c:78
-msgid "Opens Key Tags, which shows the character each key types with your keyboard layout."
-msgstr ""
-
-#: shell/menubar/hints.c:79 shell/notepad/main.cpp:13
-msgid "Notepad"
-msgstr ""
+msgid "Puts the items in order by kind."
+msgstr "項目を種類順に並べます。"
 
 #: shell/menubar/hints.c:79
-msgid "Opens Notepad, eight pages for jotting things down."
-msgstr ""
+msgid "Puts the items in order by label."
+msgstr "項目をラベル順に並べます。"
+
+#: shell/menubar/hints.c:80 shell/menubar/menus.c:104
+msgid "by Comments"
+msgstr "コメント順"
 
 #: shell/menubar/hints.c:80
-msgid "Pedigree"
-msgstr ""
+msgid "Puts the items in order by their comments."
+msgstr "項目をコメント順に並べます。"
 
-#: shell/menubar/hints.c:80
-msgid "Opens Pedigree, which describes this computer: its hardware, disks and devices."
-msgstr ""
-
-#: shell/menubar/hints.c:81
-msgid "Photo Booth"
-msgstr ""
+#: shell/menubar/hints.c:81 shell/menubar/menus.c:104
+msgid "by Version"
+msgstr "バージョン順"
 
 #: shell/menubar/hints.c:81
-msgid "Opens Photo Booth, to take a photo with the built-in camera or a connected webcam."
-msgstr ""
+msgid "Puts the items in order by version."
+msgstr "項目をバージョン順に並べます。"
+
+#: shell/menubar/hints.c:82 shell/menubar/menus.c:231
+msgid "Reset Column Positions"
+msgstr "列の位置をリセット"
 
 #: shell/menubar/hints.c:82
-msgid "Plotter"
-msgstr ""
+msgid "Puts the list's columns back in their standard order and widths."
+msgstr "リストの列を標準の順序と幅に戻します。"
 
-#: shell/menubar/hints.c:82
-msgid "Opens Plotter, which draws the graph of an equation."
-msgstr ""
-
-#: shell/menubar/hints.c:83
-msgid "Stash"
-msgstr ""
+#: shell/menubar/hints.c:83 shell/menubar/menus.c:234 shell/menubar/menus.c:758
+#: shell/menubar/menus.c:769
+msgid "View Options…"
+msgstr "表示オプション…"
 
 #: shell/menubar/hints.c:83
-msgid "Opens Stash, a place to keep pictures and text to use again."
-msgstr ""
+msgid "Sets how the active window shows its items."
+msgstr "作業中のウインドウでの項目の表示方法を設定します。"
 
-#: shell/menubar/hints.c:84
-msgid "Terminal"
-msgstr ""
+#: shell/menubar/hints.c:84 shell/menubar/menus.c:65
+msgid "Empty Trash…"
+msgstr "ゴミ箱を空にする…"
 
 #: shell/menubar/hints.c:84 shell/menubar/hints.c:85
-msgid "Opens a terminal window, for typing commands."
-msgstr ""
+msgid "Deletes the items in the Trash for good."
+msgstr "ゴミ箱の中の項目を完全に削除します。"
 
-#: shell/menubar/hints.c:85
-msgid "XTerm"
-msgstr ""
+#: shell/menubar/hints.c:85 shell/menubar/menus.c:65
+msgid "Empty Trash"
+msgstr "ゴミ箱を空にする"
 
-#: shell/menubar/hints.c:86 shell/menubar/menus.c:251
-msgid "Learn ZacOS"
-msgstr ""
+#: shell/menubar/hints.c:86 shell/menubar/menus.c:237 shell/menubar/menus.c:733
+msgid "Eject"
+msgstr "取り出す"
 
 #: shell/menubar/hints.c:86
-msgid "Opens short lessons on using ZacOS, with a tour for people who used a Mac before."
-msgstr ""
+msgid "Ejects the selected disks, or disconnects from the selected servers."
+msgstr "選択したディスクを取り出すか、選択したサーバとの接続を解除します。"
 
-#: shell/menubar/hints.c:87 shell/menubar/menus.c:253
-#: shell/mousepractice/main.cpp:251 shell/mousepractice/main.cpp:271
-msgid "Mouse Practice"
-msgstr ""
+#: shell/menubar/hints.c:87 shell/menubar/menus.c:238 shell/menubar/menus.c:736
+msgid "Erase Disk…"
+msgstr "ディスクを消去…"
 
 #: shell/menubar/hints.c:87
-msgid "Opens Mouse Practice, a game for learning pointing, clicking, double-clicking and dragging."
-msgstr ""
+msgid "Erases everything on the selected disk."
+msgstr "選択したディスクの内容をすべて消去します。"
 
-#: shell/menubar/hints.c:88 shell/menubar/menus.c:485
-msgid "Hide Others"
-msgstr ""
+#: shell/menubar/hints.c:88 shell/menubar/menus.c:240
+msgid "Show All Applications"
+msgstr "すべてのアプリケーションを表示"
 
 #: shell/menubar/hints.c:88
-msgid "Hides the windows of every program except the active one."
-msgstr ""
+msgid "Shows the applications you have hidden from the Applications folder."
+msgstr "アプリケーションフォルダで非表示にしたアプリケーションを表示します。"
+
+#: shell/menubar/hints.c:89 shell/menubar/menus.c:242
+msgid "Sleep"
+msgstr "スリープ"
 
 #: shell/menubar/hints.c:89
-msgid "Shows the windows of every hidden program."
+msgid "Puts the computer to sleep. Press a key or move the mouse to wake it."
 msgstr ""
+"コンピュータをスリープさせます。キーを押すかマウスを動かすと復帰します。"
 
 #: shell/menubar/hints.c:90
-msgid "Quits the active program."
-msgstr ""
-
-#: shell/menubar/hints.c:91 shell/menubar/menus.c:759
-msgid "Change Desktop Background…"
-msgstr ""
+msgid "Quits your programs and starts the computer again."
+msgstr "プログラムを終了して、コンピュータを再起動します。"
 
 #: shell/menubar/hints.c:91
-msgid "Opens the Appearance control panel to choose a desktop picture or pattern."
-msgstr ""
+msgid "Quits your programs and turns the computer off."
+msgstr "プログラムを終了して、コンピュータの電源を切ります。"
 
-#: shell/menubar/hints.c:92 shell/menubar/menus.c:635
-msgid "Attach a Folder Trick"
-msgstr ""
+#: shell/menubar/hints.c:92 shell/menubar/menus.c:246
+msgid "Log Out…"
+msgstr "ログアウト…"
 
 #: shell/menubar/hints.c:92
-msgid "Attaches a script that runs when items are added to the folder."
-msgstr ""
-
-#: shell/menubar/hints.c:93 shell/menubar/menus.c:657
-msgid "Remove a Folder Trick"
-msgstr ""
+msgid "Quits your programs and returns to the login window."
+msgstr "プログラムを終了して、ログインウインドウに戻ります。"
 
 #: shell/menubar/hints.c:93
-msgid "Removes a script attached to the folder."
+msgid ""
+"Opens the Help Center, where you can read help for ZacOS and your programs."
+msgstr "ヘルプセンターを開き、ZacOS とプログラムのヘルプを表示します。"
+
+#: shell/menubar/hints.c:94 shell/menubar/menus.c:270
+msgid "Show Hint Bubbles"
+msgstr "ヒントバルーンを表示"
+
+#: shell/menubar/hints.c:94
+msgid "Turns hint bubbles like this one on or off."
+msgstr "このようなヒントバルーンの表示を入／切します。"
+
+#: shell/menubar/hints.c:95
+msgid "Opens help for ZacOS."
+msgstr "ZacOS のヘルプを開きます。"
+
+#: shell/menubar/hints.c:96
+msgid "Shows the people who reported issues and helped ZacOS 9."
+msgstr "問題を報告して ZacOS 9 に協力してくれた人たちを表示します。"
+
+#: shell/menubar/hints.c:97
+msgid "Opens Bark Recorder, to record a sound and play it back."
+msgstr "サウンドレコーダを開き、サウンドを録音・再生します。"
+
+#: shell/menubar/hints.c:98
+msgid ""
+"Finds files and folders by name, contents and more, and searches the web."
+msgstr "名前や内容などでファイルやフォルダを検索し、Web も検索します。"
+
+#: shell/menubar/hints.c:99
+msgid ""
+"Opens the Calculator, for adding, subtracting, multiplying and dividing."
+msgstr "計算機を開き、足し算・引き算・掛け算・割り算をします。"
+
+#: shell/menubar/hints.c:100
+msgid "Dog Ears"
+msgstr "Dog Ears"
+
+#: shell/menubar/hints.c:100
+msgid "Opens Dog Ears: notes that stay on your screen, saved as you type."
 msgstr ""
+"Dog Ears を開きます。画面に貼っておけるメモで、入力すると自動的に保存されま"
+"す。"
 
 #: shell/menubar/hints.c:101
-#, c-format
-msgid "Makes %s the active program, bringing its windows forward."
+msgid "Opens Jigsaw Puzzle, a picture in pieces to put back together."
 msgstr ""
+"ジグソーパズルを開きます。バラバラになったピクチャを元に戻すパズルです。"
+
+#: shell/menubar/hints.c:102
+msgid ""
+"Opens Key Tags, which shows the character each key types with your keyboard "
+"layout."
+msgstr ""
+"キータグを開きます。現在のキーボード配列で各キーが入力する文字を表示します。"
+
+#: shell/menubar/hints.c:103 shell/notepad/main.cpp:13
+msgid "Notepad"
+msgstr "メモ帳"
+
+#: shell/menubar/hints.c:103
+msgid "Opens Notepad, eight pages for jotting things down."
+msgstr "メモ帳を開きます。書き留めておける 8 ページのメモです。"
+
+#: shell/menubar/hints.c:104
+msgid "Pedigree"
+msgstr "Pedigree"
+
+#: shell/menubar/hints.c:104
+msgid ""
+"Opens Pedigree, which describes this computer: its hardware, disks and "
+"devices."
+msgstr ""
+"Pedigree を開きます。このコンピュータのハードウェア、ディスク、デバイスについ"
+"て表示します。"
+
+#: shell/menubar/hints.c:105
+msgid "Photo Booth"
+msgstr "フォトブース"
+
+#: shell/menubar/hints.c:105
+msgid ""
+"Opens Photo Booth, to take a photo with the built-in camera or a connected "
+"webcam."
+msgstr "フォトブースを開き、内蔵カメラや接続した Web カメラで写真を撮ります。"
 
 #: shell/menubar/hints.c:106
-msgid "Hides the active program's windows. Choose it again from this menu to show them."
-msgstr ""
+msgid "Plotter"
+msgstr "プロッタ"
+
+#: shell/menubar/hints.c:106
+msgid "Opens Plotter, which draws the graph of an equation."
+msgstr "プロッタを開きます。方程式のグラフを描きます。"
+
+#: shell/menubar/hints.c:107
+msgid "Stash"
+msgstr "Stash"
+
+#: shell/menubar/hints.c:107
+msgid "Opens Stash, a place to keep pictures and text to use again."
+msgstr "Stash を開きます。ピクチャやテキストを保管して再利用できる場所です。"
+
+#: shell/menubar/hints.c:108
+msgid "Terminal"
+msgstr "Terminal"
+
+#: shell/menubar/hints.c:108 shell/menubar/hints.c:110
+msgid "Opens a terminal window, for typing commands."
+msgstr "コマンドを入力するターミナルウインドウを開きます。"
+
+#: shell/menubar/hints.c:109 shell/menubar/launch.c:680
+msgid "Toy Box"
+msgstr "Toy Box"
 
 #: shell/menubar/hints.c:109
+msgid "Opens the Toy Box, buttons for the things you use most."
+msgstr "Toy Box を開きます。よく使うもののボタンが並んでいます。"
+
+#: shell/menubar/hints.c:110
+msgid "XTerm"
+msgstr "XTerm"
+
+#: shell/menubar/hints.c:111 shell/menubar/menus.c:262
+msgid "Learn ZacOS"
+msgstr "ZacOS を学ぶ"
+
+#: shell/menubar/hints.c:111
+msgid ""
+"Opens short lessons on using ZacOS, with a tour for people who used a Mac "
+"before."
+msgstr ""
+"ZacOS の使い方の短いレッスンを開きます。Mac を使ったことがある人向けのツアー"
+"もあります。"
+
+#: shell/menubar/hints.c:112 shell/menubar/menus.c:264
+#: shell/mousepractice/main.cpp:251 shell/mousepractice/main.cpp:271
+msgid "Mouse Practice"
+msgstr "マウス練習"
+
+#: shell/menubar/hints.c:112
+msgid ""
+"Opens Mouse Practice, a game for learning pointing, clicking, double-"
+"clicking and dragging."
+msgstr ""
+"マウス練習を開きます。ポイント、クリック、ダブルクリック、ドラッグを覚えるた"
+"めのゲームです。"
+
+#: shell/menubar/hints.c:113 shell/menubar/menus.c:500
+msgid "Hide Others"
+msgstr "ほかを隠す"
+
+#: shell/menubar/hints.c:113
+msgid "Hides the windows of every program except the active one."
+msgstr "作業中のプログラム以外のすべてのプログラムのウインドウを隠します。"
+
+#: shell/menubar/hints.c:114
+msgid "Shows the windows of every hidden program."
+msgstr "隠しているすべてのプログラムのウインドウを表示します。"
+
+#: shell/menubar/hints.c:115
+msgid "Quits the active program."
+msgstr "作業中のプログラムを終了します。"
+
+#: shell/menubar/hints.c:116 shell/menubar/menus.c:774
+msgid "Change Desktop Background…"
+msgstr "デスクトップの背景を変更…"
+
+#: shell/menubar/hints.c:116
+msgid ""
+"Opens the Appearance control panel to choose a desktop picture or pattern."
+msgstr ""
+"「アピアランス」コントロールパネルを開き、デスクトップのピクチャやパターンを"
+"選びます。"
+
+#: shell/menubar/hints.c:117 shell/menubar/menus.c:650
+msgid "Attach a Folder Trick"
+msgstr "フォルダトリックを添付"
+
+#: shell/menubar/hints.c:117
+msgid "Attaches a script that runs when items are added to the folder."
+msgstr "フォルダに項目が追加されたときに実行されるスクリプトを添付します。"
+
+#: shell/menubar/hints.c:118 shell/menubar/menus.c:670
+msgid "Open Folder Tricks Folder"
+msgstr "フォルダトリックのフォルダを開く"
+
+#: shell/menubar/hints.c:118
+msgid "Opens the folder that holds the Folder Tricks scripts."
+msgstr "フォルダトリックのスクリプトが入っているフォルダを開きます。"
+
+#: shell/menubar/hints.c:119 shell/menubar/menus.c:672
+msgid "Remove a Folder Trick"
+msgstr "フォルダトリックを削除"
+
+#: shell/menubar/hints.c:119
+msgid "Removes a script attached to the folder."
+msgstr "フォルダに添付したスクリプトを削除します。"
+
+#: shell/menubar/hints.c:127
+#, c-format
+msgid "Makes %s the active program, bringing its windows forward."
+msgstr "%s を作業中のプログラムにし、そのウインドウを手前に表示します。"
+
+#: shell/menubar/hints.c:132
+msgid ""
+"Hides the active program's windows. Choose it again from this menu to show "
+"them."
+msgstr ""
+"作業中のプログラムのウインドウを隠します。もう一度このメニューから選ぶと表示"
+"されます。"
+
+#: shell/menubar/hints.c:135
 msgid "Types with this keyboard layout. Press ⌘-Space to switch layouts."
-msgstr ""
+msgstr "このキーボード配列で入力します。⌘-スペースで配列を切り替えます。"
 
-#: shell/menubar/launch.c:383
-msgid "Automated Tasks"
-msgstr ""
+#: shell/menubar/launch.c:488
+msgid "Bloodhound"
+msgstr "Bloodhound"
 
-#: shell/menubar/launch.c:497
-msgid "New Tricks"
-msgstr ""
-
-#: shell/menubar/launch.c:503
-msgid "Fetch Updates"
-msgstr ""
-
-#: shell/menubar/launch.c:528
-msgid "Old Dog"
-msgstr ""
-
-#: shell/menubar/launch.c:534
-msgid "Screen Snapshot"
-msgstr ""
-
-#: shell/menubar/launch.c:540 shell/wininstall/main.cpp:12
-#: shell/wininstall/wininstall.cpp:158
-msgid "Windows Installer"
-msgstr ""
-
-#: shell/menubar/launch.c:547 shell/network/main.cpp:17
-#: shell/network/netbrowser.cpp:32
-msgid "Neighbourhood"
-msgstr ""
-
-#: shell/menubar/launch.c:569
-msgid "Toy Box"
-msgstr ""
-
-#: shell/menubar/menus.c:104
-msgid "by Comments"
-msgstr ""
-
-#: shell/menubar/menus.c:104
-msgid "by Version"
-msgstr ""
-
-#: shell/menubar/menus.c:172
-msgid "Sharing…"
-msgstr ""
-
-#: shell/menubar/menus.c:186
-msgid "Print Window…"
-msgstr ""
-
-#: shell/menubar/menus.c:186
-msgid "Print Desktop…"
-msgstr ""
-
-#: shell/menubar/menus.c:198
-msgid "Preferences…"
-msgstr ""
-
-#: shell/menubar/menus.c:199 shell/menubar/menus.c:732
-msgid "View"
-msgstr ""
-
-#: shell/menubar/menus.c:224
+#: shell/menubar/menus.c:235
 msgid "Special"
-msgstr ""
+msgstr "特別"
 
-#: shell/menubar/menus.c:240
+#: shell/menubar/menus.c:251
 msgid "Help"
-msgstr ""
+msgstr "ヘルプ"
 
-#: shell/menubar/menus.c:480
+#: shell/menubar/menus.c:494
 #, c-format
 msgid "Hide %s"
-msgstr ""
+msgstr "%s を隠す"
 
-#: shell/menubar/menus.c:483
+#: shell/menubar/menus.c:498
 msgid "Hide Sniffer"
-msgstr ""
-
-#: shell/menubar/menus.c:655
-msgid "Open Folder Tricks Folder"
-msgstr ""
+msgstr "Sniffer を隠す"
 
 #: shell/network/connectdialog.cpp:16
 msgid "Connect to Server"
-msgstr ""
+msgstr "サーバへ接続"
 
 #: shell/network/connectdialog.cpp:19
 msgid "A classic Mac (AFP)"
-msgstr ""
+msgstr "クラシック Mac (AFP)"
 
 #: shell/network/connectdialog.cpp:20
 msgid "A Windows computer (SMB)"
-msgstr ""
+msgstr "Windows コンピュータ (SMB)"
 
-#: shell/network/connectdialog.cpp:24 shell/network/logindialog.cpp:59
+#: shell/network/connectdialog.cpp:24 shell/network/logindialog.cpp:66
 msgid "Connect"
-msgstr ""
+msgstr "接続"
 
 #: shell/network/connectdialog.cpp:69
 msgid "Server address:"
-msgstr ""
-
-#: shell/network/logindialog.cpp:19
-msgid "Connect to the computer"
-msgstr ""
+msgstr "サーバアドレス:"
 
 #: shell/network/logindialog.cpp:20
-msgid "Connect to the file server"
-msgstr ""
+msgid "Connect to the computer"
+msgstr "コンピュータに接続"
 
-#: shell/network/logindialog.cpp:33
-msgid "Guest"
-msgstr ""
+#: shell/network/logindialog.cpp:21
+msgid "Connect to the file server"
+msgstr "ファイルサーバに接続"
 
 #: shell/network/logindialog.cpp:34
+msgid "Guest"
+msgstr "ゲスト"
+
+#: shell/network/logindialog.cpp:35
 msgid "Registered User"
-msgstr ""
+msgstr "登録ユーザ"
 
-#: shell/network/logindialog.cpp:121
+#: shell/network/logindialog.cpp:51 shell/network/volumedialog.cpp:36
+msgid "Mount at startup"
+msgstr "起動時にマウント"
+
+#: shell/network/logindialog.cpp:109
+msgid "Mounts this share each time you log in."
+msgstr "ログインするたびにこの共有をマウントします。"
+
+#: shell/network/logindialog.cpp:110
+msgid ""
+"Mounts this share each time you log in. The password is kept in your "
+"keychain."
+msgstr ""
+"ログインするたびにこの共有をマウントします。パスワードはキーチェーンに保存さ"
+"れます。"
+
+#: shell/network/logindialog.cpp:111
+msgid "The keychain isn’t available; only a Guest share can mount at startup."
+msgstr ""
+"キーチェーンが利用できません。起動時にマウントできるのはゲスト共有だけです。"
+
+#: shell/network/logindialog.cpp:164
 msgid "Connect to the computer as:"
-msgstr ""
+msgstr "コンピュータへの接続方法:"
 
-#: shell/network/logindialog.cpp:121
+#: shell/network/logindialog.cpp:164
 msgid "Connect to the file server as:"
-msgstr ""
+msgstr "ファイルサーバへの接続方法:"
 
-#: shell/network/logindialog.cpp:125
+#: shell/network/logindialog.cpp:168
 msgid "Share:"
-msgstr ""
-
-#: shell/network/netbrowser.cpp:37
-msgid "Scan Again"
-msgstr ""
+msgstr "共有:"
 
 #: shell/network/netbrowser.cpp:38
+msgid "Scan Again"
+msgstr "再スキャン"
+
+#: shell/network/netbrowser.cpp:39
 msgid "Connect to Server…"
-msgstr ""
+msgstr "サーバへ接続…"
 
-#: shell/network/netbrowser.cpp:53
+#: shell/network/netbrowser.cpp:54
 msgid "Looking for computers…"
-msgstr ""
+msgstr "コンピュータを探しています…"
 
-#: shell/network/netbrowser.cpp:73
-msgid "No computers were found announcing themselves. Use Connect to Server for one that doesn’t."
+#: shell/network/netbrowser.cpp:74
+msgid ""
+"No computers were found announcing themselves. Use Connect to Server for one "
+"that doesn’t."
 msgstr ""
+"名乗り出ているコンピュータは見つかりませんでした。見つからないコンピュータに"
+"は「サーバへ接続」を使ってください。"
 
-#: shell/network/netbrowser.cpp:115
-msgid "“%1” is this computer. Its shared folders are already here: open them in the Sniffer."
+#: shell/network/netbrowser.cpp:125
+msgid "The disk is connected, but it can’t be mounted at startup: %1"
+msgstr "ディスクは接続されましたが、起動時にマウントできません: %1"
+
+#: shell/network/netbrowser.cpp:132
+msgid ""
+"“%1” is this computer. Its shared folders are already here: open them in the "
+"Sniffer."
 msgstr ""
+"“%1” はこのコンピュータです。共有フォルダはすでにここにあります。Sniffer で開"
+"いてください。"
 
-#: shell/network/netbrowser.cpp:127
+#: shell/network/netbrowser.cpp:144
 msgid "The share could not be mounted."
-msgstr ""
+msgstr "共有をマウントできませんでした。"
 
-#: shell/network/netbrowser.cpp:148
+#: shell/network/netbrowser.cpp:173
 msgid "“%1” can only accept an unencrypted password. Send it anyway?"
 msgstr ""
+"“%1” は暗号化されていないパスワードしか受け付けません。それでも送信しますか？"
 
-#: shell/network/netbrowser.cpp:149
+#: shell/network/netbrowser.cpp:174
 msgid "Send"
-msgstr ""
+msgstr "送信"
 
-#: shell/network/netbrowser.cpp:165
-msgid "“%1” can’t be connected: a different disk is already connected in its place."
+#: shell/network/netbrowser.cpp:191
+msgid ""
+"“%1” can’t be connected: a different disk is already connected in its place."
 msgstr ""
+"“%1” に接続できません。その場所には別のディスクがすでに接続されています。"
 
-#: shell/network/volumedialog.cpp:17
+#: shell/network/volumedialog.cpp:22
 msgid "Select a Volume"
-msgstr ""
+msgstr "ボリュームを選択"
 
-#: shell/network/volumedialog.cpp:32
+#: shell/network/volumedialog.cpp:41
 msgid "Mount"
-msgstr ""
+msgstr "マウント"
 
-#: shell/network/volumedialog.cpp:66
+#: shell/network/volumedialog.cpp:74
+msgid "Choose a volume to mount at startup."
+msgstr "起動時にマウントするボリュームを選んでください。"
+
+#: shell/network/volumedialog.cpp:75
+msgid "This volume has its own password, so it can’t be mounted automatically."
+msgstr ""
+"このボリュームには独自のパスワードがあるため、自動的にはマウントできません。"
+
+#: shell/network/volumedialog.cpp:76
+msgid "The keychain isn’t available; only Guest volumes can mount at startup."
+msgstr ""
+"キーチェーンが利用できません。起動時にマウントできるのはゲストボリュームだけ"
+"です。"
+
+#: shell/network/volumedialog.cpp:77
+msgid "Mounts this volume each time you log in."
+msgstr "ログインするたびにこのボリュームをマウントします。"
+
+#: shell/network/volumedialog.cpp:104
 msgid "This server has no volumes to open."
-msgstr ""
+msgstr "このサーバには開けるボリュームがありません。"
 
-#: shell/network/volumedialog.cpp:66
+#: shell/network/volumedialog.cpp:104
 msgid "Select a volume:"
-msgstr ""
+msgstr "ボリュームを選んでください:"
 
 #: shell/notepad/notepadwindow.cpp:104
 msgid "Notepad - Page %1 of %2"
-msgstr ""
+msgstr "メモ帳 - %2 ページ中 %1 ページ"
 
 #: shell/pack/packwindow.cpp:37
 msgid "Applications"
-msgstr ""
+msgstr "アプリケーション"
 
 #: shell/panels/accessibility.cpp:10 shell/panels/accessibility.cpp:127
 msgid "Accessibility"
 msgstr "アクセシビリティ"
 
-#: shell/panels/appearance.cpp:103 shell/panels/main.cpp:20
+#: shell/panels/appearance.cpp:105 shell/panels/main.cpp:20
 msgid "Appearance"
 msgstr "アピアランス"
 
 #: shell/panels/collarpanel.cpp:108
 msgid "Define Hot Key"
-msgstr ""
+msgstr "ホットキーを設定"
 
 #: shell/panels/collarpanel.cpp:203 shell/panels/collarpanel_main.cpp:16
 msgid "Collar"
-msgstr ""
+msgstr "Collar"
 
-#: shell/panels/datetime.cpp:228
+#: shell/panels/datetime.cpp:236
 msgid "Set Time Zone"
-msgstr ""
+msgstr "時間帯を設定"
 
-#: shell/panels/datetime.cpp:317 shell/panels/datetime_main.cpp:15
+#: shell/panels/datetime.cpp:325 shell/panels/datetime_main.cpp:15
 msgid "Date & Time"
 msgstr "日付と時刻"
 
@@ -2984,7 +4005,7 @@ msgstr "省エネルギー"
 
 #: shell/panels/fileexchange.cpp:20
 msgid "Open With"
-msgstr ""
+msgstr "このアプリケーションで開く"
 
 #: shell/panels/fileexchange.cpp:108 shell/panels/fileexchange_main.cpp:15
 msgid "File Translator"
@@ -2998,11 +4019,6 @@ msgstr "ファイル共有"
 msgid "General Controls"
 msgstr "一般設定"
 
-#: shell/panels/internet.cpp:10 shell/panels/internet.cpp:155
-#: shell/setup/setup.cpp:32
-msgid "Internet"
-msgstr "インターネット"
-
 #: shell/panels/keyboard.cpp:9 shell/panels/keyboard.cpp:182
 msgid "Keyboard"
 msgstr "キーボード"
@@ -3011,11 +4027,11 @@ msgstr "キーボード"
 msgid "Keychain Access"
 msgstr "キーチェーンアクセス"
 
-#: shell/panels/locale.cpp:19 shell/panels/locale.cpp:182
+#: shell/panels/locale.cpp:20 shell/panels/locale.cpp:203
 msgid "Numbers"
 msgstr "数値"
 
-#: shell/panels/locale.cpp:19 shell/panels/locale.cpp:183
+#: shell/panels/locale.cpp:20 shell/panels/locale.cpp:204
 msgid "Text"
 msgstr "テキスト"
 
@@ -3023,71 +4039,71 @@ msgstr "テキスト"
 msgid "Memory"
 msgstr "メモリ"
 
-#: shell/panels/monitors.cpp:79 shell/panels/monitors.cpp:779
+#: shell/panels/monitors.cpp:81 shell/panels/monitors.cpp:845
 msgid "Monitors"
 msgstr "モニタ"
 
-#: shell/panels/mouse.cpp:6 shell/panels/mouse.cpp:85
+#: shell/panels/mouse.cpp:7 shell/panels/mouse.cpp:93
 msgid "Mouse"
 msgstr "マウス"
 
-#: shell/panels/mouse.cpp:9
+#: shell/panels/mouse.cpp:10
 msgid "Mouse Tracking"
 msgstr "マウスの追跡"
 
-#: shell/panels/mouse.cpp:10
+#: shell/panels/mouse.cpp:11
 msgid "Double-Click Speed"
 msgstr "ダブルクリックの速さ"
 
-#: shell/panels/mouse.cpp:15
+#: shell/panels/mouse.cpp:16
 msgid "Mouse Tracks"
 msgstr "マウスの軌跡"
 
-#: shell/panels/mouse.cpp:18
+#: shell/panels/mouse.cpp:19
 msgid "Thick I-Beam"
 msgstr "太いIビーム"
 
-#: shell/panels/mouse.cpp:22
+#: shell/panels/mouse.cpp:23
 msgid "Very Slow"
 msgstr "非常に遅い"
 
-#: shell/panels/mouse.cpp:22 shell/panels/mouse.cpp:29
+#: shell/panels/mouse.cpp:23 shell/panels/mouse.cpp:30
 msgid "Fast"
 msgstr "速い"
 
-#: shell/panels/mouse.cpp:27
+#: shell/panels/mouse.cpp:28
 msgid "Slow"
 msgstr "遅い"
 
-#: shell/panels/mouse.cpp:28
+#: shell/panels/mouse.cpp:29
 msgid "Medium"
 msgstr "普通"
 
-#: shell/panels/mouse.cpp:45
+#: shell/panels/mouse.cpp:46
 msgid "Sets how fast the pointer moves when you move the mouse."
 msgstr "マウスを動かしたときのポインタの速さを設定します。"
 
-#: shell/panels/mouse.cpp:46
+#: shell/panels/mouse.cpp:47
 msgid "Sets how quickly you must click twice for a double-click."
 msgstr "ダブルクリックとみなす2回のクリックの間隔を設定します。"
 
-#: shell/panels/mouse.cpp:47
+#: shell/panels/mouse.cpp:48
 msgid "Leaves a trail behind the pointer, so it is easier to follow."
 msgstr "ポインタの後に軌跡を残し、追いやすくします。"
 
-#: shell/panels/mouse.cpp:48
+#: shell/panels/mouse.cpp:49
 msgid "Makes the text pointer (the I-beam) thicker, so it is easier to see."
 msgstr "テキストポインタ（Iビーム）を太くして見やすくします。"
 
-#: shell/panels/mouse.cpp:61
+#: shell/panels/mouse.cpp:68
 msgid "Double-click"
 msgstr "ダブルクリック"
 
-#: shell/panels/mouse.cpp:61
+#: shell/panels/mouse.cpp:68
 msgid "here to try it"
 msgstr "ここで試せます"
 
-#: shell/panels/screensaver.cpp:12 shell/panels/screensaver.cpp:104
+#: shell/panels/screensaver.cpp:37 shell/panels/screensaver.cpp:433
 msgid "Screen Saver"
 msgstr "スクリーンセーバ"
 
@@ -3100,13 +4116,13 @@ msgstr "画面共有"
 msgid "Sound"
 msgstr "サウンド"
 
-#: shell/panels/speech.cpp:12 shell/panels/speech.cpp:129
+#: shell/panels/speech.cpp:31 shell/panels/speech.cpp:656
 msgid "Speech"
 msgstr "スピーチ"
 
 #: shell/panels/startupdisk.cpp:193 shell/panels/startupdisk.cpp:497
 msgid "Startup Disk"
-msgstr ""
+msgstr "起動ディスク"
 
 #: shell/panels/tablet.cpp:59 shell/panels/tablet.cpp:138
 msgid "Tablet"
@@ -3116,21 +4132,21 @@ msgstr "タブレット"
 msgid "Trackpad"
 msgstr "トラックパッド"
 
-#: shell/panels/users.cpp:255 shell/panels/users.cpp:1171
+#: shell/panels/users.cpp:257 shell/panels/users.cpp:1226
 msgid "Users"
 msgstr "ユーザ"
 
-#: shell/panels/users.cpp:532
+#: shell/panels/users.cpp:541
 msgid "New User"
-msgstr ""
+msgstr "新規ユーザ"
 
-#: shell/panels/users.cpp:898
+#: shell/panels/users.cpp:943
 msgid "Programs"
-msgstr ""
+msgstr "プログラム"
 
-#: shell/panels/users.cpp:1067
+#: shell/panels/users.cpp:1122
 msgid "Users Options"
-msgstr ""
+msgstr "ユーザのオプション"
 
 #: shell/panels/zacmenu.cpp:10 shell/panels/zacmenu.cpp:78
 msgid "Zac Menu Options"
@@ -3138,224 +4154,250 @@ msgstr "Zacメニューオプション"
 
 #: shell/picture/main.cpp:21 shell/picture/picturewindow.cpp:94
 msgid "Picture Viewer"
-msgstr ""
+msgstr "ピクチャビューア"
 
 #: shell/print/queue_main.cpp:24
 msgid "Print Queue"
-msgstr ""
+msgstr "プリントキュー"
 
 #: shell/setup/main.cpp:12
 msgid "Setup Assistant"
-msgstr ""
+msgstr "設定アシスタント"
 
-#: shell/setup/setup.cpp:31
+#: shell/setup/setup.cpp:36
 msgid "Introduction"
-msgstr ""
+msgstr "はじめに"
 
-#: shell/setup/setup.cpp:31
+#: shell/setup/setup.cpp:36
 msgid "Password"
-msgstr ""
+msgstr "パスワード"
 
-#: shell/setup/setup.cpp:31
+#: shell/setup/setup.cpp:36
 msgid "Computer Name"
-msgstr ""
+msgstr "コンピュータ名"
 
-#: shell/setup/setup.cpp:31
+#: shell/setup/setup.cpp:36
 msgid "Time Zone"
-msgstr ""
+msgstr "時間帯"
 
-#: shell/setup/setup.cpp:32
+#: shell/setup/setup.cpp:37
 msgid "Conclusion"
-msgstr ""
+msgstr "まとめ"
 
-#: shell/setup/setup.cpp:87
+#: shell/setup/setup.cpp:92
 msgid "ZacOS Setup Assistant"
-msgstr ""
+msgstr "ZacOS 設定アシスタント"
 
-#: shell/setup/setup.cpp:113
+#: shell/setup/setup.cpp:118
 msgid "Log in automatically when the computer starts up"
-msgstr ""
+msgstr "コンピュータの起動時に自動的にログイン"
 
-#: shell/setup/setup.cpp:134
+#: shell/setup/setup.cpp:139 shell/setup/setup.cpp:140
 msgid "Open TCP/IP…"
-msgstr ""
+msgstr "TCP/IP を開く…"
 
-#: shell/setup/setup.cpp:135
+#: shell/setup/setup.cpp:141
 msgid "Opens the TCP/IP control panel, where you choose a Wi-Fi network."
-msgstr ""
+msgstr "「TCP/IP」コントロールパネルを開き、Wi-Fi ネットワークを選びます。"
 
-#: shell/setup/setup.cpp:137
+#: shell/setup/setup.cpp:143
 msgid "Checking…"
-msgstr ""
+msgstr "確認しています…"
 
-#: shell/setup/setup.cpp:142
+#: shell/setup/setup.cpp:148 shell/setup/setup.cpp:149
 msgid "Go Ahead"
-msgstr ""
+msgstr "実行"
 
-#: shell/setup/setup.cpp:158
+#: shell/setup/setup.cpp:166
 msgid "ZacOS 9"
-msgstr ""
+msgstr "ZacOS 9"
 
-#: shell/setup/setup.cpp:159
+#: shell/setup/setup.cpp:167
 msgid "%1's ZacOS 9"
-msgstr ""
+msgstr "%1 の ZacOS 9"
 
-#: shell/setup/setup.cpp:206
+#: shell/setup/setup.cpp:214
 msgid "The short name must start with a letter, then a-z, 0-9, - or _."
-msgstr ""
+msgstr "ショートネームは英字で始め、その後は a-z、0-9、-、_ を使ってください。"
 
-#: shell/setup/setup.cpp:210
+#: shell/setup/setup.cpp:218
 msgid "There is already an account named “%1”. Try another short name."
 msgstr ""
+"“%1” という名前のアカウントがすでにあります。別のショートネームにしてくださ"
+"い。"
 
-#: shell/setup/setup.cpp:217
+#: shell/setup/setup.cpp:225
 msgid "The two passwords don't match."
-msgstr ""
+msgstr "2 つのパスワードが一致しません。"
 
-#: shell/setup/setup.cpp:312
+#: shell/setup/setup.cpp:320
 msgid "Setup didn't finish (exit %1)."
-msgstr ""
+msgstr "設定が完了しませんでした（終了コード %1）。"
 
-#: shell/setup/setup.cpp:337
+#: shell/setup/setup.cpp:345
 msgid "TCP/IP couldn't be opened."
-msgstr ""
+msgstr "TCP/IP を開けませんでした。"
 
-#: shell/setup/setup.cpp:373 shell/setup/setup.cpp:389
+#: shell/setup/setup.cpp:381 shell/setup/setup.cpp:397
 msgid "Network settings aren't available."
-msgstr ""
+msgstr "ネットワーク設定は利用できません。"
 
-#: shell/setup/setup.cpp:375
+#: shell/setup/setup.cpp:383
 msgid "Connected through Ethernet."
-msgstr ""
+msgstr "Ethernet で接続しています。"
 
-#: shell/setup/setup.cpp:377
+#: shell/setup/setup.cpp:385
 msgid "Connected through Wi-Fi (“%1”)."
-msgstr ""
+msgstr "Wi-Fi（“%1”）で接続しています。"
 
-#: shell/setup/setup.cpp:379
+#: shell/setup/setup.cpp:387
 msgid "Not connected."
-msgstr ""
+msgstr "接続していません。"
 
-#: shell/setup/setup.cpp:381
+#: shell/setup/setup.cpp:389
 msgid "No network hardware found."
-msgstr ""
-
-#: shell/setup/setup.cpp:422
-msgid "This assistant asks a few questions to set up your computer: your name, a password, a name for the computer, your time zone and how it connects to the Internet. You can change them later."
-msgstr ""
-
-#: shell/setup/setup.cpp:425
-msgid "Click the right arrow to begin."
-msgstr ""
-
-#: shell/setup/setup.cpp:429
-msgid "What is your name?"
-msgstr ""
+msgstr "ネットワークハードウェアが見つかりません。"
 
 #: shell/setup/setup.cpp:430
-msgid "Short name, for logging in and your Home folder:"
+msgid ""
+"This assistant asks a few questions to set up your computer: your name, a "
+"password, a name for the computer, your time zone and how it connects to the "
+"Internet. You can change them later."
 msgstr ""
+"このアシスタントでは、名前、パスワード、コンピュータの名前、時間帯、インター"
+"ネットへの接続方法など、コンピュータの設定に必要なことをいくつか尋ねます。あ"
+"とで変更することもできます。"
 
 #: shell/setup/setup.cpp:433
-msgid "Choose a password for your account. You'll need it to install software and change settings."
-msgstr ""
+msgid "Click the right arrow to begin."
+msgstr "右矢印をクリックして始めてください。"
 
-#: shell/setup/setup.cpp:436
-msgid "Verify:"
-msgstr ""
+#: shell/setup/setup.cpp:437
+msgid "What is your name?"
+msgstr "お名前は何ですか？"
 
 #: shell/setup/setup.cpp:438
-msgid "ZacOS 9 will start up straight to your desktop."
-msgstr ""
+msgid "Short name, for logging in and your Home folder:"
+msgstr "ショートネーム（ログインとホームフォルダに使用）:"
 
-#: shell/setup/setup.cpp:439
-msgid "ZacOS 9 will ask for your short name and password when it starts up."
+#: shell/setup/setup.cpp:441
+msgid ""
+"Choose a password for your account. You'll need it to install software and "
+"change settings."
 msgstr ""
-
-#: shell/setup/setup.cpp:443
-msgid "What name would you like for this computer?"
-msgstr ""
+"アカウントのパスワードを選んでください。ソフトウェアのインストールや設定の変"
+"更に必要です。"
 
 #: shell/setup/setup.cpp:444
-msgid "Other computers on your network see this name, for example when you share files."
-msgstr ""
+msgid "Verify:"
+msgstr "確認:"
 
 #: shell/setup/setup.cpp:446
-msgid "Network name: %1"
-msgstr ""
+msgid "ZacOS 9 will start up straight to your desktop."
+msgstr "ZacOS 9 は起動するとそのままデスクトップを表示します。"
 
-#: shell/setup/setup.cpp:449
-msgid "What time zone are you in?"
-msgstr ""
+#: shell/setup/setup.cpp:447
+msgid "ZacOS 9 will ask for your short name and password when it starts up."
+msgstr "ZacOS 9 は起動時にショートネームとパスワードを尋ねます。"
 
 #: shell/setup/setup.cpp:451
-msgid "ZacOS 9 connects to the Internet through the TCP/IP control panel. Open it to choose a Wi-Fi network, or plug in a network cable. You can also skip this and connect later."
-msgstr ""
+msgid "What name would you like for this computer?"
+msgstr "このコンピュータにどんな名前を付けますか？"
 
-#: shell/setup/setup.cpp:455
-msgid "From now on, you manage the Internet connection in TCP/IP: choose Control Panels ▸ TCP/IP from the Apple menu."
+#: shell/setup/setup.cpp:452
+msgid ""
+"Other computers on your network see this name, for example when you share "
+"files."
 msgstr ""
+"ファイル共有のときなどに、ネットワーク上の他のコンピュータにこの名前が表示さ"
+"れます。"
 
-#: shell/setup/setup.cpp:460
-msgid "You're ready to set up ZacOS 9:"
+#: shell/setup/setup.cpp:454
+msgid "Network name: %1"
+msgstr "ネットワーク名: %1"
+
+#: shell/setup/setup.cpp:457
+msgid "What time zone are you in?"
+msgstr "どの時間帯にいますか？"
+
+#: shell/setup/setup.cpp:459
+msgid ""
+"ZacOS 9 connects to the Internet through the TCP/IP control panel. Open it "
+"to choose a Wi-Fi network, or plug in a network cable. You can also skip "
+"this and connect later."
 msgstr ""
+"ZacOS 9 は「TCP/IP」コントロールパネルを通じてインターネットに接続します。"
+"開いて Wi-Fi ネットワークを選ぶか、ネットワークケーブルを接続してください。こ"
+"の手順を省略して、あとで接続することもできます。"
 
 #: shell/setup/setup.cpp:463
+msgid ""
+"From now on, you manage the Internet connection in TCP/IP: choose Control "
+"Panels ▸ TCP/IP from the Apple menu."
+msgstr ""
+"今後、インターネット接続は TCP/IP で管理します。アップルメニューから「コント"
+"ロールパネル」▸「TCP/IP」を選んでください。"
+
+#: shell/setup/setup.cpp:468
+msgid "You're ready to set up ZacOS 9:"
+msgstr "ZacOS 9 を設定する準備ができました:"
+
+#: shell/setup/setup.cpp:471
 msgid "Short name:"
-msgstr ""
+msgstr "ショートネーム:"
 
-#: shell/setup/setup.cpp:464
+#: shell/setup/setup.cpp:472
 msgid "Computer name:"
-msgstr ""
+msgstr "コンピュータ名:"
 
-#: shell/setup/setup.cpp:465
+#: shell/setup/setup.cpp:473
 msgid "Time zone:"
-msgstr ""
+msgstr "時間帯:"
 
-#: shell/setup/setup.cpp:466
+#: shell/setup/setup.cpp:474
 msgid "Internet:"
-msgstr ""
+msgstr "インターネット:"
 
-#: shell/setup/setup.cpp:467
+#: shell/setup/setup.cpp:475
 msgid "At startup:"
-msgstr ""
+msgstr "起動時:"
 
-#: shell/setup/setup.cpp:467
+#: shell/setup/setup.cpp:475
 msgid "Log in automatically"
-msgstr ""
+msgstr "自動的にログイン"
 
-#: shell/setup/setup.cpp:467
+#: shell/setup/setup.cpp:475
 msgid "Ask for password"
-msgstr ""
+msgstr "パスワードを尋ねる"
 
-#: shell/setup/setup.cpp:478
-msgid "Click Go Ahead to set up your computer, or the left arrow to change your answers."
+#: shell/setup/setup.cpp:486
+msgid ""
+"Click Go Ahead to set up your computer, or the left arrow to change your "
+"answers."
 msgstr ""
+"「実行」をクリックするとコンピュータを設定します。回答を変更するには左矢印を"
+"クリックしてください。"
 
-#: shell/setup/setup.cpp:481
+#: shell/setup/setup.cpp:489
 msgid "Setting up your computer…"
-msgstr ""
+msgstr "コンピュータを設定しています…"
 
-#: shell/setup/setup.cpp:483
+#: shell/setup/setup.cpp:491
 msgid "All set. Starting ZacOS 9 for %1…"
-msgstr ""
+msgstr "準備ができました。%1 の ZacOS 9 を起動しています…"
 
-#: shell/setup/setup.cpp:521
+#: shell/setup/setup.cpp:529
 msgid "Step %1 of %2"
-msgstr ""
+msgstr "ステップ %1 / %2"
 
 #: shell/store/main.cpp:16 shell/store/store.cpp:46
 msgid "Software"
-msgstr ""
+msgstr "ソフトウェア"
 
-#: shell/themeinstaller/main.cpp:765
+#: shell/themeinstaller/main.cpp:918
 msgid "Theme Installer"
-msgstr ""
+msgstr "テーマインストーラ"
 
-#: shell/update/main.cpp:18 shell/update/update.cpp:162
+#: shell/update/main.cpp:18 shell/update/update.cpp:177
 msgid "Software Update"
-msgstr ""
-
-#: shell/installer/installer.cpp
-msgid "ZacOS 9 needs help translating its interface and help. If you can help, or find a language problem, report it at github.com/chromasystemprofessional/Zac-OS-9/issues."
-msgstr "ZacOS 9 はインターフェースとヘルプの翻訳を手伝ってくれる人を探しています。協力できる場合や、言語の問題を見つけた場合は、github.com/chromasystemprofessional/Zac-OS-9/issues で報告してください。"
+msgstr "ソフトウェア・アップデート"

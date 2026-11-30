@@ -1,0 +1,27 @@
+# GIMP shortcutsrc for the Photoshop 6 workspace
+#
+# Photoshop 6's single-key tool shortcuts.  GIMP's own defaults remain for
+# commands that are not listed here.
+
+(file-version 1)
+
+(action "tools-rect-select" "m")
+(action "tools-move" "v")
+(action "tools-free-select" "l")
+(action "tools-fuzzy-select" "w")
+(action "tools-crop" "c")
+(action "tools-iscissors" "k")
+(action "tools-airbrush" "j")
+(action "tools-paintbrush" "b")
+(action "tools-clone" "s")
+(action "tools-perspective-clone" "<Shift>s")
+(action "tools-eraser" "e")
+(action "tools-gradient" "g")
+(action "tools-bucket-fill" "<Shift>g")
+(action "tools-convolve" "r")
+(action "tools-dodge-burn" "o")
+(action "tools-vector" "p")
+(action "tools-text" "t")
+(action "tools-color-picker" "i")
+(action "tools-unified-transform" "u")
+(action "tools-zoom" "z")

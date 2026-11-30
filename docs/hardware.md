@@ -129,6 +129,34 @@ journalctl -u zacos9-gpe-guard
 grep -H . /sys/firmware/acpi/interrupts/gpe*    # "masked" on the storming one
 ```
 
+## Nouveau's display worker on the GeForce 9400M
+
+**Symptom.** While ZacOS runs, `kworker/u8:N-events_unbound` uses 35–40% of
+a CPU. The same Mac in LXQt does not show it. `lspci` names an NVIDIA
+MCP7A/MCP79 GeForce 9400M on nouveau, and while the worker is busy its
+`/proc/<pid>/stack` shows `nv50_disp_atomic_commit_work` or
+`nv50_dmac_wait`.
+
+**Cause.** wlroots does atomic KMS commits. Nouveau queues each one on
+`system_unbound_wq`; on some NVAC display channels the completion
+notification never arrives, so `nv50_dmac_wait` spins and the unbound worker
+burns a CPU. The kernel's `curs507a_prepare` cursor fix (Debian 6.12.69) is
+a different path and does not stop it.
+
+**Fix.** `zacos9-session` and `zacos9-greeter` set `WLR_DRM_NO_ATOMIC=1` for
+the 9400M IDs (`10de:0863`, `10de:0869`) when it is not already set. Legacy
+DRM keeps the same screen, scale and software cursor and never queues the
+atomic commit worker. A `WLR_DRM_NO_ATOMIC` already in the environment wins.
+
+**Check:**
+
+```sh
+ps -eLo pid,comm,pcpu --sort=-pcpu | grep 'kworker/.*events_unbound'
+```
+
+The worker should stay at 0% while the desktop is idle. If it still spins,
+its `/proc/<pid>/stack` names the remaining workqueue.
+
 ## Tests
 
 `meson test -C build hardware-quirks` runs all three scripts against a fake

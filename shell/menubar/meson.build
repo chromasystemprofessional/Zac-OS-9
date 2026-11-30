@@ -58,6 +58,12 @@ test('menu-hints-pt', find_program('python3'),
     meson.project_source_root(), hints_test],
   timeout: 60,
 )
+# And in Japanese.
+test('menu-hints-ja', find_program('python3'),
+  args: [files('../../tests/menubar/test_hints_ja.py'),
+    meson.project_source_root(), hints_test],
+  timeout: 60,
+)
 
 # The Zac menu's recent items (menubar/recent.c).
 test('menu-recent',

@@ -24,14 +24,14 @@ jobs:
   package:
     runs-on: ubuntu-24.04
     container: debian:13-slim
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Install bootstrap tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git build-essential debhelper devscripts fakeroot passwd ccache
+          apt-get install -y --no-install-recommends ca-certificates git build-essential debhelper devscripts fakeroot passwd ccache sudo
 
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -86,7 +86,7 @@ jobs:
               raise SystemExit("Meson test log is empty")
           # Fcitx is not a build dependency: its smoke test skips without it.
           allowed = {"menudraw", "widgets", "decor", "screen-sharing-session", "afp-disconnect",
-                     "input-method-fcitx"}
+                     "input-method-fcitx", "classic-sandbox"}
           skipped = {test["name"] for test in results if test["result"] == "SKIP"}
           unexpected = skipped - allowed
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
@@ -96,14 +96,38 @@ jobs:
               raise SystemExit("Unexpected skipped tests: " + ", ".join(sorted(unexpected)))
           PY
 
-      - name: Collect packages and checksums
+      # The emulators are a release asset, not part of the main package: build
+      # them from the same tagged tree so the package and its GPL source sit
+      # beside the desktop's packages. build-emulators.sh asks for sudo itself;
+      # give the unprivileged builder that one ability for this ephemeral job.
+      - name: Build the Classic emulators
+        shell: bash
+        run: |
+          printf 'builder ALL=(ALL) NOPASSWD:ALL\nDefaults:builder !requiretty\n' \
+            > /etc/sudoers.d/builder
+          chmod 0440 /etc/sudoers.d/builder
+          cd /tmp/zacos9-debian/source
+          runuser -u builder -- sh packaging/emulators/build-deb.sh
+
+      - name: Collect packages, SBOM and checksums
         run: |
           mkdir -p ci-artifacts
           cp /tmp/zacos9-debian/zacos9*.deb ci-artifacts/
+          cp /tmp/zacos9-debian/source/build/packages/zacos9-emulators_*.deb \
+            /tmp/zacos9-debian/source/build/packages/zacos9-emulators_*.source.tar.gz \
+            ci-artifacts/
+          version=$(dpkg-parsechangelog -S Version)
+          SOURCE_DATE_EPOCH=$(dpkg-parsechangelog -S Timestamp) \
+            python3 scripts/build-sbom.py --version "$version" \
+              --release-url "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}" \
+              ci-artifacts/zacos9*.deb \
+              ci-artifacts/zacos9-emulators_*.source.tar.gz \
+              > "ci-artifacts/zacos9-$version.cdx.json"
           cd ci-artifacts
-          for deb in *.deb; do
-            case $deb in *-dbgsym_*.deb) continue ;; esac
-            sha256sum "$deb"
+          for file in *.deb *.source.tar.gz *.cdx.json; do
+            [ -f "$file" ] || continue
+            case $file in *-dbgsym_*.deb) continue ;; esac
+            sha256sum "$file"
           done > SHA256SUMS
 
       - name: Upload build and test logs
@@ -143,12 +167,72 @@ jobs:
             ci-artifacts/zacos9_*.deb
             ci-artifacts/zacos9-session_*.deb
             ci-artifacts/zacos9-greeter_*.deb
+            ci-artifacts/zacos9-emulators_*.deb
+            ci-artifacts/zacos9-emulators_*.source.tar.gz
+            ci-artifacts/zacos9-*.cdx.json
             ci-artifacts/SHA256SUMS
           tag_name: ${{ github.ref_name }}
           name: "ZacOS 9 ${{ github.ref_name }}"
           body_path: release-notes.txt
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    container: debian:13-slim
+    timeout-minutes: 45
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      ASAN_OPTIONS: detect_leaks=0:halt_on_error=1:abort_on_error=1
+      UBSAN_OPTIONS: halt_on_error=1:abort_on_error=1:print_stacktrace=1
+    steps:
+      - name: Install bootstrap tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential meson ninja-build pkg-config python3
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Install declared build dependencies
+        run: apt-get build-dep -y --no-install-recommends ./
+
+      - name: Configure the sanitizer build
+        run: meson setup build-asan -Db_sanitize=address,undefined -Dafterdark=disabled
+
+      - name: Build with ASan and UBSan
+        run: meson compile -C build-asan
+
+      - name: Run the AFP parser test
+        run: meson test -C build-asan afp-parse --print-errorlogs
+
+  fuzz:
+    runs-on: ubuntu-24.04
+    container: debian:13-slim
+    timeout-minutes: 30
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      CC: clang-19
+      CXX: clang++-19
+    steps:
+      - name: Install bootstrap tools and Clang
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential meson ninja-build pkg-config python3 clang-19 libclang-rt-19-dev
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Install declared build dependencies
+        run: apt-get build-dep -y --no-install-recommends ./
+
+      - name: Configure the fuzz build
+        run: meson setup build-fuzz -Dfuzz=true -Dafterdark=disabled
+
+      - name: Fuzz the AFP parsers
+        run: meson test -C build-fuzz fuzz-afp-parse --print-errorlogs
 
   repo:
     needs: package
@@ -210,6 +294,21 @@ jobs:
             \( -name '*.deb' -o -name '*.source.tar.gz' \) \
             -exec cp -t repo-packages {} +
           scripts/build-repo.sh --packages repo-packages --output repo-out
+
+      # The release's SHA256SUMS covers the packages and the SBOM. Sign it
+      # with the same archive key as the repository, and attach the signature
+      # beside it: a download can then be checked end to end before install.
+      - name: Sign the release checksums
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZACOS9_REPO_GPG_PASSPHRASE: ${{ secrets.ZACOS9_REPO_GPG_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback \
+            --passphrase "$ZACOS9_REPO_GPG_PASSPHRASE" \
+            --local-user "$ZACOS9_REPO_KEY" --armor --detach-sign \
+            --output SHA256SUMS.asc packages/SHA256SUMS
+          gh release upload "$GITHUB_REF_NAME" SHA256SUMS.asc --clobber
 
       - name: Publish the repository branch
         env:

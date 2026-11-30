@@ -8,6 +8,7 @@ Name[pt]=Central de ajuda
 Name[es]=Centro de ayuda
 Name[ru]=Центр справки
 Name[it]=Centro assistenza
+Name[ja]=ヘルプセンター
 Comment=Help for ZacOS and its programs
 Exec=zacos9-help
 Terminal=false

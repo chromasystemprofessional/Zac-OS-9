@@ -8,6 +8,7 @@ Name[pt]=Brilho
 Name[es]=Brillo
 Name[ru]=Яркость
 Name[it]=Luminosità
+Name[ja]=明るさ
 Comment=Display brightness
 Exec=zacos9-collarmodule brightness
 Categories=X-ZacOS9-CollarModule;

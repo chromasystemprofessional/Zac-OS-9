@@ -8,6 +8,7 @@ Name[pt]=Instalador do Windows
 Name[es]=Instalador de Windows
 Name[ru]=Установщик Windows
 Name[it]=Installer Windows
+Name[ja]=Windows インストーラ
 Comment=Install a Windows program through Wine
 Exec=zacos9-wininstall %f
 MimeType=application/x-ms-dos-executable;application/x-msdownload;application/x-msi;application/x-ms-installer;

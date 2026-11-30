@@ -12,6 +12,7 @@ Build-Depends: debhelper-compat (= 13),
                rustc,
                gettext,
                libcrypt-dev,
+               libfsapfs-utils <!nocheck>,
                dbus-daemon,
                pkgconf,
                libpam0g-dev,
@@ -31,6 +32,8 @@ Build-Depends: debhelper-compat (= 13),
                fontconfig,
                fonts-dejavu-core,
                fuse3,
+               shellcheck,
+               bubblewrap,
                gsettings-desktop-schemas,
                grim,
                locales,
@@ -91,6 +94,7 @@ Depends: ${shlibs:Depends},
          libfsapfs-utils,
          libmodi1,
          fuse3,
+         bubblewrap,
          acl,
          dosfstools,
          fdisk,
@@ -99,6 +103,7 @@ Depends: ${shlibs:Depends},
          udisks2,
          earlyoom,
          systemd-zram-generator,
+         systemd-timesyncd,
          upower,
          python3-libarchive-c,
          unar,
@@ -165,8 +170,8 @@ Recommends: cups,
 # CUPS 2.4 sets up IPP Everywhere printers itself.
 Suggests: zacos9-emulators,
           kdeconnect
-Breaks: zacos9 (<< 1.18.34)
-Replaces: zacos9 (<< 1.18.34)
+Breaks: zacos9 (<< 1.18.39)
+Replaces: zacos9 (<< 1.18.39)
 Description: classic Platinum desktop for Wayland
  ZacOS 9 is a desktop in the style of a late-1990s Platinum
  interface: a wlroots compositor that draws Platinum window frames,
@@ -185,8 +190,8 @@ Depends: ${shlibs:Depends},
          greetd,
          seatd,
          tuigreet
-Breaks: zacos9 (<< 1.18.34)
-Replaces: zacos9 (<< 1.18.34)
+Breaks: zacos9 (<< 1.18.39)
+Replaces: zacos9 (<< 1.18.39)
 Description: ZacOS 9 login window for greetd
  The Platinum login window shown by greetd. It runs a zacos9-wm of its
  own, draws the ZacOS 9 login screen, and falls back to tuigreet when the
@@ -203,6 +208,7 @@ Depends: ${shlibs:Depends},
          os-prober,
          plymouth
 Recommends: balena-etcher
+Suggests: zacos9-emulators
 Description: ZacOS 9 desktop and system integration
  The full ZacOS 9 system: the desktop session, the greetd login window,
  the installer, Setup Assistant, Startup Disk, Software, Software Update,

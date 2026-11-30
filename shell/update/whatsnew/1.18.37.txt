@@ -1,0 +1,11 @@
+ZacOS 9 1.18.37 restores applications that had gone missing and brings Old
+Dog back.
+
+Applications > Utilities now lists the system tools installed since the
+system, such as Synaptic, terminals and task managers. Applications also
+finds programs installed through a metapackage or transitional package, such
+as LibreOffice and KeePassXC, instead of hiding their automatic components.
+
+Old Dog starts again. SheepShaver needs its low-memory permission, which the
+bubblewrap sandbox cannot pass on, so a normal launch runs it without the
+sandbox; Basilisk II keeps the sandbox.

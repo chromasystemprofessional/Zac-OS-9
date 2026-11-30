@@ -75,6 +75,18 @@ if [ -z "${WLR_RENDERER:-}" ]; then
 	$gpu || export WLR_RENDERER=pixman
 fi
 
+# NVIDIA MCP79/MCP7A (GeForce 9400M, the 2009 Macs): wlroots' atomic KMS
+# commits feed nouveau's nv50_disp_atomic_commit_work, and an NVAC display
+# channel can fail to signal completion, leaving nv50_dmac_wait spinning in
+# kworker/u8:*-events_unbound and burning a CPU (issue #234). The kernel's
+# cursor fix does not cover it. Legacy DRM keeps the same screens and never
+# queues that worker; a user's own WLR_DRM_NO_ATOMIC still wins.
+nouveau_legacy=/usr/libexec/zacos9/zacos9-nouveau-legacy
+if [ -z "${WLR_DRM_NO_ATOMIC:-}" ] && [ -x "$nouveau_legacy" ] &&
+		[ "$("$nouveau_legacy")" = 1 ]; then
+	export WLR_DRM_NO_ATOMIC=1
+fi
+
 # The Numbers and Text control panels' choices (~/.config/locale.conf):
 # only the locale variables, only from KEY=VALUE lines. LANGUAGE is the
 # interface's language (docs/i18n.md), a colon-separated fallback list.

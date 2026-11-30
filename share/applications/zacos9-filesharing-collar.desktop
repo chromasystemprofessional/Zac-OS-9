@@ -8,6 +8,7 @@ Name[pt]=Compartilhamento de arquivos
 Name[es]=Compartir archivos
 Name[ru]=Общий доступ к файлам
 Name[it]=Condivisione file
+Name[ja]=ファイル共有
 Comment=File Sharing status
 Exec=zacos9-collarmodule file-sharing
 Categories=X-ZacOS9-CollarModule;

@@ -1,0 +1,25 @@
+<html><head><meta charset="utf-8"><title>Old Dog：クラシック Mac のソフトウェアを動かす</title>
+<meta name="description" content="Old Dog で Mac OS 7.5〜9 とクラシック Mac のプログラムをウインドウの中で動かします。"></head>
+<body>
+<h1>Old Dog：クラシック Mac のソフトウェアを動かす</h1>
+<p><b>Old Dog</b> は、クラシック Mac OS をウインドウの中で動かし、そのために作られたプログラムを使えるようにします。Apple のソフトウェアは付属していません。Macintosh の ROM ファイルとシステムディスクは、お持ちの Mac からご自身で用意してください。</p>
+<p>エミュレータは別のパッケージ（zacos9-emulators）です。入っていない場合は、ソースから一度 <code>sh emulation/build-emulators.sh</code> でビルドしてください。Old Dog が自動的に見つけます。</p>
+<h2>設定する</h2>
+<ol>
+<li>ホームフォルダに <b>Classic</b> という名前のフォルダを作ります。</li>
+<li>そこに <b>ROM ファイル</b>を入れます：Old World の Power Mac の ROM（Power Mac 7200〜9600）、または Mac OS 9 の CD にある「Mac OS ROM」ファイル。ファイル名は問いません。Old Dog が見分けます。</li>
+<li>そこに<b>ディスクイメージ</b>を入れます：インストール済みの Mac のハードディスクイメージ（.dsk や .hfv）、または Mac OS のインストール CD のイメージ（.iso、.toast、.cdr）。</li>
+<li><b>Zac メニュー ▸ Old Dog</b> を選びます。</li>
+</ol>
+<p>CD のイメージしかない場合は、インストール先として空の 2 GB のハードディスクをその隣に作ります。Mac OS のインストーラが初期化を提案します。</p>
+<h2>どのディスクから起動するか</h2>
+<p>Old Dog は、CD よりも、システムフォルダのあるハードディスクから先に起動します。選ぶには、<b>コントロールパネル ▸ 起動ディスク</b>を開き、「Old Dog の起動ディスク:」でディスクを選びます。システムフォルダのあるディスクだけが表示されます。</p>
+<h2>Mac とファイルをやりとりする</h2>
+<ul>
+<li>ホームフォルダが、Mac のデスクトップに <b>Unix</b> という名前のディスクとして表示されます。</li>
+<li>Mac OS の中でファイル共有を入にすると、ZacOS から接続できます：ネットワークブラウザで <b>127.0.0.1:5548</b> に接続します。</li>
+<li>Mac からはこのコンピュータに 10.0.2.2 で接続できます。</li>
+</ul>
+<p>クラシック Mac OS の日本語版（漢字Talk 7.5 や Mac OS 9 日本語版）も、そのディスクイメージがあれば同じように動かせます。</p>
+<p><a href="index.html">ZacOS ヘルプ</a></p>
+</body></html>
