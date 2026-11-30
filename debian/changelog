@@ -1,3 +1,11 @@
+zacos9 (1.18.39) trixie; urgency=medium
+
+  * Hardware: the GeForce 9400M (MCP79/MCP7A) uses legacy DRM, so wlroots'
+    atomic commits cannot leave nouveau's display worker spinning and use
+    a third of the CPU (issue #234). The login window gets the same fix.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 17:52:00 -0500
+
 zacos9 (1.18.38) trixie; urgency=medium
 
   * Software: Extras offers Illustrator 9 Workspace, the published

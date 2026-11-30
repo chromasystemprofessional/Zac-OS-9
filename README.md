@@ -50,6 +50,8 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **2009 iMac GeForce 9400M:** legacy DRM keeps nouveau's display worker
+  from spinning and using a third of the CPU.
 - **Illustrator 9 Workspace** installs from Software ▸ Extras: the published
   Inkscape-AI9 fork, with the AI9 icons, cursors and palettes read from the
   user's own Illustrator 9 in Old Dog.
