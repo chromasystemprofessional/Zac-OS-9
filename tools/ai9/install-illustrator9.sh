@@ -162,7 +162,21 @@ elif [ -d "$BUILD" ]; then
     [ -x "$PREFIX/bin/inkscape" ] ||
         die "the Inkscape-AI9 build did not install a runnable inkscape"
 else
-    install_release
+    # The release package gives the exact AI9 chrome.  If it cannot be
+    # installed (offline, no administrator, canceled prompt), the system
+    # Inkscape still gives the user the same profile and window rules.
+    if ( install_release ); then
+        PREFIX=/usr/lib/zacos9/illustrator9
+    elif command -v inkscape >/dev/null 2>&1; then
+        PREFIX=$HOME/.local/opt/inkscape-ai9
+        if ! mkdir -p "$PREFIX/bin" 2>/dev/null; then
+            die "cannot write the Inkscape launcher into $PREFIX"
+        fi
+        ln -sf "$(command -v inkscape)" "$PREFIX/bin/inkscape"
+        say "Inkscape-AI9 is not available; using the system Inkscape at $(command -v inkscape)"
+    else
+        die "no Inkscape-AI9 package and Inkscape is not installed"
+    fi
 fi
 
 # 2. The user's own Illustrator 9 app is the source of the artwork.

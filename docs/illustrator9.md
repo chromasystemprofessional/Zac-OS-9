@@ -10,7 +10,9 @@ The fork is published at
 [inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9),
 with its source and a `zacos9-illustrator9` package. The Classic Applications
 prompt installs that package and starts the setup automatically; the
-Software ▸ Extras entry remains available for a manual install.
+Software ▸ Extras entry remains available for a manual install.  If the
+package cannot be installed but Inkscape 1.4 is present, the installer uses
+the system Inkscape as a fallback.
 
 ## Install paths
 
@@ -21,7 +23,7 @@ The supported user install is self-contained:
 
 | What | Path |
 | --- | --- |
-| Inkscape-AI9 application | `~/.local/opt/inkscape-ai9` |
+| Inkscape-AI9 application (or system Inkscape fallback) | `~/.local/opt/inkscape-ai9` |
 | Stable launcher | `~/.local/bin/illustrator9` |
 | Profile, themes and dialog state | `~/.config/inkscape-ai9` |
 | Extracted AI9 icon theme | `~/.config/inkscape-ai9/icons/AI9` |
@@ -62,7 +64,10 @@ profile. Cursor overrides already present in the profile are kept.
    SHA-256 against the release metadata, and installs it through the Software
    helper.  `pkexec` may ask for an administrator password.  A source build
    into `~/.local/opt/inkscape-ai9` (or `PREFIX` pointing at another
-   location) is still used when present.
+   location) is still used when present.  If the package cannot be installed
+   and Inkscape 1.4 is installed, the installer links the system Inkscape into
+   the same profile; the AI9 icons and window rules still apply, though the
+   chrome is not the exact AI9 build.
 
    To install from a package you already downloaded, set
    `AI9_PACKAGE_DEB=/path/to/zacos9-illustrator9_*.deb`.
@@ -113,7 +118,7 @@ adapter design.
 
 ## What still comes from Inkscape
 
-The native fork uses Inkscape's engines for the layer tree, align and
+The workspace uses Inkscape's engines for the layer tree, align and
 transform maths, undo history and document resources. Those panels keep their
 full functionality and wear AI9's tab names and chrome. The Appearance, Color
 and Swatches panels have custom AI9 controls (fill/stroke, stroke width,
