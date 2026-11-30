@@ -4,36 +4,36 @@ Hash: SHA512
 Architectures: amd64
 Codename: trixie
 Components: main
-Date: Mon, 30 Nov 2026 17:34:41 +0000
+Date: Mon, 30 Nov 2026 18:07:46 +0000
 Description: ZacOS 9 package repository
 Label: ZacOS 9
 Origin: ZacOS
 Suite: stable
 MD5Sum:
- 47567fd05100a7014182271d73ca4aaf            58294 Packages
- ff852d817b6009dc8e907d9eba8490be             9018 Packages.gz
+ d63b30d15e4af0960175f7b0eb7a8157            64126 Packages
+ b025639f2ea45a76376c31a8d44a636e             9628 Packages.gz
 SHA1:
- d470fdb7e8032ee618799139aebe72c27c764068            58294 Packages
- dca0ad721fc2050f1c31fe2fa1483ec3c2b9ebe8             9018 Packages.gz
+ 42643b2881195a30c51e12d11372bf39c46b7e7f            64126 Packages
+ e5c88abd555fca91623ce2ab613f074f988b4a33             9628 Packages.gz
 SHA256:
- d5e5b9917d1f8fc33d46ad1f2562a81e8fb626235d26502e04b840a634f41751            58294 Packages
- dd955e5d5b3afa16dfea6604d4b8f66db53f167a76df281a0aab37248739c25b             9018 Packages.gz
+ 9468223c181d00b44dc202f158a3f6eaa7574f2378d0142769ccd234906c2115            64126 Packages
+ 174d3e95e50c16735fdfc44ae6ce0a7009174c6082c974618fcb1878a9184b29             9628 Packages.gz
 SHA512:
- 4f4d4abedae746544faf5c374e42bf422326aa1b5df4b6ae778ff7c5422a82bef3164ef4be3f2b31882ba3ddcf5a89a4a2bd3a3313060e0c9f6acb27cfb70336            58294 Packages
- 7afe247eeea517a18320a38c83d495362f813e87e0ded456629f4ad833f29936d7b814152dbb9c809daf29f56b35d3bb27d90eb7c0a6b2a2b1a51038027fbfb0             9018 Packages.gz
+ f45fd47a0ab67dcc8425a87fcb34691de419a79475fd3384b41dd5682a2c6cb71eeab863e65d7834ba2eafadf582b52c7ebaf899d5e0cd63c166af1155baa92b            64126 Packages
+ 139225d091195bb77ae697f4581f505ec026fa9ee1669013b9e8a542f8ce5933ca4d8a569a1cc95556ded3a56b30448fb19722e7ccabbfa376e84c07ea3b683d             9628 Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEE0hpCclhRGJse8iccVBMp8o6EabcFAmsNs7EACgkQVBMp8o6E
-abcuVRAAvgrtGb6mq6zsG3m5RFncVe3q7q5sChtblNlTsYaYzTLalUCQCbmmbBim
-bbNqMMaugh+X0JGZ4aeTmRdF/Ecr4/+7wSZJtrS/St5V6g19YwslBx7rrApQ4k8x
-cJRda23gQ2lDYJvA8223ilZ78V5KFlF1oymPa4MebLFwhzg1gAGARDJ0J8vbgtqA
-YkN6HKif4ksN/HiWvN0+E7y/CbUSGlLnp+v552QEAssorGzoCbn/HYy2tXO05zdU
-wn3726ftGPhhfbKfHDNShSpsKWKOWNaFFytgA4ipKt3GQjV4ev0RiOBHkK2T+EKQ
-wqCLfaLDITr2DK1IOylDmZTstOtLsFWPWv7nillwpdjKOYPcj+s+EiAdxS8rq6VA
-hEXy7ATyN8DxClSwhUwCoiPpi50+OKtndu6BwCOgWy/0cRUNQzdfhtMa449PJi6o
-Oe7QQggGajdKA8PjYx0bk9tv0pB/d0uv8Qs3uRk2jhZPL6DO5ohJaOYDyli6G0VA
-ABbrIEt8xgZ/snrGrZsgxQiGYSct2ecK8mqOR54IHdTFMmyPTV/4GdpLoKyjoTPp
-8g+FbHbY8fHsXuGNYHzLxYqcZ9EvHwSP9BSWkBBdKV5ziidxAIHeytrf6qaIEsIq
-XqLYuVbQzQ7BZrYufhhPv7UVTXzkEh+IAxnOxT2Aplf5Bu5YSck=
-=5Knv
+iQIzBAEBCgAdFiEE0hpCclhRGJse8iccVBMp8o6EabcFAmsNu3IACgkQVBMp8o6E
+abczmQ/+ITxrK9MMZ41v8RqYBLQJ4Bt35otLsDic0fhidh8E7V35/nne8GcgOYft
+WCkDaHUjSHVzzf+j451/kzMg+HAvh1K3wljg7YAjgj3+lto+fcYJ4FhSf2I6qP2h
+CurIChC6WzyaIczPIW/X2FVd/+q3vSQrnF48EEEFyV5IWoTe1pmzQPRo5ypBOc1l
+kq3dfIVf8khBJx1ThbLI7B/PxhrI9Vs5gZHA/dXaEub4ON3npgOtbjlbvvJ8eO7A
+iSuRRnzOPKfSnj4ukWn09sGMqAlZehzawmo7lcMiy2cND9rrgkrU+1mk1ugE8+//
+7lt0L27gzMuisrvN5/qJcEjKg+Jgxy8ykgONMc4lXDBlBR5/GJ9A1eoixvRlO2H2
+gwi+4nf/hagZfdTEqiUf59tQeot7mF9bCwRTR9TKU6AuWZ3Hc6ekXV/xeWbkSYQo
+oT8cITSsQOMd4/zSq916xMww3xksTYDozXmBNpJRT88SAdlGoTpaH8M5klpLJJOv
+qJvAZk6geZFUsn7ri2AD12TSzOxWGkPoyCy8apVzIAAW2IiXGVA1Hn0OSGfA7lID
+8rvHRIYip9eY59ry28vWkcddDokhPBgrPwtMhTd1lme+g6aykfTiJRyef7ShwuG7
+lKuyhbAF5T0riC8KKxL9dKVx5C0t4tpH5O7rfrAMJ85I/GTlM+Y=
+=KmMN
 -----END PGP SIGNATURE-----

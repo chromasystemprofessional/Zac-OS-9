@@ -220,6 +220,28 @@ Description: ZacOS 9 login window for greetd
  own, draws the ZacOS 9 login screen, and falls back to tuigreet when the
  graphical window cannot start.
 
+Package: zacos9-greeter
+Architecture: amd64
+Version: 1.18.39
+Priority: optional
+Section: x11
+Source: zacos9
+Maintainer: adamjlawson-ctrl <adamjlawson@gmail.com>
+Installed-Size: 747
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libfribidi0 (>= 0.19.2), libgcc-s1 (>= 3.0), libharfbuzz0b (>= 0.9.38), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.8.2), libqt6network6 (>= 6.1.2), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), zacos9-session (= 1.18.39), greetd, seatd, tuigreet
+Breaks: zacos9 (<< 1.18.39)
+Replaces: zacos9 (<< 1.18.39)
+Filename: ./zacos9-greeter_1.18.39_amd64.deb
+Size: 206444
+MD5sum: 34aabd8a88431191483f235a5a7950f3
+SHA1: d52f53c898066398b8dcaafdcce62f843f8ad829
+SHA256: cd56b8cbc45d4fd605c763829b9842fb8e1d1327695f4d8eac0bc488e774afb8
+SHA512: df6b8f6333b4afbe31a9a4f9ccc4c0e1b1fc5997f180f4f63aaab87a4106ad888fe55be8c59131670d99acd4fd46a614530a3eb0afd80e47ec4270b645f8e309
+Description: ZacOS 9 login window for greetd
+ The Platinum login window shown by greetd. It runs a zacos9-wm of its
+ own, draws the ZacOS 9 login screen, and falls back to tuigreet when the
+ graphical window cannot start.
+
 Package: zacos9-illustrator9
 Architecture: amd64
 Version: 1.4-ai9-1
@@ -502,6 +524,35 @@ Description: classic Platinum desktop for Wayland
  session for login managers and the zacos9-session command for starting
  it from a text console.
 
+Package: zacos9-session
+Architecture: amd64
+Version: 1.18.39
+Priority: optional
+Section: x11
+Source: zacos9
+Maintainer: adamjlawson-ctrl <adamjlawson@gmail.com>
+Installed-Size: 52332
+Depends: libappmenu-gtk3-parser0 (>= 0.5.5), libc6 (>= 2.39), libcairo2 (>= 1.2.4), libcrypt1 (>= 1:4.1.0), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libfribidi0 (>= 0.19.2), libfuse3-4 (>= 3.17.2), libgcc-s1 (>= 4.2), libgcrypt20 (>= 1.11.0), libgdk-pixbuf-2.0-0 (>= 2.31.1), libglib2.0-0t64 (>= 2.66.0), libgstreamer-plugins-base1.0-0 (>= 1.10.0), libgstreamer1.0-0 (>= 1.6.0), libgtk-3-0t64 (>= 3.10.0), libharfbuzz0b (>= 0.9.38), libinput10 (>= 1.2.0), liblayershellqtinterface6 (>= 6.1.0), libpam0g (>= 0.99.7.1), libqt6core6t64 (>= 6.8.2), libqt6dbus6 (>= 6.8.2), libqt6gui6 (>= 6.8.2), libqt6network6 (>= 6.7.2), libqt6widgets6 (>= 6.3.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwayland-cursor0 (>= 1.0.2), libwayland-server0 (>= 1.17.0), libwlroots-0.18 (>= 0.18.0), libxcb1, libxkbcommon0 (>= 0.8.0), zlib1g (>= 1:1.1.4), init-system-helpers (>= 1.52), accountsservice, malcontent, libsecret-tools, rsync, qt6-wayland, qt6-svg-plugins, qt6-image-formats-plugins, librsvg2-common, python3, python3-gi, appstream, gir1.2-appstream-1.0, dmg2img, bchunk, libfsapfs-utils, libmodi1, fuse3, bubblewrap, acl, dosfstools, fdisk, ntfs-3g, udev, udisks2, earlyoom, systemd-zram-generator, systemd-timesyncd, upower, python3-libarchive-c, unar, python3-pil, imagemagick, procps, fonts-dejavu-core, fonts-dejavu-mono, fonts-urw-base35, fonts-liberation, fonts-linuxlibertine, fonts-comic-neue, fonts-noto-core, fonts-noto-cjk, fcitx5-mozc, locales, fontconfig, avahi-utils, gvfs-backends, grim, slurp, wl-clipboard, bluez, libcap2-bin, lxqt-policykit, pipewire, wireplumber, xdg-desktop-portal, xdg-desktop-portal-wlr, libdbusmenu-glib4, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, network-manager-config-connectivity-debian, cups-client, cups-ipp-utils, cups-pk-helper
+Recommends: cups, ipp-usb, system-config-printer, speech-dispatcher, speech-dispatcher-espeak-ng, speech-dispatcher-rhvoice, rhvoice-english, xwayland, netatalk, atalkd, samba, wsdd2, wayvnc, openssl, avahi-daemon, pkexec, pulseaudio-utils, ddcutil, dbus-user-session, xdg-desktop-portal-gtk, foot, vlc
+Suggests: zacos9-emulators, kdeconnect
+Breaks: zacos9 (<< 1.18.39)
+Replaces: zacos9 (<< 1.18.39)
+Filename: ./zacos9-session_1.18.39_amd64.deb
+Size: 7473380
+MD5sum: 0c0973cca883cbdf095ed1bb0dc89d91
+SHA1: 8ad3c4f3d291d36c6b408dba13d7ecabbe861e87
+SHA256: ee8f33bfdc7c0fb85076aff72f7d4cf217e8dbe51c86c9636d140ee78d2f5d16
+SHA512: 15cb2253ae38b3d539171bd71e1a583bd37c42af7f3cbc0d3a720a158b7714a7b569ab1cb583ec4e8c88c3fd1a958e484766da0989b526f67f54213b989a2b89
+Description: classic Platinum desktop for Wayland
+ ZacOS 9 is a desktop in the style of a late-1990s Platinum
+ interface: a wlroots compositor that draws Platinum window frames,
+ a menu bar, a spatial Finder and control panels, with original fonts,
+ icons, cursors, desktop patterns and sounds.
+ .
+ This package contains the desktop session. It installs a "ZacOS 9"
+ session for login managers and the zacos9-session command for starting
+ it from a text console.
+
 Package: zacos9
 Architecture: amd64
 Version: 1.18.27
@@ -729,6 +780,30 @@ MD5sum: a2fc2d58cf0d09a1ddb3f8ae0ae5435d
 SHA1: 2a9f16c2969d49f4401e94c42893169ced13efbe
 SHA256: ffcb43d881932ed49dbc7c2e91af4884de188f70b835a385bb83ff78cac7982f
 SHA512: 6c4d3e5afe712dfc693f52d276e44b0dd177e7b3b4c76065b79ac0909184a9f725277a5d8de255a34645cef98fec8fd7b3c30df373d1abdaeb912c1d80a4ddde
+Description: ZacOS 9 desktop and system integration
+ The full ZacOS 9 system: the desktop session, the greetd login window,
+ the installer, Setup Assistant, Startup Disk, Software, Software Update,
+ the boot splash and the GRUB integration.
+ .
+ Install zacos9-session instead on another distribution that supplies its
+ own boot, installer and login manager.
+
+Package: zacos9
+Architecture: amd64
+Version: 1.18.39
+Priority: optional
+Section: x11
+Maintainer: adamjlawson-ctrl <adamjlawson@gmail.com>
+Installed-Size: 6022
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libfribidi0 (>= 0.19.2), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.40.0), libharfbuzz0b (>= 0.9.38), libqt6core6t64 (>= 6.8.2), libqt6dbus6 (>= 6.8.2), libqt6gui6 (>= 6.8.2), libqt6network6 (>= 6.7.2), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), init-system-helpers (>= 1.52), zacos9-session (= 1.18.39), zacos9-greeter (= 1.18.39), flatpak, gnupg, os-prober, plymouth
+Recommends: balena-etcher
+Suggests: zacos9-emulators
+Filename: ./zacos9_1.18.39_amd64.deb
+Size: 1141836
+MD5sum: beb6efc34068a603ab268805fc7b7725
+SHA1: 44a8c00fe7be99adf2f1e340f4d9fecc06e8efe0
+SHA256: 99763905c837614693f4bb4e94b3db1595ac54bd93006949e5e8d4e74d345d67
+SHA512: b53700759af5aa6085c92714ffa68571540a27015ff851b77fba82672f6342e36150069345bfdec0e6bce04ab8d5b93e09c1b68ab7c12c6dc9607ad351931396
 Description: ZacOS 9 desktop and system integration
  The full ZacOS 9 system: the desktop session, the greetd login window,
  the installer, Setup Assistant, Startup Disk, Software, Software Update,
