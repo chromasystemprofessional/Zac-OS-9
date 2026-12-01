@@ -48,6 +48,7 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 | `0009-claris-emailer-file-edit-menus.patch` | Emailer's File and Edit menus first (Save, Save As Text, Page Setup, Print, Quit; Copy, Select All, Find, Copy to Address Book), with Claws Mail's file/edit tools below. |
 | `0010-claris-emailer-signatures-manager.patch` | Setup > Signatures becomes a real window: choose an account, edit its signature file and save. |
 | `0011-claris-emailer-window-menu.patch` | Emailer's Window items first (Address Book, Error Log, Toolbar styles), with Claws Mail's view tools below. |
+| `0012-claris-emailer-schedules-send.patch` | Adds "Send queued messages after checking mail" to Schedules; automatic checks send queued mail when enabled. |
 
 ## Roadmap
 
@@ -56,8 +57,7 @@ piece can be reviewed and tested alone:
 
 1. **Menu contents**: the remaining Emailer-only items (Browser, Folder
    List, Connection Status) and the SCRIPTS contents.
-2. **Setup depth**: automatically sending queued mail from Schedules.
-3. **Data**: import Emailer accounts and address books; investigate the
+2. **Data**: import Emailer accounts and address books; investigate the
    Emailer Files mail store.
 
 ## Licence

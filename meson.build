@@ -190,6 +190,7 @@ install_data(
   'tools/claris-emailer/fork/patches/0009-claris-emailer-file-edit-menus.patch',
   'tools/claris-emailer/fork/patches/0010-claris-emailer-signatures-manager.patch',
   'tools/claris-emailer/fork/patches/0011-claris-emailer-window-menu.patch',
+  'tools/claris-emailer/fork/patches/0012-claris-emailer-schedules-send.patch',
   install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'claris-emailer' / 'fork' / 'patches')
 
 # Mac OS 9 icon decoder (theming, phase A).

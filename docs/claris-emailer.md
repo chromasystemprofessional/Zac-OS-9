@@ -173,6 +173,10 @@ The eleventh puts Emailer's **Window** items first: **Address Book**,
 tools (show/hide, columns, layout, sort, threads, go to, encoding, message
 source, headers, parts, filtering log and so on).
 
+The twelfth adds **Send queued messages after checking mail** to the
+Schedules window.  When enabled, each automatic receive check sends the
+messages waiting in Claws Mail's queue folders once the check finishes.
+
 Build it once on the machine:
 
 ```sh

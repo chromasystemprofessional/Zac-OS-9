@@ -136,6 +136,18 @@ for expected in ("Error _Log", '"AddressBook", "Tools/AddressBook"',
 assert "0011-claris-emailer-window-menu.patch" in series.read_text(), \
     "the Window menu patch is not in the series"
 
+schedules = fork / "patches" / "0012-claris-emailer-schedules-send.patch"
+assert schedules.is_file(), "the Schedules send patch is missing"
+schedules_text = schedules.read_text()
+for expected in ("emailer_send_queue_after_check",
+                 "inc_send_queue_idle",
+                 "Send queued messages after checking mail",
+                 "procmsg_send_queue"):
+    assert expected in schedules_text, \
+        f"the Schedules send patch is missing {expected}"
+assert "0012-claris-emailer-schedules-send.patch" in series.read_text(), \
+    "the Schedules send patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"
