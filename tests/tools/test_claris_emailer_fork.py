@@ -125,6 +125,17 @@ for expected in ("emailer_signatures_open", "emailer_signature_save",
 assert "0010-claris-emailer-signatures-manager.patch" in series.read_text(), \
     "the Signatures manager patch is not in the series"
 
+window = fork / "patches" / "0011-claris-emailer-window-menu.patch"
+assert window.is_file(), "the Window menu patch is missing"
+window_text = window.read_text()
+for expected in ("Error _Log", '"AddressBook", "Tools/AddressBook"',
+                 '"/Menu/View", "Toolbar"',
+                 "View/ShowHide/Toolbar/TextBelowIcon"):
+    assert expected in window_text, \
+        f"the Window menu patch is missing {expected}"
+assert "0011-claris-emailer-window-menu.patch" in series.read_text(), \
+    "the Window menu patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"

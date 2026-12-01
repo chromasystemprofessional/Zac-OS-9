@@ -168,6 +168,11 @@ The tenth makes **Setup > Signatures** a real window: choose an account, edit
 its signature file in place, and save.  Accounts whose signature comes from a
 command, or that have no signature file, are shown read-only.
 
+The eleventh puts Emailer's **Window** items first: **Address Book**,
+**Error Log** and a **Toolbar** style submenu, followed by Claws Mail's view
+tools (show/hide, columns, layout, sort, threads, go to, encoding, message
+source, headers, parts, filtering log and so on).
+
 Build it once on the machine:
 
 ```sh
@@ -196,8 +201,9 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - Emailer's Window menu contents and data import -
-comes in later patches.  See
+The rest of the edition - the remaining Emailer-only menu items (Browser,
+Folder List, Connection Status and the SCRIPTS menu contents) and data
+import - comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 

@@ -133,8 +133,8 @@ This page is what's true now and what's next. What changed and when is in
   [inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9);
   the Classic Applications prompt installs the workspace automatically.
   Claris Emailer also has a Claws Mail fork for its menu bar, Folder menu,
-  Setup menu with a Signatures manager, Mail, File and Edit menus, Mercury
-  splash, About artwork and Address Book card view with group cards
+  Setup menu with a Signatures manager, Mail, File, Edit and Window menus,
+  Mercury splash, About artwork and Address Book card view with group cards
   (`zacos9-claris-emailer`, built from `tools/claris-emailer/fork`); it is
   built by CI but not in the ISO yet.
 - **The System Folder** works the way Mac OS 7 to 9's did, item by item:
