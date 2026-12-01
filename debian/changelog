@@ -1,3 +1,14 @@
+zacos9 (1.18.43) trixie; urgency=medium
+
+  * ZacOS 9 1.18.43 keeps Neural and Modern voices on their own voices.
+    Neural downloads now come from a Piper voice revision the bundled
+    synthesizer can read, and a broken install can be repaired with Download.
+    Modern voices speak through the RHVoice module. The speech wrapper also
+    keeps apostrophes and other shell characters as text, handles every
+    English locale as UTF-8, and applies the chosen rate.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 01 Dec 2026 05:25:51 -0500
+
 zacos9 (1.18.42) trixie; urgency=medium
 
   * Software's Extras now come from the ZacOS-Extras catalog, so extras can
