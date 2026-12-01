@@ -10,6 +10,7 @@ void gdk_wayland_window_set_dbus_properties_libgtk_only(GdkWindow *window,
 struct export {
 	GDBusConnection *bus;
 	GdkWindow *published_window;
+	GtkWindow *window;
 	GMenu *model;
 	UnityGtkActionGroup *actions;
 	GPtrArray *shells, *bars;
@@ -31,7 +32,15 @@ static void destroy_export(gpointer data) {
 		g_dbus_connection_unexport_action_group(export->bus, export->actions_id);
 	}
 	for (guint i = 0; i < export->shells->len; i++) {
-		unity_gtk_action_group_disconnect_shell(export->actions, g_ptr_array_index(export->shells, i));
+		UnityGtkMenuShell *shell = g_ptr_array_index(export->shells, i);
+		g_signal_handlers_disconnect_by_data(shell, export);
+		GMenuModel *section = g_menu_model_get_item_link(G_MENU_MODEL(shell), 0,
+			G_MENU_LINK_SECTION);
+		if (section) {
+			g_signal_handlers_disconnect_by_data(section, export);
+			g_object_unref(section);
+		}
+		unity_gtk_action_group_disconnect_shell(export->actions, shell);
 	}
 	g_ptr_array_unref(export->shells);
 	g_ptr_array_unref(export->bars);
@@ -63,6 +72,44 @@ static gboolean global_menus(GtkWidget *window) {
 	return supported;
 }
 
+/* A menu bar with no visible items has nothing to show in our menu bar.
+ * Its program must keep its own bar: hiding it would leave no menus at
+ * all (Claws Mail before its menus are built, say). The export wraps each
+ * bar in a section, so an empty bar is one empty section, not no items. */
+static gboolean model_has_items(GMenuModel *model, int depth) {
+	if (depth > 8) {
+		return FALSE;
+	}
+	int count = g_menu_model_get_n_items(model);
+	for (int i = 0; i < count; i++) {
+		GMenuModel *section = g_menu_model_get_item_link(model, i, G_MENU_LINK_SECTION);
+		if (section) {
+			gboolean has = model_has_items(section, depth + 1);
+			g_object_unref(section);
+			if (has) {
+				return TRUE;
+			}
+			continue;
+		}
+		return TRUE;
+	}
+	return FALSE;
+}
+
+static gboolean export_has_items(struct export *export) {
+	return model_has_items(G_MENU_MODEL(export->model), 0);
+}
+
+static void update_bar_visibility(struct export *export) {
+	gboolean hide = registrar && export_has_items(export);
+	for (guint i = 0; i < export->bars->len; i++) {
+		gtk_widget_set_child_visible(g_ptr_array_index(export->bars, i), !hide);
+	}
+}
+
+static void export_items_changed(GMenuModel *model, gint position, gint removed,
+		gint added, gpointer data);
+
 /* GTK exports an application window's menus itself when the application
  * gives it a menu model to show. An application window with a menu bar
  * widget of its own instead (GIMP 3's image windows) is ours to export. */
@@ -81,6 +128,17 @@ static void connect_bars(struct export *export, GPtrArray *bars) {
 			UnityGtkMenuShell *shell = unity_gtk_menu_shell_new(GTK_MENU_SHELL(bar));
 			unity_gtk_action_group_connect_shell(export->actions, shell);
 			g_menu_append_section(export->model, NULL, G_MENU_MODEL(shell));
+			g_signal_connect(shell, "items-changed",
+				G_CALLBACK(export_items_changed), export);
+			/* A bar's items live in its section; the shell itself only
+			 * reports changes to the sections. */
+			GMenuModel *section = g_menu_model_get_item_link(
+				G_MENU_MODEL(shell), 0, G_MENU_LINK_SECTION);
+			if (section) {
+				g_signal_connect(section, "items-changed",
+					G_CALLBACK(export_items_changed), export);
+				g_object_unref(section);
+			}
 			g_ptr_array_add(export->shells, shell);
 			g_ptr_array_add(export->bars, g_object_ref(bar));
 		}
@@ -89,6 +147,18 @@ static void connect_bars(struct export *export, GPtrArray *bars) {
 
 /* allow_empty: export even before the window has a menu bar widget (it
  * fills in later), for windows whose properties must be set now. */
+static void export_window(GtkWindow *window, gboolean allow_empty);
+
+static void export_items_changed(GMenuModel *model, gint position, gint removed,
+		gint added, gpointer data) {
+	struct export *export = data;
+	if (!export_has_items(export)) {
+		update_bar_visibility(export);
+		return;
+	}
+	export_window(export->window, TRUE);
+}
+
 static void export_window(GtkWindow *window, gboolean allow_empty) {
 	GtkWidget *widget = GTK_WIDGET(window);
 	GdkWindow *gdk_window = gtk_widget_get_window(widget);
@@ -108,6 +178,7 @@ static void export_window(GtkWindow *window, gboolean allow_empty) {
 		static guint next_id;
 		export = g_new0(struct export, 1);
 		export->bus = g_object_ref(connection);
+		export->window = window;
 		export->model = g_menu_new();
 		export->actions = unity_gtk_action_group_new(NULL);
 		export->shells = g_ptr_array_new_with_free_func(g_object_unref);
@@ -135,14 +206,15 @@ static void export_window(GtkWindow *window, gboolean allow_empty) {
 		connect_bars(export, bars);
 		g_ptr_array_unref(bars);
 	}
-	if (export->published_window != gdk_window) {
+	/* Nothing to put in our menu bar yet: the program keeps its own. Its
+	 * properties are published when its first visible menu item appears
+	 * (export_items_changed), before GDK has sent them for this window. */
+	if (export_has_items(export) && export->published_window != gdk_window) {
 		g_set_object(&export->published_window, gdk_window);
 		gdk_wayland_window_set_dbus_properties_libgtk_only(gdk_window, g_get_prgname(),
 			NULL, export->path, export->path, NULL, g_dbus_connection_get_unique_name(connection));
 	}
-	for (guint i = 0; i < export->bars->len; i++) {
-		gtk_widget_set_child_visible(g_ptr_array_index(export->bars, i), !registrar);
-	}
+	update_bar_visibility(export);
 }
 
 static gboolean scan_windows(gpointer data) {

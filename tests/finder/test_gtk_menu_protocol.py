@@ -162,6 +162,43 @@ with tempfile.TemporaryDirectory(prefix="zacos9-gtk-menus-") as temporary:
             activate_rendered("AppWindow")
             print("OK: an application window's own menu bar widget is exported (GIMP 3)")
             print("OK: legacy and native GTK menus export working actions; focus distinguishes same-process windows")
+
+            # Claws Mail's shape: the menu bar exists before its items do.
+            # Until the module can show those items, the program must keep
+            # its own bar rather than have an empty global menu and no bar.
+            late_process = subprocess.Popen([sys.executable, fixture, "--late"], env=env,
+                                            stdin=subprocess.PIPE,
+                                            stdout=subprocess.PIPE, stderr=log, text=True)
+            processes.append(late_process)
+            while not activations.empty():
+                activations.get()
+            threading.Thread(target=responses, args=(late_process,), daemon=True).start()
+            iterate(0.5)
+            late_process.stdin.write("status\n")
+            late_process.stdin.flush()
+            late_status = activations.get(timeout=5)
+            assert late_status == "MENUBAR VISIBLE", \
+                "An empty menu bar must stay in the window, got " + late_status
+            late_process.stdin.write("add\n")
+            late_process.stdin.flush()
+            late_properties = metadata(late_process)
+            loaded(late_properties, "Late")
+            activate_rendered("Late")
+            iterate(0.3)
+            late_process.stdin.write("status\n")
+            late_process.stdin.flush()
+            late_status = activations.get(timeout=5)
+            assert late_status == "MENUBAR HIDDEN", \
+                "The bar must hide once the global menu has the items, got " + late_status
+            late_process.stdin.write("remove\n")
+            late_process.stdin.flush()
+            iterate(0.4)
+            late_process.stdin.write("status\n")
+            late_process.stdin.flush()
+            late_status = activations.get(timeout=5)
+            assert late_status == "MENUBAR VISIBLE", \
+                "The bar must return when the last menu item goes, got " + late_status
+            print("OK: an empty menu bar stays usable and is exported when its items arrive")
             if shutil.which("galculator"):
                 calculator = subprocess.Popen(["galculator"], env=env, stdout=log, stderr=log)
                 processes.append(calculator)
