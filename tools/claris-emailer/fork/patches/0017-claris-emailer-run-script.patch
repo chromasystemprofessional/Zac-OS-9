@@ -1,0 +1,83 @@
+diff --git a/src/mainwindow.c b/src/mainwindow.c
+index 5620427..e2575cb 100644
+--- a/src/mainwindow.c
++++ b/src/mainwindow.c
+@@ -188,6 +188,8 @@ static void addressbook_open_cb	(GtkAction	*action,
+ 				  gpointer	 data);
+ static void browser_cb			(GtkAction	*action,
+ 				  gpointer	 data);
++static void run_script_cb		(GtkAction	*action,
++				  gpointer	 data);
+ static void log_window_show_cb	(GtkAction	*action,
+ 				  gpointer	 data);
+ static void filtering_debug_window_show_cb	(GtkAction	*action,
+@@ -782,6 +784,7 @@ static GtkActionEntry mainwin_entries[] =
+ 
+ /* Tools menu */
+ 
++	{"Tools/RunScript",                          NULL, N_("Run _Script..."), NULL, NULL, G_CALLBACK(run_script_cb) },
+ 	{"Tools/AddressBook",                        NULL, N_("_Address book"), "<shift><control>A", NULL, G_CALLBACK(addressbook_open_cb) }, 
+ 	{"Tools/AddSenderToAB",                      NULL, N_("Copy to _Address Book"), NULL, NULL, G_CALLBACK(add_address_cb) }, 
+ 
+@@ -1890,7 +1893,9 @@ MainWindow *main_window_create()
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Folder", "Edit", "Folder/Edit", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Folder", "Delete", "Folder/Delete", GTK_UI_MANAGER_MENUITEM)
+ 
+-/* Window menu: the address book and the connection/error logs. */
++/* Scripts menu: Run Script, then Claws Mail's tools. */
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "RunScript", "Tools/RunScript", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "SeparatorScripts", "Tools/---", GTK_UI_MANAGER_SEPARATOR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "AddSenderToAB", "Tools/AddSenderToAB", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "CollectAddresses", "Tools/CollectAddresses", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools/CollectAddresses", "FromFolder", "Tools/CollectAddresses/FromFolder", GTK_UI_MANAGER_MENUITEM)
+@@ -4401,6 +4406,50 @@ static void online_switch_clicked (GtkButton *btn, gpointer data)
+ 	}
+ }
+ 
++static void run_script_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = (MainWindow *)data;
++	GtkWidget *chooser;
++	gchar *filename;
++	gchar *dirname;
++	gchar *argv[2];
++	GError *error = NULL;
++
++	chooser = gtk_file_chooser_dialog_new(_("Run Script"), 
++			GTK_WINDOW(mainwin->window),
++			GTK_FILE_CHOOSER_ACTION_OPEN,
++			_("_Cancel"), GTK_RESPONSE_CANCEL,
++			_("_Run"), GTK_RESPONSE_ACCEPT,
++			NULL);
++	gtk_file_chooser_set_select_multiple(GTK_FILE_CHOOSER(chooser), FALSE);
++	if (gtk_dialog_run(GTK_DIALOG(chooser)) != GTK_RESPONSE_ACCEPT) {
++		gtk_widget_destroy(chooser);
++		return;
++	}
++	filename = gtk_file_chooser_get_filename(GTK_FILE_CHOOSER(chooser));
++	gtk_widget_destroy(chooser);
++	if (!filename)
++		return;
++	if (!g_file_test(filename, G_FILE_TEST_IS_EXECUTABLE)) {
++		alertpanel_error(_("The selected file is not executable:\n%s"),
++				filename);
++		g_free(filename);
++		return;
++	}
++
++	argv[0] = filename;
++	argv[1] = NULL;
++	dirname = g_path_get_dirname(filename);
++	if (!g_spawn_async(dirname, argv, NULL, G_SPAWN_DEFAULT,
++			NULL, NULL, NULL, &error)) {
++		alertpanel_error(_("Could not run the script:\n%s"),
++				error ? error->message : filename);
++		g_clear_error(&error);
++	}
++	g_free(dirname);
++	g_free(filename);
++}
++
+ static void browser_cb(GtkAction *action, gpointer data)
+ {
+ 	MainWindow *mainwin = (MainWindow *)data;
