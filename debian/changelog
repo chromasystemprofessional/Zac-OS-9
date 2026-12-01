@@ -1,3 +1,15 @@
+zacos9 (1.18.42) trixie; urgency=medium
+
+  * Software's Extras now come from the ZacOS-Extras catalog, so extras can
+    be added or removed without a new ZacOS release. ZacCard, a HyperCard
+    stack editor, is offered there. The Illustrator 9 workspace is no
+    longer listed in Extras because Classic Applications installs it. The
+    GitHub release is a transition monolith built from this
+    release's split packages for computers whose updater is older than
+    1.18.30.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 20:51:05 -0500
+
 zacos9 (1.18.41) trixie; urgency=medium
 
   * ZacOS 9 1.18.41 fixes setting up the Photoshop 6 workspace when the
