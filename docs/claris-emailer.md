@@ -241,17 +241,21 @@ The generic `zacos9-classic-bridge` runs from an XDG autostart entry.  Its
 Claris Emailer adapter is the entry in `share/zacos9/classic-apps.json`; the
 setup script is `tools/claris-emailer/install-claris-emailer.sh`.
 
-When it finds Claris Emailer in Old Dog and the native workspace is not set
-up, it shows a **Classic Applications** window with:
+When it finds **Claris Emailer 2.0 or later** in Old Dog and the native
+workspace is not set up, it shows a **Classic Applications** window with:
 
-> Claris Emailer 2.0
-> Set up **Claris Emailer**
+> Claris Emailer 2.0 is installed in Old Dog. Set up the native Claris
+> Emailer workspace in your Applications folder?
+>
 > **Set Up**   **Later**   **Don't Ask**
 
-**Set Up** runs the installer and asset extractor, then says Claris Emailer
+**Set Up** runs the installer, which downloads and verifies the
+`zacos9-claris-emailer` package from the release when it is not already
+installed, extracts the user's Emailer artwork, and then says Claris Emailer
 is in Applications.  **Later** remembers the choice for 14 days.  **Don't
 Ask** stops the offer.  If the workspace is already set up, the check exits
-silently; if Old Dog has no Claris Emailer, it also exits silently.
+silently; if Old Dog has no Claris Emailer 2.0, it also exits silently.
+Claris Emailer 1.x folders are not offered.
 
 See [Classic applications](classic-apps.md) for the catalog, registry and
 adapter design.
