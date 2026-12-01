@@ -84,7 +84,8 @@ QString whatsnewSeenFile();
  * older; empty `installed` never shows). */
 bool whatsnewShouldShow(const QString &installed, const QString &seen);
 
-/* Whether this is a ZacOS 9 session. The autostart entry is installed
- * for every desktop, and some sessions ignore OnlyShowIn; the LXQt
- * login must not get ZacOS's What's New window. */
-bool whatsnewSessionAllowed(const QByteArray &desktop);
+/* Whether this is a ZacOS 9 session. The autostart entries and the daily
+ * check's user timer are installed for every desktop, and some sessions
+ * ignore OnlyShowIn; the LXQt or IceWM login must not get ZacOS's What's
+ * New window or its Software Update window. */
+bool zacosSessionAllowed(const QByteArray &desktop);

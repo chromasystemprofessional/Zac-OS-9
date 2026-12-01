@@ -2,6 +2,9 @@
 Description=ZacOS 9 Software Update's daily check
 # The desktop session's, for the window when there's something to install.
 After=graphical-session.target
+# The timer runs in every desktop. The program also checks, so an installed
+# older unit or a session that ignores the condition still stays quiet.
+ConditionEnvironment=XDG_CURRENT_DESKTOP=ZacOS9
 
 [Service]
 Type=oneshot

@@ -42,6 +42,14 @@
  * system/memory/zacos9-memory-helper). */
 static const QString RAM_DISK = QStringLiteral("/run/zacos9-ramdisk");
 
+/* Automatic mounting is part of a ZacOS 9 login: the Finder is started by
+ * the compositor there. A Finder started (or restored) by LXQt or IceWM
+ * must not mount the Macintosh HD and raise the Mac disk's authentication
+ * dialog (issue #243). */
+static bool zacosSession() {
+	return qEnvironmentVariable("XDG_CURRENT_DESKTOP").split(':').contains(QLatin1String("ZacOS9"));
+}
+
 static void deleteLoopDevice(const QString &device, const QString &backingImage = {});
 
 static bool ramDiskMounted() {
@@ -763,6 +771,9 @@ void localVolumeMountCueImage(const QString &path,
 }
 
 static void mountMacDevice(const QString &device) {
+	if (!zacosSession()) {
+		return;
+	}
 	if (g_tried.contains(device) || g_mounting.contains(device) || g_erasing.contains(device)) {
 		return;
 	}
@@ -924,6 +935,9 @@ static void onMounted(GObject *src, GAsyncResult *res, gpointer) {
 }
 
 static void mountIfNeeded(GVolume *v) {
+	if (!zacosSession()) {
+		return;
+	}
 	if (GMount *m = g_volume_get_mount(v)) {
 		g_object_unref(m);
 		return;
