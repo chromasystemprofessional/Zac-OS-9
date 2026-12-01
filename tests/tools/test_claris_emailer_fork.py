@@ -148,6 +148,16 @@ for expected in ("emailer_send_queue_after_check",
 assert "0012-claris-emailer-schedules-send.patch" in series.read_text(), \
     "the Schedules send patch is not in the series"
 
+connection = fork / "patches" / "0013-claris-emailer-connection-status.patch"
+assert connection.is_file(), "the Connection Status patch is missing"
+connection_text = connection.read_text()
+for expected in ("emailer_connection_status_open", "Connection _Status",
+                 "session_stats", "Go _Offline"):
+    assert expected in connection_text, \
+        f"the Connection Status patch is missing {expected}"
+assert "0013-claris-emailer-connection-status.patch" in series.read_text(), \
+    "the Connection Status patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"

@@ -49,6 +49,7 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 | `0010-claris-emailer-signatures-manager.patch` | Setup > Signatures becomes a real window: choose an account, edit its signature file and save. |
 | `0011-claris-emailer-window-menu.patch` | Emailer's Window items first (Address Book, Error Log, Toolbar styles), with Claws Mail's view tools below. |
 | `0012-claris-emailer-schedules-send.patch` | Adds "Send queued messages after checking mail" to Schedules; automatic checks send queued mail when enabled. |
+| `0013-claris-emailer-connection-status.patch` | Window > Connection Status: online/offline, account and servers, session counts, and a button to switch. |
 
 ## Roadmap
 
@@ -56,7 +57,7 @@ The rest of the Claris Emailer edition is deliberately later patches, so each
 piece can be reviewed and tested alone:
 
 1. **Menu contents**: the remaining Emailer-only items (Browser, Folder
-   List, Connection Status) and the SCRIPTS contents.
+   List) and the SCRIPTS contents.
 2. **Data**: import Emailer accounts and address books; investigate the
    Emailer Files mail store.
 
