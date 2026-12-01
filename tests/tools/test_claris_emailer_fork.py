@@ -168,6 +168,16 @@ for expected in ("person->listAttrib", "UserAttribute", "190, 112",
 assert "0014-claris-emailer-card-attributes.patch" in series.read_text(), \
     "the card attributes patch is not in the series"
 
+folder_list = fork / "patches" / "0015-claris-emailer-folder-list.patch"
+assert folder_list.is_file(), "the Folder List patch is missing"
+folder_list_text = folder_list.read_text()
+for expected in ("toggle_folder_list_cb", "View/ShowFolderList",
+                 "Folder _List", "folderview->scrolledwin"):
+    assert expected in folder_list_text, \
+        f"the Folder List patch is missing {expected}"
+assert "0015-claris-emailer-folder-list.patch" in series.read_text(), \
+    "the Folder List patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"
