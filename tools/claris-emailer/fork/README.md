@@ -45,14 +45,14 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 | `0006-claris-emailer-about-artwork.patch` | Uses the Emailer wordmark from the profile (`about.png`) in the About box; stock Claws Mail keeps its own logo. |
 | `0007-claris-emailer-address-book-groups.patch` | Draws groups, and group member lists, as cards; group cards show the member count and remarks. |
 | `0008-claris-emailer-mail-menu.patch` | Emailer's Mail menu first (New Message, Reply, Forward, File, Show Long Headers, Connect Now/Again, Execute Schedule, Go to New Mail), with Claws Mail's message tools below. |
+| `0009-claris-emailer-file-edit-menus.patch` | Emailer's File and Edit menus first (Save, Save As Text, Page Setup, Print, Quit; Copy, Select All, Find, Copy to Address Book), with Claws Mail's file/edit tools below. |
 
 ## Roadmap
 
 The rest of the Claris Emailer edition is deliberately later patches, so each
 piece can be reviewed and tested alone:
 
-1. **Menu contents**: Emailer's File, Edit and Window menus (the Mail menu
-   is in).
+1. **Menu contents**: Emailer's Window menu (File, Edit and Mail are in).
 2. **Setup depth**: a dedicated Signatures manager, and automatically
    sending queued mail from Schedules.
 3. **Data**: import Emailer accounts and address books; investigate the
