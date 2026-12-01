@@ -35,7 +35,7 @@ if ! command -v lb >/dev/null; then
 fi
 
 # Our packages first: the ISO installs them from build/packages.
-sh scripts/build-debs.sh --emulators
+sh scripts/build-debs.sh --emulators --claris-emailer
 # balenaEtcher, preinstalled (Applications > Utilities); downloaded and
 # checked against balena's published SHA-256 the first time.
 sh packaging/etcher/build-deb.sh
@@ -65,6 +65,7 @@ sudo_ cp "$root"/build/packages/zacos9_*.deb \
 	"$root"/build/packages/zacos9-session_*.deb \
 	"$root"/build/packages/zacos9-greeter_*.deb \
 	"$root"/build/packages/zacos9-emulators_*.deb \
+	"$root"/build/packages/zacos9-claris-emailer_*.deb \
 	"$root"/build/packages/balena-etcher_*.deb config/packages.chroot/
 # The same packages on the medium itself (/zacos9/), for the installer's
 # Update: it installs them into a ZacOS 9 already on a disk.
@@ -73,6 +74,7 @@ sudo_ cp "$root"/build/packages/zacos9_*.deb \
 	"$root"/build/packages/zacos9-session_*.deb \
 	"$root"/build/packages/zacos9-greeter_*.deb \
 	"$root"/build/packages/zacos9-emulators_*.deb \
+	"$root"/build/packages/zacos9-claris-emailer_*.deb \
 	"$root"/build/packages/balena-etcher_*.deb config/includes.binary/zacos9/
 # Copies from a Windows drive come out as mode 777: set real modes.
 sudo_ find config/includes.chroot config/includes.binary config/package-lists config/packages.chroot \

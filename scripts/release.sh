@@ -105,12 +105,15 @@ mv debian/changelog.new debian/changelog
 git commit -q -m "Release ZacOS 9 $version" -- debian/changelog debian/control
 git tag -a "$tag" -m "ZacOS 9 $version"
 
-scripts/build-debs.sh --emulators
+scripts/build-debs.sh --emulators --claris-emailer
 arch=$(dpkg --print-architecture)
 [ "$arch" = amd64 ] || die "transition releases are built for amd64, not $arch."
 emulators=$(find build/packages -maxdepth 1 \
 	\( -name "zacos9-emulators_*.deb" -o -name "zacos9-emulators_*.source.tar.gz" \) -print)
 [ -n "$emulators" ] || die "the build didn't make the emulators package."
+claris=$(find build/packages -maxdepth 1 \
+	\( -name "zacos9-claris-emailer_*.deb" -o -name "zacos9-claris-emailer_*.source.tar.gz" \) -print)
+[ -n "$claris" ] || die "the build didn't make the Claris Emailer package."
 case $emulators in
 	*.source.tar.gz*) ;;
 	*) die "the build didn't make the emulators' GPL source tarball." ;;
@@ -124,7 +127,7 @@ if $transition; then
 	deb=$out/zacos9_${version}_${arch}.deb
 	[ -f "$deb" ] || die "the build didn't make $deb."
 	# shellcheck disable=SC2086 # one path per file, none contains a space
-	cp $emulators "$out/"
+	cp $emulators $claris "$out/"
 else
 	debs=$(find build/packages -maxdepth 1 \
 		-name "zacos9*_${version}_${arch}.deb" ! -name "*-dbgsym_*.deb" -print)
@@ -133,7 +136,7 @@ else
 	rm -rf "$out"
 	mkdir -p "$out"
 	# shellcheck disable=SC2086 # one path per file, none contains a space
-	cp $debs $emulators "$out/"
+	cp $debs $emulators $claris "$out/"
 fi
 
 # The SBOM describes what this release publishes: its packages and the

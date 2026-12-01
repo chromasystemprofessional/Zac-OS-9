@@ -56,10 +56,11 @@ The Photoshop 6 adapter works the same way and builds the GIMP workspace
 described in [Photoshop 6 workspace](photoshop6.md).  The Claris Emailer
 adapter is offered when the catalog finds a **2.0 or later** installation
 (the `Claris Emailer Folder` with the `Claris Emailer` application); 1.x
-folders are reported as 1.0 and are not offered.  Set Up downloads the
-`zacos9-claris-emailer` package from the release if it is not installed, then
-builds a Claws Mail profile from Emailer's icons, toolbar words and splash
-colours, described in [Claris Emailer 2.0](claris-emailer.md).
+folders are reported as 1.0 and are not offered.  Set Up uses the installed
+`zacos9-claris-emailer` package (the ISO and Software Update carry it) or
+downloads it from the release if it is missing, then builds a Claws Mail
+profile from Emailer's icons, toolbar words and splash colours, described in
+[Claris Emailer 2.0](claris-emailer.md).
 
 `package` names the native replacement's Debian package.  The adapter
 downloads and installs that package when the native application is missing;
