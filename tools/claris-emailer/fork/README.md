@@ -40,17 +40,18 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 | `0001-claris-emailer-branding-and-menus.patch` | Claris Emailer name in titles, About, exit prompt and status messages; Emailer's menu titles (File, Edit, Mail, Folder, Setup, Window, SCRIPTS); the address book and the connection/error logs move to Window. |
 | `0002-claris-emailer-folder-menu.patch` | Emailer's Folder menu: New Folder, New Subfolder, Open Folder, Edit Folder and Delete Folder, acting on the selected folder. |
 | `0003-claris-emailer-splash.patch` | The Mercury splash from the user's `splash.png`, shown while the program starts (at least 1.2 s).  No `splash.png` means no splash. |
+| `0004-claris-emailer-card-address-book.patch` | A card file in the Address Book: the same people drawn as cards, switched with View > List view / Card view; a card selects its address, Return or double-click edits it. |
 
 ## Roadmap
 
 The rest of the Claris Emailer edition is deliberately later patches, so each
 piece can be reviewed and tested alone:
 
-1. **Address Book**: a card-file window (groups, cards, search) drawn in the
-   Emailer style over Claws Mail's address book data.
-2. **Setup**: Mail Actions, Schedules, Destinations and Service Providers
+1. **Setup**: Mail Actions, Schedules, Destinations and Service Providers
    windows.  Mail Actions map to Claws Mail's filters/actions; schedules can
    run through Claws Mail's own receive/send paths.
+2. **Address Book groups**: draw groups as cards too, and add Emailer's
+   group cards and the remaining card fields.
 3. **About**: replace the About box artwork with the user's Emailer artwork.
 4. **Data**: import Emailer accounts and address books; investigate the
    Emailer Files mail store.

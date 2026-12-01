@@ -48,6 +48,17 @@ for expected in ("claris_splash_show", "claris_splash_wait",
 assert "0003-claris-emailer-splash.patch" in series.read_text(), \
     "the splash patch is not in the series"
 
+cards = fork / "patches" / "0004-claris-emailer-card-address-book.patch"
+assert cards.is_file(), "the Address Book card patch is missing"
+cards_text = cards.read_text()
+for expected in ("GtkFlowBox", "addressbook_cards_refresh",
+                 "addressbook_card_new", '"View/Cards"',
+                 '_("Address Book")'):
+    assert expected in cards_text, \
+        f"the Address Book card patch is missing {expected}"
+assert "0004-claris-emailer-card-address-book.patch" in series.read_text(), \
+    "the Address Book card patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"

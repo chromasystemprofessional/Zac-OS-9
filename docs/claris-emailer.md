@@ -92,6 +92,10 @@ the user's Claws Mail profile.
   other menus are still Claws Mail's.
 - The Claws Mail toolbar style is icons with the text below, as Emailer's;
   the labels are Emailer's, the widgets are Claws Mail's.
+- With the edition, the Address Book can show the current book as a card
+  file (**View > Card view**) or as Claws Mail's list (**View > List view**).
+  A card selects its address; Return or a double-click edits it.  Groups are
+  still list rows, not group cards.
 - Emailer's Mercury splash and `Claris Emailer` wordmark are extracted from
   the user's own installation; the edition shows them as a startup splash.
   Stock Claws Mail has no splash screen, and About artwork is not replaced.
@@ -114,6 +118,11 @@ second adds Emailer's Folder menu: New Folder, New Subfolder, Open Folder,
 Edit Folder and Delete Folder for the selected folder.  The third shows the
 Mercury splash (`splash.png` in the profile, made by the setup from the
 user's PICT resources) while the program starts, for at least 1.2 seconds.
+The fourth turns the Address Book's list into a card file: a hidden List/Cards
+notebook draws each person in the current book as a card, and the Address
+Book's **View** menu switches between **List view** and **Card view**.  A
+card selects the same address as its list row; Return or a double-click
+opens it.  Search and edits refresh the cards with the list.
 
 Build it once on the machine:
 
@@ -143,9 +152,8 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - the card-file Address Book, Emailer's Setup windows
-(mail actions, schedules, destinations) and data import - comes in later
-patches.  See
+The rest of the edition - Emailer's Setup windows (mail actions, schedules,
+destinations) and data import - comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 
