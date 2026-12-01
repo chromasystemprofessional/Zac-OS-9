@@ -177,6 +177,10 @@ The twelfth adds **Send queued messages after checking mail** to the
 Schedules window.  When enabled, each automatic receive check sends the
 messages waiting in Claws Mail's queue folders once the check finishes.
 
+The thirteenth adds **Connection Status** to Window: it shows online/offline,
+the current account and its POP3/IMAP/NNTP and SMTP servers, the session
+message counts, and a button to switch online or offline.
+
 Build it once on the machine:
 
 ```sh
@@ -206,8 +210,8 @@ installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
 The rest of the edition - the remaining Emailer-only menu items (Browser,
-Folder List, Connection Status and the SCRIPTS menu contents) and data
-import - comes in later patches.  See
+Folder List and the SCRIPTS menu contents) and data import - comes in later
+patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 

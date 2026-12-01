@@ -1,0 +1,143 @@
+diff --git a/src/mainwindow.c b/src/mainwindow.c
+index 99e1975..ccefbba 100644
+--- a/src/mainwindow.c
++++ b/src/mainwindow.c
+@@ -87,6 +87,8 @@
+ #include "hooks.h"
+ #include "progressindicator.h"
+ #include "localfolder.h"
++
++extern SessionStats session_stats;
+ #include "filtering.h"
+ #include "folderutils.h"
+ #include "foldersort.h"
+@@ -417,10 +419,14 @@ static void emailer_online_cb		(GtkAction	*action,
+ 					 gpointer	 data);
+ static void emailer_offline_cb		(GtkAction	*action,
+ 					 gpointer	 data);
++static void emailer_connection_status_cb(GtkAction	*action,
++					 gpointer	 data);
+ static void emailer_schedules_open	(void);
+ static void emailer_service_providers_open
+ 					(void);
+ static void emailer_signatures_open	(void);
++static void emailer_connection_status_open
++					(void);
+ static void plugins_open_cb	(GtkAction	*action,
+ 				  gpointer	 data);
+ 
+@@ -667,6 +673,7 @@ static GtkActionEntry mainwin_entries[] =
+ 
+ 	/* {"View/---",                 NULL, "---", NULL, NULL, NULL }, */
+ 	{"View/OpenNewWindow",          NULL, N_("Open in new _window"), "<control><alt>N", NULL, G_CALLBACK(open_msg_cb) },
++	{"View/ConnectionStatus",       NULL, N_("Connection _Status"), NULL, NULL, G_CALLBACK(emailer_connection_status_cb) },
+ 	{"View/MessageSource",          NULL, N_("Mess_age source"), "<control>U", NULL, G_CALLBACK(view_source_cb) },
+ 	/* {"View/---",                 NULL, "---", NULL, NULL, NULL }, */
+ 	{"View/Part",                   NULL, N_("Message part"), NULL, NULL, NULL },
+@@ -1597,6 +1604,7 @@ MainWindow *main_window_create()
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View/Toolbar", "IconOnly", "View/ShowHide/Toolbar/IconOnly", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View/Toolbar", "TextOnly", "View/ShowHide/Toolbar/TextOnly", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View/Toolbar", "Hide", "View/ShowHide/Toolbar/Hide", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "ConnectionStatus", "View/ConnectionStatus", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "SeparatorWindow", "View/---", GTK_UI_MANAGER_SEPARATOR)
+ 
+ /* Claws Mail's view tools */
+@@ -5417,6 +5425,98 @@ static void emailer_service_providers_open(void)
+ 		account_edit_open(NULL, NULL);
+ }
+ 
++static void emailer_connection_status_open(void)
++{
++	MainWindow *mainwin = mainwindow_get_mainwindow();
++	GtkWidget *dialog;
++	GtkWidget *content;
++	GtkWidget *vbox;
++	GtkWidget *label;
++	GtkWidget *grid;
++	gchar *markup;
++	const gchar *server;
++	gint row = 0;
++	gint response;
++
++	dialog = gtk_dialog_new_with_buttons(_("Connection Status"), NULL, 0,
++			prefs_common.work_offline ? _("Go _Online") : _("Go _Offline"),
++			GTK_RESPONSE_APPLY,
++			_("_Close"), GTK_RESPONSE_CLOSE, NULL);
++	gtk_window_set_position(GTK_WINDOW(dialog), GTK_WIN_POS_CENTER);
++	gtk_window_set_default_size(GTK_WINDOW(dialog), 480, 300);
++	gtk_window_set_transient_for(GTK_WINDOW(dialog),
++			GTK_WINDOW(mainwin->window));
++	gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog), TRUE);
++	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_CLOSE);
++
++	content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
++	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
++	gtk_container_set_border_width(GTK_CONTAINER(vbox), 12);
++	gtk_box_pack_start(GTK_BOX(content), vbox, TRUE, TRUE, 0);
++
++	label = gtk_label_new(NULL);
++	markup = g_markup_printf_escaped(
++			"<span size=\"x-large\" weight=\"bold\">%s</span>",
++			prefs_common.work_offline ? _("Offline") : _("Online"));
++	gtk_label_set_markup(GTK_LABEL(label), markup);
++	g_free(markup);
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_box_pack_start(GTK_BOX(vbox), label, FALSE, FALSE, 0);
++
++	grid = gtk_grid_new();
++	gtk_grid_set_column_spacing(GTK_GRID(grid), 16);
++	gtk_grid_set_row_spacing(GTK_GRID(grid), 4);
++	gtk_box_pack_start(GTK_BOX(vbox), grid, FALSE, FALSE, 0);
++
++#define ADD_STATUS_ROW(title, value) \
++	label = gtk_label_new(NULL); \
++	gtk_label_set_markup(GTK_LABEL(label), title); \
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0); \
++	gtk_grid_attach(GTK_GRID(grid), label, 0, row, 1, 1); \
++	label = gtk_label_new(value ? value : ""); \
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0); \
++	gtk_label_set_selectable(GTK_LABEL(label), TRUE); \
++	gtk_grid_attach(GTK_GRID(grid), label, 1, row, 1, 1); \
++	row++
++
++	if (cur_account) {
++		server = cur_account->protocol == A_NNTP ?
++			cur_account->nntp_server : cur_account->recv_server;
++		ADD_STATUS_ROW(_("<b>Account</b>"), cur_account->account_name ?
++				cur_account->account_name : _("Untitled"));
++		ADD_STATUS_ROW(_("<b>Protocol</b>"),
++				emailer_protocol_name(cur_account->protocol));
++		ADD_STATUS_ROW(_("<b>Receive server</b>"), server);
++		ADD_STATUS_ROW(_("<b>Send server</b>"), cur_account->smtp_server);
++	} else {
++		ADD_STATUS_ROW(_("<b>Account</b>"), _("No account is set up."));
++	}
++#undef ADD_STATUS_ROW
++
++	label = gtk_label_new(NULL);
++	markup = g_markup_printf_escaped(
++			_("<b>Messages received:</b> %d\n<b>Messages sent:</b> %d"),
++			session_stats.received,
++			session_stats.sent + session_stats.replied +
++				session_stats.forwarded);
++	gtk_label_set_markup(GTK_LABEL(label), markup);
++	g_free(markup);
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_box_pack_start(GTK_BOX(vbox), label, FALSE, FALSE, 0);
++
++	gtk_widget_show_all(dialog);
++	response = gtk_dialog_run(GTK_DIALOG(dialog));
++	gtk_widget_destroy(dialog);
++	if (response == GTK_RESPONSE_APPLY)
++		main_window_toggle_work_offline(mainwin,
++				!prefs_common.work_offline, TRUE);
++}
++
++static void emailer_connection_status_cb(GtkAction *action, gpointer data)
++{
++	emailer_connection_status_open();
++}
++
+ typedef struct _EmailerSignatureDialog EmailerSignatureDialog;
+ struct _EmailerSignatureDialog {
+ 	GtkWidget *dialog;
