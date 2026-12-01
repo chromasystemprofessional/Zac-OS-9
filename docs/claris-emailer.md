@@ -225,8 +225,9 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The edition is complete at this level; data import is still a separate
-project that needs a populated Emailer data set or export.  See
+The edition is complete at this level.  Importing the Classic Emailer data
+is out of scope: the workspace keeps Claws Mail's accounts, mail formats and
+import tools, and no Emailer database parser ships.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 
