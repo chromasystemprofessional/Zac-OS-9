@@ -1,0 +1,5 @@
+ZacOS 9 1.18.44 fixes three everyday problems. Claws Mail and other
+programs can reach folders outside the Macintosh view, so Load Plugins
+finds its plugins again. Software Update and the Mac disk password dialog
+stay out of LXQt and IceWM sessions. Old Dog comes to the front when it
+starts instead of hiding behind the Classic Windows controller.
