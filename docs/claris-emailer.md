@@ -97,8 +97,9 @@ the user's Claws Mail profile.
   A card selects its address; Return or a double-click edits it.  Groups are
   still list rows, not group cards.
 - Emailer's Mercury splash and `Claris Emailer` wordmark are extracted from
-  the user's own installation; the edition shows them as a startup splash.
-  Stock Claws Mail has no splash screen, and About artwork is not replaced.
+  the user's own installation; the edition shows them as a startup splash
+  and as the About box artwork.  Stock Claws Mail has no splash screen and
+  keeps its own About artwork.
 - Emailer's Setup menu is recreated with Claws Mail's equivalents: **Easy
   Setup** opens the setup wizard, **Mail Actions** opens Filtering,
   **Schedules** sets automatic mail checking, **Signatures** and
@@ -141,6 +142,10 @@ Emailer application icon from the profile; Schedules edits Claws Mail's
 automatic-check interval, and Service Providers lists each account's
 protocol, receive server and send server.
 
+The sixth replaces the Claws Mail logo in the About box with the Emailer
+wordmark (`about.png` in the profile, made by the setup from PICT 128/132).
+The rest of the About box keeps Claws Mail's version, engine and credits.
+
 Build it once on the machine:
 
 ```sh
@@ -170,8 +175,7 @@ installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
 The rest of the edition - group cards in the Address Book, a dedicated
-Signatures manager, About artwork and data import - comes in later patches.
-See
+Signatures manager and data import - comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 

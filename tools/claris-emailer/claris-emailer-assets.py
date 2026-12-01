@@ -306,6 +306,23 @@ def _pict_image(resource_data, rid):
     return image
 
 
+def write_about(profile, resource_data):
+    """The Emailer wordmark shown in the About box."""
+    from PIL import Image
+
+    wordmark = _pict_image(resource_data, 128)
+    if wordmark is None:
+        wordmark = _pict_image(resource_data, 132)
+    if wordmark is None:
+        return False
+    width = max(wordmark.width + 32, 240)
+    height = wordmark.height + 24
+    image = Image.new("RGB", (width, height), (255, 255, 255))
+    image.paste(wordmark, ((width - wordmark.width) // 2, 12), wordmark)
+    image.save(profile / "about.png")
+    return True
+
+
 def write_splash(profile, resource_data):
     """The Mercury splash shown by the Claris Emailer edition at startup."""
     from PIL import Image, ImageDraw
@@ -532,13 +549,15 @@ def main():
     if app_icon:
         shutil.copy2(Path(icon).expanduser(), profile / "app_icon.png")
     splash = write_splash(profile, resource_data)
+    about = write_about(profile, resource_data)
     colours = emailer_colours(resource_data)
     write_gtk_theme(themes_dir, base_theme, colours)
     (profile / "ready").write_text("Claris Emailer 2.0\n")
     print(f"claris-emailer-assets: wrote {made} icons into {theme}")
     print(f"claris-emailer-assets: application icon "
           f"{'written' if app_icon else 'not found'}, "
-          f"splash {'written' if splash else 'not found'}")
+          f"splash {'written' if splash else 'not found'}, "
+          f"about {'written' if about else 'not found'}")
     print("claris-emailer-assets: theme colours "
           + ", ".join(f"{name} {colour_hex(rgb)}" for name, rgb in colours.items()))
     return 0
