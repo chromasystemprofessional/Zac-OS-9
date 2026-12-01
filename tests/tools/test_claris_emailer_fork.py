@@ -105,6 +105,16 @@ for expected in ("Message/ConnectNow", "Message/ConnectAgain",
 assert "0008-claris-emailer-mail-menu.patch" in series.read_text(), \
     "the Mail menu patch is not in the series"
 
+file_edit = fork / "patches" / "0009-claris-emailer-file-edit-menus.patch"
+assert file_edit.is_file(), "the File/Edit menu patch is missing"
+file_edit_text = file_edit.read_text()
+for expected in ("File/SaveAsText", "Save As _Text...", "_Quit",
+                 "Copy to _Address Book", "Edit/AddSenderToAB"):
+    assert expected in file_edit_text, \
+        f"the File/Edit menu patch is missing {expected}"
+assert "0009-claris-emailer-file-edit-menus.patch" in series.read_text(), \
+    "the File/Edit menu patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"

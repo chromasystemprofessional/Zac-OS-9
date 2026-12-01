@@ -157,6 +157,13 @@ Headers**, **Connect Now...**, **Connect Again**, **Execute Schedule** and
 queue, reply-to, forwarding options, move/copy/delete, marks, tags and so
 on).  The Claws-only items stay available below a separator.
 
+The ninth does the same for **File** (**Save**, **Save As Text...**,
+**Page Setup...**, **Print...**, **Quit**) and **Edit** (**Copy**, **Select
+All**, **Find...**, **Copy to Address Book**), with Claws Mail's file and
+edit tools below.  Emailer items with no Claws Mail equivalent (Open, Close,
+Cut/Paste, Undo, spelling, Print One, address-book import/export) are not
+shown yet.
+
 Build it once on the machine:
 
 ```sh
@@ -185,8 +192,8 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - Emailer's File, Edit and Window menu contents, a
-dedicated Signatures manager and data import - comes in later patches.  See
+The rest of the edition - Emailer's Window menu contents, a dedicated
+Signatures manager and data import - comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 
