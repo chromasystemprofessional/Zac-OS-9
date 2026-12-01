@@ -5,6 +5,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib, Gio
 
 windows = []
+late = []
 
 
 def window(name):
@@ -31,6 +32,20 @@ def command(stream, condition):
     line = stream.readline().strip()
     if line == "second":
         window("Second")
+    elif line == "add":
+        for win in late:
+            title = Gtk.MenuItem.new_with_mnemonic("_File")
+            menu = Gtk.Menu()
+            action = Gtk.MenuItem.new_with_mnemonic("_Late")
+            action.connect("activate", lambda item: print("ACTIVATED Late", flush=True))
+            menu.append(action)
+            title.set_submenu(menu)
+            win.testbar.append(title)
+            win.testbar.show_all()
+    elif line == "remove":
+        for win in late:
+            for child in list(win.testbar.get_children()):
+                win.testbar.remove(child)
     elif line == "close":
         windows.pop().destroy()
     elif line == "quit" or not line:
@@ -41,7 +56,23 @@ def command(stream, condition):
     return True
 
 
-if "--app-window" in sys.argv:
+if "--late" in sys.argv:
+    # A window whose menu bar is packed before it has any items, like Claws
+    # Mail's main window while it is being built.
+    win = Gtk.Window(title="Late")
+    win.set_default_size(320, 180)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    bar = Gtk.MenuBar()
+    box.pack_start(bar, False, False, 0)
+    box.pack_start(Gtk.Label(label="Late"), True, True, 0)
+    win.add(box)
+    win.testbar = bar
+    win.show_all()
+    windows.append(win)
+    late.append(win)
+    GLib.io_add_watch(sys.stdin, GLib.IO_IN | GLib.IO_HUP, command)
+    Gtk.main()
+elif "--app-window" in sys.argv:
     # GIMP 3's shape: an application window with a menu bar widget of its
     # own and no menu model for GTK to export.
     app = Gtk.Application(application_id="org.zacos9.AppWindowMenuTest")
