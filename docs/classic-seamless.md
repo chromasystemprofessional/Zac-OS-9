@@ -246,7 +246,10 @@ the guest and appeared in the captured frame. An isolated headless
 `zacos9-wm` trial showed the Calculator, SheepShaver and exported SimpleText
 windows with real ZacOS title bars; **Show Exported Windows** raised the
 exported window. **Show Classic Desktop** hides exported windows and activates
-the emulator through foreign-toplevel activation. One re-shown window appeared
+the emulator through foreign-toplevel activation. A new session also brings
+the emulator's window in front as soon as it appears, so Old Dog starts on the
+Mac rather than behind the controller; Show Exported Windows brings the
+controller back. One re-shown window appeared
 as a collapsed bottom tab, so restoring it with focus remains to fix. **Close
 in Classic** sends the guest close-box click; SimpleText's unsaved-document
 prompt appeared in the desktop and Cancel kept the document, so the close path

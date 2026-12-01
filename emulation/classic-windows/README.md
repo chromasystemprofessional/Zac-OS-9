@@ -167,6 +167,11 @@ g++ -std=c++17 -fPIC -O2 $(pkg-config --cflags Qt6Widgets) \
 (set `ZACOS9_CLASSIC_WINDOWS=0` to disable it), and the viewer exits when that
 session's emulator exits. A manually started viewer stays until closed.
 
+The viewer puts the emulator's window in front as soon as it appears, so a
+new Old Dog session opens on the Mac rather than behind the controller;
+**Show Exported Windows** brings the controller and the captured windows
+forward.
+
 It reads `$HOME/ClassicWindows.txt` (override with
 `ZACOS9_CLASSIC_WINDOWS`) every half second. The controller window remains if
 the exported windows are hidden; **Show Exported Windows** brings them back.
