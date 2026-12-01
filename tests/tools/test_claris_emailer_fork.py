@@ -39,6 +39,15 @@ for expected in ("folderview_new_folder_cb", "folderview_new_subfolder_cb",
 assert "0002-claris-emailer-folder-menu.patch" in series.read_text(), \
     "the Folder menu patch is not in the series"
 
+splash = fork / "patches" / "0003-claris-emailer-splash.patch"
+assert splash.is_file(), "the splash patch is missing"
+splash_text = splash.read_text()
+for expected in ("claris_splash_show", "claris_splash_wait",
+                 'get_rc_dir(), G_DIR_SEPARATOR_S, "splash.png"'):
+    assert expected in splash_text, f"the splash patch is missing {expected}"
+assert "0003-claris-emailer-splash.patch" in series.read_text(), \
+    "the splash patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"

@@ -286,6 +286,53 @@ def write_icon_theme(profile, resource_data):
     return theme, made
 
 
+
+def _pict_image(resource_data, rid):
+    from PIL import Image
+
+    item = resource_data.get("PICT", {}).get(rid)
+    if not item:
+        return None
+    try:
+        width, height, rows = decode_pict(item[1])
+    except Exception:  # noqa: BLE001
+        return None
+    image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    for y in range(height):
+        for x in range(width):
+            r, g, b, a = rows[y][x]
+            if a:
+                image.putpixel((x, y), (r, g, b, a))
+    return image
+
+
+def write_splash(profile, resource_data):
+    """The Mercury splash shown by the Claris Emailer edition at startup."""
+    from PIL import Image, ImageDraw
+
+    mercury = _pict_image(resource_data, 135)
+    if mercury is None:
+        mercury = _pict_image(resource_data, 134)
+    wordmark = _pict_image(resource_data, 128)
+    if wordmark is None:
+        wordmark = _pict_image(resource_data, 132)
+    if mercury is None:
+        return False
+
+    image = Image.new("RGB", (480, 320), (255, 255, 255))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle([0, 0, 479, 319], outline=(0, 0, 0))
+    x = (480 - mercury.width) // 2
+    image.paste(mercury, (x, 18), mercury)
+    y = 18 + mercury.height + 14
+    if wordmark is not None:
+        x = (480 - wordmark.width) // 2
+        image.paste(wordmark, (x, y), wordmark)
+        y += wordmark.height + 8
+    image.save(profile / "splash.png")
+    return True
+
+
 def write_app_icon(icon_path, resource_data):
     from PIL import Image
 
@@ -482,12 +529,14 @@ def main():
     write_toolbar(profile, resource_data)
     write_clawsrc(profile, theme)
     app_icon = write_app_icon(icon, resource_data)
+    splash = write_splash(profile, resource_data)
     colours = emailer_colours(resource_data)
     write_gtk_theme(themes_dir, base_theme, colours)
     (profile / "ready").write_text("Claris Emailer 2.0\n")
     print(f"claris-emailer-assets: wrote {made} icons into {theme}")
     print(f"claris-emailer-assets: application icon "
-          f"{'written' if app_icon else 'not found'}")
+          f"{'written' if app_icon else 'not found'}, "
+          f"splash {'written' if splash else 'not found'}")
     print("claris-emailer-assets: theme colours "
           + ", ".join(f"{name} {colour_hex(rgb)}" for name, rgb in colours.items()))
     return 0

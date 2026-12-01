@@ -92,9 +92,9 @@ the user's Claws Mail profile.
   other menus are still Claws Mail's.
 - The Claws Mail toolbar style is icons with the text below, as Emailer's;
   the labels are Emailer's, the widgets are Claws Mail's.
-- Emailer's Mercury splash and `Claris Emailer` wordmark are extracted for
-  the colour palette, but stock Claws Mail has no splash screen or
-  replaceable About artwork, so they are not shown.
+- Emailer's Mercury splash and `Claris Emailer` wordmark are extracted from
+  the user's own installation; the edition shows them as a startup splash.
+  Stock Claws Mail has no splash screen, and About artwork is not replaced.
 - Emailer-only features - mail actions, schedules, destinations, Claris
   OfficeMail and other service providers - have no Claws Mail equivalent.
   Accounts, SMTP/POP/IMAP settings and mail are not copied from the Classic
@@ -111,7 +111,9 @@ Emailer's name and top-level menu titles (File, Edit, Mail, Folder, Setup,
 Window, SCRIPTS, Help), moves the address book and the connection/error logs
 to Window, and changes the title, About, exit prompt and CLI wording.  The
 second adds Emailer's Folder menu: New Folder, New Subfolder, Open Folder,
-Edit Folder and Delete Folder for the selected folder.
+Edit Folder and Delete Folder for the selected folder.  The third shows the
+Mercury splash (`splash.png` in the profile, made by the setup from the
+user's PICT resources) while the program starts, for at least 1.2 seconds.
 
 Build it once on the machine:
 
@@ -142,8 +144,8 @@ installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
 The rest of the edition - the card-file Address Book, Emailer's Setup windows
-(mail actions, schedules, destinations), the Mercury splash and data import -
-comes in later patches.  See
+(mail actions, schedules, destinations) and data import - comes in later
+patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 
