@@ -33,4 +33,17 @@ build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"
 
+package = root / "packaging" / "claris-emailer"
+for path in ("build-deb.sh", "debian/control", "debian/rules",
+             "debian/changelog", "debian/source/format",
+             "debian/zacos9-claris-emailer.install"):
+    assert (package / path).is_file(), f"missing packaging file {path}"
+control = (package / "debian" / "control").read_text()
+assert "Package: zacos9-claris-emailer" in control, "wrong package name"
+assert "Build-Depends: debhelper-compat" in control, "the package has no build deps"
+rules = (package / "debian" / "rules").read_text()
+assert "--prefix=/usr/lib/zacos9/claris-emailer" in rules, "wrong private prefix"
+assert (root / ".github" / "workflows" / "claris-emailer.yml").is_file(), \
+    "the package workflow is missing"
+
 print("ok    Claris Emailer fork series and branding patch")

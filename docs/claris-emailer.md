@@ -123,10 +123,25 @@ Emailer setup so its launcher uses that binary.  Without it the setup keeps
 using Debian's `claws-mail`, and the same artwork/profile is used either way.
 `CE_CLAWS=/path/to/claws-mail` selects a different binary explicitly.
 
+The same fork is available as the `zacos9-claris-emailer` package, which
+installs under `/usr/lib/zacos9/claris-emailer` without replacing Debian's
+`claws-mail`:
+
+```sh
+sudo apt build-dep claws-mail
+packaging/claris-emailer/build-deb.sh
+```
+
+The CI workflow `Claris Emailer package` uploads the `.deb` as an Actions
+artifact.  Install it with Software, `sudo apt install
+./zacos9-claris-emailer_*.deb`, or pass it to the setup as
+`CE_FORK_DEB=/path/to/zacos9-claris-emailer_*.deb`; run the setup again after
+installing so the launcher points at the fork.  See
+[`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
+
 The rest of the edition - the Folder menu, the card-file Address Book,
 Emailer's Setup windows (mail actions, schedules, destinations), the Mercury
-splash and data import - comes in later patches.  The fork is not packaged
-yet; it is built from source until that changes.  See
+splash and data import - comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 

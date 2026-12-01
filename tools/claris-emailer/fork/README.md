@@ -29,6 +29,10 @@ tools/claris-emailer/install-claris-emailer.sh
 Without the fork the setup uses Debian's `claws-mail`; both use the same
 Claris Emailer profile and artwork.
 
+The same build is packaged as `zacos9-claris-emailer` (private prefix
+`/usr/lib/zacos9/claris-emailer`, no conflict with Debian's `claws-mail`);
+see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
+
 ## What is in this series
 
 | Patch | What |
