@@ -283,6 +283,7 @@
 {prefix}/share/zacos9/tools/claris-emailer/fork/patches/0008-claris-emailer-mail-menu.patch
 {prefix}/share/zacos9/tools/claris-emailer/fork/patches/0009-claris-emailer-file-edit-menus.patch
 {prefix}/share/zacos9/tools/claris-emailer/fork/patches/0010-claris-emailer-signatures-manager.patch
+{prefix}/share/zacos9/tools/claris-emailer/fork/patches/0011-claris-emailer-window-menu.patch
 {prefix}/share/zacos9/tools/claris-emailer/fork/series
 {prefix}/share/zacos9/tools/claris-emailer/install-claris-emailer.sh
 {prefix}/share/zacos9/tools/classic/classic-apps.py
