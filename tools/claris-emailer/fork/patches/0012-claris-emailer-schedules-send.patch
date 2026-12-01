@@ -1,0 +1,123 @@
+diff --git a/src/inc.c b/src/inc.c
+index fe420a8..073355c 100644
+--- a/src/inc.c
++++ b/src/inc.c
+@@ -152,6 +152,36 @@ static void inc_update_stats(gint new_msgs)
+ 	session_stats.received += new_msgs;
+ }
+ 
++static gboolean inc_send_queue_idle(gpointer data)
++{
++	GList *list;
++	gchar *errstr = NULL;
++	gboolean error = FALSE;
++
++	for (list = folder_get_list(); list != NULL; list = list->next) {
++		Folder *folder = list->data;
++
++		if (folder->queue) {
++			gint res = procmsg_send_queue(folder->queue,
++					prefs_common.savemsg, &errstr);
++
++			if (res)
++				folder_item_scan(folder->queue);
++			if (res < 0)
++				error = TRUE;
++		}
++	}
++	if (errstr) {
++		alertpanel_error_log(_("Some errors occurred while sending "
++				"queued messages:\n%s"), errstr);
++		g_free(errstr);
++	} else if (error) {
++		alertpanel_error_log(_("Some errors occurred while sending "
++				"queued messages."));
++	}
++	return G_SOURCE_REMOVE;
++}
++
+ /**
+  * inc_finished:
+  * @mainwin: Main window.
+@@ -180,6 +210,9 @@ static void inc_finished(MainWindow *mainwin, gboolean new_messages, gboolean au
+ 		folderview_select(mainwin->folderview, item);
+ 	}
+ 	statusbar_progress_all(0,0,0);
++
++	if (autocheck && prefs_common.emailer_send_queue_after_check)
++		g_idle_add(inc_send_queue_idle, NULL);
+ }
+ 
+ void inc_mail(MainWindow *mainwin, gboolean notify)
+diff --git a/src/mainwindow.c b/src/mainwindow.c
+index bd64087..99e1975 100644
+--- a/src/mainwindow.c
++++ b/src/mainwindow.c
+@@ -5248,6 +5248,7 @@ static void emailer_schedules_open(void)
+ 	GtkWidget *vbox;
+ 	GtkWidget *label;
+ 	GtkWidget *check;
++	GtkWidget *send_queue_check;
+ 	GtkWidget *hbox;
+ 	GtkWidget *spin;
+ 	gint minutes;
+@@ -5269,8 +5270,8 @@ static void emailer_schedules_open(void)
+ 	gtk_box_pack_start(GTK_BOX(content), vbox, TRUE, TRUE, 0);
+ 
+ 	label = gtk_label_new(_("Claws Mail can check for new mail automatically "
+-			"while it is running.  Queued messages are sent when you "
+-			"choose Message > Send queued messages."));
++			"while it is running.  If you enable the option below, "
++			"queued messages are sent after each automatic check."));
+ 	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
+ 	gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+ 	gtk_label_set_max_width_chars(GTK_LABEL(label), 52);
+@@ -5301,6 +5302,12 @@ static void emailer_schedules_open(void)
+ 	g_signal_connect(G_OBJECT(check), "toggled",
+ 			G_CALLBACK(emailer_schedules_toggled), spin);
+ 
++	send_queue_check = gtk_check_button_new_with_mnemonic(
++			_("Send queued messages after checking mail"));
++	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(send_queue_check),
++			prefs_common.emailer_send_queue_after_check);
++	gtk_box_pack_start(GTK_BOX(vbox), send_queue_check, FALSE, FALSE, 0);
++
+ 	gtk_widget_show_all(dialog);
+ 	response = gtk_dialog_run(GTK_DIALOG(dialog));
+ 	if (response == GTK_RESPONSE_OK) {
+@@ -5308,6 +5315,9 @@ static void emailer_schedules_open(void)
+ 			gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(check));
+ 		prefs_common.autochk_itv =
+ 			gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(spin)) * 60;
++		prefs_common.emailer_send_queue_after_check =
++			gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(
++					send_queue_check));
+ 		prefs_common_write_config();
+ 		inc_autocheck_timer_set();
+ 	}
+diff --git a/src/prefs_common.c b/src/prefs_common.c
+index c389f24..6ad31a4 100644
+--- a/src/prefs_common.c
++++ b/src/prefs_common.c
+@@ -166,6 +166,9 @@ static PrefParam param[] = {
+ 	 NULL, NULL, NULL},
+ 	{"autochk_interval", "600", &prefs_common.autochk_itv, P_INT,
+ 	 NULL, NULL, NULL},
++	{"emailer_send_queue_after_check", "FALSE",
++	 &prefs_common.emailer_send_queue_after_check, P_BOOL,
++	 NULL, NULL, NULL},
+ 	{"check_on_startup", "FALSE", &prefs_common.chk_on_startup, P_BOOL,
+ 	 NULL, NULL, NULL},
+ 	{"open_inbox_on_inc", "FALSE", &prefs_common.open_inbox_on_inc,
+diff --git a/src/prefs_common.h b/src/prefs_common.h
+index 3c51290..df1e3af 100644
+--- a/src/prefs_common.h
++++ b/src/prefs_common.h
+@@ -153,6 +153,7 @@ struct _PrefsCommon
+ 	gboolean scan_all_after_inc;
+ 	gboolean autochk_newmail;
+ 	gint autochk_itv;
++	gboolean emailer_send_queue_after_check;
+ 	gboolean chk_on_startup;
+ 	gboolean open_inbox_on_inc;
+  	gboolean newmail_notify_auto;
