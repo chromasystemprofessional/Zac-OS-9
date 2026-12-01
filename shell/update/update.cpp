@@ -143,7 +143,7 @@ void showWhatsNew(QWidget *parent, const QString &version, const QString &notes)
 int whatsnewRun() {
 	/* The autostart entry is installed for every desktop and LXQt may
 	 * ignore OnlyShowIn; never show ZacOS's notes in another session. */
-	if (!whatsnewSessionAllowed(qgetenv("XDG_CURRENT_DESKTOP"))) {
+	if (!zacosSessionAllowed(qgetenv("XDG_CURRENT_DESKTOP"))) {
 		return 0;
 	}
 	const QString installed = installedVersion(PACKAGE);

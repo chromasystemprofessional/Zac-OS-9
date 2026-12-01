@@ -103,6 +103,7 @@ static bool waitFor(const std::function<bool()> &ready, int ms = 2000) {
 
 int main(int argc, char **argv) {
 	qputenv("QT_NO_GLIB", "1");
+	qputenv("XDG_CURRENT_DESKTOP", "ZacOS9");
 	QCoreApplication app(argc, argv);
 	const QString container = "/run/media/zacos9-mac/1001/8-18";
 	const QByteArray record = R"({"device":"/dev/sdb2","volumes":[

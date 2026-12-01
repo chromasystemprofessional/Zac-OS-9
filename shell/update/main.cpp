@@ -22,6 +22,13 @@ int main(int argc, char *argv[]) {
 	if (app.arguments().contains("--whatsnew")) {
 		return whatsnewRun();
 	}
+	/* The daily check comes from a user timer that every desktop runs.
+	 * Only a ZacOS 9 session shows its window: an LXQt or IceWM login must
+	 * not get Software Update (issue #243). */
+	if (app.arguments().contains("--background") &&
+			!zacosSessionAllowed(qgetenv("XDG_CURRENT_DESKTOP"))) {
+		return 0;
+	}
 	UpdateWindow w;
 	if (app.arguments().contains("--background")) {
 		char v[16];
