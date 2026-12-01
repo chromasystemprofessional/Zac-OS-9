@@ -529,6 +529,8 @@ def main():
     write_toolbar(profile, resource_data)
     write_clawsrc(profile, theme)
     app_icon = write_app_icon(icon, resource_data)
+    if app_icon:
+        shutil.copy2(Path(icon).expanduser(), profile / "app_icon.png")
     splash = write_splash(profile, resource_data)
     colours = emailer_colours(resource_data)
     write_gtk_theme(themes_dir, base_theme, colours)

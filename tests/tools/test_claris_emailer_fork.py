@@ -59,6 +59,22 @@ for expected in ("GtkFlowBox", "addressbook_cards_refresh",
 assert "0004-claris-emailer-card-address-book.patch" in series.read_text(), \
     "the Address Book card patch is not in the series"
 
+setup = fork / "patches" / "0005-claris-emailer-setup-menu.patch"
+assert setup.is_file(), "the Setup menu patch is missing"
+setup_text = setup.read_text()
+for expected in ("Configuration/EasySetup", "Configuration/MailActions",
+                 "Configuration/Schedules", "Configuration/Signatures",
+                 "Configuration/Destinations", "Configuration/Accounts",
+                 "Configuration/ServiceProviders",
+                 "Configuration/CurrentLocation",
+                 "emailer_schedules_open",
+                 "emailer_service_providers_open",
+                 "Claris Emailer Setup",
+                 "Claris Emailer is now ready"):
+    assert expected in setup_text, f"the Setup menu patch is missing {expected}"
+assert "0005-claris-emailer-setup-menu.patch" in series.read_text(), \
+    "the Setup menu patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"

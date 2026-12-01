@@ -99,11 +99,19 @@ the user's Claws Mail profile.
 - Emailer's Mercury splash and `Claris Emailer` wordmark are extracted from
   the user's own installation; the edition shows them as a startup splash.
   Stock Claws Mail has no splash screen, and About artwork is not replaced.
-- Emailer-only features - mail actions, schedules, destinations, Claris
-  OfficeMail and other service providers - have no Claws Mail equivalent.
-  Accounts, SMTP/POP/IMAP settings and mail are not copied from the Classic
-  application; the first launch configures them in the Claris Emailer
-  profile.
+- Emailer's Setup menu is recreated with Claws Mail's equivalents: **Easy
+  Setup** opens the setup wizard, **Mail Actions** opens Filtering,
+  **Schedules** sets automatic mail checking, **Signatures** and
+  **Destinations** open the current account's settings, **Accounts** opens
+  the account manager, **Service Providers** lists the configured accounts,
+  **Current Location** switches online/offline, and **Preferences** opens
+  Claws Mail's preferences.  The original Claws Mail setup items are under
+  **Setup > Claws Mail**.
+- Emailer-only services (Claris OfficeMail, AOL, CompuServe) have no Claws
+  Mail equivalent; Service Providers shows the standard POP3, IMAP and SMTP
+  accounts instead.  Accounts, SMTP/POP/IMAP settings and mail are not copied
+  from the Classic application; the first launch configures them in the
+  Claris Emailer profile.
 - The Classic Claris Emailer keeps running in Old Dog.
 
 ## Claris Emailer edition (the Claws Mail fork)
@@ -123,6 +131,15 @@ notebook draws each person in the current book as a card, and the Address
 Book's **View** menu switches between **List view** and **Card view**.  A
 card selects the same address as its list row; Return or a double-click
 opens it.  Search and edits refresh the cards with the list.
+
+The fifth recreates Emailer's **Setup** menu: **Easy Setup**, **Mail
+Actions**, **Schedules**, **Signatures**, **Destinations**, **Accounts**,
+**Service Providers**, **Current Location** (Online/Offline) and
+**Preferences**, with Claws Mail's original setup items under **Setup >
+Claws Mail**.  Easy Setup is the Claris Emailer setup wizard and uses the
+Emailer application icon from the profile; Schedules edits Claws Mail's
+automatic-check interval, and Service Providers lists each account's
+protocol, receive server and send server.
 
 Build it once on the machine:
 
@@ -152,8 +169,9 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - Emailer's Setup windows (mail actions, schedules,
-destinations) and data import - comes in later patches.  See
+The rest of the edition - group cards in the Address Book, a dedicated
+Signatures manager, About artwork and data import - comes in later patches.
+See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 
