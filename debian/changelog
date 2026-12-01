@@ -1,3 +1,14 @@
+zacos9 (1.18.45) trixie; urgency=medium
+
+  * Claris Emailer 2.0 edition: Claws Mail with Emailer's menus, Folder and
+    Setup windows, Mercury splash, card-file Address Book with group cards,
+    About artwork, Signatures manager, scheduled queued-mail sending,
+    Connection Status and a branded Easy Setup wizard.  It ships with ZacOS
+    and Software Update, and Classic Applications offers it when Claris
+    Emailer 2.0 is installed in Old Dog.
+
+ -- Adam Lawson <adamjlawson@gmail.com>  Tue, 01 Dec 2026 17:01:43 -0500
+
 zacos9 (1.18.44) trixie; urgency=medium
 
   * ZacOS 9 1.18.44 fixes three everyday problems. Claws Mail and other

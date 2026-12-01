@@ -50,6 +50,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **Claris Emailer 2.0** is a Claws Mail fork with Emailer's menu bar, Folder
+  and Setup windows, Mercury splash, card-file Address Book with group cards,
+  About artwork, a Signatures manager and scheduled queued-mail sending.  It
+  ships with ZacOS and Software Update; Classic Applications offers the
+  workspace when Emailer 2.0 is installed in Old Dog.
 - **2009 iMac GeForce 9400M:** legacy DRM keeps nouveau's display worker
   from spinning and using a third of the CPU.
 - **Applications and Old Dog fixes:** Applications > Utilities lists the

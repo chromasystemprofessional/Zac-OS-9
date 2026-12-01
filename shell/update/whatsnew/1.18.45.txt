@@ -1,0 +1,12 @@
+ZacOS 9 1.18.45 brings Claris Emailer 2.0 to the desktop.
+
+The Claris Emailer edition of Claws Mail has Emailer's menu bar (File, Edit,
+Mail, Folder, Setup, Window and SCRIPTS), the Folder and Setup windows, the
+Mercury splash, a card-file Address Book with group cards and custom
+attributes, Emailer's About artwork, a Signatures manager, scheduled sending
+of queued mail, Connection Status, Browser and Folder List, and a branded
+Easy Setup wizard.
+
+The package ships with ZacOS and Software Update.  When Claris Emailer 2.0
+is installed in Old Dog, Classic Applications offers the native workspace at
+login; Set Up builds it from your own Emailer artwork.
