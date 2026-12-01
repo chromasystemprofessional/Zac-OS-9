@@ -218,9 +218,13 @@ sudo apt build-dep claws-mail
 packaging/claris-emailer/build-deb.sh
 ```
 
-The CI workflow `Claris Emailer package` uploads the `.deb` as an Actions
-artifact.  Install it with Software, `sudo apt install
-./zacos9-claris-emailer_*.deb`, or pass it to the setup as
+The release workflow publishes the `.deb` with the tagged ZacOS release under
+a stable `zacos9-claris-emailer_amd64.deb` name (plus the versioned package
+and `SHA256SUMS`).  The Claris Emailer setup downloads and verifies it when
+there is no local fork or `.deb`, so the Classic Applications prompt can
+install it without a local build.  `CE_FORK_URL=...` selects another URL and
+`CE_FORK_URL=` disables the download.  You can still install it with Software,
+`sudo apt install ./zacos9-claris-emailer_*.deb`, or pass
 `CE_FORK_DEB=/path/to/zacos9-claris-emailer_*.deb`; run the setup again after
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).

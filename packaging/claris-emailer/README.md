@@ -41,9 +41,19 @@ CE_FORK_DEB=packaging/claris-emailer/dist/zacos9-claris-emailer_*.deb \
 
 Then run the Claris Emailer setup once more so its launcher uses the fork.
 
-## CI
+## CI and release
 
 `.github/workflows/claris-emailer.yml` builds the package on Debian 13 and
-uploads it as an Actions artifact.  It is not part of the ZacOS ISO or the
-release assets yet; once it is published, the Classic Applications prompt can
-install it without a local build.
+uploads it as an Actions artifact for pull requests.
+
+The main release workflow (`.github/workflows/debian.yml`) builds the same
+package from a `v*` tag and publishes two assets beside the desktop packages:
+
+- `zacos9-claris-emailer_<version>_amd64.deb`, versioned;
+- `zacos9-claris-emailer_amd64.deb`, a stable alias for downloads.
+
+`SHA256SUMS` covers both.  The Claris Emailer setup downloads the stable alias
+from the latest release when there is no local fork or `.deb`, verifies it
+against `SHA256SUMS`, and installs it through the Software helper or `pkexec`.
+`CE_FORK_URL=...` selects another URL; `CE_FORK_URL=` disables the download.
+The package is not part of the ZacOS ISO.
