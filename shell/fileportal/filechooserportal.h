@@ -42,9 +42,9 @@ QString fileChooserDroppedFolder(const QList<QUrl> &urls, const QString &root,
 QString fileChooserRealPath(const QString &path);
 /* General Controls' Documents: the folder an Open or Save dialog for
  * `appId` starts in ("last": the one last used in that program; "documents":
- * the Documents folder, made if missing), or empty to start from the list
- * of disks, as for "Folder set by the application" (programs' own
- * suggestions never skip it). */
+ * the Documents folder, made if missing), or empty for "Folder that is set
+ * by the application": the list of disks, except that a suggested folder
+ * outside the Macintosh view opens as a location of its own. */
 QString fileChooserStartFolder(const QString &appId);
 /* The folder last used in `appId`'s dialog, for "last". */
 void fileChooserRememberFolder(const QString &appId, const QString &folder);

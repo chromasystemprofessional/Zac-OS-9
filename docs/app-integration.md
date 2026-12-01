@@ -42,7 +42,10 @@ works for it:
   time), so the backend warms up at start and the session starts the backend at
   login. Requests arriving during the scan wait for it; closing one cancels it
   immediately. Every request starts
-  at the location list, ignoring app-suggested Home/current folders. Desktop
+  at the location list, ignoring app-suggested Home/current folders; a
+  suggested folder outside the Macintosh view (Claws Mail's plugin folder,
+  say) opens as a location of its own, so a program can reach files the
+  view leaves out. Desktop
   folder aliases appear under their Desktop names with italic labels and
   Platinum folder icons. They may point to any directory, including mounted
   AFP or Windows/SMB shares and their subfolders; document aliases are omitted.

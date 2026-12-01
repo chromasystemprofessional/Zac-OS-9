@@ -381,7 +381,7 @@ QIcon driveIcon(bool usb, bool folderAlias, bool file = false) {
 
 class LocationDialog : public QDialog {
 public:
-	explicit LocationDialog(const QString &title) {
+	explicit LocationDialog(const QString &title, const FileChooserLocation &extra = {}) {
 		setWindowTitle(title.isEmpty() ? QStringLiteral("Choose a Location") : title);
 		setModal(true);
 		resize(520, 350);
@@ -395,6 +395,9 @@ public:
 		m_locations = new QListWidget(this);
 		prepareLocationList(m_locations);
 		m_drives = fileChooserLocations();
+		if (!extra.path.isEmpty()) {
+			m_drives.prepend(extra);
+		}
 		for (int i = 0; i < m_drives.size(); i++) {
 			auto *item = new QListWidgetItem(
 				driveIcon(m_drives[i].usb, m_drives[i].folderAlias, m_drives[i].file), m_drives[i].name, m_locations);
@@ -494,13 +497,31 @@ static QStringList decodeFiles(const QVariant &value) {
 	return files;
 }
 
+/* A portal path option (`current_folder` or `current_file`: an `ay`). */
+static QString pathOption(const QVariantMap &options, const char *name) {
+	QByteArray bytes;
+	const QVariant value = options.value(name);
+	if (value.canConvert<QDBusArgument>()) {
+		const QDBusArgument argument = qvariant_cast<QDBusArgument>(value);
+		if (argument.currentSignature() == QStringLiteral("ay")) {
+			argument >> bytes;
+		}
+	} else {
+		bytes = value.toByteArray();
+	}
+	if (bytes.endsWith('\0')) {
+		bytes.chop(1);
+	}
+	return QFile::decodeName(bytes);
+}
+
 class PortalFileDialog {
 public:
 	static QStringList openFiles(QWidget *parent, const QString &title, const QString &appId,
 			const QVariantMap &options, ChooserRequest &request) {
 		const bool directory = options.value("directory").toBool();
 		const bool multiple = options.value("multiple").toBool();
-		return run(parent, title, appId, request, [&](DriveFileDialog &dialog) {
+		return run(parent, title, appId, options, request, [&](DriveFileDialog &dialog) {
 			dialog.setWindowTitle(title.isEmpty() ? "Open" : title);
 			dialog.setAcceptMode(QFileDialog::AcceptOpen);
 			dialog.setFileMode(directory ? QFileDialog::Directory :
@@ -515,7 +536,7 @@ public:
 
 	static QString saveFile(QWidget *parent, const QString &title, const QString &appId,
 			const QVariantMap &options, ChooserRequest &request) {
-		return run(parent, title, appId, request, [&](DriveFileDialog &dialog) {
+		return run(parent, title, appId, options, request, [&](DriveFileDialog &dialog) {
 			dialog.setWindowTitle(title.isEmpty() ? "Save" : title);
 			dialog.setAcceptMode(QFileDialog::AcceptSave);
 			dialog.setFileMode(QFileDialog::AnyFile);
@@ -533,15 +554,53 @@ public:
 
 private:
 	/* The dialog opens in General Controls' Documents choice when there
-	 * is one, or else on the disk chosen from the list; Other Locations...
-	 * goes back to the list. */
+	 * is one, in a folder outside the Macintosh view that the application
+	 * asks for (its plugin folder, say), or else on the disk chosen from
+	 * the list; Other Locations... goes back to the list. */
 	static QStringList run(QWidget *parent, const QString &title, const QString &appId,
-			ChooserRequest &request, const std::function<void(DriveFileDialog &)> &setUp) {
+			const QVariantMap &options, ChooserRequest &request,
+			const std::function<void(DriveFileDialog &)> &setUp) {
 		QString folder, select;
-		FileChooserLocation start;
+		FileChooserLocation start, suggestedLocation;
+		/* "Folder that is set by the application" (or the last one used):
+		 * a folder the Macintosh view can reach still starts at the list
+		 * of disks, as before. One it cannot (Claws Mail's /usr/lib plugin
+		 * folder, say) opens as a location of its own, or the program
+		 * could not reach its own files at all (issue #242). */
+		auto openOutside = [&](const QString &path, const QString &file) {
+			if (path.isEmpty() || !QFileInfo(path).isAbsolute()) {
+				return;
+			}
+			QString browse;
+			if (!fileChooserLocationFor(fileChooserLocations(), path, &browse).path.isEmpty()) {
+				return;
+			}
+			const QFileInfo info(path);
+			const QString real = info.canonicalFilePath();
+			if (!info.isDir() || !info.isReadable() || real == "/" ||
+					hiddenSystemMount(real)) {
+				return;
+			}
+			suggestedLocation = FileChooserLocation{
+				QFileInfo(real).fileName(), real, false, {} };
+			start = suggestedLocation;
+			folder = real;
+			if (!file.isEmpty() && QFileInfo(file).absolutePath() == real) {
+				select = QFileInfo(file).fileName();
+			}
+		};
 		const QString startFolder = fileChooserStartFolder(appId);
 		if (!startFolder.isEmpty()) {
 			start = fileChooserLocationFor(fileChooserLocations(), startFolder, &folder);
+			if (start.path.isEmpty()) {
+				openOutside(startFolder, {});
+			}
+		} else {
+			const QString currentFile = pathOption(options, "current_file");
+			const QString suggested = currentFile.isEmpty()
+				? pathOption(options, "current_folder")
+				: QFileInfo(currentFile).absolutePath();
+			openOutside(suggested, currentFile);
 		}
 		/* A Recent item or dropped folder: the location holding it, opened
 		 * there (a document selected). Somewhere we can't go: the list. */
@@ -556,7 +615,7 @@ private:
 				folder.clear();
 				select.clear();
 				QString recent;
-				start = chooseLocation(parent, title, request, &recent);
+				start = chooseLocation(parent, title, request, &recent, suggestedLocation);
 				if (!recent.isEmpty()) {
 					jump(recent);
 					if (start.path.isEmpty()) {
@@ -599,8 +658,9 @@ private:
 	}
 
 	static FileChooserLocation chooseLocation(QWidget *parent, const QString &title,
-			ChooserRequest &request, QString *recent) {
-		LocationDialog locations(title);
+			ChooserRequest &request, QString *recent,
+			const FileChooserLocation &suggested = {}) {
+		LocationDialog locations(title, suggested);
 		if (parent) {
 			locations.setParent(parent, Qt::Dialog);
 		}
