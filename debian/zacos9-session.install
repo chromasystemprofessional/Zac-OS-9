@@ -229,6 +229,7 @@ usr/share/zacos9/tools/claris-emailer/fork/patches/0006-claris-emailer-about-art
 usr/share/zacos9/tools/claris-emailer/fork/patches/0007-claris-emailer-address-book-groups.patch
 usr/share/zacos9/tools/claris-emailer/fork/patches/0008-claris-emailer-mail-menu.patch
 usr/share/zacos9/tools/claris-emailer/fork/patches/0009-claris-emailer-file-edit-menus.patch
+usr/share/zacos9/tools/claris-emailer/fork/patches/0010-claris-emailer-signatures-manager.patch
 usr/share/zacos9/tools/claris-emailer/fork/series
 usr/share/zacos9/tools/claris-emailer/install-claris-emailer.sh
 usr/share/zacos9/tools/photoshop6/ps6-assets.py
