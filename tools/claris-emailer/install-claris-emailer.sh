@@ -15,13 +15,21 @@ TOOLS=$(dirname "$HERE")
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/zacos9/claris-emailer
 BASE_THEME=${CE_BASE_THEME:-/usr/share/themes/ZacOS9}
 SOURCE=${CE_SOURCE:-${CLASSIC_APP_PATH:-$HOME/Classic/Claris Emailer Folder}}
-CLAWS=${CE_CLAWS:-$(command -v claws-mail || true)}
+fork_bin=
+for candidate in "$HOME/.local/opt/claris-emailer/bin/claws-mail" \
+                 "/usr/lib/zacos9/claris-emailer/bin/claws-mail"; do
+    if [ -x "$candidate" ]; then
+        fork_bin=$candidate
+        break
+    fi
+done
+CLAWS=${CE_CLAWS:-${fork_bin:-$(command -v claws-mail || true)}}
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'install-claris-emailer: %s\n' "$*" >&2; exit 1; }
 
 [ -n "$CLAWS" ] && [ -x "$CLAWS" ] ||
-    die "Claws Mail is not installed. Install 'Claws Mail' in Software, then set this up again."
+    die "Claws Mail is not installed. Install 'Claws Mail' in Software, or build tools/claris-emailer/fork, then set this up again."
 command -v python3 >/dev/null 2>&1 ||
     die "python3 is needed to read the Claris Emailer resources."
 

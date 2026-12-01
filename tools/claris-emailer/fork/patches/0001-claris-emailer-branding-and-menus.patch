@@ -1,0 +1,215 @@
+diff --git a/src/common/version.h b/src/common/version.h
+index f9502d2..d07732e 100644
+--- a/src/common/version.h
++++ b/src/common/version.h
+@@ -26,9 +26,9 @@
+ 					  (((guint32)c) <<  8) |  ((guint32)d)      )
+ 
+ #define PACKAGE			"claws-mail"
+-#define PACKAGE_FRIENDLY	"Claws Mail"
++#define PACKAGE_FRIENDLY	"Claris Emailer"
+ #define VERSION			"4.3.1"
+-#define PROG_VERSION		PACKAGE_FRIENDLY" "VERSION
++#define PROG_VERSION		"Claris Emailer 2.0"
+ #define VERSION_NUMERIC		MAKE_NUMERIC_VERSION(4, 3, \
+ 						     1, 0)
+ #define VERSION_GIT_FULL	"4.3.1"
+diff --git a/src/common/version.h.in b/src/common/version.h.in
+index fda77c1..68f8db6 100644
+--- a/src/common/version.h.in
++++ b/src/common/version.h.in
+@@ -26,9 +26,9 @@
+ 					  (((guint32)c) <<  8) |  ((guint32)d)      )
+ 
+ #define PACKAGE			"@PACKAGE@"
+-#define PACKAGE_FRIENDLY	"Claws Mail"
++#define PACKAGE_FRIENDLY	"Claris Emailer"
+ #define VERSION			"@VERSION@"
+-#define PROG_VERSION		PACKAGE_FRIENDLY" "VERSION
++#define PROG_VERSION		"Claris Emailer 2.0"
+ #define VERSION_NUMERIC		MAKE_NUMERIC_VERSION(@MAJOR_VERSION@, @MINOR_VERSION@, \
+ 						     @MICRO_VERSION@, @EXTRA_VERSION@)
+ #define VERSION_GIT_FULL	"@GIT_VERSION@"
+diff --git a/src/compose.c b/src/compose.c
+index e3e74f7..f1bb545 100644
+--- a/src/compose.c
++++ b/src/compose.c
+@@ -10255,7 +10255,7 @@ static void compose_send_cb(GtkAction *action, gpointer data)
+ #endif
+ 	if (prefs_common.work_offline && 
+ 	    !inc_offline_should_override(TRUE,
+-		_("Claws Mail needs network access in order "
++		_("Claris Emailer needs network access in order "
+ 		  "to send this email.")))
+ 		return;
+ 	
+diff --git a/src/gtk/about.c b/src/gtk/about.c
+index 52d93dd..7045534 100644
+--- a/src/gtk/about.c
++++ b/src/gtk/about.c
+@@ -131,8 +131,9 @@ static GtkWidget *about_create_child_page_info(void)
+ 				"underline", PANGO_UNDERLINE_SINGLE,
+ 				NULL);
+ 
+-	ADD_TEXT(_("Claws Mail is a lightweight, fast and highly-configurable "
+-				"email client."));
++	ADD_TEXT(_("Claris Emailer 2.0 is a classic Mac OS mail client. "
++				"This workspace uses Claws Mail, a lightweight, fast and "
++				"highly-configurable email client, as its mail engine."));
+ 	ADD_TEXT("\n\n");
+ 	ADD_TEXT(_("For further information visit the Claws Mail website:"));
+ 	ADD_TEXT("\n");
+@@ -813,7 +814,7 @@ static void about_create(void)
+ 
+ 	window = gtkut_window_new(GTK_WINDOW_TOPLEVEL, "about");
+ 	gtk_window_set_position(GTK_WINDOW(window), GTK_WIN_POS_CENTER_ALWAYS);
+-	gtk_window_set_title(GTK_WINDOW(window), _("About Claws Mail"));
++	gtk_window_set_title(GTK_WINDOW(window), _("About Claris Emailer"));
+ 	gtk_window_set_type_hint(GTK_WINDOW(window), GDK_WINDOW_TYPE_HINT_DIALOG);
+ 	gtk_container_set_border_width(GTK_CONTAINER(window), 8);
+ 	gtk_widget_set_size_request(window, -1, -1);
+@@ -864,7 +865,9 @@ static void about_create(void)
+ 	gtk_label_set_justify(GTK_LABEL(label), GTK_JUSTIFY_CENTER);
+ 	gtk_container_add(GTK_CONTAINER(grid2), label);
+ 	markup = g_markup_printf_escaped
+-		("<span weight=\"bold\" size=\"xx-large\">Claws Mail</span>\nversion %s",
++		("<span weight=\"bold\" size=\"xx-large\">Claris Emailer</span>\n"
++		 "version 2.0\n"
++		 "<span size=\"small\">Claws Mail %s engine</span>",
+ 		 VERSION);
+ 	gtk_label_set_markup(GTK_LABEL(label), markup);
+ 	g_free(markup);
+diff --git a/src/main.c b/src/main.c
+index 6fd7502..4e410d9 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -1019,7 +1019,7 @@ int main(int argc, char *argv[])
+ 		cmd.statistics || cmd.reset_statistics || 
+ 		cmd.cancel_receiving || cmd.cancel_sending ||
+ 		cmd.debug) {
+-		puts("0 Claws Mail not running.");
++		puts("0 Claris Emailer not running.");
+ 		lock_socket_remove();
+ 		return 0;
+ 	}
+@@ -1475,13 +1475,13 @@ int main(int argc, char *argv[])
+ 		prefs_destroy_cache();
+ 		main_window_cursor_normal(mainwin);
+ 		if (folder_get_list() != NULL) {
+-			alertpanel_error(_("Claws Mail has detected a configured "
++			alertpanel_error(_("Claris Emailer has detected a configured "
+ 				   "mailbox, but it is incomplete. It is "
+ 				   "possibly due to a failing IMAP account. Use "
+ 				   "\"Rebuild folder tree\" on the mailbox parent "
+ 				   "folder's context menu to try to fix it."));
+ 		} else {
+-			alertpanel_error(_("Claws Mail has detected a configured "
++			alertpanel_error(_("Claris Emailer has detected a configured "
+ 				   "mailbox, but could not load it. It is "
+ 				   "probably provided by an out-of-date "
+ 				   "external plugin. Please reinstall the "
+@@ -1886,12 +1886,12 @@ static void parse_cmd_opt(int argc, char *argv[])
+ 			cmd.send = TRUE;
+ 		} else if (!strcmp(argv[i], "--version-full") ||
+ 			   !strcmp(argv[i], "-V")) {
+-			g_print("Claws Mail version " VERSION_GIT_FULL "\n");
++			g_print("Claris Emailer 2.0 (Claws Mail " VERSION_GIT_FULL ")\n");
+ 			main_dump_features_list(FALSE);
+ 			exit(0);
+ 		} else if (!strcmp(argv[i], "--version") ||
+ 			   !strcmp(argv[i], "-v")) {
+-			g_print("Claws Mail version " VERSION "\n");
++			g_print("Claris Emailer 2.0 (Claws Mail " VERSION ")\n");
+ 			exit(0);
+  		} else if (!strcmp(argv[i], "--status-full")) {
+  			const gchar *p = (i+1 < argc)?argv[i+1]:NULL;
+@@ -2498,10 +2498,10 @@ static gint prohibit_duplicate_launch(int *argc, char ***argv)
+ 			diff_display = g_strcmp0(buf, gdk_display_get_name(display));
+ 		}
+ 		if (diff_display) {
+-			g_print("Claws Mail is already running on display %s.\n",
++			g_print("Claris Emailer is already running on display %s.\n",
+ 				buf);
+ 		} else {
+-			g_print("Claws Mail is already running on this display (%s).\n",
++			g_print("Claris Emailer is already running on this display (%s).\n",
+ 				buf);
+ 			fd_close(sock);
+ 			sock = fd_connect_unix(path);
+diff --git a/src/mainwindow.c b/src/mainwindow.c
+index 267cc46..e288d9d 100644
+--- a/src/mainwindow.c
++++ b/src/mainwindow.c
+@@ -515,10 +515,10 @@ static GtkActionEntry mainwin_entries[] =
+ /* menus */
+ 	{"File",                        NULL, N_("_File"), NULL, NULL, NULL },
+ 	{"Edit",                        NULL, N_("_Edit"), NULL, NULL, NULL },
+-	{"View",                        NULL, N_("_View"), NULL, NULL, NULL },
+-	{"Message",                     NULL, N_("_Message"), NULL, NULL, NULL },
+-	{"Tools",                       NULL, N_("_Tools"), NULL, NULL, NULL },
+-	{"Configuration",               NULL, N_("_Configuration"), NULL, NULL, NULL },
++	{"View",                        NULL, N_("_Window"), NULL, NULL, NULL },
++	{"Message",                     NULL, N_("_Mail"), NULL, NULL, NULL },
++	{"Tools",                       NULL, N_("_SCRIPTS"), NULL, NULL, NULL },
++	{"Configuration",               NULL, N_("_Setup"), NULL, NULL, NULL },
+ 	{"Help",                        NULL, N_("_Help"), NULL, NULL, NULL },
+ 
+ /* File menu */
+@@ -1497,10 +1497,10 @@ MainWindow *main_window_create()
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/", "Menu", NULL, GTK_UI_MANAGER_MENUBAR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "File", "File", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Edit", "Edit", GTK_UI_MANAGER_MENU)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "View", "View", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Message", "Message", GTK_UI_MANAGER_MENU)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Tools", "Tools", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Configuration", "Configuration", GTK_UI_MANAGER_MENU)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "View", "View", GTK_UI_MANAGER_MENU)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Tools", "Tools", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Help", "Help", GTK_UI_MANAGER_MENU)
+ 
+ /* File menu */
+@@ -1789,8 +1789,9 @@ MainWindow *main_window_create()
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Message", "Separator6", "Message/---", GTK_UI_MANAGER_SEPARATOR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Message", "CheckSignature", "Message/CheckSignature", GTK_UI_MANAGER_MENUITEM)
+ 
+-/* Tools menu */
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "AddressBook", "Tools/AddressBook", GTK_UI_MANAGER_MENUITEM)
++/* Window menu: the address book and the connection/error logs. */
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "SeparatorAddressBook", "View/---", GTK_UI_MANAGER_SEPARATOR)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "AddressBook", "Tools/AddressBook", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "AddSenderToAB", "Tools/AddSenderToAB", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "CollectAddresses", "Tools/CollectAddresses", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools/CollectAddresses", "FromFolder", "Tools/CollectAddresses/FromFolder", GTK_UI_MANAGER_MENUITEM)
+@@ -1834,10 +1835,11 @@ MainWindow *main_window_create()
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "Separator6", "Tools/---", GTK_UI_MANAGER_SEPARATOR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "TLSCertificates", "Tools/TLSCertificates", GTK_UI_MANAGER_MENUITEM)
+ #endif
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "Separator7", "Tools/---", GTK_UI_MANAGER_SEPARATOR)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "FilteringLog", "Tools/FilteringLog", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "NetworkLog", "Tools/NetworkLog", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "SeparatorLogs", "View/---", GTK_UI_MANAGER_SEPARATOR)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "FilteringLog", "Tools/FilteringLog", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "NetworkLog", "Tools/NetworkLog", GTK_UI_MANAGER_MENUITEM)
+ #ifdef G_OS_WIN32
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "Separator7", "Tools/---", GTK_UI_MANAGER_SEPARATOR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "DebugLog", "Tools/DebugLog", GTK_UI_MANAGER_MENUITEM)
+ #endif
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "Separator8", "Tools/---", GTK_UI_MANAGER_SEPARATOR)
+@@ -3994,7 +3996,7 @@ static void app_exit_cb(GtkAction *action, gpointer data)
+ 	}
+ 
+ 	if (prefs_common.confirm_on_exit) {
+-		if (alertpanel(_("Exit"), _("Exit Claws Mail?"),
++		if (alertpanel(_("Exit"), _("Exit Claris Emailer?"),
+ 			       NULL, _("_Cancel"), NULL, _("_Quit"),
+ 			       NULL, NULL, ALERTFOCUS_FIRST)
+ 		    != G_ALERTALTERNATE)
+@@ -5235,7 +5237,7 @@ static void set_default_client_cb(GtkAction *action, gpointer data)
+ 	
+ 	if (r) {
+ 		SendMessage(HWND_BROADCAST, WM_SETTINGCHANGE, 0, (LPARAM)"Software\\Clients\\Mail");
+-		alertpanel_notice(_("Claws Mail has been registered as default client."));
++		alertpanel_notice(_("Claris Emailer has been registered as default client."));
+ 	} else {
+ 		alertpanel_error(_("Can not register as default client: impossible to write to the registry."));
+ 	}

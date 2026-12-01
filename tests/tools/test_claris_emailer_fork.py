@@ -1,0 +1,36 @@
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+fork = root / "tools" / "claris-emailer" / "fork"
+
+series = fork / "series"
+assert series.is_file(), "the fork has no series file"
+patches = [line.strip() for line in series.read_text().splitlines()
+           if line.strip() and not line.lstrip().startswith("#")]
+assert patches, "the series is empty"
+
+seen = set()
+for name in patches:
+    patch = fork / "patches" / name
+    assert patch.is_file(), f"missing patch {name}"
+    text = patch.read_text()
+    assert text.startswith("diff --git a/"), f"{name} is not a git-style patch"
+    assert ".." not in name and "/" not in name, f"bad patch name {name}"
+    seen.add(name)
+
+branding = fork / "patches" / "0001-claris-emailer-branding-and-menus.patch"
+assert branding.is_file(), "the branding patch is missing"
+text = branding.read_text()
+for expected in ("src/mainwindow.c", "src/main.c", "src/gtk/about.c",
+                 "src/common/version.h.in"):
+    assert f"a/{expected}" in text, f"the branding patch no longer touches {expected}"
+assert 'N_("_Mail")' in text, "the Mail menu is missing"
+assert 'N_("_Setup")' in text, "the Setup menu is missing"
+assert 'N_("_Window")' in text, "the Window menu is missing"
+
+build = fork / "build-claris-emailer.sh"
+assert build.is_file(), "the fork has no build script"
+assert "patch -p1" in build.read_text(), "the build script does not apply the series"
+
+print("ok    Claris Emailer fork series and branding patch")
