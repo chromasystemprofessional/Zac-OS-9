@@ -288,6 +288,7 @@
 {prefix}/share/zacos9/tools/claris-emailer/fork/patches/0013-claris-emailer-connection-status.patch
 {prefix}/share/zacos9/tools/claris-emailer/fork/patches/0014-claris-emailer-card-attributes.patch
 {prefix}/share/zacos9/tools/claris-emailer/fork/patches/0015-claris-emailer-folder-list.patch
+{prefix}/share/zacos9/tools/claris-emailer/fork/patches/0016-claris-emailer-browser-menu.patch
 {prefix}/share/zacos9/tools/claris-emailer/fork/series
 {prefix}/share/zacos9/tools/claris-emailer/install-claris-emailer.sh
 {prefix}/share/zacos9/tools/classic/classic-apps.py

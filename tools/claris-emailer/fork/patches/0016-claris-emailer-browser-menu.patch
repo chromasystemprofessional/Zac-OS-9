@@ -1,0 +1,44 @@
+diff --git a/src/mainwindow.c b/src/mainwindow.c
+index f9cffd7..5620427 100644
+--- a/src/mainwindow.c
++++ b/src/mainwindow.c
+@@ -186,6 +186,8 @@ static void set_layout_cb	 (GtkAction *action, GtkRadioAction *current, gpointer
+ #endif
+ static void addressbook_open_cb	(GtkAction	*action,
+ 				  gpointer	 data);
++static void browser_cb			(GtkAction	*action,
++				  gpointer	 data);
+ static void log_window_show_cb	(GtkAction	*action,
+ 				  gpointer	 data);
+ static void filtering_debug_window_show_cb	(GtkAction	*action,
+@@ -675,6 +677,7 @@ static GtkActionEntry mainwin_entries[] =
+ 
+ 	/* {"View/---",                 NULL, "---", NULL, NULL, NULL }, */
+ 	{"View/OpenNewWindow",          NULL, N_("Open in new _window"), "<control><alt>N", NULL, G_CALLBACK(open_msg_cb) },
++	{"View/Browser",                NULL, N_("_Browser"), NULL, NULL, G_CALLBACK(browser_cb) },
+ 	{"View/ConnectionStatus",       NULL, N_("Connection _Status"), NULL, NULL, G_CALLBACK(emailer_connection_status_cb) },
+ 	{"View/MessageSource",          NULL, N_("Mess_age source"), "<control>U", NULL, G_CALLBACK(view_source_cb) },
+ 	/* {"View/---",                 NULL, "---", NULL, NULL, NULL }, */
+@@ -1600,6 +1603,7 @@ MainWindow *main_window_create()
+ 
+ /* View menu: Emailer's Window items first. */
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "AddressBook", "Tools/AddressBook", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "Browser", "View/Browser", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "FolderList", "View/ShowFolderList", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "SeparatorFolderList", "View/---", GTK_UI_MANAGER_SEPARATOR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "NetworkLog", "Tools/NetworkLog", GTK_UI_MANAGER_MENUITEM)
+@@ -4397,6 +4401,14 @@ static void online_switch_clicked (GtkButton *btn, gpointer data)
+ 	}
+ }
+ 
++static void browser_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = (MainWindow *)data;
++
++	if (mainwin && mainwin->window)
++		gtk_window_present(GTK_WINDOW(mainwin->window));
++}
++
+ static void addressbook_open_cb(GtkAction *action, gpointer data)
+ {
+ #ifndef USE_ALT_ADDRBOOK

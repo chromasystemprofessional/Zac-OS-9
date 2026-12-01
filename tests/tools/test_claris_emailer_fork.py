@@ -178,6 +178,16 @@ for expected in ("toggle_folder_list_cb", "View/ShowFolderList",
 assert "0015-claris-emailer-folder-list.patch" in series.read_text(), \
     "the Folder List patch is not in the series"
 
+browser = fork / "patches" / "0016-claris-emailer-browser-menu.patch"
+assert browser.is_file(), "the Browser menu patch is missing"
+browser_text = browser.read_text()
+for expected in ("browser_cb", "View/Browser", "_Browser",
+                 "gtk_window_present"):
+    assert expected in browser_text, \
+        f"the Browser menu patch is missing {expected}"
+assert "0016-claris-emailer-browser-menu.patch" in series.read_text(), \
+    "the Browser menu patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"
