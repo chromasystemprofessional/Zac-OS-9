@@ -150,6 +150,13 @@ The seventh draws Address Book groups as cards too, and group member lists
 as cards when a group is selected; group cards show the member count and
 remarks.
 
+The eighth starts on Emailer's menu contents with the **Mail** menu:
+**New Message**, **Reply...**, **Forward**, **File...**, **Show Long
+Headers**, **Connect Now...**, **Connect Again**, **Execute Schedule** and
+**Go to New Mail**, followed by Claws Mail's message tools (receive, send
+queue, reply-to, forwarding options, move/copy/delete, marks, tags and so
+on).  The Claws-only items stay available below a separator.
+
 Build it once on the machine:
 
 ```sh
@@ -178,8 +185,8 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - a dedicated Signatures manager and data import -
-comes in later patches.  See
+The rest of the edition - Emailer's File, Edit and Window menu contents, a
+dedicated Signatures manager and data import - comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 

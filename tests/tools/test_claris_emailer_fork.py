@@ -95,6 +95,16 @@ for expected in ("addressbook_group_card_new",
 assert "0007-claris-emailer-address-book-groups.patch" in series.read_text(), \
     "the Address Book group card patch is not in the series"
 
+mail = fork / "patches" / "0008-claris-emailer-mail-menu.patch"
+assert mail.is_file(), "the Mail menu patch is missing"
+mail_text = mail.read_text()
+for expected in ("Message/ConnectNow", "Message/ConnectAgain",
+                 "Message/ExecuteSchedule", "Message/GoToNewMail",
+                 "ShowLongHeaders", "New _Message", "_File..."):
+    assert expected in mail_text, f"the Mail menu patch is missing {expected}"
+assert "0008-claris-emailer-mail-menu.patch" in series.read_text(), \
+    "the Mail menu patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"
