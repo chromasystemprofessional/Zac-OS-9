@@ -232,22 +232,14 @@ int main(int argc, char **argv) {
 		"the extras catalog is cached, making its directory when it is missing");
 	qunsetenv("ZACOS9_EXTRAS_CATALOG_CACHE");
 
-	/* The shipped catalog's Illustrator extra: the package name must match
-	 * the release asset, and the setup program must be one the store may
-	 * start. */
+	/* Classic Applications installs the Illustrator 9 workspace itself;
+	 * it must not also be offered as an Extras option. */
 	qputenv("ZACOS9_STORE_CATALOG", (sourceTreePath("assets") + "/store/catalog.json").toUtf8());
-	const std::vector<StoreItem> shipped = storeItems();
-	const StoreItem *illustrator = nullptr;
-	for (const StoreItem &item : shipped) {
-		if (item.id == "extra-illustrator9") {
-			illustrator = &item;
-		}
+	bool hasIllustrator = false;
+	for (const StoreItem &item : storeItems()) {
+		hasIllustrator = hasIllustrator || item.id == "extra-illustrator9";
 	}
-	check(illustrator && illustrator->source == "extra" &&
-		illustrator->extra == "illustrator9" &&
-		illustrator->packages == QStringList{ "zacos9-illustrator9" } &&
-		illustrator->extraStart == "zacos9-ai9setup",
-		"the shipped catalog offers the Illustrator 9 workspace and starts its setup");
+	check(!hasIllustrator, "Illustrator 9 is not offered in Extras; Classic installs its workspace");
 
 	/* ---- the catalog's Desktop alias, made and taken away as the app is --- */
 	QTemporaryDir aliasRoot;

@@ -72,6 +72,7 @@ NETWORK_FILES = (
 )
 ALLOWED_HOSTS = {
     "api.github.com": "release metadata for Software Update and Software",
+    "raw.githubusercontent.com": "the ZacOS Extras catalog Software reads",
     "github.com": "release package downloads",
     "dl.flathub.org": "the Flathub repository Software offers",
     "duckduckgo.com": "Bloodhound's default web search",

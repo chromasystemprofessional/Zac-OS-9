@@ -49,9 +49,6 @@ private:
 	bool sourcesPage() const;
 
 	std::vector<StoreItem> m_allItems;
-	/* The shipped extras, kept to merge with the remote extras catalog:
-	 * a shipped row is the fallback when the remote one is missing. */
-	std::vector<StoreItem> m_shippedExtras;
 	QStringList m_categories;
 	std::vector<const StoreItem *> m_shown; /* items in the chosen category */
 

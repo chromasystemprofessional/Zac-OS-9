@@ -88,9 +88,12 @@ else:
 )PY", true);
 	qputenv("ZACOS9_SOFTWARE_CATALOG_HELPER", discovery.toUtf8());
 	/* The extras repository's catalog: tests serve a file, and keep the
-	 * cache in this private home. Until the test at the end, it is empty. */
+	 * cache in this private home. It starts with the Hue extra the install
+	 * test uses, then changes for the remote-list test at the end. */
 	const QString remoteExtras = root.path() + "/remote-extras.json";
-	writeFile(remoteExtras, R"JSON({"items":[]})JSON");
+	writeFile(remoteExtras, R"JSON({"items":[
+		{"id":"extra-hue","name":"Hue Lights","category":"Extras","blurb":"Lights",
+		 "packages":["zacos9-extra-hue"],"extra":{"id":"hue","start":"zacos9-collar-hue"}}]})JSON");
 	const QString extrasCache = root.path() + "/cache/extras.json";
 	qputenv("ZACOS9_EXTRAS_CATALOG_URL", QUrl::fromLocalFile(remoteExtras).toString().toUtf8());
 	qputenv("ZACOS9_EXTRAS_CATALOG_CACHE", extrasCache.toUtf8());
@@ -369,7 +372,15 @@ elif args[0] == "remove":
 
 	/* The extras catalog from the repository: a new extra appears without a
 	 * ZacOS release, a remote row replaces the shipped one with its name,
-	 * and the result is cached for the next visit. */
+	 * the remote list is authoritative (a shipped extra it leaves out goes
+	 * away), and the result is cached for the next visit. */
+	writeFile(extrasCatalog, R"JSON({"categories":["Featured","Extras"],
+		"items":[{"id":"extra-hue","name":"Hue Lights","category":"Extras","blurb":"Lights",
+		"packages":["zacos9-extra-hue"],"extra":{"id":"hue","start":"zacos9-collar-hue"}},
+		{"id":"extra-old","name":"Old Extra","category":"Extras","blurb":"Old",
+		"packages":["zacos9-extra-old"],"extra":{"id":"old"}}]})JSON");
+	qputenv("ZACOS9_STORE_CATALOG", extrasCatalog.toUtf8());
+	QFile::remove(extrasCache);
 	writeFile(remoteExtras, R"JSON({"items":[
 		{"id":"extra-hue","name":"Hue Lights","category":"Extras","blurb":"Remote lights",
 		 "packages":["zacos9-extra-hue"],"extra":{"id":"hue","start":"zacos9-collar-hue"}},
@@ -383,6 +394,9 @@ elif args[0] == "remove":
 		assert(remoteWindow.m_shown[0]->blurb == "Remote lights");
 		assert(remoteWindow.m_shown[1]->name == "ZacCard" &&
 			remoteWindow.m_shown[1]->extra == "zaccard");
+		for (const StoreItem *item : remoteWindow.m_shown) {
+			assert(item->id != "extra-old");
+		}
 		assert(QFile::exists(extrasCache));
 	}
 	/* Offline: the cache still lists them. */

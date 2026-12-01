@@ -53,11 +53,6 @@ StoreWindow::StoreWindow() {
 		m_categories << "Extras";
 	}
 	m_allItems = storeItems();
-	for (const StoreItem &item : m_allItems) {
-		if (item.source == "extra") {
-			m_shippedExtras.push_back(item);
-		}
-	}
 	m_categories << "All Applications" << "Flathub" << "Additional Sources";
 	m_categoryList.frame = QRect(MARGIN, 64, CAT_W, LIST_BOTTOM - 64);
 	m_itemList.frame =
@@ -267,10 +262,11 @@ void StoreWindow::loadExtrasCatalog() {
 	});
 }
 
-/* Rebuilds the extras from the shipped list and the remote catalog: a
- * remote row replaces the shipped one with the same id or extra name,
- * and rows only found remotely are added after it. Non-extra items are
- * untouched; a remote row that would collide with one is ignored. */
+/* Rebuilds Extras from a remote catalog. When one has been read it is the
+ * whole list, so an extra removed from it disappears even if the shipped
+ * catalog still names it; the shipped list is only the fallback for a
+ * computer that has never had a catalog or cache. Non-extra items are
+ * untouched, and a remote row that would collide with one is ignored. */
 void StoreWindow::mergeExtras(const std::vector<StoreItem> &items) {
 	const QString selected = currentItem() ? currentItem()->id : QString();
 	std::vector<StoreItem> merged;
@@ -280,27 +276,7 @@ void StoreWindow::mergeExtras(const std::vector<StoreItem> &items) {
 			merged.push_back(item);
 		}
 	}
-	std::vector<bool> used(items.size(), false);
-	for (const StoreItem &shipped : m_shippedExtras) {
-		size_t remote = items.size();
-		for (size_t i = 0; i < items.size(); i++) {
-			if (!used[i] && (items[i].id == shipped.id || items[i].extra == shipped.extra)) {
-				remote = i;
-				break;
-			}
-		}
-		if (remote < items.size()) {
-			merged.push_back(items[remote]);
-			used[remote] = true;
-		} else {
-			merged.push_back(shipped);
-		}
-	}
-	for (size_t i = 0; i < items.size(); i++) {
-		if (used[i]) {
-			continue;
-		}
-		const StoreItem &item = items[i];
+	for (const StoreItem &item : items) {
 		const bool collision = std::any_of(merged.begin(), merged.end(),
 			[&item](const StoreItem &other) {
 				return other.id == item.id ||

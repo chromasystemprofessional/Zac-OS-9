@@ -66,7 +66,7 @@ updates can be applied separately with `flatpak --user update`.
 | The window | `shell/store/store.{h,cpp}` | `StoreWindow`: two `PanelList`s (category, item) and a details pane, built entirely from existing HIG-measured widgets (`lib/widgets.h`) — nothing new was added to the pixel-art toolkit except the icon blend (below). |
 | The catalog | `shell/store/storeclient.{h,cpp}` | Reads the shipped catalog and talks to the helper. |
 | The data | `assets/store/catalog.json` | Shipped, read-only; installed to `$datadir/zacos9/store/catalog.json`, found through `pl_data_dir()` (the same function the alert sounds use), so a build tree and an install both just work. |
-| The extras list | `extras.json` in `chromasystemprofessional/ZacOS-Extras` | Read when Extras opens and cached in `~/.cache/zacos9/store/extras.json`; lets a new extra appear without a ZacOS release. Shipped extras stay as the fallback. |
+| The extras list | `extras.json` in `chromasystemprofessional/ZacOS-Extras` | Read when Extras opens and cached in `~/.cache/zacos9/store/extras.json`; lets extras be added or removed without a ZacOS release. The shipped list is only the fallback until a catalog or cache has been read. |
 | Discovery | `system/appstore/zacos9-software-catalog` | Unprivileged JSON helper: distro AppStream desktop applications or the enabled user Flathub remote. Asynchronous GUI loading has a two-minute timeout and explicit error status. |
 | The privileged half | `system/appstore/zacos9-appstore-helper` | A root shell script behind pkexec; validates every package name before `apt-get` ever sees it. |
 | Authorization | `system/appstore/org.zacos9.appstore.policy`, `system/appstore/50-zacos9-appstore.rules` | A local administrator (the `sudo` group, active at the computer) installs, removes and updates software from Debian's archive without a password. `install-deb` (a downloaded package, whose setup scripts run as root and that apt can't vouch for) is never granted by the rule: polkit asks for an administrator's password through `lxqt-policykit-agent`, started by `session/zacos9-session`. Tested by `tests/store/test_appstore_rule.py`. |
@@ -239,10 +239,15 @@ It is the same item format as the shipped catalog, but only rows with an
 `"extra"` object are used, and they are always put in Extras and never
 Featured. The first visit to Extras shows the cached copy immediately and
 asks for a newer one in the background; the copy is kept in
-`~/.cache/zacos9/store/extras.json`, so an extra stays listed offline. A
-damaged reply leaves the cache and the shipped list alone. A remote row
-replaces the shipped row with the same id (or the same extra id); a remote
-row that would collide with an ordinary catalog item is ignored.
+`~/.cache/zacos9/store/extras.json`, so an extra stays listed offline. Once
+a catalog or cache has been read, it is the whole Extras list: an extra
+removed from `extras.json` disappears even if the shipped catalog still
+names it. The shipped list is only used when neither exists. A damaged
+reply leaves the cache and the shipped list alone. A remote row that would
+collide with an ordinary catalog item is ignored.
+
+The **Illustrator 9 workspace** is not an Extras item: Classic Applications
+installs it, with the rest of the Classic workspace, from its own release.
 
 A catalog item is an extra when it has an `"extra"` object:
 `{ "id": "hue", "start": "zacos9-collar-hue" }`, with exactly one package.
