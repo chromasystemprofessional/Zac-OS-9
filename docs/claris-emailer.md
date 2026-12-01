@@ -94,8 +94,8 @@ the user's Claws Mail profile.
   the labels are Emailer's, the widgets are Claws Mail's.
 - With the edition, the Address Book can show the current book as a card
   file (**View > Card view**) or as Claws Mail's list (**View > List view**).
-  A card selects its address; Return or a double-click edits it.  Groups are
-  still list rows, not group cards.
+  A card selects its address; Return or a double-click edits it.  People,
+  groups and group members all get cards; group cards show the member count.
 - Emailer's Mercury splash and `Claris Emailer` wordmark are extracted from
   the user's own installation; the edition shows them as a startup splash
   and as the About box artwork.  Stock Claws Mail has no splash screen and
@@ -146,6 +146,10 @@ The sixth replaces the Claws Mail logo in the About box with the Emailer
 wordmark (`about.png` in the profile, made by the setup from PICT 128/132).
 The rest of the About box keeps Claws Mail's version, engine and credits.
 
+The seventh draws Address Book groups as cards too, and group member lists
+as cards when a group is selected; group cards show the member count and
+remarks.
+
 Build it once on the machine:
 
 ```sh
@@ -174,8 +178,8 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - group cards in the Address Book, a dedicated
-Signatures manager and data import - comes in later patches.  See
+The rest of the edition - a dedicated Signatures manager and data import -
+comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 

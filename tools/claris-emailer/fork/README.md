@@ -43,17 +43,16 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 | `0004-claris-emailer-card-address-book.patch` | A card file in the Address Book: the same people drawn as cards, switched with View > List view / Card view; a card selects its address, Return or double-click edits it. |
 | `0005-claris-emailer-setup-menu.patch` | Emailer's Setup menu (Easy Setup, Mail Actions, Schedules, Signatures, Destinations, Accounts, Service Providers, Current Location, Preferences), a branded Easy Setup wizard, a Schedules dialog and a Service Providers summary; Claws Mail's setup items move under Setup > Claws Mail. |
 | `0006-claris-emailer-about-artwork.patch` | Uses the Emailer wordmark from the profile (`about.png`) in the About box; stock Claws Mail keeps its own logo. |
+| `0007-claris-emailer-address-book-groups.patch` | Draws groups, and group member lists, as cards; group cards show the member count and remarks. |
 
 ## Roadmap
 
 The rest of the Claris Emailer edition is deliberately later patches, so each
 piece can be reviewed and tested alone:
 
-1. **Address Book groups**: draw groups as cards too, and add Emailer's
-   group cards and the remaining card fields.
-2. **Setup depth**: a dedicated Signatures manager, and automatically
+1. **Setup depth**: a dedicated Signatures manager, and automatically
    sending queued mail from Schedules.
-3. **Data**: import Emailer accounts and address books; investigate the
+2. **Data**: import Emailer accounts and address books; investigate the
    Emailer Files mail store.
 
 ## Licence
