@@ -150,6 +150,10 @@ The seventh draws Address Book groups as cards too, and group member lists
 as cards when a group is selected; group cards show the member count and
 remarks.
 
+The fourteenth adds up to two custom attributes (for example a phone number)
+to person cards and makes the Address Book window taller so more card rows
+are visible.
+
 The eighth starts on Emailer's menu contents with the **Mail** menu:
 **New Message**, **Reply...**, **Forward**, **File...**, **Show Long
 Headers**, **Connect Now...**, **Connect Again**, **Execute Schedule** and

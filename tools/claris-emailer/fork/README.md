@@ -50,6 +50,7 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 | `0011-claris-emailer-window-menu.patch` | Emailer's Window items first (Address Book, Error Log, Toolbar styles), with Claws Mail's view tools below. |
 | `0012-claris-emailer-schedules-send.patch` | Adds "Send queued messages after checking mail" to Schedules; automatic checks send queued mail when enabled. |
 | `0013-claris-emailer-connection-status.patch` | Window > Connection Status: online/offline, account and servers, session counts, and a button to switch. |
+| `0014-claris-emailer-card-attributes.patch` | Up to two custom attributes on person cards, and a taller Address Book window for more card rows. |
 
 ## Roadmap
 
