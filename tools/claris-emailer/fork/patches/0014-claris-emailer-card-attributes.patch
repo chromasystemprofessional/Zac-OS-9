@@ -1,0 +1,61 @@
+diff --git a/src/addressbook.c b/src/addressbook.c
+index 705eb81..dfd9a87 100644
+--- a/src/addressbook.c
++++ b/src/addressbook.c
+@@ -142,7 +142,7 @@ static gchar *list_titles[] = { N_("Name"),
+ 
+ #define COL_FOLDER_WIDTH	170
+ #define ADDRESSBOOK_WIDTH	640
+-#define ADDRESSBOOK_HEIGHT	360
++#define ADDRESSBOOK_HEIGHT	480
+ 
+ #define ADDRESSBOOK_MSGBUF_SIZE 2048
+ 
+@@ -4185,7 +4185,7 @@ static GtkWidget *addressbook_card_frame(GtkWidget *box, GtkCMCTreeNode *node)
+ 	frame = gtk_frame_new(NULL);
+ 	gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_ETCHED_IN);
+ 	gtk_container_add(GTK_CONTAINER(frame), box);
+-	gtk_widget_set_size_request(frame, 190, 100);
++	gtk_widget_set_size_request(frame, 190, 112);
+ 	gtk_widget_set_hexpand(frame, TRUE);
+ 	gtk_widget_set_can_focus(frame, TRUE);
+ 	g_object_set_data(G_OBJECT(frame), "claws-address-node", node);
+@@ -4199,8 +4199,10 @@ static GtkWidget *addressbook_person_card_new(ItemPerson *person, GtkCMCTreeNode
+ 	GtkWidget *separator;
+ 	GtkStyleContext *context;
+ 	ItemEMail *email;
++	GList *attr;
+ 	const gchar *name;
+ 	gchar *markup;
++	gint shown;
+ 
+ 	email = person->listEMail ? (ItemEMail *)person->listEMail->data : NULL;
+ 	name = ADDRITEM_NAME(person);
+@@ -4236,6 +4238,27 @@ static GtkWidget *addressbook_person_card_new(ItemPerson *person, GtkCMCTreeNode
+ 		gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
+ 	}
+ 
++	shown = 0;
++	for (attr = person->listAttrib; attr && shown < 2; attr = attr->next) {
++		UserAttribute *attrib = (UserAttribute *)attr->data;
++		gchar *text;
++
++		if (!attrib || !attrib->value || !*attrib->value)
++			continue;
++		if (attrib->name && *attrib->name)
++			text = g_strdup_printf("%s: %s", attrib->name, attrib->value);
++		else
++			text = g_strdup(attrib->value);
++		label = gtk_label_new(text);
++		g_free(text);
++		gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
++		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++		context = gtk_widget_get_style_context(label);
++		gtk_style_context_add_class(context, GTK_STYLE_CLASS_DIM_LABEL);
++		gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
++		shown++;
++	}
++
+ 	return addressbook_card_frame(box, node);
+ }
+ 

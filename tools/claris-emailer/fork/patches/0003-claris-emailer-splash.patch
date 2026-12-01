@@ -1,0 +1,138 @@
+diff --git a/src/main.c b/src/main.c
+index 4e410d9..1eef2c7 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -940,6 +940,93 @@ static void reset_statistics(void)
+ 	session_stats.time_started = time(NULL);
+ }
+ 
++
++/* Claris Emailer's Mercury splash.  The image is built by the workspace
++ * installer from the user's own Emailer artwork; stock Claws Mail has no
++ * splash.png and this is a no-op. */
++static GtkWidget *claris_splash_window;
++static gint64 claris_splash_shown;
++static guint claris_splash_timer;
++
++static gboolean claris_splash_destroy(gpointer data)
++{
++	claris_splash_timer = 0;
++	if (claris_splash_window) {
++		gtk_widget_destroy(claris_splash_window);
++		claris_splash_window = NULL;
++	}
++	return G_SOURCE_REMOVE;
++}
++
++static void claris_splash_wait(void)
++{
++	gint64 deadline;
++
++	if (!claris_splash_window)
++		return;
++	deadline = claris_splash_shown + 1200 * 1000;
++	while (g_get_monotonic_time() < deadline) {
++		while (gtk_events_pending())
++			gtk_main_iteration_do(FALSE);
++		g_usleep(10000);
++	}
++}
++
++static void claris_splash_hide(void)
++{
++	gint64 elapsed;
++
++	if (!claris_splash_window)
++		return;
++	elapsed = (g_get_monotonic_time() - claris_splash_shown) / 1000;
++	if (elapsed < 1200) {
++		if (!claris_splash_timer)
++			claris_splash_timer = g_timeout_add((guint)(1200 - elapsed),
++				claris_splash_destroy, NULL);
++		return;
++	}
++	if (claris_splash_timer) {
++		g_source_remove(claris_splash_timer);
++		claris_splash_timer = 0;
++	}
++	claris_splash_destroy(NULL);
++}
++
++static void claris_splash_show(void)
++{
++	gchar *path;
++	GdkPixbuf *pixbuf;
++	GtkWidget *image;
++
++	if (claris_splash_window)
++		return;
++	path = g_strconcat(get_rc_dir(), G_DIR_SEPARATOR_S, "splash.png", NULL);
++	pixbuf = g_file_test(path, G_FILE_TEST_IS_REGULAR) ?
++		gdk_pixbuf_new_from_file(path, NULL) : NULL;
++	g_free(path);
++	if (!pixbuf)
++		return;
++
++	claris_splash_window = gtk_window_new(GTK_WINDOW_POPUP);
++	gtk_window_set_title(GTK_WINDOW(claris_splash_window), _("Claris Emailer 2.0"));
++	gtk_window_set_decorated(GTK_WINDOW(claris_splash_window), FALSE);
++	gtk_window_set_skip_taskbar_hint(GTK_WINDOW(claris_splash_window), TRUE);
++	gtk_window_set_skip_pager_hint(GTK_WINDOW(claris_splash_window), TRUE);
++	gtk_window_set_resizable(GTK_WINDOW(claris_splash_window), FALSE);
++	gtk_window_set_position(GTK_WINDOW(claris_splash_window), GTK_WIN_POS_CENTER_ALWAYS);
++	gtk_window_set_type_hint(GTK_WINDOW(claris_splash_window),
++		GDK_WINDOW_TYPE_HINT_SPLASHSCREEN);
++	gtk_window_set_accept_focus(GTK_WINDOW(claris_splash_window), FALSE);
++	gtk_window_set_focus_on_map(GTK_WINDOW(claris_splash_window), FALSE);
++	image = gtk_image_new_from_pixbuf(pixbuf);
++	g_object_unref(pixbuf);
++	gtk_container_add(GTK_CONTAINER(claris_splash_window), image);
++	gtk_widget_show_all(claris_splash_window);
++	while (gtk_events_pending())
++		gtk_main_iteration_do(FALSE);
++	claris_splash_shown = g_get_monotonic_time();
++}
++
+ int main(int argc, char *argv[])
+ {
+ #ifdef HAVE_DBUS_GLIB
+@@ -1123,6 +1210,9 @@ int main(int argc, char *argv[])
+ 			  RC_DIR G_DIR_SEPARATOR_S COMMON_RC);
+ 	}
+ 
++	if (!cmd.exit)
++		claris_splash_show();
++
+ 	if (!cmd.exit)
+ 		plugin_load_all("Common");
+ 
+@@ -1430,6 +1520,7 @@ int main(int argc, char *argv[])
+ 			num_plugins++;
+ 		}
+ 		main_window_cursor_normal(mainwin);
++		claris_splash_wait();
+ 		main_window_popup(mainwin);
+ 		mainwin_shown = TRUE;
+ 		alertpanel_warning(ngettext(
+@@ -1454,9 +1545,12 @@ int main(int argc, char *argv[])
+ 	/* if not crashed, show window now */
+ 	if (!mainwin_shown) {
+ 		/* apart if something told not to show */
+-		if (show_at_startup)
++		if (show_at_startup) {
++			claris_splash_wait();
+ 			main_window_popup(mainwin);
++		}
+ 	}
++	claris_splash_hide();
+ 
+ 	if (cmd.geometry != NULL) {
+ 		if (!gtk_window_parse_geometry(GTK_WINDOW(mainwin->window), cmd.geometry))
+@@ -1571,6 +1665,7 @@ int main(int argc, char *argv[])
+ 
+ 	END_TIMING();
+ 
++	claris_splash_hide();
+ 	gtk_main();
+ 
+ #ifdef HAVE_NETWORKMANAGER_SUPPORT

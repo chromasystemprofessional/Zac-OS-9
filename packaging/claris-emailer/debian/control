@@ -1,0 +1,36 @@
+Source: zacos9-claris-emailer
+Section: mail
+Priority: optional
+Maintainer: Adam Lawson <adamjlawson@gmail.com>
+Build-Depends: debhelper-compat (= 13), libcompfaceg1-dev, libsm-dev,
+ libgtk-3-dev, nettle-dev,
+ libgnutls28-dev, libldap2-dev,
+ libnm-dev [linux-any], libdbus-glib-1-dev,
+ flex, bison, gettext, libltdl-dev, libtool,
+ libenchant-2-dev, libreadline6-dev,
+ libetpan-dev,
+ librsvg2-dev,
+ libarchive-dev,
+ libnotify-dev, libcanberra-gtk3-dev,
+ libpoppler-glib-dev,
+ libperl-dev, perl,
+ libgpgme-dev,
+ libpython3-dev, python-gi-dev,
+ libcurl4-gnutls-dev, libexpat-dev, libkrb5-dev,
+ libical-dev,
+ libytnef-dev,
+ libgumbo-dev,
+ libwebkit2gtk-4.1-dev
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/chromasystemprofessional/Zac-OS-9
+
+Package: zacos9-claris-emailer
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, xdg-utils
+Description: Claris Emailer 2.0 edition of Claws Mail
+ A private-prefix build of Claws Mail for the Classic Applications
+ Claris Emailer 2.0 workspace.  It keeps Claws Mail's mail engine and
+ accounts and adds Claris Emailer's menu bar and branding.  The per-user
+ profile, artwork, launcher and desktop entry are installed by the Classic
+ Applications setup, not by this package.

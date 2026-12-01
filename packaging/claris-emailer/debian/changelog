@@ -1,0 +1,6 @@
+zacos9-claris-emailer (0.1.0) unstable; urgency=medium
+
+  * First Claris Emailer edition of Claws Mail 4.3.1: Emailer name, menu
+    titles and Window menu, built in a private prefix.
+
+ -- Adam Lawson <adamjlawson@gmail.com>  Tue, 01 Dec 2026 00:00:00 -0500

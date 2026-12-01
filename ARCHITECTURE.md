@@ -99,6 +99,7 @@ rather than reimplementing them.
 | File sharing, networking with Macs and Windows | `shell/network/`, `network/afp/`; `system/sharing/` | [Networking](docs/network.md) |
 | Screen Sharing | `shell/screenshare/`, `shell/panels/screensharing.cpp` | [Screen Sharing](docs/screen-sharing.md) |
 | Classic Mac programs (SheepShaver) | `shell/classic/`, `emulation/` | [Classic](docs/classic-seamless.md) |
+| Native workspaces for Classic applications (Illustrator 9, Photoshop 6, Claris Emailer 2.0) | `share/zacos9/classic-apps.json`, `shell/classicbridge/`, `tools/ai9/`, `tools/photoshop6/`, `tools/claris-emailer/` | [Classic applications](docs/classic-apps.md) |
 | How other programs look (GTK theme, Qt style) | `share/themes/ZacOS9/`, `shell/qtstyle/` | [Other programs](docs/app-integration.md) |
 | Drawing, fonts, icons, patterns shared by everything | `lib/`; masters in `assets/` | Generated headers: `tools/` |
 | Start-up: splash, GRUB, the hand-over to the desktop | `boot/` | [Boot](docs/boot.md) |

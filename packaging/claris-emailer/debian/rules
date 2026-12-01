@@ -1,0 +1,18 @@
+#!/usr/bin/make -f
+# The Claris Emailer edition of Claws Mail lives in a private prefix; it never
+# replaces the Debian claws-mail binary.  The per-user profile, artwork and
+# desktop entry are made by the Classic Applications setup.
+export DH_VERBOSE = 1
+CE_FORK_CONFIGURE_ARGS ?=
+
+%:
+	dh $@ --buildsystem=autoconf
+
+override_dh_auto_configure:
+	dh_auto_configure -- --prefix=/usr/lib/zacos9/claris-emailer \
+		--disable-static $(CE_FORK_CONFIGURE_ARGS)
+
+override_dh_auto_test:
+
+override_dh_auto_install:
+	$(MAKE) install DESTDIR=$(CURDIR)/debian/tmp

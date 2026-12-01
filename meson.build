@@ -92,6 +92,16 @@ test('theme-extractor', find_program('python3'),
   args: [files('tests/tools/test_extract_macos9.py'),
     meson.project_source_root() / 'tools' / 'extract-macos9-theme.py'])
 
+# Claris Emailer's artwork into a Claws Mail profile (Classic Applications).
+test('claris-emailer-assets', find_program('python3'),
+  args: [files('tests/tools/test_claris_emailer_assets.py'),
+    meson.project_source_root() / 'tools' / 'claris-emailer' / 'claris-emailer-assets.py'])
+
+# The Claws Mail fork's patch series (Classic Applications).
+test('claris-emailer-fork', find_program('python3'),
+  args: [files('tests/tools/test_claris_emailer_fork.py'),
+    meson.project_source_root()])
+
 # The HFS/HFS+ reader behind the Theme Installer's System Folder copy.
 test('mac-hfs', find_program('python3'),
   args: [files('tests/tools/test_mac_hfs.py'),
@@ -150,6 +160,40 @@ install_data(
 install_data('tools/photoshop6/install-photoshop6.sh',
   install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'photoshop6',
   install_mode: 'rwxr-xr-x')
+
+install_data('tools/claris-emailer/install-claris-emailer.sh',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'claris-emailer',
+  install_mode: 'rwxr-xr-x')
+
+install_data('tools/claris-emailer/claris-emailer-assets.py',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'claris-emailer',
+  install_mode: 'rwxr-xr-x')
+
+install_data('tools/claris-emailer/fork/build-claris-emailer.sh',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'claris-emailer' / 'fork',
+  install_mode: 'rwxr-xr-x')
+
+install_data(
+  'tools/claris-emailer/fork/README.md',
+  'tools/claris-emailer/fork/series',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'claris-emailer' / 'fork')
+
+install_data(
+  'tools/claris-emailer/fork/patches/0001-claris-emailer-branding-and-menus.patch',
+  'tools/claris-emailer/fork/patches/0002-claris-emailer-folder-menu.patch',
+  'tools/claris-emailer/fork/patches/0003-claris-emailer-splash.patch',
+  'tools/claris-emailer/fork/patches/0004-claris-emailer-card-address-book.patch',
+  'tools/claris-emailer/fork/patches/0005-claris-emailer-setup-menu.patch',
+  'tools/claris-emailer/fork/patches/0006-claris-emailer-about-artwork.patch',
+  'tools/claris-emailer/fork/patches/0007-claris-emailer-address-book-groups.patch',
+  'tools/claris-emailer/fork/patches/0008-claris-emailer-mail-menu.patch',
+  'tools/claris-emailer/fork/patches/0009-claris-emailer-file-edit-menus.patch',
+  'tools/claris-emailer/fork/patches/0010-claris-emailer-signatures-manager.patch',
+  'tools/claris-emailer/fork/patches/0011-claris-emailer-window-menu.patch',
+  'tools/claris-emailer/fork/patches/0012-claris-emailer-schedules-send.patch',
+  'tools/claris-emailer/fork/patches/0013-claris-emailer-connection-status.patch',
+  'tools/claris-emailer/fork/patches/0014-claris-emailer-card-attributes.patch',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'claris-emailer' / 'fork' / 'patches')
 
 # Mac OS 9 icon decoder (theming, phase A).
 test('macicons', find_program('python3'),

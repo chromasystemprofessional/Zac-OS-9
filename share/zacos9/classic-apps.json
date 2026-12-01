@@ -37,6 +37,24 @@
       },
       "prompt": "Photoshop 6 is installed in Old Dog. Set up the native Photoshop 6 workspace in your Applications folder?",
       "setup": "/usr/share/zacos9/tools/photoshop6/install-photoshop6.sh"
+    },
+    {
+      "id": "claris-emailer-2",
+      "match": {
+        "name": "Claris Emailer",
+        "version": ""
+      },
+      "native": {
+        "name": "Claris Emailer",
+        "desktop": "claris-emailer",
+        "paths": [
+          "~/.local/bin/claris-emailer"
+        ],
+        "ready": "~/.config/claris-emailer/ready",
+        "package": "claws-mail"
+      },
+      "prompt": "Claris Emailer 2.0 is installed in Old Dog. Set up the native Claris Emailer (Claws Mail with your Emailer artwork) in your Applications folder?",
+      "setup": "/usr/share/zacos9/tools/claris-emailer/install-claris-emailer.sh"
     }
   ]
 }

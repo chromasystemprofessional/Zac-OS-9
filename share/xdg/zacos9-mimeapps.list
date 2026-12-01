@@ -7,6 +7,8 @@ x-content/video-dvd=vlc-opendvd.desktop
 x-content/video-vcd=vlc-openvcd.desktop
 x-content/video-svcd=vlc-openvcd.desktop
 inode/directory=zacos9-finder.desktop
+# HyperCard stacks open in ZacCard (installed as an extra).
+application/x-hypercard-stack=zaccard.desktop
 # Pictures open in Picture Viewer.
 image/png=zacos9-picture.desktop
 image/jpeg=zacos9-picture.desktop

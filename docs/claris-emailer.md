@@ -1,0 +1,248 @@
+# Claris Emailer 2.0 workspace (Claws Mail)
+
+This is the native Claris Emailer 2.0-style workspace: the Debian Claws Mail
+email client with a dedicated profile, Emailer's application icon and toolbar
+buttons, Emailer's button words, and a GTK theme coloured from Emailer's own
+wordmark and Mercury splash.  It is not the Classic Claris Emailer in Old Dog.
+Old Dog keeps running the real Emailer; this workspace is where mail is read
+on the Linux side.
+
+## Final install path (per user)
+
+| What | Path |
+| --- | --- |
+| Stable launcher | `~/.local/bin/claris-emailer` |
+| Claws Mail profile, toolbar and pixmap theme | `~/.config/claris-emailer` |
+| GTK theme | `~/.local/share/themes/ClarisEmailer` |
+| Desktop entry | `~/.local/share/applications/claris-emailer.desktop` |
+| Desktop icon | `~/.local/share/icons/claris-emailer.png` |
+| Cached copy of the user's Emailer app | `~/.cache/zacos9/claris-emailer/app` |
+
+The launcher keeps this workspace apart from the person's normal Claws Mail:
+it passes `--alternate-config-dir ~/.config/claris-emailer`, so both mail
+clients can run at once.  `exec -a claris-emailer` gives the window and the
+global menu bar the Claris Emailer name instead of "claws-mail".
+
+## Bringing the artwork over from Old Dog
+
+No Claris artwork is shipped with ZacOS.  The installer reads the user's own
+Claris Emailer 2.0 application and writes its icons, labels and colours into
+the user's Claws Mail profile.
+
+1. Install Claws Mail, which Debian provides as `claws-mail`.
+2. Run the installer:
+
+   ```sh
+   tools/claris-emailer/install-claris-emailer.sh
+   ```
+
+   or, from an installed system:
+
+   ```sh
+   /usr/share/zacos9/tools/claris-emailer/install-claris-emailer.sh
+   ```
+
+3. The installer finds Claris Emailer in this order:
+
+   - `~/Classic/Claris Emailer Folder` (an extracted copy with `.rsrc`)
+   - another extracted copy in `~/Classic`
+   - the Macintosh HD image in Old Dog, `~/Classic/Macintosh HD (PPC).dsk`,
+     read with `tools/mac-hfs.py`
+   - `CE_SOURCE=/path/to/Claris Emailer Folder` if given explicitly
+
+   It reads `Claris Emailer`'s resource fork, not the data fork, so the
+   artwork survives even though Linux's HFS driver drops resource forks.
+
+4. Launch **Claris Emailer** from Applications, or run:
+
+   ```sh
+   claris-emailer
+   ```
+
+   The first launch is Claws Mail's normal account wizard; the account lives
+   in the Claris Emailer profile, not in `~/.claws-mail`.
+
+## What the workspace reproduces
+
+- Application icon: the 32 px `icl8` colour icon and its `ICN#` mask, enlarged
+  with nearest-neighbour pixels for the desktop icon.
+- Toolbar: Claris Emailer's own button order and words from `STR# 522`:
+  **Address Book**, **New Message**, **Connect Now**, **Folders with
+  Unprocessed Mail**, **Reply**, **Forward**, **Print**, **Delete**.  Buttons
+  with no Claws Mail action (Find, Connection Log, File Message) are left out
+  rather than pointed at something else, and the remaining actions are
+  separated where Emailer separates them.
+- Toolbar and folder icons: the user's `icl8` colour icons cut out with their
+  `ICN#` masks, and `ics8`/`ics#` for icons that only exist at 16 px.  The
+  folder tree uses Emailer's folder and trash artwork.
+- Compose window: a Claws Mail compose toolbar with Emailer's words **Send
+  Now**, **Queue Message** and **Save As Draft** from `STR# 1025`, plus
+  **Attach**, **Address**, **Spelling** and **Close**.
+- Colours: Claris blue sampled from the `PICT 132` wordmark becomes the
+  selection and link colour; Mercury orange from `PICT 135` becomes the
+  progress colour; a thin Claris blue rule sits under the toolbar.
+- Application name and icons: **Claris Emailer** in Applications and in the
+  global menu bar, with Emailer's application icon.
+
+### Differences that Claws Mail cannot remove
+
+- Without the Claris Emailer edition (below), the menus stay Claws Mail's
+  (File, Edit, View, Message, Tools, Configuration, Help).  With it, the
+  top-level titles and the Folder menu are Emailer's; the contents inside the
+  other menus are still Claws Mail's.
+- The Claws Mail toolbar style is icons with the text below, as Emailer's;
+  the labels are Emailer's, the widgets are Claws Mail's.
+- With the edition, the Address Book can show the current book as a card
+  file (**View > Card view**) or as Claws Mail's list (**View > List view**).
+  A card selects its address; Return or a double-click edits it.  People,
+  groups and group members all get cards; group cards show the member count.
+- Emailer's Mercury splash and `Claris Emailer` wordmark are extracted from
+  the user's own installation; the edition shows them as a startup splash
+  and as the About box artwork.  Stock Claws Mail has no splash screen and
+  keeps its own About artwork.
+- Emailer's Setup menu is recreated with Claws Mail's equivalents: **Easy
+  Setup** opens the setup wizard, **Mail Actions** opens Filtering,
+  **Schedules** sets automatic mail checking, **Signatures** and
+  **Destinations** open the current account's settings, **Accounts** opens
+  the account manager, **Service Providers** lists the configured accounts,
+  **Current Location** switches online/offline, and **Preferences** opens
+  Claws Mail's preferences.  The original Claws Mail setup items are under
+  **Setup > Claws Mail**.
+- Emailer-only services (Claris OfficeMail, AOL, CompuServe) have no Claws
+  Mail equivalent; Service Providers shows the standard POP3, IMAP and SMTP
+  accounts instead.  Accounts, SMTP/POP/IMAP settings and mail are not copied
+  from the Classic application; the first launch configures them in the
+  Claris Emailer profile.
+- The Classic Claris Emailer keeps running in Old Dog.
+
+## Claris Emailer edition (the Claws Mail fork)
+
+The menus are built into Claws Mail, so the Emailer menu bar is a fork rather
+than a profile setting.  `tools/claris-emailer/fork` carries a small patch
+series against Debian's Claws Mail 4.3.1; the first patch gives the fork
+Emailer's name and top-level menu titles (File, Edit, Mail, Folder, Setup,
+Window, SCRIPTS, Help), moves the address book and the connection/error logs
+to Window, and changes the title, About, exit prompt and CLI wording.  The
+second adds Emailer's Folder menu: New Folder, New Subfolder, Open Folder,
+Edit Folder and Delete Folder for the selected folder.  The third shows the
+Mercury splash (`splash.png` in the profile, made by the setup from the
+user's PICT resources) while the program starts, for at least 1.2 seconds.
+The fourth turns the Address Book's list into a card file: a hidden List/Cards
+notebook draws each person in the current book as a card, and the Address
+Book's **View** menu switches between **List view** and **Card view**.  A
+card selects the same address as its list row; Return or a double-click
+opens it.  Search and edits refresh the cards with the list.
+
+The fifth recreates Emailer's **Setup** menu: **Easy Setup**, **Mail
+Actions**, **Schedules**, **Signatures**, **Destinations**, **Accounts**,
+**Service Providers**, **Current Location** (Online/Offline) and
+**Preferences**, with Claws Mail's original setup items under **Setup >
+Claws Mail**.  Easy Setup is the Claris Emailer setup wizard and uses the
+Emailer application icon from the profile; Schedules edits Claws Mail's
+automatic-check interval, and Service Providers lists each account's
+protocol, receive server and send server.
+
+The sixth replaces the Claws Mail logo in the About box with the Emailer
+wordmark (`about.png` in the profile, made by the setup from PICT 128/132).
+The rest of the About box keeps Claws Mail's version, engine and credits.
+
+The seventh draws Address Book groups as cards too, and group member lists
+as cards when a group is selected; group cards show the member count and
+remarks.
+
+The fourteenth adds up to two custom attributes (for example a phone number)
+to person cards and makes the Address Book window taller so more card rows
+are visible.
+
+The eighth starts on Emailer's menu contents with the **Mail** menu:
+**New Message**, **Reply...**, **Forward**, **File...**, **Show Long
+Headers**, **Connect Now...**, **Connect Again**, **Execute Schedule** and
+**Go to New Mail**, followed by Claws Mail's message tools (receive, send
+queue, reply-to, forwarding options, move/copy/delete, marks, tags and so
+on).  The Claws-only items stay available below a separator.
+
+The ninth does the same for **File** (**Save**, **Save As Text...**,
+**Page Setup...**, **Print...**, **Quit**) and **Edit** (**Copy**, **Select
+All**, **Find...**, **Copy to Address Book**), with Claws Mail's file and
+edit tools below.  Emailer items with no Claws Mail equivalent (Open, Close,
+Cut/Paste, Undo, spelling, Print One, address-book import/export) are not
+shown yet.
+
+The tenth makes **Setup > Signatures** a real window: choose an account, edit
+its signature file in place, and save.  Accounts whose signature comes from a
+command, or that have no signature file, are shown read-only.
+
+The eleventh puts Emailer's **Window** items first: **Address Book**,
+**Error Log** and a **Toolbar** style submenu, followed by Claws Mail's view
+tools (show/hide, columns, layout, sort, threads, go to, encoding, message
+source, headers, parts, filtering log and so on).
+
+The twelfth adds **Send queued messages after checking mail** to the
+Schedules window.  When enabled, each automatic receive check sends the
+messages waiting in Claws Mail's queue folders once the check finishes.
+
+The thirteenth adds **Connection Status** to Window: it shows online/offline,
+the current account and its POP3/IMAP/NNTP and SMTP servers, the session
+message counts, and a button to switch online or offline.
+
+Build it once on the machine:
+
+```sh
+sudo apt build-dep claws-mail
+tools/claris-emailer/fork/build-claris-emailer.sh
+```
+
+The fork installs to `~/.local/opt/claris-emailer`; re-run the Claris
+Emailer setup so its launcher uses that binary.  Without it the setup keeps
+using Debian's `claws-mail`, and the same artwork/profile is used either way.
+`CE_CLAWS=/path/to/claws-mail` selects a different binary explicitly.
+
+The same fork is available as the `zacos9-claris-emailer` package, which
+installs under `/usr/lib/zacos9/claris-emailer` without replacing Debian's
+`claws-mail`:
+
+```sh
+sudo apt build-dep claws-mail
+packaging/claris-emailer/build-deb.sh
+```
+
+The CI workflow `Claris Emailer package` uploads the `.deb` as an Actions
+artifact.  Install it with Software, `sudo apt install
+./zacos9-claris-emailer_*.deb`, or pass it to the setup as
+`CE_FORK_DEB=/path/to/zacos9-claris-emailer_*.deb`; run the setup again after
+installing so the launcher points at the fork.  See
+[`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
+
+The rest of the edition - the remaining Emailer-only menu items (Browser,
+Folder List and the SCRIPTS menu contents) and data import - comes in later
+patches.  See
+[`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
+for the patch list and roadmap.
+
+## Automatic offer at login
+
+The generic `zacos9-classic-bridge` runs from an XDG autostart entry.  Its
+Claris Emailer adapter is the entry in `share/zacos9/classic-apps.json`; the
+setup script is `tools/claris-emailer/install-claris-emailer.sh`.
+
+When it finds Claris Emailer in Old Dog and the native workspace is not set
+up, it shows a **Classic Applications** window with:
+
+> Claris Emailer 2.0
+> Set up **Claris Emailer**
+> **Set Up**   **Later**   **Don't Ask**
+
+**Set Up** runs the installer and asset extractor, then says Claris Emailer
+is in Applications.  **Later** remembers the choice for 14 days.  **Don't
+Ask** stops the offer.  If the workspace is already set up, the check exits
+silently; if Old Dog has no Claris Emailer, it also exits silently.
+
+See [Classic applications](classic-apps.md) for the catalog, registry and
+adapter design.
+
+## Resetting the workspace
+
+Delete `~/.config/claris-emailer` (accounts, mail and the generated artwork)
+and `~/.local/share/themes/ClarisEmailer`, then run the installer again.
+Delete only the profile to start with a fresh mail account; delete only the
+GTK theme to return to the ZacOS 9 theme.
