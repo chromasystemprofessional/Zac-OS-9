@@ -60,8 +60,9 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 The rest of the Claris Emailer edition is deliberately later patches, so each
 piece can be reviewed and tested alone:
 
-1. **Data**: import Emailer accounts and address books; investigate the
-   Emailer Files mail store (needs a populated data set or export).
+Data import is out of scope for this edition.  Claws Mail's own accounts,
+mail formats and import tools are used instead; no Emailer database parser
+ships.
 
 ## Licence
 
