@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -228,5 +229,19 @@ for expected in ("Build the Claris Emailer package",
                  "ci-artifacts/zacos9-claris-emailer_*.deb"):
     assert expected in release, \
         f"the release workflow is missing {expected}"
+
+registry = json.loads((root / "share" / "zacos9" / "classic-apps.json").read_text())
+emailer = [app for app in registry["apps"]
+           if app.get("id", "").startswith("claris-emailer")]
+assert len(emailer) == 1, "there must be exactly one Claris Emailer adapter"
+entry = emailer[0]
+assert entry["match"] == {"name": "Claris Emailer", "version": "2.0"}, entry["match"]
+assert entry["native"]["desktop"] == "claris-emailer"
+assert entry["native"]["ready"] == "~/.config/claris-emailer/ready"
+assert entry["native"]["package"] == "zacos9-claris-emailer"
+assert entry["setup"].endswith("install-claris-emailer.sh"), entry["setup"]
+bridge = (root / "shell" / "classicbridge" / "main.cpp").read_text()
+assert "candidate.adapter.prompt" in bridge, \
+    "the Classic Applications bridge does not show the adapter prompt"
 
 print("ok    Claris Emailer fork series and branding patch")

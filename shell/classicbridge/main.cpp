@@ -270,8 +270,12 @@ private:
         auto *row = new QWidget(m_rows);
         auto *layout = new QVBoxLayout(row);
         layout->setContentsMargins(6, 6, 6, 6);
-        auto *text = new QLabel(QString("<b>%1</b><br>Set up <b>%2</b>")
-            .arg(candidate.app.name.toHtmlEscaped(), candidate.adapter.nativeName.toHtmlEscaped()), row);
+        QString prompt = candidate.adapter.prompt;
+        if (prompt.isEmpty()) {
+            prompt = QString("<b>%1</b><br>Set up <b>%2</b>")
+                .arg(candidate.app.name.toHtmlEscaped(), candidate.adapter.nativeName.toHtmlEscaped());
+        }
+        auto *text = new QLabel(prompt, row);
         text->setWordWrap(true);
         text->setMinimumWidth(320);
         layout->addWidget(text);

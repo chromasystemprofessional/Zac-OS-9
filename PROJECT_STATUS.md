@@ -138,7 +138,8 @@ This page is what's true now and what's next. What changed and when is in
   splash, About artwork and Address Book card view with group cards
   (`zacos9-claris-emailer`, built from `tools/claris-emailer/fork`); the
   release workflow publishes it with the tagged release assets (the setup
-  downloads it), but it is not in the ISO yet.
+  downloads it), and Classic Applications offers it at login when the 2.0
+  folder is detected; it is not in the ISO yet.
 - **The System Folder** works the way Mac OS 7 to 9's did, item by item:
   [`docs/system-folder.md`](docs/system-folder.md) has every item, what
   ZacOS has for it, and the order. All six items are done.

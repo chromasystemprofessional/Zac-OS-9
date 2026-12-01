@@ -102,6 +102,11 @@ test('claris-emailer-fork', find_program('python3'),
   args: [files('tests/tools/test_claris_emailer_fork.py'),
     meson.project_source_root()])
 
+# Classic Applications catalog: Claris Emailer 1.x/2.x version detection.
+test('classic-apps', find_program('python3'),
+  args: [files('tests/tools/test_classic_apps.py'),
+    meson.project_source_root()])
+
 # The HFS/HFS+ reader behind the Theme Installer's System Folder copy.
 test('mac-hfs', find_program('python3'),
   args: [files('tests/tools/test_mac_hfs.py'),

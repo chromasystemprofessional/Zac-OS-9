@@ -45,6 +45,25 @@ def version_of(name):
     match = re.search(r"(\d+(?:\.\d+)*)", name)
     return match.group(1) if match else ""
 
+def app_version(name, path, source):
+    """Version for the catalog, including applications whose folder name
+    does not carry it.  Claris Emailer 1.x and 2.x both install a folder
+    called "Claris Emailer Folder"; the 2.0 application inside it is named
+    "Claris Emailer", while 1.x ships "Claris Emailer 1.0"."""
+    version = version_of(name)
+    if name.casefold() == "claris emailer folder":
+        if source == "host":
+            folder = Path(path)
+            if (folder / "Claris Emailer").is_file():
+                version = "2.0"
+            elif (folder / "Claris Emailer 1.0").is_file():
+                version = "1.0"
+        else:
+            # The standard 2.0 install folder is "Claris Emailer Folder";
+            # 1.x installers used "Claris Emailer 1.0 Folder".
+            version = "2.0"
+    return version
+
 def host_apps():
     out = []
     roots = [Path.home() / "Classic", Path.home() / "Classic" / "Applications"]
@@ -61,7 +80,8 @@ def host_apps():
             name = entry.name.replace("\u00ae", "").strip()
             if not is_app_name(name):
                 continue
-            out.append({"name": name, "path": str(entry), "version": version_of(name),
+            out.append({"name": name, "path": str(entry),
+                        "version": app_version(name, str(entry), "host"),
                         "source": "host"})
     return out
 
@@ -80,7 +100,8 @@ def disk_apps():
         if not name or not is_app_name(name):
             continue
         out.append({"name": name.replace("\u00ae", "").strip(), "path": name,
-                    "version": version_of(name), "source": "disk"})
+                    "version": app_version(name, name, "disk"),
+                    "source": "disk"})
     return out
 
 def scan():

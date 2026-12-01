@@ -42,18 +42,19 @@
       "id": "claris-emailer-2",
       "match": {
         "name": "Claris Emailer",
-        "version": ""
+        "version": "2.0"
       },
       "native": {
         "name": "Claris Emailer",
         "desktop": "claris-emailer",
         "paths": [
-          "~/.local/bin/claris-emailer"
+          "~/.local/bin/claris-emailer",
+          "/usr/lib/zacos9/claris-emailer/bin/claws-mail"
         ],
         "ready": "~/.config/claris-emailer/ready",
-        "package": "claws-mail"
+        "package": "zacos9-claris-emailer"
       },
-      "prompt": "Claris Emailer 2.0 is installed in Old Dog. Set up the native Claris Emailer (Claws Mail with your Emailer artwork) in your Applications folder?",
+      "prompt": "Claris Emailer 2.0 is installed in Old Dog. Set up the native Claris Emailer workspace in your Applications folder?",
       "setup": "/usr/share/zacos9/tools/claris-emailer/install-claris-emailer.sh"
     }
   ]
