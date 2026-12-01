@@ -1,0 +1,44 @@
+diff --git a/src/gtk/about.c b/src/gtk/about.c
+index 7045534..7f952f7 100644
+--- a/src/gtk/about.c
++++ b/src/gtk/about.c
+@@ -795,6 +795,22 @@ static void about_update_stats(void)
+ 	} 
+ }
+ 
++static GtkWidget *about_logo(void)
++{
++	gchar *path;
++	GdkPixbuf *pixbuf;
++	GtkWidget *image;
++
++	path = g_strconcat(get_rc_dir(), G_DIR_SEPARATOR_S, "about.png", NULL);
++	pixbuf = gdk_pixbuf_new_from_file(path, NULL);
++	g_free(path);
++	if (!pixbuf)
++		return priv_pixmap_widget(PRIV_PIXMAP_CLAWS_MAIL_LOGO);
++	image = gtk_image_new_from_pixbuf(pixbuf);
++	g_object_unref(pixbuf);
++	return image;
++}
++
+ static void about_create(void)
+ {
+ 	GtkWidget *grid1;
+@@ -845,10 +861,12 @@ static void about_create(void)
+ 	gtk_grid_set_column_spacing(GTK_GRID(grid1), 8);
+ 	gtk_container_add(GTK_CONTAINER(window), grid1);
+ 
+-	image = priv_pixmap_widget(PRIV_PIXMAP_CLAWS_MAIL_LOGO);
+-	gtk_widget_set_halign(image, GTK_ALIGN_CENTER);
+-	gtk_widget_set_valign(image, GTK_ALIGN_CENTER);
+-	gtk_grid_attach(GTK_GRID(grid1), image, 0, row, 1, 1);
++	image = about_logo();
++	if (image) {
++		gtk_widget_set_halign(image, GTK_ALIGN_CENTER);
++		gtk_widget_set_valign(image, GTK_ALIGN_CENTER);
++		gtk_grid_attach(GTK_GRID(grid1), image, 0, row, 1, 1);
++	}
+ 
+ 	grid2 = gtk_grid_new();
+ 	gtk_orientable_set_orientation(GTK_ORIENTABLE(grid2),

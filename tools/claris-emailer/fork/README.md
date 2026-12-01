@@ -42,6 +42,7 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 | `0003-claris-emailer-splash.patch` | The Mercury splash from the user's `splash.png`, shown while the program starts (at least 1.2 s).  No `splash.png` means no splash. |
 | `0004-claris-emailer-card-address-book.patch` | A card file in the Address Book: the same people drawn as cards, switched with View > List view / Card view; a card selects its address, Return or double-click edits it. |
 | `0005-claris-emailer-setup-menu.patch` | Emailer's Setup menu (Easy Setup, Mail Actions, Schedules, Signatures, Destinations, Accounts, Service Providers, Current Location, Preferences), a branded Easy Setup wizard, a Schedules dialog and a Service Providers summary; Claws Mail's setup items move under Setup > Claws Mail. |
+| `0006-claris-emailer-about-artwork.patch` | Uses the Emailer wordmark from the profile (`about.png`) in the About box; stock Claws Mail keeps its own logo. |
 
 ## Roadmap
 
@@ -52,8 +53,7 @@ piece can be reviewed and tested alone:
    group cards and the remaining card fields.
 2. **Setup depth**: a dedicated Signatures manager, and automatically
    sending queued mail from Schedules.
-3. **About**: replace the About box artwork with the user's Emailer artwork.
-4. **Data**: import Emailer accounts and address books; investigate the
+3. **Data**: import Emailer accounts and address books; investigate the
    Emailer Files mail store.
 
 ## Licence

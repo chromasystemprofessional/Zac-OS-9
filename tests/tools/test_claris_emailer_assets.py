@@ -162,6 +162,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-claris-emailer-") as temporary:
     assert "toolbar_style=3" in clawsrc, clawsrc
     assert (profile / "ready").is_file()
     assert (profile / "splash.png").is_file(), "the splash was not written"
+    assert (profile / "about.png").is_file(), "the About artwork was not written"
     assert (profile / "app_icon.png").is_file(), "the wizard icon was not written"
 
     assert icon.is_file(), "application icon was not written"

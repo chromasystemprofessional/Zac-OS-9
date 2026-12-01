@@ -225,6 +225,7 @@ usr/share/zacos9/tools/claris-emailer/fork/patches/0002-claris-emailer-folder-me
 usr/share/zacos9/tools/claris-emailer/fork/patches/0003-claris-emailer-splash.patch
 usr/share/zacos9/tools/claris-emailer/fork/patches/0004-claris-emailer-card-address-book.patch
 usr/share/zacos9/tools/claris-emailer/fork/patches/0005-claris-emailer-setup-menu.patch
+usr/share/zacos9/tools/claris-emailer/fork/patches/0006-claris-emailer-about-artwork.patch
 usr/share/zacos9/tools/claris-emailer/fork/series
 usr/share/zacos9/tools/claris-emailer/install-claris-emailer.sh
 usr/share/zacos9/tools/photoshop6/ps6-assets.py

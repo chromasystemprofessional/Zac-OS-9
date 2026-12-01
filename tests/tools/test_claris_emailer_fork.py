@@ -75,6 +75,14 @@ for expected in ("Configuration/EasySetup", "Configuration/MailActions",
 assert "0005-claris-emailer-setup-menu.patch" in series.read_text(), \
     "the Setup menu patch is not in the series"
 
+about = fork / "patches" / "0006-claris-emailer-about-artwork.patch"
+assert about.is_file(), "the About artwork patch is missing"
+about_text = about.read_text()
+for expected in ("about_logo", '"about.png"', "PRIV_PIXMAP_CLAWS_MAIL_LOGO"):
+    assert expected in about_text, f"the About artwork patch is missing {expected}"
+assert "0006-claris-emailer-about-artwork.patch" in series.read_text(), \
+    "the About artwork patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"
