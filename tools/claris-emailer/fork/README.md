@@ -52,14 +52,14 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 | `0013-claris-emailer-connection-status.patch` | Window > Connection Status: online/offline, account and servers, session counts, and a button to switch. |
 | `0014-claris-emailer-card-attributes.patch` | Up to two custom attributes on person cards, and a taller Address Book window for more card rows. |
 | `0015-claris-emailer-folder-list.patch` | Window > Folder List: a check item that hides or shows the folder pane and keeps its width. |
+| `0016-claris-emailer-browser-menu.patch` | Window > Browser: brings the main message browser to the front. |
 
 ## Roadmap
 
 The rest of the Claris Emailer edition is deliberately later patches, so each
 piece can be reviewed and tested alone:
 
-1. **Menu contents**: the remaining Emailer-only items (Browser) and the
-   SCRIPTS contents.
+1. **Menu contents**: the SCRIPTS contents.
 2. **Data**: import Emailer accounts and address books; investigate the
    Emailer Files mail store.
 
