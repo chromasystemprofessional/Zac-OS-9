@@ -109,6 +109,25 @@ jobs:
           cd /tmp/zacos9-debian/source
           runuser -u builder -- sh packaging/emulators/build-deb.sh
 
+      # The Claris Emailer edition is a separate private-prefix package;
+      # build it from the same tagged tree so the release carries it.
+      - name: Build the Claris Emailer package
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          . /etc/os-release
+          printf 'deb-src http://deb.debian.org/debian %s main\n' \
+            "$VERSION_CODENAME" > /etc/apt/sources.list.d/deb-src.list
+          apt-get update
+          apt-get build-dep -y --no-install-recommends claws-mail
+          cd /tmp/zacos9-debian/source
+          mkdir -p "$GITHUB_WORKSPACE/ci-artifacts"
+          CE_FORK_DEB_OUT="$GITHUB_WORKSPACE/ci-artifacts" \
+            packaging/claris-emailer/build-deb.sh
+          ce_version=$(dpkg-parsechangelog -l packaging/claris-emailer/debian/changelog -S Version)
+          cp "$GITHUB_WORKSPACE/ci-artifacts/zacos9-claris-emailer_${ce_version}_amd64.deb" \
+             "$GITHUB_WORKSPACE/ci-artifacts/zacos9-claris-emailer_amd64.deb"
+
       - name: Collect packages, SBOM and checksums
         run: |
           mkdir -p ci-artifacts
@@ -168,6 +187,7 @@ jobs:
             ci-artifacts/zacos9-session_*.deb
             ci-artifacts/zacos9-greeter_*.deb
             ci-artifacts/zacos9-emulators_*.deb
+            ci-artifacts/zacos9-claris-emailer_*.deb
             ci-artifacts/zacos9-emulators_*.source.tar.gz
             ci-artifacts/zacos9-*.cdx.json
             ci-artifacts/SHA256SUMS

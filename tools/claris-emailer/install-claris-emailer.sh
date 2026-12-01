@@ -43,16 +43,64 @@ install_fork_deb() {
     fi || die "installing the Claris Emailer edition was canceled or failed"
 }
 
+# The release workflow publishes the package under a stable name next to
+# SHA256SUMS.  Use it when there is no local fork or .deb.
+CE_FORK_URL=${CE_FORK_URL:-https://github.com/chromasystemprofessional/Zac-OS-9/releases/latest/download/zacos9-claris-emailer_amd64.deb}
+FORK_DEB=
+
+download_file() {
+    url=$1
+    dest=$2
+    if command -v curl >/dev/null 2>&1; then
+        curl -fL --retry 2 --connect-timeout 15 -o "$dest" "$url"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O "$dest" "$url"
+    else
+        return 1
+    fi
+}
+
+download_fork_deb() {
+    [ -n "$CE_FORK_URL" ] || return 1
+    mkdir -p "$CACHE"
+    deb=$CACHE/zacos9-claris-emailer_amd64.deb
+    sums=$CACHE/SHA256SUMS
+    check=$CACHE/.claris-emailer-check
+    say "Downloading the Claris Emailer edition..."
+    download_file "$CE_FORK_URL" "$deb" || return 1
+    if ! download_file "${CE_FORK_URL%/*}/SHA256SUMS" "$sums"; then
+        say "The package checksums could not be downloaded."
+        rm -f "$deb" "$sums"
+        return 1
+    fi
+    if ! (cd "$CACHE" &&
+          grep ' zacos9-claris-emailer_amd64.deb$' "$sums" > "$check" &&
+          sha256sum -c "$check" >/dev/null 2>&1); then
+        say "The downloaded package failed its checksum."
+        rm -f "$deb" "$sums" "$check"
+        return 1
+    fi
+    rm -f "$check"
+    FORK_DEB=$deb
+}
+
 fork_bin=
 if [ -x "/usr/lib/zacos9/claris-emailer/bin/claws-mail" ]; then
     fork_bin="/usr/lib/zacos9/claris-emailer/bin/claws-mail"
 fi
-if [ -n "${CE_FORK_DEB:-}" ] && [ -z "$fork_bin" ]; then
+if [ -z "$fork_bin" ] && [ -n "${CE_FORK_DEB:-}" ]; then
     case "$CE_FORK_DEB" in
     /*) ;;
     *) CE_FORK_DEB=$(pwd)/$CE_FORK_DEB ;;
     esac
     install_fork_deb "$CE_FORK_DEB"
+fi
+if [ -z "$fork_bin" ] && [ -z "${CE_FORK_DEB:-}" ] && [ -z "${CE_CLAWS:-}" ]; then
+    if download_fork_deb; then
+        install_fork_deb "$FORK_DEB"
+    else
+        say "The Claris Emailer edition package could not be downloaded; using Claws Mail."
+    fi
 fi
 for candidate in "$HOME/.local/opt/claris-emailer/bin/claws-mail" \
                  "/usr/lib/zacos9/claris-emailer/bin/claws-mail"; do
