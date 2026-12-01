@@ -188,6 +188,16 @@ for expected in ("browser_cb", "View/Browser", "_Browser",
 assert "0016-claris-emailer-browser-menu.patch" in series.read_text(), \
     "the Browser menu patch is not in the series"
 
+run_script = fork / "patches" / "0017-claris-emailer-run-script.patch"
+assert run_script.is_file(), "the Run Script patch is missing"
+run_script_text = run_script.read_text()
+for expected in ("run_script_cb", "Run _Script", "g_spawn_async",
+                 "GTK_FILE_CHOOSER_ACTION_OPEN"):
+    assert expected in run_script_text, \
+        f"the Run Script patch is missing {expected}"
+assert "0017-claris-emailer-run-script.patch" in series.read_text(), \
+    "the Run Script patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"

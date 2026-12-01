@@ -192,6 +192,11 @@ The sixteenth adds **Browser** to Window; it brings the main message browser
 window to the front (the main window is the browser in the Claws Mail
 edition).
 
+The seventeenth adds **Run Script...** to the top of **SCRIPTS**.  It opens
+a file chooser, checks that the chosen file is executable, and runs it in its
+own folder; Claws Mail's tools remain below the separator.  This gives the
+SCRIPTS menu a real scripting action instead of only Claws Mail's tools.
+
 Build it once on the machine:
 
 ```sh
@@ -220,8 +225,8 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - the SCRIPTS contents - comes in a later patch.
-See
+The edition is complete at this level; data import is still a separate
+project that needs a populated Emailer data set or export.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 
