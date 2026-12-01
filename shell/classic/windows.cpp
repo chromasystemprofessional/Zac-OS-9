@@ -38,6 +38,7 @@
 #include <QVector>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <QWindow>
 
 #include <functional>
 
@@ -602,6 +603,16 @@ public:
 		}
 		if (m_list->count() > 0 && !m_list->currentItem())
 			m_list->setCurrentRow(0);
+
+		/* The viewer starts with a Classic session, before the emulator
+		 * has a window, and its own controller can map after the emulator
+		 * and take focus. Wait until the controller is exposed, then put
+		 * Old Dog in front of it; Show Exported Windows stops this. */
+		if (m_raiseDesktop && isVisible() && windowHandle() &&
+				windowHandle()->isExposed() &&
+				(Toplevels::activate("SheepShaver") || Toplevels::activate("BasiliskII"))) {
+			m_raiseDesktop = false;
+		}
 	}
 
 private:
@@ -609,11 +620,13 @@ private:
 		m_showing = false;
 		for (WindowViewer *viewer : m_viewers)
 			viewer->hide();
-		if (!Toplevels::activate("SheepShaver"))
-			Toplevels::activate("BasiliskII");
+		/* If the emulator has not put up its window yet, poll retries. */
+		m_raiseDesktop = !Toplevels::activate("SheepShaver") &&
+			!Toplevels::activate("BasiliskII");
 	}
 	void showWindows() {
 		m_showing = true;
+		m_raiseDesktop = false;
 		m_ignored.clear();
 		for (WindowViewer *viewer : m_viewers) {
 			viewer->show();
@@ -644,6 +657,8 @@ private:
 	QMap<int, WindowViewer *> m_viewers;
 	QSet<int> m_ignored;
 	bool m_showing = true;
+	/* A new session puts the emulator in front once its window exists. */
+	bool m_raiseDesktop = true;
 };
 
 } // namespace
