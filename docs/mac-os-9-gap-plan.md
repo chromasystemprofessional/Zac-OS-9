@@ -283,7 +283,7 @@ for), and **About This Computer** keeps showing honest memory use. The
 | Keyboard navigation (type-select, arrows, ⌘-↑, ⌘-D desktop, ⌘-N new folder) | ◐ | `filechooser-locations` verifies type-to-select and arrow navigation in the Open dialog. The remaining shortcuts still need targeted verification against p. 127. |
 | Shortcuts, **Favorites** and **Recent** pop-ups (Navigation Services) | ✅ | Favorite folders are offered as locations (0.1.54); Recent Folders lists the ten latest usable folders scoped to the active disk. Dropping a folder onto a dialog navigates there only if it belongs to the selected location. |
 | Drag a folder onto the dialog to jump there | ✅ | Accepts a single local folder only when it is inside the chooser's selected disk/location. |
-| General Controls ▸ Documents: default save folder | ✅ | Folder set by the application (the list of disks, as before), last folder used in the program, or Documents; the latter two open straight in the folder, with Other Locations… |
+| General Controls ▸ Documents: default save folder | ✅ | Folder set by the application (the list of disks, as before; a folder outside the Macintosh view opens as a location of its own), last folder used in the program, or Documents; the latter two open straight in the folder, with Other Locations… |
 
 ### §3.9 Moving data (ch. 9)
 

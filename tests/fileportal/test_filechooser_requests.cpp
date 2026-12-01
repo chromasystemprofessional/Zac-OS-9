@@ -197,6 +197,60 @@ int main(int argc, char **argv) {
 		QStringList{ QUrl::fromLocalFile(file).toString(QUrl::FullyEncoded) },
 		"OpenFile returns the selected file URI");
 
+	/* An application's own folder that the Macintosh view cannot reach
+	 * (Claws Mail's /usr/lib plugin folder, say) opens as a location of
+	 * its own; a suggested Home folder still starts at the list (above). */
+	const QString outside = QFileInfo(QStringLiteral("/usr/share")).canonicalFilePath();
+	check(QFileInfo(outside).isDir(), "the system's share folder is a readable outside location");
+	QByteArray outsideBytes = QFile::encodeName(outside);
+	outsideBytes.append('\0');
+	const QVariantMap outsideOptions{ { "current_folder", outsideBytes } };
+	bool outsideOpened = false, outsideListed = false;
+	const QDBusMessage outsideReply = choose(client, "OpenFile", outsideOptions,
+		[&](QDialog *dialog, const QString &) {
+			auto *picker = qobject_cast<QFileDialog *>(dialog);
+			outsideOpened = picker && QFileInfo(picker->directory().absolutePath())
+				.canonicalFilePath() == outside;
+			check(outsideOpened, "a folder outside the Macintosh view opens there");
+			auto *button = dialog->findChild<QPushButton *>("otherLocationsButton");
+			check(button, "and offers the other locations");
+			auto *wait = new QTimer(&app);
+			QObject::connect(wait, &QTimer::timeout, [&outsideListed, wait, outside]() {
+				auto *list = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+				if (list && !qobject_cast<QFileDialog *>(list) &&
+						list->findChild<QListWidget *>()) {
+					outsideListed = !list->findChild<QListWidget *>()->findItems(
+						QFileInfo(outside).fileName(), Qt::MatchExactly).isEmpty();
+					wait->deleteLater();
+					list->reject();
+				}
+			});
+			wait->start(20);
+			button ? button->click() : dialog->reject();
+		});
+	check(outsideOpened && outsideListed,
+		"Other Locations... lists the outside folder so it can be chosen again");
+	check(outsideReply.type() == QDBusMessage::ReplyMessage &&
+		outsideReply.arguments().value(0).toUInt() == 1,
+		"cancelling an outside folder cancels the request");
+
+	/* "Last folder used in the application" can be outside as well. */
+	pl_setting_set("documents-folder", "last");
+	fileChooserRememberFolder("com.visualstudio.code", outside);
+	bool lastOutside = false;
+	const QDBusMessage lastReply = choose(client, "OpenFile", {},
+		[&](QDialog *dialog, const QString &) {
+			auto *picker = qobject_cast<QFileDialog *>(dialog);
+			lastOutside = picker && QFileInfo(picker->directory().absolutePath())
+				.canonicalFilePath() == outside;
+			check(lastOutside, "the last folder used outside the Macintosh view opens there");
+			dialog->reject();
+		});
+	check(lastReply.type() == QDBusMessage::ReplyMessage &&
+		lastReply.arguments().value(0).toUInt() == 1,
+		"cancelling it cancels the request");
+	pl_setting_set("documents-folder", nullptr);
+
 	QVariantMap directories(options);
 	directories.insert("directory", true);
 	results = successfulResults(choose(client, "OpenFile", directories,
