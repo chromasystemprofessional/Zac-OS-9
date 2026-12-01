@@ -76,6 +76,10 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 - **Silver Coat Dark** is a true dark mode for the window chrome, menu bar,
   panels, lists, text fields, controls and desktop; Qt programs started while
   it is active follow it.
+- **Software's Extras are live.** The Extras page reads the ZacOS-Extras
+  catalog, so extras can be added or removed without a ZacOS release.
+  **ZacCard**, a HyperCard stack editor, is offered there; the Illustrator 9
+  workspace is no longer listed because Classic Applications installs it.
 - **Netzac**, a Navigator 4.0-style web browser, is offered in Software's
   Extras and adds a **Browse the Web** alias to the Desktop.
 - **The desktop is now packaged for other distributions.** `zacos9-session`

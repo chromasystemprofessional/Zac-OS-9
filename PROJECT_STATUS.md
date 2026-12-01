@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-30. Latest release: **1.18.41**
+Updated: 2026-11-30. Latest release: **1.18.42**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -114,12 +114,14 @@ This page is what's true now and what's next. What changed and when is in
   with a **Browse the Web** alias on the Desktop, so it opens from there or
   from Applications rather than The Collar.
 - **ZacCard** is offered in Software's Extras: a HyperCard 1.x/2.x stack
-  editor built in ZacOS Extras (`zaccard-v0.2.0`), with stacks opened from
+  editor built in ZacOS Extras (`zaccard-v0.4.1`), with stacks opened from
   the Sniffer by content type and new stacks from File > New Stack. It
-  paints, adds buttons and fields, edits text and scripts, and saves. The Extras list now comes from
-  `extras.json` in that repository, fetched when the page opens and cached
-  for offline use, so a new extra needs a package release and one row rather
-  than a ZacOS release.
+  paints, adds buttons and fields, edits text and scripts, prints and saves.
+  The Extras list now comes from `extras.json` in that repository, fetched
+  when the page opens and cached for offline use. That list is authoritative,
+  so extras can be added or removed with a package release and one row,
+  rather than a ZacOS release. The Illustrator 9 workspace is no longer an
+  Extras item; Classic Applications installs it itself.
 - **Native Classic app workspaces** set up Illustrator 9 in Inkscape-AI9 and
   Photoshop 6 in GIMP 3 from the user's own Adobe installation, through the
   generic Classic Applications catalog, registry and bridge

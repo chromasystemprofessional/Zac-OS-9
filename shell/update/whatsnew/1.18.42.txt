@@ -1,0 +1,4 @@
+Software's Extras now come from the ZacOS-Extras catalog. Extras can be
+added or removed there without a new ZacOS release. ZacCard, a HyperCard
+stack editor, is offered in Extras. The Illustrator 9 workspace is no longer
+listed in Extras: Classic Applications installs it itself.
