@@ -32,7 +32,12 @@ static const char RELEASE[] = R"({
       "browser_download_url": "https://github.com/o/r/releases/download/v0.2.0/zacos9-session_0.2.0_amd64.deb" },
     { "name": "zacos9-greeter_0.2.0_amd64.deb",
       "digest": "sha256:2222",
-      "browser_download_url": "https://github.com/o/r/releases/download/v0.2.0/zacos9-greeter_0.2.0_amd64.deb" }
+      "browser_download_url": "https://github.com/o/r/releases/download/v0.2.0/zacos9-greeter_0.2.0_amd64.deb" },
+    { "name": "zacos9-claris-emailer_amd64.deb",
+      "browser_download_url": "https://github.com/o/r/releases/download/v0.2.0/zacos9-claris-emailer_amd64.deb" },
+    { "name": "zacos9-claris-emailer_0.1.0_amd64.deb",
+      "digest": "sha256:3333",
+      "browser_download_url": "https://github.com/o/r/releases/download/v0.2.0/zacos9-claris-emailer_0.1.0_amd64.deb" }
   ]
 })";
 
@@ -43,15 +48,18 @@ int main(int argc, char *argv[]) {
 	Release r = parseRelease(RELEASE, "amd64");
 	check(r.valid, "a release with an amd64 package is valid");
 	check(r.version == "0.2.0", "the version is the tag without its v");
-	check(r.packages.size() == 3, "the release keeps zacos9, session and greeter for amd64");
-	check(r.packages.size() == 3 &&
+	check(r.packages.size() == 4,
+		"the release keeps zacos9, session, greeter and the Claris Emailer package for amd64");
+	check(r.packages.size() == 4 &&
 		r.packages[0].name == "zacos9_0.2.0_amd64.deb" &&
 		r.packages[1].name == "zacos9-session_0.2.0_amd64.deb" &&
-		r.packages[2].name == "zacos9-greeter_0.2.0_amd64.deb",
-		"the metapackage comes first, then the packages it needs");
-	check(r.packages.size() == 3 && r.packages[0].sha256 == "abcdef0123" &&
-		r.packages[1].sha256 == "1111" && r.packages[2].sha256 == "2222",
-		"each digest is kept, lower case, without sha256:");
+		r.packages[2].name == "zacos9-greeter_0.2.0_amd64.deb" &&
+		r.packages[3].name == "zacos9-claris-emailer_0.1.0_amd64.deb",
+		"the metapackage comes first, then the packages it needs, then Claris Emailer");
+	check(r.packages.size() == 4 && r.packages[0].sha256 == "abcdef0123" &&
+		r.packages[1].sha256 == "1111" && r.packages[2].sha256 == "2222" &&
+		r.packages[3].sha256 == "3333",
+		"each digest is kept, lower case, without sha256:, and the stable alias is skipped");
 	check(r.name == "ZacOS 9 0.2.0" && r.notes == "Global menus.", "title and notes are kept");
 
 	Release old = parseRelease(R"({"tag_name":"v1.0.0","assets":[

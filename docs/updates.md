@@ -5,7 +5,8 @@ an installed ZacOS 9 current. It covers three things in one window:
 
 - **New ZacOS 9 releases.** These are GitHub releases of
   `chromasystemprofessional/Zac-OS-9` with the `zacos9_VERSION_ARCH.deb`
-  attached.
+  attached, plus the session, greeter and Claris Emailer packages when the
+  release has them.
 - **Debian's own updates.** These are security fixes, Firefox and anything
   else apt knows about, including third-party apt sources such as VS Code's.
 - **New versions of ZacOS Extras.** Extras you installed from Software's
@@ -20,9 +21,9 @@ an installed ZacOS 9 current. It covers three things in one window:
    - It asks GitHub's API for the latest release
      (`/repos/OWNER/REPO/releases/latest`). It reads the tag (`v0.2.0` means
      version `0.2.0`) and takes the packages for this machine's
-     architecture: `zacos9`, and `zacos9-session` and `zacos9-greeter` when
-     the release has them. The installed `zacos9` is compared with it using
-     `dpkg --compare-versions`.
+     architecture: `zacos9`, `zacos9-session`, `zacos9-greeter` and
+     `zacos9-claris-emailer` when the release has them. The installed
+     `zacos9` is compared with it using `dpkg --compare-versions`.
    - A repository with no releases yet (GitHub answers 404) counts as up to
      date.
    - It asks each installed extra's release repository once, and compares
@@ -41,8 +42,8 @@ an installed ZacOS 9 current. It covers three things in one window:
      - that the `zacos9` package's `Package` is `zacos9` and its `Version`
        is the release's.
    - It installs them together with the helper's `install-deb`, so the
-     `zacos9` metapackage and the `zacos9-session` and `zacos9-greeter`
-     packages it needs arrive in one apt transaction. This does not wait
+     `zacos9` metapackage, `zacos9-session`, `zacos9-greeter` and the
+     Claris Emailer edition arrive in one apt transaction. This does not wait
      for the signed repository to catch up with a new release. Each updated
      extra's `.deb` is downloaded the same way (checksum and package/version
      checked) and installed with `install-deb`; the extra's program is then
@@ -116,7 +117,8 @@ that predates Software Update.
   version needs packages the old system lacks. In that case it says to
   connect and try again.
 - **The packages on the medium.** `scripts/build-iso.sh` copies the
-  packages into the ISO's `zacos9/` folder (`config/includes.binary`).
+  packages, including `zacos9-claris-emailer`, into the ISO's `zacos9/`
+  folder (`config/includes.binary`).
 - **Trying the window out.** `ZACOS9_INSTALL_HELPER=/path/to/script` runs
   that script directly, in place of `pkexec zacos9-install`.
 

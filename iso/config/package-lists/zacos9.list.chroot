@@ -1,6 +1,7 @@
 # ZacOS 9 (built by scripts/build-debs.sh, in config/packages.chroot)
 zacos9
 zacos9-emulators
+zacos9-claris-emailer
 
 # Login: greetd with a text greeter; live sessions log straight in.
 # seatd gives the login window's compositor a seat: it runs as _greetd,

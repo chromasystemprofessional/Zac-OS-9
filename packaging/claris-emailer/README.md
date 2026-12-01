@@ -47,7 +47,10 @@ Then run the Claris Emailer setup once more so its launcher uses the fork.
 uploads it as an Actions artifact for pull requests.
 
 The main release workflow (`.github/workflows/debian.yml`) builds the same
-package from a `v*` tag and publishes two assets beside the desktop packages:
+package from a `v*` tag and publishes two assets beside the desktop packages.
+It is also part of the regular ISO package set and of Software Update's
+package set (`zacos9` recommends it), so an installed system normally
+already has it; the download below is the fallback for older systems.
 
 - `zacos9-claris-emailer_<version>_amd64.deb`, versioned;
 - `zacos9-claris-emailer_amd64.deb`, a stable alias for downloads.

@@ -44,13 +44,19 @@ Release parseRelease(const QByteArray &json, const QString &arch) {
 	const QString suffix = "_" + arch + ".deb";
 	/* The metapackage first, then the packages it needs. A release before
 	 * the 1.18.28 split has only the first. */
-	static const char *const prefixes[] = { "zacos9_", "zacos9-session_", "zacos9-greeter_" };
+	static const char *const prefixes[] = { "zacos9_", "zacos9-session_",
+		"zacos9-greeter_", "zacos9-claris-emailer_" };
 	bool have_main = false;
 	for (const char *prefix : prefixes) {
 		for (const QJsonValue &v : o.value("assets").toArray()) {
 			const QJsonObject a = v.toObject();
 			const QString name = a.value("name").toString();
-			if (!name.startsWith(prefix) || !name.endsWith(suffix)) {
+			/* The release also carries a stable alias for the Claris
+			 * Emailer setup download; the updater wants the versioned
+			 * package, not that alias. */
+			const QString stable = QString::fromLatin1(prefix) + arch + ".deb";
+			if (!name.startsWith(prefix) || !name.endsWith(suffix) ||
+					name == stable) {
 				continue;
 			}
 			const QString url = a.value("browser_download_url").toString();

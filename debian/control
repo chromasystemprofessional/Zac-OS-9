@@ -207,7 +207,8 @@ Depends: ${shlibs:Depends},
          gnupg,
          os-prober,
          plymouth
-Recommends: balena-etcher
+Recommends: balena-etcher,
+            zacos9-claris-emailer
 Suggests: zacos9-emulators
 Description: ZacOS 9 desktop and system integration
  The full ZacOS 9 system: the desktop session, the greetd login window,

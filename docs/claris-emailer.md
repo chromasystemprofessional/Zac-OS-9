@@ -220,10 +220,14 @@ packaging/claris-emailer/build-deb.sh
 
 The release workflow publishes the `.deb` with the tagged ZacOS release under
 a stable `zacos9-claris-emailer_amd64.deb` name (plus the versioned package
-and `SHA256SUMS`).  The Claris Emailer setup downloads and verifies it when
-there is no local fork or `.deb`, so the Classic Applications prompt can
-install it without a local build.  `CE_FORK_URL=...` selects another URL and
-`CE_FORK_URL=` disables the download.  You can still install it with Software,
+and `SHA256SUMS`).  It is also part of the regular ISO package set and of
+Software Update's package set: `zacos9` recommends it, the ISO installs it,
+and an update installs it alongside the desktop packages.  The Claris
+Emailer setup only downloads the package when it is missing (for example on
+an older system), verifies it against `SHA256SUMS`, and installs it; on a
+current system it finds the installed fork and just builds the profile.
+`CE_FORK_URL=...` selects another URL and `CE_FORK_URL=` disables the
+download.  You can still install it with Software,
 `sudo apt install ./zacos9-claris-emailer_*.deb`, or pass
 `CE_FORK_DEB=/path/to/zacos9-claris-emailer_*.deb`; run the setup again after
 installing so the launcher points at the fork.  See
@@ -249,10 +253,11 @@ workspace is not set up, it shows a **Classic Applications** window with:
 >
 > **Set Up**   **Later**   **Don't Ask**
 
-**Set Up** runs the installer, which downloads and verifies the
-`zacos9-claris-emailer` package from the release when it is not already
-installed, extracts the user's Emailer artwork, and then says Claris Emailer
-is in Applications.  **Later** remembers the choice for 14 days.  **Don't
+**Set Up** runs the installer.  On a current system the
+`zacos9-claris-emailer` package is already there (the ISO and Software
+Update carry it); on an older system the installer downloads and verifies
+it from the release.  It then extracts the user's Emailer artwork and says
+Claris Emailer is in Applications.  **Later** remembers the choice for 14 days.  **Don't
 Ask** stops the offer.  If the workspace is already set up, the check exits
 silently; if Old Dog has no Claris Emailer 2.0, it also exits silently.
 Claris Emailer 1.x folders are not offered.

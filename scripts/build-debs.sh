@@ -4,8 +4,9 @@
 # to install missing build tools. The package tests assume a normal user's
 # permissions.
 #
-#   scripts/build-debs.sh               # zacos9
-#   scripts/build-debs.sh --emulators   # and zacos9-emulators
+#   scripts/build-debs.sh                        # zacos9
+#   scripts/build-debs.sh --emulators            # and zacos9-emulators
+#   scripts/build-debs.sh --claris-emailer       # and zacos9-claris-emailer
 #
 # The package is built from what `git add -A` would commit: tracked and
 # new files, without anything .gitignore excludes. Build output and the
@@ -32,6 +33,16 @@ if [ -d "$HOME/.cargo/bin" ]; then
 	PATH="$HOME/.cargo/bin:$PATH"
 	export PATH
 fi
+want_emulators=
+want_claris=
+for arg in "$@"; do
+	case $arg in
+	--emulators) want_emulators=1 ;;
+	--claris-emailer) want_claris=1 ;;
+	*) echo "build-debs.sh: unknown option: $arg" >&2; exit 2 ;;
+	esac
+done
+
 out=$root/build/packages
 mkdir -p "$out"
 rm -f "$out"/zacos9*.deb
@@ -100,7 +111,17 @@ else
 fi
 cp "$work"/*.deb "$out/"
 
-if [ "${1:-}" = --emulators ]; then
+if [ -n "$want_emulators" ]; then
 	sh "$root/packaging/emulators/build-deb.sh"
+fi
+if [ -n "$want_claris" ]; then
+	# Claws Mail's source comes from Debian's source packages.
+	. /etc/os-release
+	printf 'deb-src http://deb.debian.org/debian %s main\n' \
+		"$VERSION_CODENAME" |
+		sudo_ tee /etc/apt/sources.list.d/zacos9-claris-emailer.list >/dev/null
+	sudo_ apt-get update
+	sudo_ apt-get build-dep -y --no-install-recommends claws-mail
+	CE_FORK_DEB_OUT="$out" sh "$root/packaging/claris-emailer/build-deb.sh"
 fi
 ls -l "$out"
