@@ -1,0 +1,65 @@
+diff --git a/src/mainwindow.c b/src/mainwindow.c
+index ccefbba..f9cffd7 100644
+--- a/src/mainwindow.c
++++ b/src/mainwindow.c
+@@ -174,6 +174,8 @@ static void search_folder_cb	 (GtkAction	*action,
+ 
+ static void toggle_message_cb	 (GtkAction	*action,
+ 				  gpointer	 data);
++static void toggle_folder_list_cb(GtkAction	*action,
++				  gpointer	 data);
+ static void toggle_toolbar_cb	 (GtkAction *action, GtkRadioAction *current, gpointer data);
+ static void toggle_col_headers_cb(GtkAction	*action,
+ 				  gpointer	 data);
+@@ -879,6 +881,7 @@ static GtkToggleActionEntry mainwin_toggle_entries[] = {
+ 	{"File/OfflineMode",                     NULL, N_("Offline _mode"), "<control>W", NULL, G_CALLBACK(toggle_work_offline_cb), FALSE }, /*toggle*/
+ 	{"View/ShowHide/MenuBar",                NULL, N_("Men_ubar"), "<control>F12", NULL, G_CALLBACK(toggle_menubar_cb), FALSE }, /* toggle */
+ 	{"View/ShowHide/MessageView",            NULL, N_("_Message view"), "V", NULL, G_CALLBACK(toggle_message_cb), FALSE }, /* toggle */
++	{"View/ShowFolderList",                  NULL, N_("Folder _List"), NULL, NULL, G_CALLBACK(toggle_folder_list_cb), TRUE }, /* toggle */
+ #ifndef GENERIC_UMPC
+ 	{"View/ShowHide/StatusBar",              NULL, N_("Status _bar"), NULL, NULL, G_CALLBACK(toggle_statusbar_cb), FALSE }, /* toggle */
+ #endif
+@@ -1597,7 +1600,10 @@ MainWindow *main_window_create()
+ 
+ /* View menu: Emailer's Window items first. */
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "AddressBook", "Tools/AddressBook", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "FolderList", "View/ShowFolderList", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "SeparatorFolderList", "View/---", GTK_UI_MANAGER_SEPARATOR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "NetworkLog", "Tools/NetworkLog", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "SeparatorErrorLog", "View/---", GTK_UI_MANAGER_SEPARATOR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "Toolbar", "View/ShowHide/Toolbar", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View/Toolbar", "TextBelowIcon", "View/ShowHide/Toolbar/TextBelowIcon", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View/Toolbar", "TextBesideIcon", "View/ShowHide/Toolbar/TextBesideIcon", GTK_UI_MANAGER_MENUITEM)
+@@ -4134,6 +4140,32 @@ static void mainwindow_quicksearch(GtkAction *action, gpointer data)
+ 	summaryview_activate_quicksearch(mainwin->summaryview, TRUE);
+ }
+ 
++static void toggle_folder_list_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = (MainWindow *)data;
++	gboolean visible;
++	gint width;
++
++	if (!mainwin || !mainwin->hpaned || !mainwin->folderview ||
++	    !mainwin->folderview->scrolledwin)
++		return;
++
++	visible = gtk_toggle_action_get_active(GTK_TOGGLE_ACTION(action));
++	if (visible) {
++		width = prefs_common.folderview_width;
++		if (width <= 0)
++			width = 170;
++		gtk_widget_show(mainwin->folderview->scrolledwin);
++		gtk_paned_set_position(GTK_PANED(mainwin->hpaned), width);
++	} else {
++		width = gtk_paned_get_position(GTK_PANED(mainwin->hpaned));
++		if (width > 0)
++			prefs_common.folderview_width = width;
++		gtk_paned_set_position(GTK_PANED(mainwin->hpaned), 0);
++		gtk_widget_hide(mainwin->folderview->scrolledwin);
++	}
++}
++
+ static void toggle_message_cb(GtkAction *action, gpointer data)
+ {
+ 	MainWindow *mainwin = (MainWindow *)data;

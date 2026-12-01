@@ -185,6 +185,9 @@ The thirteenth adds **Connection Status** to Window: it shows online/offline,
 the current account and its POP3/IMAP/NNTP and SMTP servers, the session
 message counts, and a button to switch online or offline.
 
+The fifteenth adds **Folder List** to Window, a check item that hides or
+shows the folder pane and keeps its width.
+
 Build it once on the machine:
 
 ```sh
@@ -213,9 +216,8 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - the remaining Emailer-only menu items (Browser,
-Folder List and the SCRIPTS menu contents) and data import - comes in later
-patches.  See
+The rest of the edition - the remaining Emailer-only menu items (Browser
+and the SCRIPTS contents) and data import - comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 
