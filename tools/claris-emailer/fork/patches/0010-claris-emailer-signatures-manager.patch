@@ -1,0 +1,252 @@
+diff --git a/src/mainwindow.c b/src/mainwindow.c
+index 5efdc3c..0a63db5 100644
+--- a/src/mainwindow.c
++++ b/src/mainwindow.c
+@@ -407,6 +407,8 @@ static void emailer_schedules_cb	(GtkAction	*action,
+ 					 gpointer	 data);
+ static void emailer_account_prefs_cb	(GtkAction	*action,
+ 					 gpointer	 data);
++static void emailer_signatures_cb	(GtkAction	*action,
++					 gpointer	 data);
+ static void emailer_accounts_cb		(GtkAction	*action,
+ 					 gpointer	 data);
+ static void emailer_service_providers_cb(GtkAction	*action,
+@@ -418,6 +420,7 @@ static void emailer_offline_cb		(GtkAction	*action,
+ static void emailer_schedules_open	(void);
+ static void emailer_service_providers_open
+ 					(void);
++static void emailer_signatures_open	(void);
+ static void plugins_open_cb	(GtkAction	*action,
+ 				  gpointer	 data);
+ 
+@@ -829,7 +832,7 @@ static GtkActionEntry mainwin_entries[] =
+ 	{"Configuration/EasySetup",                  NULL, N_("Easy _Setup..."), NULL, NULL, G_CALLBACK(emailer_easy_setup_cb) },
+ 	{"Configuration/MailActions",                NULL, N_("_Mail Actions..."), NULL, NULL, G_CALLBACK(emailer_mail_actions_cb) },
+ 	{"Configuration/Schedules",                  NULL, N_("Sch_edules..."), NULL, NULL, G_CALLBACK(emailer_schedules_cb) },
+-	{"Configuration/Signatures",                 NULL, N_("Si_gnatures..."), NULL, NULL, G_CALLBACK(emailer_account_prefs_cb) },
++	{"Configuration/Signatures",                 NULL, N_("Si_gnatures..."), NULL, NULL, G_CALLBACK(emailer_signatures_cb) },
+ 	{"Configuration/Destinations",               NULL, N_("_Destinations..."), NULL, NULL, G_CALLBACK(emailer_account_prefs_cb) },
+ 	{"Configuration/Accounts",                   NULL, N_("Acco_unts..."), NULL, NULL, G_CALLBACK(emailer_accounts_cb) },
+ 	{"Configuration/ServiceProviders",           NULL, N_("Service _Providers..."), NULL, NULL, G_CALLBACK(emailer_service_providers_cb) },
+@@ -5396,6 +5399,221 @@ static void emailer_service_providers_open(void)
+ 		account_edit_open(NULL, NULL);
+ }
+ 
++typedef struct _EmailerSignatureDialog EmailerSignatureDialog;
++struct _EmailerSignatureDialog {
++	GtkWidget *dialog;
++	GtkWidget *combo;
++	GtkWidget *path_label;
++	GtkWidget *textview;
++	GtkWidget *save_btn;
++	GList *accounts;
++	PrefsAccount *account;
++	gboolean loading;
++};
++
++static gchar *emailer_signature_path(PrefsAccount *account)
++{
++	if (!account || !account->sig_path || !*account->sig_path)
++		return NULL;
++	if (g_path_is_absolute(account->sig_path))
++		return g_strdup(account->sig_path);
++	return g_build_filename(get_home_dir(), account->sig_path, NULL);
++}
++
++static void emailer_signature_set_text(EmailerSignatureDialog *dialog,
++				       const gchar *text)
++{
++	GtkTextBuffer *buffer;
++
++	buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(dialog->textview));
++	gtk_text_buffer_set_text(buffer, text ? text : "", -1);
++}
++
++static void emailer_signature_load(EmailerSignatureDialog *dialog)
++{
++	gchar *path;
++	gchar *text = NULL;
++	gboolean editable = FALSE;
++
++	dialog->loading = TRUE;
++	path = emailer_signature_path(dialog->account);
++	if (!dialog->account) {
++		gtk_label_set_text(GTK_LABEL(dialog->path_label),
++				_("No account is set up."));
++		emailer_signature_set_text(dialog, "");
++	} else if (dialog->account->sig_type == SIG_COMMAND) {
++		gtk_label_set_text(GTK_LABEL(dialog->path_label),
++				_("This account generates its signature with a command."));
++		emailer_signature_set_text(dialog, "");
++	} else if (!path) {
++		gtk_label_set_text(GTK_LABEL(dialog->path_label),
++				_("This account has no signature file."));
++		emailer_signature_set_text(dialog, "");
++	} else {
++		gchar *display = g_strdup_printf(_("Signature file: %s"), path);
++		gtk_label_set_text(GTK_LABEL(dialog->path_label), display);
++		g_free(display);
++		if (g_file_get_contents(path, &text, NULL, NULL)) {
++			if (g_utf8_validate(text, -1, NULL)) {
++				emailer_signature_set_text(dialog, text);
++				editable = TRUE;
++			} else {
++				gtk_label_set_text(GTK_LABEL(dialog->path_label),
++						_("The signature file is not UTF-8 text."));
++				emailer_signature_set_text(dialog, "");
++			}
++			g_free(text);
++		} else {
++			emailer_signature_set_text(dialog, "");
++			editable = TRUE;
++		}
++	}
++	gtk_widget_set_sensitive(dialog->textview, editable);
++	gtk_widget_set_sensitive(dialog->save_btn, editable);
++	dialog->loading = FALSE;
++	g_free(path);
++}
++
++static gboolean emailer_signature_save(EmailerSignatureDialog *dialog)
++{
++	GtkTextBuffer *buffer;
++	GtkTextIter start, end;
++	gchar *text;
++	gchar *path;
++	GError *error = NULL;
++	gboolean saved = FALSE;
++
++	if (!dialog->account || dialog->account->sig_type != SIG_FILE)
++		return FALSE;
++	path = emailer_signature_path(dialog->account);
++	if (!path)
++		return FALSE;
++	buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(dialog->textview));
++	gtk_text_buffer_get_start_iter(buffer, &start);
++	gtk_text_buffer_get_end_iter(buffer, &end);
++	text = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
++	if (g_file_set_contents(path, text, -1, &error)) {
++		saved = TRUE;
++	} else {
++		alertpanel_error(_("Could not save the signature file:\n%s"),
++				error ? error->message : path);
++		g_clear_error(&error);
++	}
++	g_free(text);
++	g_free(path);
++	return saved;
++}
++
++static void emailer_signature_account_changed(GtkComboBox *combo, gpointer data)
++{
++	EmailerSignatureDialog *dialog = (EmailerSignatureDialog *)data;
++	gint index;
++
++	if (dialog->loading)
++		return;
++	index = gtk_combo_box_get_active(combo);
++	if (index < 0)
++		return;
++	dialog->account = g_list_nth_data(dialog->accounts, index);
++	emailer_signature_load(dialog);
++}
++
++static void emailer_signatures_open(void)
++{
++	MainWindow *mainwin = mainwindow_get_mainwindow();
++	EmailerSignatureDialog dialog;
++	GtkWidget *content;
++	GtkWidget *vbox;
++	GtkWidget *hbox;
++	GtkWidget *label;
++	GtkWidget *scrolled;
++	GList *cur;
++	gint index = 0;
++	gint selected = 0;
++	gint response;
++
++	memset(&dialog, 0, sizeof(dialog));
++	dialog.accounts = account_get_list();
++
++	dialog.dialog = gtk_dialog_new_with_buttons(_("Signatures"), NULL, 0,
++			_("_Save"), GTK_RESPONSE_OK,
++			_("_Close"), GTK_RESPONSE_CLOSE, NULL);
++	gtk_window_set_position(GTK_WINDOW(dialog.dialog), GTK_WIN_POS_CENTER);
++	gtk_window_set_default_size(GTK_WINDOW(dialog.dialog), 520, 360);
++	gtk_window_set_transient_for(GTK_WINDOW(dialog.dialog),
++			GTK_WINDOW(mainwin->window));
++	gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog.dialog), TRUE);
++	gtk_dialog_set_default_response(GTK_DIALOG(dialog.dialog),
++			GTK_RESPONSE_CLOSE);
++
++	content = gtk_dialog_get_content_area(GTK_DIALOG(dialog.dialog));
++	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
++	gtk_container_set_border_width(GTK_CONTAINER(vbox), 12);
++	gtk_box_pack_start(GTK_BOX(content), vbox, TRUE, TRUE, 0);
++
++	hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
++	gtk_box_pack_start(GTK_BOX(vbox), hbox, FALSE, FALSE, 0);
++	label = gtk_label_new(_("Account:"));
++	gtk_box_pack_start(GTK_BOX(hbox), label, FALSE, FALSE, 0);
++	dialog.combo = gtk_combo_box_text_new();
++	for (cur = dialog.accounts; cur != NULL; cur = cur->next) {
++		PrefsAccount *account = (PrefsAccount *)cur->data;
++		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(dialog.combo),
++				account->account_name ?
++					account->account_name : _("Untitled"));
++		if (account == cur_account)
++			selected = index;
++		index++;
++	}
++	gtk_combo_box_set_active(GTK_COMBO_BOX(dialog.combo),
++			dialog.accounts ? selected : -1);
++	gtk_box_pack_start(GTK_BOX(hbox), dialog.combo, TRUE, TRUE, 0);
++
++	dialog.path_label = gtk_label_new("");
++	gtk_label_set_xalign(GTK_LABEL(dialog.path_label), 0.0);
++	gtk_label_set_ellipsize(GTK_LABEL(dialog.path_label),
++			PANGO_ELLIPSIZE_MIDDLE);
++	gtk_label_set_selectable(GTK_LABEL(dialog.path_label), TRUE);
++	gtk_box_pack_start(GTK_BOX(vbox), dialog.path_label, FALSE, FALSE, 0);
++
++	scrolled = gtk_scrolled_window_new(NULL, NULL);
++	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled),
++			GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
++	gtk_widget_set_size_request(scrolled, 440, 220);
++	gtk_box_pack_start(GTK_BOX(vbox), scrolled, TRUE, TRUE, 0);
++	dialog.textview = gtk_text_view_new();
++	gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(dialog.textview),
++			GTK_WRAP_WORD_CHAR);
++	gtk_container_add(GTK_CONTAINER(scrolled), dialog.textview);
++
++	dialog.save_btn = gtk_dialog_get_widget_for_response(
++			GTK_DIALOG(dialog.dialog), GTK_RESPONSE_OK);
++
++	dialog.account = dialog.accounts ?
++		(PrefsAccount *)g_list_nth_data(dialog.accounts, selected) : NULL;
++	emailer_signature_load(&dialog);
++
++	g_signal_connect(G_OBJECT(dialog.combo), "changed",
++			G_CALLBACK(emailer_signature_account_changed), &dialog);
++
++	gtk_widget_show_all(dialog.dialog);
++	do {
++		response = gtk_dialog_run(GTK_DIALOG(dialog.dialog));
++		if (response == GTK_RESPONSE_OK) {
++			if (emailer_signature_save(&dialog))
++				break;
++		} else {
++			break;
++		}
++	} while (TRUE);
++	gtk_widget_destroy(dialog.dialog);
++}
++
++static void emailer_signatures_cb(GtkAction *action, gpointer data)
++{
++	emailer_signatures_open();
++}
++
+ static void emailer_easy_setup_cb(GtkAction *action, gpointer data)
+ {
+ 	MainWindow *mainwin = (MainWindow *)data;

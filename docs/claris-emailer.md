@@ -164,6 +164,10 @@ edit tools below.  Emailer items with no Claws Mail equivalent (Open, Close,
 Cut/Paste, Undo, spelling, Print One, address-book import/export) are not
 shown yet.
 
+The tenth makes **Setup > Signatures** a real window: choose an account, edit
+its signature file in place, and save.  Accounts whose signature comes from a
+command, or that have no signature file, are shown read-only.
+
 Build it once on the machine:
 
 ```sh
@@ -192,8 +196,8 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - Emailer's Window menu contents, a dedicated
-Signatures manager and data import - comes in later patches.  See
+The rest of the edition - Emailer's Window menu contents and data import -
+comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 

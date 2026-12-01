@@ -115,6 +115,16 @@ for expected in ("File/SaveAsText", "Save As _Text...", "_Quit",
 assert "0009-claris-emailer-file-edit-menus.patch" in series.read_text(), \
     "the File/Edit menu patch is not in the series"
 
+signatures = fork / "patches" / "0010-claris-emailer-signatures-manager.patch"
+assert signatures.is_file(), "the Signatures manager patch is missing"
+signatures_text = signatures.read_text()
+for expected in ("emailer_signatures_open", "emailer_signature_save",
+                 "Signature file: %s", "emailer_signature_account_changed"):
+    assert expected in signatures_text, \
+        f"the Signatures manager patch is missing {expected}"
+assert "0010-claris-emailer-signatures-manager.patch" in series.read_text(), \
+    "the Signatures manager patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"
