@@ -86,20 +86,76 @@ the user's Claws Mail profile.
 
 ### Differences that Claws Mail cannot remove
 
-- The menus stay Claws Mail's (File, Edit, View, Message, Tools,
-  Configuration, Help).  Emailer's Mail/Folder/Setup/Window/SCRIPTS menus and
-  its menu wording are not replaced.
+- Without the Claris Emailer edition (below), the menus stay Claws Mail's
+  (File, Edit, View, Message, Tools, Configuration, Help).  With it, the
+  top-level titles and the Folder menu are Emailer's; the contents inside the
+  other menus are still Claws Mail's.
 - The Claws Mail toolbar style is icons with the text below, as Emailer's;
   the labels are Emailer's, the widgets are Claws Mail's.
-- Emailer's Mercury splash and `Claris Emailer` wordmark are extracted for
-  the colour palette, but Claws Mail has no splash screen or replaceable
-  About artwork, so they are not shown.
+- With the edition, the Address Book can show the current book as a card
+  file (**View > Card view**) or as Claws Mail's list (**View > List view**).
+  A card selects its address; Return or a double-click edits it.  Groups are
+  still list rows, not group cards.
+- Emailer's Mercury splash and `Claris Emailer` wordmark are extracted from
+  the user's own installation; the edition shows them as a startup splash.
+  Stock Claws Mail has no splash screen, and About artwork is not replaced.
 - Emailer-only features - mail actions, schedules, destinations, Claris
   OfficeMail and other service providers - have no Claws Mail equivalent.
   Accounts, SMTP/POP/IMAP settings and mail are not copied from the Classic
   application; the first launch configures them in the Claris Emailer
   profile.
 - The Classic Claris Emailer keeps running in Old Dog.
+
+## Claris Emailer edition (the Claws Mail fork)
+
+The menus are built into Claws Mail, so the Emailer menu bar is a fork rather
+than a profile setting.  `tools/claris-emailer/fork` carries a small patch
+series against Debian's Claws Mail 4.3.1; the first patch gives the fork
+Emailer's name and top-level menu titles (File, Edit, Mail, Folder, Setup,
+Window, SCRIPTS, Help), moves the address book and the connection/error logs
+to Window, and changes the title, About, exit prompt and CLI wording.  The
+second adds Emailer's Folder menu: New Folder, New Subfolder, Open Folder,
+Edit Folder and Delete Folder for the selected folder.  The third shows the
+Mercury splash (`splash.png` in the profile, made by the setup from the
+user's PICT resources) while the program starts, for at least 1.2 seconds.
+The fourth turns the Address Book's list into a card file: a hidden List/Cards
+notebook draws each person in the current book as a card, and the Address
+Book's **View** menu switches between **List view** and **Card view**.  A
+card selects the same address as its list row; Return or a double-click
+opens it.  Search and edits refresh the cards with the list.
+
+Build it once on the machine:
+
+```sh
+sudo apt build-dep claws-mail
+tools/claris-emailer/fork/build-claris-emailer.sh
+```
+
+The fork installs to `~/.local/opt/claris-emailer`; re-run the Claris
+Emailer setup so its launcher uses that binary.  Without it the setup keeps
+using Debian's `claws-mail`, and the same artwork/profile is used either way.
+`CE_CLAWS=/path/to/claws-mail` selects a different binary explicitly.
+
+The same fork is available as the `zacos9-claris-emailer` package, which
+installs under `/usr/lib/zacos9/claris-emailer` without replacing Debian's
+`claws-mail`:
+
+```sh
+sudo apt build-dep claws-mail
+packaging/claris-emailer/build-deb.sh
+```
+
+The CI workflow `Claris Emailer package` uploads the `.deb` as an Actions
+artifact.  Install it with Software, `sudo apt install
+./zacos9-claris-emailer_*.deb`, or pass it to the setup as
+`CE_FORK_DEB=/path/to/zacos9-claris-emailer_*.deb`; run the setup again after
+installing so the launcher points at the fork.  See
+[`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
+
+The rest of the edition - Emailer's Setup windows (mail actions, schedules,
+destinations) and data import - comes in later patches.  See
+[`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
+for the patch list and roadmap.
 
 ## Automatic offer at login
 

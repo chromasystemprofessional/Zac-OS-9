@@ -1,0 +1,79 @@
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+fork = root / "tools" / "claris-emailer" / "fork"
+
+series = fork / "series"
+assert series.is_file(), "the fork has no series file"
+patches = [line.strip() for line in series.read_text().splitlines()
+           if line.strip() and not line.lstrip().startswith("#")]
+assert patches, "the series is empty"
+
+seen = set()
+for name in patches:
+    patch = fork / "patches" / name
+    assert patch.is_file(), f"missing patch {name}"
+    text = patch.read_text()
+    assert text.startswith("diff --git a/"), f"{name} is not a git-style patch"
+    assert ".." not in name and "/" not in name, f"bad patch name {name}"
+    seen.add(name)
+
+branding = fork / "patches" / "0001-claris-emailer-branding-and-menus.patch"
+assert branding.is_file(), "the branding patch is missing"
+text = branding.read_text()
+for expected in ("src/mainwindow.c", "src/main.c", "src/gtk/about.c",
+                 "src/common/version.h.in"):
+    assert f"a/{expected}" in text, f"the branding patch no longer touches {expected}"
+assert 'N_("_Mail")' in text, "the Mail menu is missing"
+assert 'N_("_Setup")' in text, "the Setup menu is missing"
+assert 'N_("_Window")' in text, "the Window menu is missing"
+
+folder = fork / "patches" / "0002-claris-emailer-folder-menu.patch"
+assert folder.is_file(), "the Folder menu patch is missing"
+folder_text = folder.read_text()
+for expected in ("folderview_new_folder_cb", "folderview_new_subfolder_cb",
+                 "folderview_edit_folder_cb", "folderview_delete_folder_cb",
+                 '"/Menu/Folder"'):
+    assert expected in folder_text, f"the Folder menu patch is missing {expected}"
+assert "0002-claris-emailer-folder-menu.patch" in series.read_text(), \
+    "the Folder menu patch is not in the series"
+
+splash = fork / "patches" / "0003-claris-emailer-splash.patch"
+assert splash.is_file(), "the splash patch is missing"
+splash_text = splash.read_text()
+for expected in ("claris_splash_show", "claris_splash_wait",
+                 'get_rc_dir(), G_DIR_SEPARATOR_S, "splash.png"'):
+    assert expected in splash_text, f"the splash patch is missing {expected}"
+assert "0003-claris-emailer-splash.patch" in series.read_text(), \
+    "the splash patch is not in the series"
+
+cards = fork / "patches" / "0004-claris-emailer-card-address-book.patch"
+assert cards.is_file(), "the Address Book card patch is missing"
+cards_text = cards.read_text()
+for expected in ("GtkFlowBox", "addressbook_cards_refresh",
+                 "addressbook_card_new", '"View/Cards"',
+                 '_("Address Book")'):
+    assert expected in cards_text, \
+        f"the Address Book card patch is missing {expected}"
+assert "0004-claris-emailer-card-address-book.patch" in series.read_text(), \
+    "the Address Book card patch is not in the series"
+
+build = fork / "build-claris-emailer.sh"
+assert build.is_file(), "the fork has no build script"
+assert "patch -p1" in build.read_text(), "the build script does not apply the series"
+
+package = root / "packaging" / "claris-emailer"
+for path in ("build-deb.sh", "debian/control", "debian/rules",
+             "debian/changelog", "debian/source/format",
+             "debian/zacos9-claris-emailer.install"):
+    assert (package / path).is_file(), f"missing packaging file {path}"
+control = (package / "debian" / "control").read_text()
+assert "Package: zacos9-claris-emailer" in control, "wrong package name"
+assert "Build-Depends: debhelper-compat" in control, "the package has no build deps"
+rules = (package / "debian" / "rules").read_text()
+assert "--prefix=/usr/lib/zacos9/claris-emailer" in rules, "wrong private prefix"
+assert (root / ".github" / "workflows" / "claris-emailer.yml").is_file(), \
+    "the package workflow is missing"
+
+print("ok    Claris Emailer fork series and branding patch")

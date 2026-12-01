@@ -1,0 +1,62 @@
+name: Claris Emailer package
+
+# Build the private-prefix Claws Mail fork package.  It is not part of the
+# ZacOS ISO: the Claris Emailer workspace uses Debian's claws-mail when the
+# fork is absent, and this package when it is installed.
+
+on:
+  push:
+    branches: [main, "agents/**"]
+    paths:
+      - "packaging/claris-emailer/**"
+      - "tools/claris-emailer/fork/**"
+      - ".github/workflows/claris-emailer.yml"
+  pull_request:
+    paths:
+      - "packaging/claris-emailer/**"
+      - "tools/claris-emailer/fork/**"
+      - ".github/workflows/claris-emailer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: claris-emailer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    container: debian:13
+    timeout-minutes: 45
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Add Debian source packages
+        run: |
+          . /etc/os-release
+          printf 'deb-src http://deb.debian.org/debian %s main\n' \
+            "$VERSION_CODENAME" > /etc/apt/sources.list.d/deb-src.list
+          apt-get update
+
+      - name: Install Claws Mail build dependencies
+        run: |
+          apt-get install -y --no-install-recommends \
+            ca-certificates git build-essential devscripts debhelper
+          apt-get build-dep -y --no-install-recommends claws-mail
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Build the Claris Emailer package
+        run: packaging/claris-emailer/build-deb.sh
+
+      - name: Upload the package
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zacos9-claris-emailer
+          path: packaging/claris-emailer/dist/*.deb
+          if-no-files-found: error
+          retention-days: 14

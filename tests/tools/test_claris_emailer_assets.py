@@ -118,6 +118,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-claris-emailer-") as temporary:
             "Address Book", "New Message", "Connect Now",
             "Folders with Unprocessed Mail", "Find", "Connection Log",
             "Reply", "Forward", "File Message", "Print", "Delete")),
+        (b"PICT", 128, pict(8, 8)),
         (b"PICT", 132, pict(8, 8)),
         (b"PICT", 135, pict(8, 8)),
     ])
@@ -160,6 +161,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-claris-emailer-") as temporary:
     assert f"pixmap_theme_path={theme}" in clawsrc, clawsrc
     assert "toolbar_style=3" in clawsrc, clawsrc
     assert (profile / "ready").is_file()
+    assert (profile / "splash.png").is_file(), "the splash was not written"
 
     assert icon.is_file(), "application icon was not written"
     with Image.open(icon) as image:

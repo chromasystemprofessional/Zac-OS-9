@@ -271,6 +271,13 @@
 {prefix}/share/zacos9/tools/ai9/preferences-template.xml
 {prefix}/share/zacos9/tools/build_cursors.py
 {prefix}/share/zacos9/tools/claris-emailer/claris-emailer-assets.py
+{prefix}/share/zacos9/tools/claris-emailer/fork/README.md
+{prefix}/share/zacos9/tools/claris-emailer/fork/build-claris-emailer.sh
+{prefix}/share/zacos9/tools/claris-emailer/fork/patches/0001-claris-emailer-branding-and-menus.patch
+{prefix}/share/zacos9/tools/claris-emailer/fork/patches/0002-claris-emailer-folder-menu.patch
+{prefix}/share/zacos9/tools/claris-emailer/fork/patches/0003-claris-emailer-splash.patch
+{prefix}/share/zacos9/tools/claris-emailer/fork/patches/0004-claris-emailer-card-address-book.patch
+{prefix}/share/zacos9/tools/claris-emailer/fork/series
 {prefix}/share/zacos9/tools/claris-emailer/install-claris-emailer.sh
 {prefix}/share/zacos9/tools/classic/classic-apps.py
 {prefix}/share/zacos9/tools/extract-macos9-theme.py

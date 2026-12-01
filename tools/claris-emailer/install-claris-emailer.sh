@@ -15,13 +15,56 @@ TOOLS=$(dirname "$HERE")
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/zacos9/claris-emailer
 BASE_THEME=${CE_BASE_THEME:-/usr/share/themes/ZacOS9}
 SOURCE=${CE_SOURCE:-${CLASSIC_APP_PATH:-$HOME/Classic/Claris Emailer Folder}}
-CLAWS=${CE_CLAWS:-$(command -v claws-mail || true)}
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'install-claris-emailer: %s\n' "$*" >&2; exit 1; }
 
+# Optional: install a zacos9-claris-emailer .deb (from the package workflow
+# or a local build) before looking for the fork.
+APPSTORE_HELPER=${ZACOS9_APPSTORE_HELPER:-/usr/libexec/zacos9/zacos9-appstore-helper}
+install_fork_deb() {
+    deb=$1
+    [ -f "$deb" ] || die "there is no package at $deb"
+    say "Installing the Claris Emailer edition from $deb"
+    if [ "$(id -u)" -eq 0 ]; then
+        if [ -x "$APPSTORE_HELPER" ]; then
+            "$APPSTORE_HELPER" install-deb "$deb"
+        else
+            apt-get install -y "$deb"
+        fi
+    else
+        command -v pkexec >/dev/null 2>&1 ||
+            die "pkexec is needed to install the Claris Emailer edition"
+        if [ -x "$APPSTORE_HELPER" ]; then
+            pkexec "$APPSTORE_HELPER" install-deb "$deb"
+        else
+            pkexec apt-get install -y "$deb"
+        fi
+    fi || die "installing the Claris Emailer edition was canceled or failed"
+}
+
+fork_bin=
+if [ -x "/usr/lib/zacos9/claris-emailer/bin/claws-mail" ]; then
+    fork_bin="/usr/lib/zacos9/claris-emailer/bin/claws-mail"
+fi
+if [ -n "${CE_FORK_DEB:-}" ] && [ -z "$fork_bin" ]; then
+    case "$CE_FORK_DEB" in
+    /*) ;;
+    *) CE_FORK_DEB=$(pwd)/$CE_FORK_DEB ;;
+    esac
+    install_fork_deb "$CE_FORK_DEB"
+fi
+for candidate in "$HOME/.local/opt/claris-emailer/bin/claws-mail" \
+                 "/usr/lib/zacos9/claris-emailer/bin/claws-mail"; do
+    if [ -x "$candidate" ]; then
+        fork_bin=$candidate
+        break
+    fi
+done
+CLAWS=${CE_CLAWS:-${fork_bin:-$(command -v claws-mail || true)}}
+
 [ -n "$CLAWS" ] && [ -x "$CLAWS" ] ||
-    die "Claws Mail is not installed. Install 'Claws Mail' in Software, then set this up again."
+    die "Claws Mail is not installed. Install 'Claws Mail' in Software, build tools/claris-emailer/fork, or pass CE_FORK_DEB=zacos9-claris-emailer_*.deb."
 command -v python3 >/dev/null 2>&1 ||
     die "python3 is needed to read the Claris Emailer resources."
 
