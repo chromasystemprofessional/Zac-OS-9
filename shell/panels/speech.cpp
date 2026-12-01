@@ -75,6 +75,12 @@ public:
 		QObject::connect(&m_unpack, &QProcess::finished, this, [this](int code) {
 			finishUnpack(code);
 		});
+		QObject::connect(&m_unpack, &QProcess::errorOccurred, this,
+			[this](QProcess::ProcessError e) {
+				if (e == QProcess::FailedToStart) {
+					failed("The Piper archive could not be unpacked. Try again later.");
+				}
+			});
 		const int ky = G3 + 1 + PL_GROUP_MARGIN_TOP;
 		m_kind.add("Classic voice", QPoint(M + IN, ky));
 		m_kind.add("Modern voice", QPoint(M + IN, ky + 20));
@@ -88,7 +94,19 @@ public:
 		m_try = PanelButton("Try Voice",
 			QRect(W - M - IN - 4 - TRY_W, ky + (KIND_H - 1 - PL_GROUP_MARGIN_TOP -
 				PL_GROUP_MARGIN - PL_BUTTON_H) / 2, TRY_W, PL_BUTTON_H));
-		m_try.clicked = [] { pl_speak("Hello. This is how I sound."); };
+		m_try.clicked = [this] {
+			/* Do not let an unavailable list fall back to the default
+			 * module's Classic voice: say why instead. */
+			if ((pl_speech_neural() && !m_neural.enabled) ||
+					(pl_speech_modern() && !m_modern.enabled)) {
+				m_error = "That voice list isn't ready. See the note below the lists.";
+				update();
+				return;
+			}
+			m_error.clear();
+			pl_speak("Hello. This is how I sound.");
+			update();
+		};
 		/* -100..100 in nine steps of 25; the middle is speech-dispatcher's own. */
 		placeSlider(m_rate, G4, 9, pl_speech_rate() / 25 + 4, "Slow", "Fast");
 		m_rate.changed = [](int step) {
@@ -159,14 +177,15 @@ private:
 	QString m_error;
 	bool m_noSpeechd = false;
 	bool m_showDownload = true;
-	QProcess m_list, m_modules;
+	QProcess m_list, m_modules, m_piper;
 
 	struct ModernInfo {
 		QString name, gender, language;
 	};
 	QList<ModernInfo> m_modernInfos; /* from RHVoice's voice files */
 	QStringList m_synthNames; /* every NAME `spd-say -L` lists */
-	bool m_gotVoices = false, m_gotModules = false;
+	QStringList m_piperVoices; /* what `spd-say -o piper -L` answers */
+	bool m_gotVoices = false, m_gotModules = false, m_gotPiper = false;
 	bool m_hasRhvoice = false, m_hasPiper = false, m_bounced = false;
 
 	/* The Neural fetch: queued downloads, then unpacking and setup. */
@@ -174,6 +193,7 @@ private:
 	QList<PiperDownload> m_queue;
 	QNetworkReply *m_reply = nullptr;
 	qint64 m_doneBytes = 0; /* finished files, for the progress note */
+	qint64 m_totalBytes = 0; /* the files this run actually fetches */
 	bool m_downloading = false;
 	QString m_progress;
 
@@ -252,8 +272,6 @@ private:
 			const QStringList lines = QString::fromUtf8(m_modules.readAllStandardOutput()).split('\n');
 			m_hasRhvoice = std::any_of(lines.cbegin(), lines.cend(),
 				[](const QString &line) { return line.trimmed() == "rhvoice"; });
-			m_hasPiper = std::any_of(lines.cbegin(), lines.cend(),
-				[](const QString &line) { return line.trimmed() == "piper"; });
 			m_gotModules = true;
 			fillModern();
 			fillNeural();
@@ -263,12 +281,50 @@ private:
 			fillModern();
 			fillNeural();
 		});
+		/* `-O` lists every configured module, dead or alive. Asking the
+		 * piper module for its voices proves it really answers, so a
+		 * crashed module shows as "No neural voices" (and Download can
+		 * repair it) instead of silently speaking with Classic. */
+		QObject::connect(&m_piper, &QProcess::finished, this, [this] {
+			m_piperVoices.clear();
+			const QStringList lines = QString::fromUtf8(m_piper.readAllStandardOutput()).split('\n');
+			for (const QString &line : lines.mid(1)) {
+				const QStringList f = line.simplified().split(' ');
+				if (f.size() >= 3) {
+					m_piperVoices << f.mid(0, f.size() - 2).join(' ');
+				}
+			}
+			/* A missing module makes speech-dispatcher list the default
+			 * module's voices instead: require one of ours. */
+			m_hasPiper = false;
+			for (const PiperVoice &voice : piperVoices()) {
+				for (const QString &synth : m_piperVoices) {
+					if (synth.compare(voice.id, Qt::CaseInsensitive) == 0) {
+						m_hasPiper = true;
+						break;
+					}
+				}
+				if (m_hasPiper) {
+					break;
+				}
+			}
+			m_gotPiper = true;
+			fillModern();
+			fillNeural();
+		});
+		QObject::connect(&m_piper, &QProcess::errorOccurred, this, [this] {
+			m_hasPiper = false;
+			m_gotPiper = true;
+			fillModern();
+			fillNeural();
+		});
 		relist();
 	}
 
 	void relist() {
 		m_list.start("spd-say", { "-L" });
 		m_modules.start("spd-say", { "-O" });
+		m_piper.start("spd-say", { "-o", "piper", "-L" });
 	}
 
 	void fillClassic(const QStringList &lines) {
@@ -393,55 +449,66 @@ private:
 	}
 
 	void fillNeural() {
-		if (!m_gotVoices || !m_gotModules) {
+		if (!m_gotVoices || !m_gotModules || !m_gotPiper) {
 			return;
 		}
 		m_neuralValues.clear();
 		m_neural.items.clear();
+		m_neural.enabled = false;
 		const bool present = piperVoicesPresent();
 		m_showDownload = !present && !m_downloading;
-		if (present && (m_hasPiper || m_noSpeechd) && !m_downloading) {
+		if (present && m_hasPiper && !m_noSpeechd && !m_downloading) {
 			char current[96] = "";
 			pl_setting("speech-voice-neural", current, sizeof(current));
+			/* Only the voices the module itself answered for: a missing
+			 * or half-installed pair must not look selectable. */
 			for (const PiperVoice &voice : piperVoices()) {
-				QString value = voice.id;
-				for (const QString &synth : m_synthNames) {
+				QString value;
+				for (const QString &synth : m_piperVoices) {
 					if (synth.compare(voice.id, Qt::CaseInsensitive) == 0) {
 						value = synth;
 						break;
 					}
 				}
+				if (value.isEmpty()) {
+					continue;
+				}
 				m_neuralValues << value;
 				m_neural.items.emplace_back(voice.label + " (" + voice.gender + ")");
 			}
-			m_neural.selected = 0;
-			for (int i = 0; i < m_neuralValues.size(); i++) {
-				if (m_neuralValues[i] == QString::fromUtf8(current)) {
-					m_neural.selected = i;
-					break;
-				}
-			}
-			if (m_neuralValues[m_neural.selected] != QString::fromUtf8(current)) {
+			if (!m_neuralValues.isEmpty()) {
 				m_neural.selected = 0;
-				pl_setting_set("speech-voice-neural",
-					m_neuralValues[0].toUtf8().constData());
+				for (int i = 0; i < m_neuralValues.size(); i++) {
+					if (m_neuralValues[i] == QString::fromUtf8(current)) {
+						m_neural.selected = i;
+						break;
+					}
+				}
+				if (m_neuralValues[m_neural.selected] != QString::fromUtf8(current)) {
+					m_neural.selected = 0;
+					pl_setting_set("speech-voice-neural",
+						m_neuralValues[0].toUtf8().constData());
+				}
+				m_neural.enabled = true;
+			} else {
+				m_neural.items = { PopupItem("No neural voices", false) };
 			}
-			m_neural.enabled = true;
 		} else if (present && !m_noSpeechd && !m_downloading) {
 			/* Fetched but speech-dispatcher hasn't loaded the module:
 			 * once per opening, restart it and look again. */
 			if (!m_bounced) {
 				m_bounced = true;
 				m_neural.items = { PopupItem("Starting neural voices…", false) };
-				m_neural.enabled = false;
 				restartSpeech();
 			} else {
+				/* The files are there but the module still won't
+				 * answer: offer Download to rewrite the wrapper, module
+				 * file and speechd.conf block. */
 				m_neural.items = { PopupItem("No neural voices", false) };
-				m_neural.enabled = false;
+				m_showDownload = true;
 			}
 		} else if (!m_downloading) {
 			m_neural.items = { PopupItem("No neural voices", false) };
-			m_neural.enabled = false;
 		}
 		refreshNotes();
 		update();
@@ -464,6 +531,9 @@ private:
 				"(female) and Ryan (male).").arg(QString::number(mb, 'f', 0)));
 			m_notes.push_back(QString("Amy and Ryan come from rhasspy/piper-voices; "
 				"Ryan's dataset is CC BY-NC-SA 4.0."));
+		} else if (m_bounced && !m_hasPiper) {
+			m_notes.push_back(QString("Neural voices aren't running. Press Download "
+				"to repair them."));
 		}
 	}
 
@@ -487,16 +557,28 @@ private:
 			update();
 			return;
 		}
+		m_error.clear();
 		m_queue.clear();
 		m_doneBytes = 0;
+		m_totalBytes = 0;
 		for (const PiperDownload &d : piperDownloads()) {
+			/* A working binary means the archive can be skipped: a repair
+			 * only has to rewrite the voice files, wrapper and module. */
+			if (d.dest == piperTarballPath() &&
+					QFileInfo(piperBinary()).isExecutable()) {
+				continue;
+			}
 			if (d.size > 0 && QFileInfo(d.dest).size() == d.size) {
-				m_doneBytes += d.size;
 				continue;
 			}
 			m_queue.append(d);
+			m_totalBytes += d.size;
 		}
 		if (m_queue.isEmpty()) {
+			/* Everything is in place, or only the helper files need
+			 * rewriting. finishUnpack checks m_downloading, so mark the
+			 * install in progress before calling it. */
+			m_downloading = true;
 			finishDownload();
 			return;
 		}
@@ -520,7 +602,8 @@ private:
 		QObject::connect(m_reply, &QNetworkReply::downloadProgress, this,
 			[this](qint64 received, qint64) {
 				const double mb = (m_doneBytes + received) / 1048576.0;
-				const double total = piperDownloadBytes() / 1048576.0;
+				const qint64 totalBytes = m_totalBytes > 0 ? m_totalBytes : piperDownloadBytes();
+				const double total = totalBytes / 1048576.0;
 				m_progress = QString("Downloading… %1 of %2 MB")
 					.arg(QString::number(mb, 'f', 0), QString::number(total, 'f', 0));
 				refreshNotes();
@@ -537,9 +620,15 @@ private:
 				failed(detail);
 				return;
 			}
+			const QByteArray body = reply->readAll();
+			if (current.size > 0 && body.size() != current.size) {
+				reply->deleteLater();
+				failed("The download was incomplete. Try again later.");
+				return;
+			}
 			QDir().mkpath(QFileInfo(current.dest).absolutePath());
 			QFile out(current.dest);
-			if (!out.open(QIODevice::WriteOnly) || out.write(reply->readAll()) < 0) {
+			if (!out.open(QIODevice::WriteOnly) || out.write(body) < 0) {
 				reply->deleteLater();
 				failed("The download could not be saved. Try again later.");
 				return;
@@ -548,18 +637,31 @@ private:
 			reply->deleteLater();
 			nextDownload();
 		});
+		const qint64 totalBytes = m_totalBytes > 0 ? m_totalBytes : piperDownloadBytes();
 		m_progress = QString("Downloading… %1 of %2 MB")
 			.arg(QString::number(m_doneBytes / 1048576.0, 'f', 0),
-				QString::number(piperDownloadBytes() / 1048576.0, 'f', 0));
+				QString::number(totalBytes / 1048576.0, 'f', 0));
 		refreshNotes();
 	}
 
 	void finishDownload() {
 		/* Unpack the binary, write the wrapper, the module and the
-		 * speechd.conf block, then restart speech and look again. */
+		 * speechd.conf block, then restart speech and look again. A
+		 * repair often has no archive: the binary is already unpacked. */
 		QDir().mkpath(piperBaseDir());
 		QDir().mkpath(piperVoiceDir());
 		QDir().mkpath(piperModulesDir());
+		if (QFileInfo(piperBinary()).isExecutable()) {
+			/* A working binary needs no archive; drop a stale or partial
+			 * one so it can't be unpacked by mistake. */
+			QFile::remove(piperTarballPath());
+			installFiles();
+			return;
+		}
+		if (!QFileInfo(piperTarballPath()).isFile()) {
+			failed("The Piper archive is missing. Try Download again.");
+			return;
+		}
 		m_unpack.start("tar", { "xzf", piperTarballPath(), "-C", piperBaseDir() });
 	}
 
@@ -573,6 +675,15 @@ private:
 		}
 		QFile::setPermissions(piperBinary(),
 			QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+		installFiles();
+	}
+
+	/* Write the wrapper, the module and the speechd.conf block (the files
+	 * a repair rewrites too), then restart speech and look again. */
+	void installFiles() {
+		if (!m_downloading) {
+			return;
+		}
 		QFile wrapper(piperWrapper());
 		if (!wrapper.open(QIODevice::WriteOnly) ||
 				wrapper.write(piperWrapperText().toUtf8()) < 0) {
@@ -595,6 +706,9 @@ private:
 		}
 		QFile::remove(piperTarballPath());
 		m_downloading = false;
+		m_bounced = false;
+		m_error.clear();
+		m_showDownload = false;
 		setDownload("Download…", true);
 		restartSpeech();
 	}

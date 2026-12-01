@@ -7,12 +7,13 @@
 #include <QSysInfo>
 
 QList<PiperVoice> piperVoices() {
-	/* Same graph, same byte count: the medium US English voices are all
-	 * 63,201,294 bytes upstream. Completion is by transfer finish, never
-	 * by size, so a few bytes' drift would only tint the progress note. */
+	/* Pinned byte counts: both medium US English models are 63,201,294
+	 * bytes at revision 9f80069, and their configs differ by a byte. The
+	 * sizes let a partial download, or one made after upstream changed
+	 * the files, read as unfinished so Download can finish or repair it. */
 	return {
-		{ "en_US-amy-medium", "Amy", "female", 63201294 },
-		{ "en_US-ryan-medium", "Ryan", "male", 63201294 },
+		{ "en_US-amy-medium", "Amy", "female", 63201294, 4882 },
+		{ "en_US-ryan-medium", "Ryan", "male", 63201294, 4883 },
 	};
 }
 
@@ -36,7 +37,10 @@ static QString piperReleaseBase() {
 }
 
 static QString piperVoicesBase() {
-	return "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/";
+	/* 9f80069 is the last revision before upstream regenerated the voice
+	 * configs (November 2026) with a phoneme map the pinned Piper cannot
+	 * load. Pinning keeps fresh downloads and repairs working. */
+	return "https://huggingface.co/rhasspy/piper-voices/resolve/9f80069/en/en_US/";
 }
 
 static QString piperVoiceSubdir(const QString &id) {
@@ -57,7 +61,8 @@ QList<PiperDownload> piperDownloads() {
 	for (const PiperVoice &v : piperVoices()) {
 		const QString base = piperVoicesBase() + piperVoiceSubdir(v.id);
 		out.append({ base + v.id + ".onnx", piperModel(v.id), v.onnxSize });
-		out.append({ base + v.id + ".onnx.json", piperModel(v.id) + ".json", 0 });
+		out.append({ base + v.id + ".onnx.json", piperModel(v.id) + ".json",
+			v.configSize });
 	}
 	return out;
 }
@@ -122,12 +127,20 @@ QString piperSystemSpeechdConf() {
 }
 
 bool piperVoicesPresent() {
-	if (!QFileInfo(piperBinary()).isExecutable() || !QFileInfo(piperWrapper()).isExecutable()) {
+	if (!QFileInfo(piperBinary()).isExecutable() ||
+			!QFileInfo(piperWrapper()).isExecutable() ||
+			!QFileInfo(piperModuleConf()).isFile()) {
 		return false;
 	}
+	/* Sizes as well as names: an interrupted download, or the older
+	 * configs the pinned Piper cannot read, must read as "not installed"
+	 * so the panel offers Download to finish or repair it. */
 	for (const PiperVoice &v : piperVoices()) {
-		if (!QFileInfo::exists(piperModel(v.id)) ||
-				!QFileInfo::exists(piperModel(v.id) + ".json")) {
+		const QFileInfo model(piperModel(v.id));
+		const QFileInfo config(piperModel(v.id) + ".json");
+		if (!model.isFile() || (v.onnxSize > 0 && model.size() != v.onnxSize) ||
+				!config.isFile() ||
+				(v.configSize > 0 && config.size() != v.configSize)) {
 			return false;
 		}
 	}
@@ -135,18 +148,22 @@ bool piperVoicesPresent() {
 }
 
 QString piperConfText() {
-	/* NOTE: the whole command is a single quoted string with the inner
-	 * quotes escaped. sd_generic's option parser takes the first quoted
-	 * string as the value: separate quotes would store the bare program
-	 * path, every synthesis would fail for want of arguments, and the
-	 * module would kill itself on the first utterance. */
+	/* NOTE: $DATA goes in single quotes: sd_generic escapes every single
+	 * quote in the text as '\'' exactly for that, so apostrophes and
+	 * shell characters stay text instead of becoming arguments. The whole
+	 * command is one quoted value with the inner quotes escaped.
+	 *
+	 * GenericLanguage "en" catches en-CA, en-AU and every other English
+	 * locale: without it the module finds no language for the client's
+	 * en-* locale, drops its charset and recodes UTF-8 as ISO-8859-1. */
 	QString text = "# Written by the Speech control panel: Piper neural voices.\n"
 		"# Removing this file (and the ZacOS block in speechd.conf) uninstalls them.\n"
 		"Debug 0\n"
-		"GenericExecuteSynth \"" + piperWrapper() + " \\\"$DATA\\\" $LANGUAGE $VOICE $PITCH $PITCH_RANGE $RATE\"\n"
+		"GenericExecuteSynth \"" + piperWrapper() + " \\'$DATA\\' $LANGUAGE $VOICE $RATE\"\n"
 		"GenericLanguage \"en-US\" \"en-US\" \"utf-8\"\n"
 		"GenericLanguage \"en-us\" \"en-US\" \"utf-8\"\n"
-		"GenericLanguage \"en-gb\" \"en-GB\" \"utf-8\"\n";
+		"GenericLanguage \"en-gb\" \"en-GB\" \"utf-8\"\n"
+		"GenericLanguage \"en\" \"en-US\" \"utf-8\"\n";
 	for (const PiperVoice &v : piperVoices()) {
 		const QString type = v.gender == "female" ? "female1" : "male1";
 		text += "AddVoice \"en-US\" \"" + type + "\" \"" + v.id + "\"\n";
@@ -158,7 +175,7 @@ QString piperConfText() {
 QString piperWrapperText() {
 	return "#!/bin/sh\n"
 		"# Written by the Speech control panel: speaks $1 with Piper's $3 voice\n"
-		"# at $6's rate (-100..100). A WAV file (whose header carries the voice's\n"
+		"# at $4's rate (-100..100). A WAV file (whose header carries the voice's\n"
 		"# own sample rate) is synthesized, then played with whatever is around.\n"
 		"# speech-dispatcher's generic backend kills a module whose command\n"
 		"# fails, so playback is best-effort (exit 0 once the WAV exists): a\n"
@@ -175,7 +192,7 @@ QString piperWrapperText() {
 		"scale=1.0\n"
 		"# speech-dispatcher formats numbers with decimals (0.00); sh needs\n"
 		"# integers for the comparisons below.\n"
-		"r=${6:-0}\n"
+		"r=${4:-0}\n"
 		"r=${r%%.*}\n"
 		"if [ \"$r\" -ge 75 ]; then scale=0.5\n"
 		"elif [ \"$r\" -ge 50 ]; then scale=0.6\n"
@@ -229,17 +246,29 @@ QString synthSystemModules(const QStringList &confs, const QStringList &binaries
 }
 
 QString mergePiperSpeechdConf(const QString &existing, const QString &systemBlock) {
-	if (existing.contains(piperSpeechdMarker())) {
-		return existing;
+	/* Replace an existing block instead of trusting it: a stale one can
+	 * point at another account's module file, which reads as "no neural
+	 * voices" (or worse, silently falls back to Classic). */
+	QString out = existing;
+	const QString endMarker = piperSpeechdMarker() + " - end";
+	const int start = out.indexOf(piperSpeechdMarker());
+	const int end = start >= 0 ? out.indexOf(endMarker, start) : -1;
+	if (start >= 0) {
+		/* The block is written last, so a missing end marker means a
+		 * truncated tail: drop it rather than leave two AddModule lines. */
+		int removeTo = end >= 0 ? end + endMarker.size() : out.size();
+		if (removeTo < out.size() && out[removeTo] == '\n') {
+			removeTo++;
+		}
+		out.remove(start, removeTo - start);
 	}
 	bool namesModule = false;
-	for (const QString &line : existing.split('\n')) {
+	for (const QString &line : out.split('\n')) {
 		if (line.trimmed().startsWith("AddModule")) {
 			namesModule = true;
 			break;
 		}
 	}
-	QString out = existing;
 	if (!out.isEmpty() && !out.endsWith("\n")) {
 		out += "\n";
 	}

@@ -99,8 +99,10 @@ bool pl_smart_scrolling(void);
  * lists; empty for the default) and rate ("speech-rate", -100..100).
  * "speech-voice" is the previous single voice, kept as the Classic
  * fallback. pl_speech_args fills argv with spd-say and them, ready for the
- * text: returns the count (at most 9), the strings in buf. The Neural list
- * speaks through the panel's own "piper" output module (-o). */
+ * text: returns the count (at most 9), the strings in buf. Modern and
+ * Neural speak through their own output modules (-o rhvoice, -o piper),
+ * since speech-dispatcher ignores a synthesis voice the default module
+ * doesn't know. */
 bool pl_speech_modern(void);
 bool pl_speech_neural(void);
 int pl_speech_rate(void);

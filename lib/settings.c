@@ -674,10 +674,11 @@ bool pl_speech_neural(void) {
 
 /* The voice for the list in use: that list's own key, else the previous
  * single "speech-voice" for Classic, else none (speech-dispatcher's own).
- * Routing is by voice name alone (no -o), except Neural: the panel's own
- * "piper" module speaks there. The Classic names are espeak-ng's languages
- * and language+variant pairs, the Modern ones RHVoice speakers, and none
- * of the three collide. */
+ * Modern and Neural name their output module explicitly (rhvoice, piper):
+ * speech-dispatcher otherwise keeps the default module and the voice name
+ * is ignored. Classic stays on the default espeak-ng module. The Classic
+ * names are espeak-ng's languages and language+variant pairs, the Modern
+ * ones RHVoice speakers, and none of the three collide. */
 static bool speech_voice(char *out, size_t size) {
 	const char *key = pl_speech_neural() ? "speech-voice-neural"
 		: pl_speech_modern() ? "speech-voice-modern" : "speech-voice-classic";
@@ -696,14 +697,16 @@ static bool speech_voice(char *out, size_t size) {
 int pl_speech_args(const char **argv, char *buf, size_t size) {
 	int n = 0;
 	argv[n++] = "spd-say";
-	const bool neural = pl_speech_neural();
+	const char *module = pl_speech_neural() ? "piper"
+		: pl_speech_modern() ? "rhvoice" : NULL;
 	size_t used = 0;
-	if (neural && used + 8 <= size) {
-		/* -o piper (6 with its NUL): the panel's own output module. */
-		memcpy(buf + used, "piper", 6);
+	if (module && used + strlen(module) + 1 <= size) {
+		/* -o: the list's own output module, so no other module picks the
+		 * text up with its default voice. */
+		memcpy(buf + used, module, strlen(module) + 1);
 		argv[n++] = "-o";
 		argv[n++] = buf + used;
-		used += 6;
+		used += strlen(module) + 1;
 	}
 	char voice[96];
 	if (speech_voice(voice, sizeof(voice)) && voice[0] && used + strlen(voice) + 1 < size) {
