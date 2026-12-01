@@ -1,0 +1,556 @@
+diff --git a/src/mainwindow.c b/src/mainwindow.c
+index c72e1a7..a921b8c 100644
+--- a/src/mainwindow.c
++++ b/src/mainwindow.c
+@@ -82,6 +82,7 @@
+ #include "ssl_manager.h"
+ #include "sslcertwindow.h"
+ #include "prefs_gtk.h"
++#include "wizard.h"
+ #include "pluginwindow.h"
+ #include "hooks.h"
+ #include "progressindicator.h"
+@@ -397,6 +398,26 @@ static void account_compose_menu_cb	 (GtkMenuItem	*menuitem,
+ #endif
+ static void prefs_open_cb	(GtkAction	*action,
+ 				  gpointer	 data);
++
++static void emailer_easy_setup_cb	(GtkAction	*action,
++					 gpointer	 data);
++static void emailer_mail_actions_cb	(GtkAction	*action,
++					 gpointer	 data);
++static void emailer_schedules_cb	(GtkAction	*action,
++					 gpointer	 data);
++static void emailer_account_prefs_cb	(GtkAction	*action,
++					 gpointer	 data);
++static void emailer_accounts_cb		(GtkAction	*action,
++					 gpointer	 data);
++static void emailer_service_providers_cb(GtkAction	*action,
++					 gpointer	 data);
++static void emailer_online_cb		(GtkAction	*action,
++					 gpointer	 data);
++static void emailer_offline_cb		(GtkAction	*action,
++					 gpointer	 data);
++static void emailer_schedules_open	(void);
++static void emailer_service_providers_open
++					(void);
+ static void plugins_open_cb	(GtkAction	*action,
+ 				  gpointer	 data);
+ 
+@@ -800,6 +821,17 @@ static GtkActionEntry mainwin_entries[] =
+ #endif
+ 
+ /* Configuration menu */	
++	{"Configuration/EasySetup",                  NULL, N_("Easy _Setup..."), NULL, NULL, G_CALLBACK(emailer_easy_setup_cb) },
++	{"Configuration/MailActions",                NULL, N_("_Mail Actions..."), NULL, NULL, G_CALLBACK(emailer_mail_actions_cb) },
++	{"Configuration/Schedules",                  NULL, N_("Sch_edules..."), NULL, NULL, G_CALLBACK(emailer_schedules_cb) },
++	{"Configuration/Signatures",                 NULL, N_("Si_gnatures..."), NULL, NULL, G_CALLBACK(emailer_account_prefs_cb) },
++	{"Configuration/Destinations",               NULL, N_("_Destinations..."), NULL, NULL, G_CALLBACK(emailer_account_prefs_cb) },
++	{"Configuration/Accounts",                   NULL, N_("Acco_unts..."), NULL, NULL, G_CALLBACK(emailer_accounts_cb) },
++	{"Configuration/ServiceProviders",           NULL, N_("Service _Providers..."), NULL, NULL, G_CALLBACK(emailer_service_providers_cb) },
++	{"Configuration/CurrentLocation",            NULL, N_("Current _Location"), NULL, NULL, NULL },
++	{"Configuration/CurrentLocation/Online",     NULL, N_("_Online"), NULL, NULL, G_CALLBACK(emailer_online_cb) },
++	{"Configuration/CurrentLocation/Offline",    NULL, N_("O_ffline"), NULL, NULL, G_CALLBACK(emailer_offline_cb) },
++	{"Configuration/ClawsMail",                  NULL, N_("Claws _Mail"), NULL, NULL, NULL },
+ 	{"Configuration/ChangeAccount",              NULL, N_("C_hange current account"), NULL, NULL, NULL },
+ 	{"Configuration/ChangeAccount/PlaceHolder",  NULL, "Placeholder", NULL, NULL, G_CALLBACK(mainwindow_nothing_cb) },
+ 	{"Configuration/AccountPrefs",               NULL, N_("_Preferences for current account..."), NULL, NULL, G_CALLBACK(prefs_account_open_cb) },
+@@ -1867,23 +1899,35 @@ MainWindow *main_window_create()
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Tools", "Separator9", "Tools/---", GTK_UI_MANAGER_SEPARATOR)
+ 
+ /* Configuration menu */
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "ChangeAccount", "Configuration/ChangeAccount", GTK_UI_MANAGER_MENU)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ChangeAccount", "PlaceHolder", "Configuration/ChangeAccount/PlaceHolder", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "AccountPrefs", "Configuration/AccountPrefs", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "CreateAccount", "Configuration/CreateAccount", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "EditAccounts", "Configuration/EditAccounts", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Separator1", "Configuration/---", GTK_UI_MANAGER_SEPARATOR)
+-
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "EasySetup", "Configuration/EasySetup", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "SeparatorEasy", "Configuration/---", GTK_UI_MANAGER_SEPARATOR)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "MailActions", "Configuration/MailActions", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Schedules", "Configuration/Schedules", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Signatures", "Configuration/Signatures", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Destinations", "Configuration/Destinations", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Accounts", "Configuration/Accounts", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "ServiceProviders", "Configuration/ServiceProviders", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "SeparatorSetup", "Configuration/---", GTK_UI_MANAGER_SEPARATOR)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "CurrentLocation", "Configuration/CurrentLocation", GTK_UI_MANAGER_MENU)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/CurrentLocation", "Online", "Configuration/CurrentLocation/Online", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/CurrentLocation", "Offline", "Configuration/CurrentLocation/Offline", GTK_UI_MANAGER_MENUITEM)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Preferences", "Configuration/Preferences", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "PreProcessing", "Configuration/PreProcessing", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "PostProcessing", "Configuration/PostProcessing", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Filtering", "Configuration/Filtering", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Templates", "Configuration/Templates", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Actions", "Configuration/Actions", GTK_UI_MANAGER_MENUITEM)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Tags", "Configuration/Tags", GTK_UI_MANAGER_MENUITEM)
+-
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Separator2", "Configuration/---", GTK_UI_MANAGER_SEPARATOR)
+-	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "Plugins", "Configuration/Plugins", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "SeparatorClaws", "Configuration/---", GTK_UI_MANAGER_SEPARATOR)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration", "ClawsMail", "Configuration/ClawsMail", GTK_UI_MANAGER_MENU)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "ChangeAccount", "Configuration/ChangeAccount", GTK_UI_MANAGER_MENU)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail/ChangeAccount", "PlaceHolder", "Configuration/ChangeAccount/PlaceHolder", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "AccountPrefs", "Configuration/AccountPrefs", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "CreateAccount", "Configuration/CreateAccount", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "EditAccounts", "Configuration/EditAccounts", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "Separator1", "Configuration/---", GTK_UI_MANAGER_SEPARATOR)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "PreProcessing", "Configuration/PreProcessing", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "PostProcessing", "Configuration/PostProcessing", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "Filtering", "Configuration/Filtering", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "Templates", "Configuration/Templates", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "Actions", "Configuration/Actions", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "Tags", "Configuration/Tags", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "Separator2", "Configuration/---", GTK_UI_MANAGER_SEPARATOR)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Configuration/ClawsMail", "Plugins", "Configuration/Plugins", GTK_UI_MANAGER_MENUITEM)
+ 
+ /* Help menu */
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Help", "Manual", "Help/Manual", GTK_UI_MANAGER_MENUITEM)
+@@ -2142,7 +2186,7 @@ MainWindow *main_window_create()
+ 	gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(menuitem),
+ 				       prefs_common.show_col_headers);
+ 	/* set account selection menu */
+-	ac_menu = gtk_ui_manager_get_widget(mainwin->ui_manager, "/Menu/Configuration/ChangeAccount");
++	ac_menu = gtk_ui_manager_get_widget(mainwin->ui_manager, "/Menu/Configuration/ClawsMail/ChangeAccount");
+ 	mainwin->ac_menu = ac_menu;
+ 
+ 	toolbar_main_set_sensitive(mainwin);
+@@ -3230,10 +3274,10 @@ void main_window_set_menu_sensitive(MainWindow *mainwin)
+ 	SET_SENSITIVE("Menu/Tools/DeleteDuplicates/SelFolder", M_MSG_EXIST, M_ALLOW_DELETE);
+ 
+ 	SET_SENSITIVE("Menu/Configuration", M_UNLOCKED);
+-	SET_SENSITIVE("Menu/Configuration/ChangeAccount", M_HAVE_MULTI_ACCOUNT);
+-	SET_SENSITIVE("Menu/Configuration/AccountPrefs", M_UNLOCKED);
+-	SET_SENSITIVE("Menu/Configuration/CreateAccount", M_UNLOCKED);
+-	SET_SENSITIVE("Menu/Configuration/EditAccounts", M_UNLOCKED);
++	SET_SENSITIVE("Menu/Configuration/ClawsMail/ChangeAccount", M_HAVE_MULTI_ACCOUNT);
++	SET_SENSITIVE("Menu/Configuration/ClawsMail/AccountPrefs", M_UNLOCKED);
++	SET_SENSITIVE("Menu/Configuration/ClawsMail/CreateAccount", M_UNLOCKED);
++	SET_SENSITIVE("Menu/Configuration/ClawsMail/EditAccounts", M_UNLOCKED);
+ #undef SET_SENSITIVE
+ 
+ 	menu = gtk_menu_item_get_submenu(GTK_MENU_ITEM(
+@@ -5134,6 +5178,248 @@ static void prefs_open_cb(GtkAction *action, gpointer data)
+ 	prefs_gtk_open();
+ }
+ 
++static const gchar *emailer_protocol_name(RecvProtocol protocol)
++{
++	switch (protocol) {
++	case A_POP3:
++		return "POP3";
++	case A_IMAP4:
++		return "IMAP4";
++	case A_NNTP:
++		return "NNTP";
++	case A_LOCAL:
++		return _("Local");
++	case A_NONE:
++		return _("SMTP only");
++	default:
++		return _("Unknown");
++	}
++}
++
++static void emailer_schedules_toggled(GtkToggleButton *button, gpointer data)
++{
++	gtk_widget_set_sensitive(GTK_WIDGET(data),
++			gtk_toggle_button_get_active(button));
++}
++
++static void emailer_schedules_open(void)
++{
++	MainWindow *mainwin = mainwindow_get_mainwindow();
++	GtkWidget *dialog;
++	GtkWidget *content;
++	GtkWidget *vbox;
++	GtkWidget *label;
++	GtkWidget *check;
++	GtkWidget *hbox;
++	GtkWidget *spin;
++	gint minutes;
++	gint response;
++
++	dialog = gtk_dialog_new_with_buttons(_("Schedules"), NULL, 0,
++			_("_Cancel"), GTK_RESPONSE_CANCEL,
++			_("_OK"), GTK_RESPONSE_OK, NULL);
++	gtk_window_set_position(GTK_WINDOW(dialog), GTK_WIN_POS_CENTER);
++	gtk_window_set_default_size(GTK_WINDOW(dialog), 440, -1);
++	gtk_window_set_transient_for(GTK_WINDOW(dialog),
++			GTK_WINDOW(mainwin->window));
++	gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog), TRUE);
++	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_OK);
++
++	content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
++	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
++	gtk_container_set_border_width(GTK_CONTAINER(vbox), 12);
++	gtk_box_pack_start(GTK_BOX(content), vbox, TRUE, TRUE, 0);
++
++	label = gtk_label_new(_("Claws Mail can check for new mail automatically "
++			"while it is running.  Queued messages are sent when you "
++			"choose Message > Send queued messages."));
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
++	gtk_label_set_max_width_chars(GTK_LABEL(label), 52);
++	gtk_box_pack_start(GTK_BOX(vbox), label, FALSE, FALSE, 0);
++
++	check = gtk_check_button_new_with_mnemonic(
++			_("_Check for new mail automatically"));
++	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(check),
++			prefs_common.autochk_newmail);
++	gtk_box_pack_start(GTK_BOX(vbox), check, FALSE, FALSE, 0);
++
++	hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
++	gtk_box_pack_start(GTK_BOX(vbox), hbox, FALSE, FALSE, 0);
++	label = gtk_label_new(_("Every"));
++	gtk_box_pack_start(GTK_BOX(hbox), label, FALSE, FALSE, 0);
++	spin = gtk_spin_button_new_with_range(1, 1440, 1);
++	minutes = prefs_common.autochk_itv > 0 ?
++		(prefs_common.autochk_itv + 59) / 60 : 10;
++	if (minutes < 1)
++		minutes = 1;
++	if (minutes > 1440)
++		minutes = 1440;
++	gtk_spin_button_set_value(GTK_SPIN_BUTTON(spin), minutes);
++	gtk_box_pack_start(GTK_BOX(hbox), spin, FALSE, FALSE, 0);
++	label = gtk_label_new(_("minutes"));
++	gtk_box_pack_start(GTK_BOX(hbox), label, FALSE, FALSE, 0);
++	gtk_widget_set_sensitive(spin, prefs_common.autochk_newmail);
++	g_signal_connect(G_OBJECT(check), "toggled",
++			G_CALLBACK(emailer_schedules_toggled), spin);
++
++	gtk_widget_show_all(dialog);
++	response = gtk_dialog_run(GTK_DIALOG(dialog));
++	if (response == GTK_RESPONSE_OK) {
++		prefs_common.autochk_newmail =
++			gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(check));
++		prefs_common.autochk_itv =
++			gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(spin)) * 60;
++		prefs_common_write_config();
++		inc_autocheck_timer_set();
++	}
++	gtk_widget_destroy(dialog);
++}
++
++static void emailer_service_providers_open(void)
++{
++	MainWindow *mainwin = mainwindow_get_mainwindow();
++	GtkWidget *dialog;
++	GtkWidget *content;
++	GtkWidget *vbox;
++	GtkWidget *label;
++	GtkWidget *grid;
++	GList *accounts;
++	GList *cur;
++	gint row = 1;
++	gint response;
++
++	dialog = gtk_dialog_new_with_buttons(_("Service Providers"), NULL, 0,
++			_("_Configure Accounts..."), GTK_RESPONSE_APPLY,
++			_("_Close"), GTK_RESPONSE_CLOSE, NULL);
++	gtk_window_set_position(GTK_WINDOW(dialog), GTK_WIN_POS_CENTER);
++	gtk_window_set_default_size(GTK_WINDOW(dialog), 620, 280);
++	gtk_window_set_transient_for(GTK_WINDOW(dialog),
++			GTK_WINDOW(mainwin->window));
++	gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog), TRUE);
++	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_CLOSE);
++
++	content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
++	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
++	gtk_container_set_border_width(GTK_CONTAINER(vbox), 12);
++	gtk_box_pack_start(GTK_BOX(content), vbox, TRUE, TRUE, 0);
++
++	label = gtk_label_new(_("Claws Mail connects with standard POP3, IMAP and "
++			"SMTP services.  These accounts are set up in this profile:"));
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
++	gtk_label_set_max_width_chars(GTK_LABEL(label), 72);
++	gtk_box_pack_start(GTK_BOX(vbox), label, FALSE, FALSE, 0);
++
++	grid = gtk_grid_new();
++	gtk_grid_set_column_spacing(GTK_GRID(grid), 16);
++	gtk_grid_set_row_spacing(GTK_GRID(grid), 4);
++	gtk_box_pack_start(GTK_BOX(vbox), grid, FALSE, FALSE, 0);
++
++	label = gtk_label_new(NULL);
++	gtk_label_set_markup(GTK_LABEL(label), _("<b>Account</b>"));
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_grid_attach(GTK_GRID(grid), label, 0, 0, 1, 1);
++	label = gtk_label_new(NULL);
++	gtk_label_set_markup(GTK_LABEL(label), _("<b>Protocol</b>"));
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_grid_attach(GTK_GRID(grid), label, 1, 0, 1, 1);
++	label = gtk_label_new(NULL);
++	gtk_label_set_markup(GTK_LABEL(label), _("<b>Receive server</b>"));
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_grid_attach(GTK_GRID(grid), label, 2, 0, 1, 1);
++	label = gtk_label_new(NULL);
++	gtk_label_set_markup(GTK_LABEL(label), _("<b>Send server</b>"));
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_grid_attach(GTK_GRID(grid), label, 3, 0, 1, 1);
++
++	accounts = account_get_list();
++	for (cur = accounts; cur != NULL; cur = cur->next) {
++		PrefsAccount *account = (PrefsAccount *)cur->data;
++		const gchar *server;
++
++		server = account->protocol == A_NNTP ?
++			account->nntp_server : account->recv_server;
++		label = gtk_label_new(account->account_name ?
++				account->account_name : _("Untitled"));
++		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++		gtk_grid_attach(GTK_GRID(grid), label, 0, row, 1, 1);
++		label = gtk_label_new(emailer_protocol_name(account->protocol));
++		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++		gtk_grid_attach(GTK_GRID(grid), label, 1, row, 1, 1);
++		label = gtk_label_new(server ? server : "");
++		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++		gtk_grid_attach(GTK_GRID(grid), label, 2, row, 1, 1);
++		label = gtk_label_new(account->smtp_server ?
++				account->smtp_server : "");
++		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++		gtk_grid_attach(GTK_GRID(grid), label, 3, row, 1, 1);
++		row++;
++	}
++	if (accounts == NULL) {
++		label = gtk_label_new(_("No accounts are set up yet."));
++		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++		gtk_grid_attach(GTK_GRID(grid), label, 0, row, 4, 1);
++	}
++
++	gtk_widget_show_all(dialog);
++	response = gtk_dialog_run(GTK_DIALOG(dialog));
++	gtk_widget_destroy(dialog);
++	if (response == GTK_RESPONSE_APPLY)
++		account_edit_open(NULL, NULL);
++}
++
++static void emailer_easy_setup_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = (MainWindow *)data;
++
++	run_wizard(mainwin, FALSE);
++}
++
++static void emailer_mail_actions_cb(GtkAction *action, gpointer data)
++{
++	prefs_filtering_open_cb(action, data);
++}
++
++static void emailer_schedules_cb(GtkAction *action, gpointer data)
++{
++	emailer_schedules_open();
++}
++
++static void emailer_account_prefs_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = (MainWindow *)data;
++
++	if (!cur_account)
++		new_account_cb(NULL, mainwin);
++	else
++		account_open(cur_account, FALSE);
++}
++
++static void emailer_accounts_cb(GtkAction *action, gpointer data)
++{
++	account_edit_open(NULL, NULL);
++}
++
++static void emailer_service_providers_cb(GtkAction *action, gpointer data)
++{
++	emailer_service_providers_open();
++}
++
++static void emailer_online_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = (MainWindow *)data;
++
++	main_window_toggle_work_offline(mainwin, FALSE, TRUE);
++}
++
++static void emailer_offline_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = (MainWindow *)data;
++
++	main_window_toggle_work_offline(mainwin, TRUE, TRUE);
++}
++
+ static void plugins_open_cb(GtkAction *action, gpointer data)
+ {
+ 	pluginwindow_create();
+diff --git a/src/wizard.c b/src/wizard.c
+index d37f624..69c0221 100644
+--- a/src/wizard.c
++++ b/src/wizard.c
+@@ -519,13 +519,13 @@ static void write_welcome_email(WizardWindow *wizard)
+ 	get_rfc822_date(date, sizeof(date));
+ 
+ 	conv_encode_header_full(enc_subject, sizeof(enc_subject), 
+-			C_("Welcome Mail Subject", "Welcome to Claws Mail"),
++			C_("Welcome Mail Subject", "Welcome to Claris Emailer"),
+ 			strlen("Subject: "), FALSE, CS_INTERNAL);
+ 	conv_encode_header_full(enc_to_name, sizeof(enc_to_name), 
+ 			gtk_entry_get_text(GTK_ENTRY(wizard->full_name)),
+ 			strlen("To: "), TRUE, CS_INTERNAL);
+ 	conv_encode_header_full(enc_from_name, sizeof(enc_from_name), 
+-			_("The Claws Mail Team"),
++			_("The Claris Emailer Team"),
+ 			strlen("From: "), TRUE, CS_INTERNAL);
+ 
+ 	head = g_strdup_printf(
+@@ -543,27 +543,21 @@ static void write_welcome_email(WizardWindow *wizard)
+ 		date, enc_subject, XFACE, FACE);
+ 	body = g_strdup_printf(
+ 		_("\n"
+-		"Welcome to Claws Mail\n"
+-		"---------------------\n"
++		"Welcome to Claris Emailer\n"
++		"-------------------------\n"
+ 		"\n"
+ 		"Now that you have set up your account you can fetch your\n"
+-		"mail by clicking the 'Get Mail' button at the left of the\n"
++		"mail by clicking the 'Connect Now' button at the left of the\n"
+ 		"toolbar.\n"
+ 		"\n"
+-		"Claws Mail has lots of extra features accessible via plugins,\n"
+-		"like anti-spam filtering and learning (via the Bogofilter or\n"
+-		"SpamAssassin plugins), privacy protection (via PGP/Mime), an RSS\n"
+-		"aggregator, a calendar, and much more. You can load them from\n"
+-		"the menu entry '/Configuration/Plugins'.\n"
++		"This edition keeps Claws Mail's mail engine and accounts and\n"
++		"adds Claris Emailer's menus, Folder menu, Mercury splash and\n"
++		"Address Book card file.  Plugins, filters, templates and the\n"
++		"other Claws Mail tools are still available under\n"
++		"Setup > Claws Mail.\n"
+ 		"\n"
+-		"You can change your Account Preferences by using the menu\n"
+-		"entry '/Configuration/Preferences for current account'\n"
+-		"and change the general Preferences by using\n"
+-		"'/Configuration/Preferences'.\n"
+-		"\n"
+-		"You can find further information in the Claws Mail manual,\n"
+-		"which can be accessed by using the menu entry '/Help/Manual'\n"
+-		"or online at the URL given below.\n"
++		"You can change your account settings with Setup > Accounts,\n"
++		"and the general preferences with Setup > Preferences.\n"
+ 		"\n"
+ 		"Useful URLs\n"
+ 		"-----------\n"
+@@ -575,15 +569,15 @@ static void write_welcome_email(WizardWindow *wizard)
+ 		"\n"
+ 		"LICENSE\n"
+ 		"-------\n"
+-		"Claws Mail is free software, released under the terms\n"
+-		"of the GNU General Public License, version 3 or later, as\n"
+-		"published by the Free Software Foundation. The license can\n"
+-		"be found at <%s>.\n"
++		"Claris Emailer is built on Claws Mail, which is free software\n"
++		"released under the terms of the GNU General Public License,\n"
++		"version 3 or later, as published by the Free Software\n"
++		"Foundation.  The license can be found at <%s>.\n"
+ 		"\n"
+ 		"DONATIONS\n"
+ 		"---------\n"
+-		"If you wish to donate to the Claws Mail project you can do\n"
+-		"so at <%s>.\n\n"),
++		"If you wish to support Claws Mail, you can donate to the\n"
++		"Claws Mail project at <%s>.\n\n"),
+ 		HOMEPAGE_URI, MANUAL_URI, FAQ_URI, THEMES_URI, MAILING_LIST_URI,
+ 		GPL_URI, DONATE_URI);
+ 	
+@@ -835,6 +829,22 @@ static gboolean wizard_write_config(WizardWindow *wizard)
+ 	return TRUE;
+ }
+ 
++static GtkWidget *emailer_wizard_logo(gint size)
++{
++	gchar *path;
++	GdkPixbuf *pixbuf;
++	GtkWidget *image;
++
++	path = g_strconcat(get_rc_dir(), G_DIR_SEPARATOR_S, "app_icon.png", NULL);
++	pixbuf = gdk_pixbuf_new_from_file_at_scale(path, size, size, TRUE, NULL);
++	g_free(path);
++	if (!pixbuf)
++		return NULL;
++	image = gtk_image_new_from_pixbuf(pixbuf);
++	g_object_unref(pixbuf);
++	return image;
++}
++
+ static GtkWidget* create_page (WizardWindow *wizard, const char * title)
+ {
+ 	GtkWidget *w;
+@@ -848,8 +858,9 @@ static GtkWidget* create_page (WizardWindow *wizard, const char * title)
+ 
+ 	/* create the titlebar */
+ 	hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+-	image = priv_pixmap_widget(PRIV_PIXMAP_CLAWS_MAIL_ICON);
+-	gtk_box_pack_start (GTK_BOX(hbox), image, FALSE, FALSE, 0);
++	image = emailer_wizard_logo(32);
++	if (image)
++		gtk_box_pack_start (GTK_BOX(hbox), image, FALSE, FALSE, 0);
+      	title_string = g_strconcat ("<span size=\"xx-large\" weight=\"ultrabold\">", title ? title : "", "</span>", NULL);
+ 	w = gtk_label_new (title_string);
+ 	gtk_label_set_use_markup (GTK_LABEL(w), TRUE);
+@@ -1706,7 +1717,7 @@ static GtkWidget* recv_page (WizardWindow * wizard)
+ 	hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, VSPACING_NARROW);
+ 	gtk_box_pack_start (GTK_BOX(vbox), hbox, FALSE, FALSE, 0);
+ 	wizard->no_imap_warning = gtk_label_new(g_strconcat("<span weight=\"bold\">",
+-			_("Warning: this version of Claws Mail\n"
++			_("Warning: this version of Claris Emailer\n"
+ 			  "has been built without IMAP support."), "</span>", NULL));
+ 	gtk_label_set_use_markup(GTK_LABEL(wizard->no_imap_warning), TRUE);
+ 	gtk_box_pack_start(GTK_BOX(hbox), wizard->no_imap_warning, FALSE, FALSE, 0);
+@@ -1825,7 +1836,7 @@ gboolean run_wizard(MainWindow *mainwin, gboolean create_mailbox) {
+ 	
+ 	wizard_read_defaults();
+ 	
+-	wizard->window = gtk_dialog_new_with_buttons (_("Claws Mail Setup Wizard"),
++	wizard->window = gtk_dialog_new_with_buttons (_("Claris Emailer Setup"),
+ 			NULL, 0, 
+ 			_("_Previous"), GO_BACK,
+ 			_("_Next"), GO_FORWARD,
+@@ -1859,18 +1870,18 @@ gboolean run_wizard(MainWindow *mainwin, gboolean create_mailbox) {
+ 	
+ /*welcome page: 0 */
+ 	WELCOME_PAGE = i;
+-	page = create_page(wizard, _("Welcome to Claws Mail"));
++	page = create_page(wizard, _("Welcome to Claris Emailer"));
+ 	
+ 	wizard->pages = g_slist_append(wizard->pages, page);
+-	widget = priv_pixmap_widget(PRIV_PIXMAP_CLAWS_MAIL_LOGO);
+-
+-	gtk_box_pack_start (GTK_BOX(page), widget, FALSE, FALSE, 0);
++	widget = emailer_wizard_logo(128);
++	if (widget)
++		gtk_box_pack_start (GTK_BOX(page), widget, FALSE, FALSE, 0);
+ 	
+-	text = g_strdup(_("Welcome to the Claws Mail setup wizard.\n\n"
++	text = g_strdup(_("Welcome to the Claris Emailer setup wizard.\n\n"
+ 			  "We will begin by defining some basic "
+ 			  "information about you and your most common "
+ 			  "mail options so that you can start to use "
+-			  "Claws Mail in less than five minutes."));
++			  "Claris Emailer in less than five minutes."));
+ 	widget = gtk_label_new(text);
+ 	gtk_label_set_line_wrap(GTK_LABEL(widget), TRUE);
+ 	gtk_box_pack_start (GTK_BOX(page), widget, FALSE, FALSE, 0);
+@@ -1940,11 +1951,11 @@ gboolean run_wizard(MainWindow *mainwin, gboolean create_mailbox) {
+ 	page = create_page(wizard, _("Configuration finished"));
+ 	
+ 	wizard->pages = g_slist_append(wizard->pages, page);
+-	widget = priv_pixmap_widget(PRIV_PIXMAP_CLAWS_MAIL_LOGO);
+-
+-	gtk_box_pack_start (GTK_BOX(page), widget, FALSE, FALSE, 0);
++	widget = emailer_wizard_logo(128);
++	if (widget)
++		gtk_box_pack_start (GTK_BOX(page), widget, FALSE, FALSE, 0);
+ 	
+-	text = g_strdup(_("Claws Mail is now ready.\n"
++	text = g_strdup(_("Claris Emailer is now ready.\n"
+ 			  "Click Save to start."));
+ 	widget = gtk_label_new(text);
+ 	gtk_box_pack_start (GTK_BOX(page), widget, FALSE, FALSE, 0);
