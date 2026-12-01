@@ -186,22 +186,60 @@ int main(int argc, char **argv) {
 		"file: is only for tests");
 	check(!parseExtraReleases("not json", "hue-v", "zacos9-extra-hue", "amd64").valid, "a bad reply is no release");
 
-	/* The shipped catalog's Illustrator extra: the package name must match
-	 * the release asset, and the setup program must be one the store may
-	 * start. */
+	/* ---- the remote extras catalog ---- */
+	check(!qEnvironmentVariableIsSet("ZACOS9_EXTRAS_CATALOG_URL") &&
+		extrasCatalogUrl() == "https://raw.githubusercontent.com/"
+			"chromasystemprofessional/ZacOS-Extras/main/extras.json",
+		"the extras catalog comes from the ZacOS Extras repository");
+	const QByteArray remoteJson = R"JSON({
+		"version": 1,
+		"categories": ["Featured", "Internet"],
+		"items": [
+			{ "id": "extra-x", "name": "X", "category": "Featured", "featured": true,
+			  "blurb": "Does x.", "packages": ["zacos9-extra-x"], "extra": { "id": "x" } },
+			{ "id": "not-an-extra", "name": "Nope", "category": "Internet", "packages": ["p"] },
+			{ "id": "extra-bad", "name": "Bad", "category": "Extras", "packages": ["p"],
+			  "extra": { "id": "../x" } },
+			{ "id": "extra-two", "name": "Two", "category": "Extras", "packages": ["p", "q"],
+			  "extra": { "id": "two" } },
+			{ "id": "extra-path", "name": "Path", "category": "Extras",
+			  "packages": ["../x"], "extra": { "id": "path" } },
+			{ "id": "extra-x", "name": "Duplicate", "category": "Extras",
+			  "packages": ["zacos9-extra-other"], "extra": { "id": "other" } },
+			{ "id": "extra-y", "name": "Y", "category": "Extras",
+			  "packages": ["zacos9-extra-y"], "extra": { "id": "y", "start": "zacos9-y" } }
+		]
+	})JSON";
+	std::vector<StoreItem> remote;
+	QString remoteError;
+	check(parseExtrasCatalog(remoteJson, &remote, &remoteError) && remote.size() == 2,
+		"the extras catalog keeps extras and leaves out the rest, duplicate ids included");
+	check(remote[0].category == "Extras" && !remote[0].featured &&
+		remote[0].extra == "x" && remote[0].source == "extra",
+		"a remote extra is always in Extras, never Featured");
+	check(remote[1].extraStart == "zacos9-y", "and keeps its start program");
+	check(!parseExtrasCatalog("not json", &remote, &remoteError) && !remoteError.isEmpty(),
+		"a broken reply is an error, not an empty catalog");
+	check(!parseExtrasCatalog("[]", &remote, &remoteError) && !remoteError.isEmpty(),
+		"a reply that isn't a catalog object is an error too");
+
+	QTemporaryDir extraCacheDir;
+	check(extraCacheDir.isValid(), "a directory for the extras cache");
+	const QString extraCacheFile = extraCacheDir.path() + "/store/extras.json";
+	qputenv("ZACOS9_EXTRAS_CATALOG_CACHE", extraCacheFile.toUtf8());
+	check(extrasCatalogCacheFile() == extraCacheFile, "the cache file can be pointed elsewhere for tests");
+	check(writeExtrasCatalogCache(remoteJson) && readExtrasCatalogCache() == remoteJson,
+		"the extras catalog is cached, making its directory when it is missing");
+	qunsetenv("ZACOS9_EXTRAS_CATALOG_CACHE");
+
+	/* Classic Applications installs the Illustrator 9 workspace itself;
+	 * it must not also be offered as an Extras option. */
 	qputenv("ZACOS9_STORE_CATALOG", (sourceTreePath("assets") + "/store/catalog.json").toUtf8());
-	const std::vector<StoreItem> shipped = storeItems();
-	const StoreItem *illustrator = nullptr;
-	for (const StoreItem &item : shipped) {
-		if (item.id == "extra-illustrator9") {
-			illustrator = &item;
-		}
+	bool hasIllustrator = false;
+	for (const StoreItem &item : storeItems()) {
+		hasIllustrator = hasIllustrator || item.id == "extra-illustrator9";
 	}
-	check(illustrator && illustrator->source == "extra" &&
-		illustrator->extra == "illustrator9" &&
-		illustrator->packages == QStringList{ "zacos9-illustrator9" } &&
-		illustrator->extraStart == "zacos9-ai9setup",
-		"the shipped catalog offers the Illustrator 9 workspace and starts its setup");
+	check(!hasIllustrator, "Illustrator 9 is not offered in Extras; Classic installs its workspace");
 
 	/* ---- the catalog's Desktop alias, made and taken away as the app is --- */
 	QTemporaryDir aliasRoot;

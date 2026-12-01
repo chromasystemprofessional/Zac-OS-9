@@ -45,6 +45,18 @@ std::vector<StoreItem> storeItems();
 std::vector<const StoreItem *> storeItemsIn(const QStringList &category,
 	const std::vector<StoreItem> &items);
 
+/* The extras catalog maintained in the ZacOS Extras repository
+ * (extrasCatalogUrl(), cached at extrasCatalogCacheFile()), so an extra
+ * can be added without a ZacOS release. Its rows use the shipped
+ * catalog's item schema, but only extras are accepted and they are put
+ * in Extras, never Featured. A malformed row is skipped; a reply that
+ * isn't a catalog at all is an error and changes nothing. */
+bool parseExtrasCatalog(const QByteArray &json, std::vector<StoreItem> *items, QString *error);
+QString extrasCatalogUrl();
+QString extrasCatalogCacheFile();
+QByteArray readExtrasCatalogCache();
+bool writeExtrasCatalogCache(const QByteArray &json);
+
 /* The helper, as root: through pkexec, or directly if we are root.
  * ZACOS9_APPSTORE_HELPER points at another one, for tests. */
 void appstoreHelperCommand(QProcess *p, const QStringList &args);

@@ -13,6 +13,8 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRegularExpression>
+#include <QSaveFile>
+#include <QSet>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <functional>
@@ -45,68 +47,79 @@ QStringList storeCategories() {
 	return out;
 }
 
+/* One catalog row. False leaves it out rather than showing it broken; an
+ * extra whose id or start program isn't a plain name is left out too,
+ * because both become parts of URLs, tags and a command line. */
+static bool parseStoreItem(const QJsonObject &o, StoreItem *out) {
+	StoreItem item;
+	item.id = o.value("id").toString();
+	item.name = o.value("name").toString();
+	item.category = o.value("category").toString();
+	item.blurb = o.value("blurb").toString();
+	item.featured = o.value("featured").toBool(false);
+	for (const QJsonValue &p : o.value("packages").toArray()) {
+		item.packages << p.toString();
+	}
+	const QJsonObject style = o.value("style").toObject();
+	item.styleId = style.value("id").toString();
+	item.styleLabel = style.value("label").toString();
+	item.styleReset = style.value("reset").toString();
+	item.styleBlurb = style.value("blurb").toString();
+	if (item.styleLabel.isEmpty() || item.styleReset.isEmpty()) {
+		item.styleId.clear(); /* an incomplete preset is no preset */
+	}
+	const QJsonObject extra = o.value("extra").toObject();
+	if (!extra.isEmpty()) {
+		item.source = "extra";
+		item.extra = extra.value("id").toString();
+		item.extraStart = extra.value("start").toString();
+		item.extraRepo = extra.value("repo").toString();
+		/* The version follows the prefix in a release's tag. */
+		item.extraTag = extra.value("tag").toString();
+		if (item.extraTag.isEmpty()) {
+			item.extraTag = item.extra + "-v";
+		}
+		/* These become parts of URLs, tags and a command line. A
+		 * repository is two non-empty path pieces, each starting with
+		 * a letter or digit so "..", a scheme or a query can't appear. */
+		static const QRegularExpression name("\\A[a-z0-9][a-z0-9.-]*\\z");
+		static const QRegularExpression repo(
+			"\\A[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*\\z");
+		static const QRegularExpression tag("\\A[A-Za-z0-9._-]+\\z");
+		if (!name.match(item.extra).hasMatch() || item.packages.size() != 1 ||
+				(!item.extraStart.isEmpty() && !name.match(item.extraStart).hasMatch()) ||
+				(!item.extraRepo.isEmpty() && !repo.match(item.extraRepo).hasMatch()) ||
+				!tag.match(item.extraTag).hasMatch()) {
+			return false;
+		}
+		/* A bad alias must not hide an otherwise good extra. */
+		const QJsonObject alias = extra.value("alias").toObject();
+		if (!alias.isEmpty()) {
+			item.extraAliasName = alias.value("name").toString().trimmed();
+			item.extraAliasApp = alias.value("app").toString();
+			static const QRegularExpression aliasName("\\A[^/[:cntrl:]]+\\z");
+			static const QRegularExpression appId(
+				"\\A[A-Za-z0-9][A-Za-z0-9_.-]*\\.desktop\\z");
+			if (item.extraAliasName == "." || item.extraAliasName == ".." ||
+					!aliasName.match(item.extraAliasName).hasMatch() ||
+					!appId.match(item.extraAliasApp).hasMatch()) {
+				item.extraAliasName.clear();
+				item.extraAliasApp.clear();
+			}
+		}
+	}
+	if (item.id.isEmpty() || item.name.isEmpty() || item.packages.isEmpty()) {
+		return false;
+	}
+	*out = std::move(item);
+	return true;
+}
+
 std::vector<StoreItem> storeItems() {
 	std::vector<StoreItem> out;
 	for (const QJsonValue &v : readCatalog().value("items").toArray()) {
-		const QJsonObject o = v.toObject();
 		StoreItem item;
-		item.id = o.value("id").toString();
-		item.name = o.value("name").toString();
-		item.category = o.value("category").toString();
-		item.blurb = o.value("blurb").toString();
-		item.featured = o.value("featured").toBool(false);
-		for (const QJsonValue &p : o.value("packages").toArray()) {
-			item.packages << p.toString();
-		}
-		const QJsonObject style = o.value("style").toObject();
-		item.styleId = style.value("id").toString();
-		item.styleLabel = style.value("label").toString();
-		item.styleReset = style.value("reset").toString();
-		item.styleBlurb = style.value("blurb").toString();
-		if (item.styleLabel.isEmpty() || item.styleReset.isEmpty()) {
-			item.styleId.clear(); /* an incomplete preset is no preset */
-		}
-		const QJsonObject extra = o.value("extra").toObject();
-		if (!extra.isEmpty()) {
-			item.source = "extra";
-			item.extra = extra.value("id").toString();
-			item.extraStart = extra.value("start").toString();
-			item.extraRepo = extra.value("repo").toString();
-			/* The version follows the prefix in a release's tag. */
-			item.extraTag = extra.value("tag").toString();
-			if (item.extraTag.isEmpty()) {
-				item.extraTag = item.extra + "-v";
-			}
-			/* These become parts of URLs, tags and a command line. A
-			 * repository is two non-empty path pieces, each starting with
-			 * a letter or digit so "..", a scheme or a query can't appear. */
-			static const QRegularExpression name("\\A[a-z0-9][a-z0-9.-]*\\z");
-			static const QRegularExpression repo(
-				"\\A[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*\\z");
-			static const QRegularExpression tag("\\A[A-Za-z0-9._-]+\\z");
-			if (!name.match(item.extra).hasMatch() || item.packages.size() != 1 ||
-					(!item.extraStart.isEmpty() && !name.match(item.extraStart).hasMatch()) ||
-					(!item.extraRepo.isEmpty() && !repo.match(item.extraRepo).hasMatch()) ||
-					!tag.match(item.extraTag).hasMatch()) {
-				continue;
-			}
-			/* A bad alias must not hide an otherwise good extra. */
-			const QJsonObject alias = extra.value("alias").toObject();
-			if (!alias.isEmpty()) {
-				item.extraAliasName = alias.value("name").toString().trimmed();
-				item.extraAliasApp = alias.value("app").toString();
-				static const QRegularExpression aliasName("\\A[^/[:cntrl:]]+\\z");
-				static const QRegularExpression appId(
-					"\\A[A-Za-z0-9][A-Za-z0-9_.-]*\\.desktop\\z");
-				if (item.extraAliasName == "." || item.extraAliasName == ".." ||
-						!aliasName.match(item.extraAliasName).hasMatch() ||
-						!appId.match(item.extraAliasApp).hasMatch()) {
-					item.extraAliasName.clear();
-					item.extraAliasApp.clear();
-				}
-			}
-		}
-		if (!item.id.isEmpty() && !item.name.isEmpty() && !item.packages.isEmpty()) {
+		if (parseStoreItem(v.toObject(), &item)) {
 			out.push_back(std::move(item));
 		}
 	}
@@ -123,6 +136,98 @@ std::vector<const StoreItem *> storeItemsIn(const QStringList &category,
 		}
 	}
 	return out;
+}
+
+/* The extras catalog, maintained in the extras repository itself, so a
+ * new extra appears without a ZacOS release. It holds only extras (rows
+ * with an "extra" object); each is put in Extras and never Featured,
+ * whatever the file says. Bad rows are left out one by one, as in the
+ * shipped catalog, so one mistake doesn't hide every extra. */
+bool parseExtrasCatalog(const QByteArray &json, std::vector<StoreItem> *items, QString *error) {
+	static constexpr int MAX_BYTES = 256 * 1024;
+	static constexpr int MAX_ITEMS = 200;
+	if (json.size() > MAX_BYTES) {
+		if (error) {
+			*error = "The extras catalog is too large.";
+		}
+		return false;
+	}
+	QJsonParseError parseError;
+	const QJsonDocument doc = QJsonDocument::fromJson(json, &parseError);
+	if (!doc.isObject() || !doc.object().value("items").isArray()) {
+		if (error) {
+			*error = "Invalid extras catalog: " + parseError.errorString();
+		}
+		return false;
+	}
+	std::vector<StoreItem> next;
+	QSet<QString> ids, extras, packages;
+	/* The package becomes a file name and then reaches dpkg. */
+	static const QRegularExpression packageName("\\A[a-zA-Z0-9][a-zA-Z0-9.+-]*\\z");
+	for (const QJsonValue &value : doc.object().value("items").toArray()) {
+		StoreItem item;
+		if (!parseStoreItem(value.toObject(), &item) || item.source != "extra" ||
+				!packageName.match(item.packages.first()).hasMatch()) {
+			continue;
+		}
+		/* A remote row can only be an extra, and only once by each name. */
+		item.category = "Extras";
+		item.featured = false;
+		if (ids.contains(item.id) || extras.contains(item.extra) ||
+				packages.contains(item.packages.first())) {
+			continue;
+		}
+		if (next.size() >= MAX_ITEMS) {
+			break;
+		}
+		ids.insert(item.id);
+		extras.insert(item.extra);
+		packages.insert(item.packages.first());
+		next.push_back(std::move(item));
+	}
+	*items = std::move(next);
+	if (error) {
+		error->clear();
+	}
+	return true;
+}
+
+QString extrasCatalogUrl() {
+	const QString env = qEnvironmentVariable("ZACOS9_EXTRAS_CATALOG_URL");
+	return env.isEmpty() ? QStringLiteral("https://raw.githubusercontent.com/"
+		"chromasystemprofessional/ZacOS-Extras/main/extras.json") : env;
+}
+
+QString extrasCatalogCacheFile() {
+	const QString env = qEnvironmentVariable("ZACOS9_EXTRAS_CATALOG_CACHE");
+	if (!env.isEmpty()) {
+		return env;
+	}
+	QString base = qEnvironmentVariable("XDG_CACHE_HOME");
+	if (base.isEmpty()) {
+		base = QDir::homePath() + "/.cache";
+	}
+	return base + "/zacos9/store/extras.json";
+}
+
+QByteArray readExtrasCatalogCache() {
+	QFile f(extrasCatalogCacheFile());
+	if (!f.open(QIODevice::ReadOnly)) {
+		return {};
+	}
+	return f.readAll();
+}
+
+bool writeExtrasCatalogCache(const QByteArray &json) {
+	const QString path = extrasCatalogCacheFile();
+	if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
+		return false;
+	}
+	QSaveFile f(path);
+	if (!f.open(QIODevice::WriteOnly) || f.write(json) != json.size()) {
+		return false;
+	}
+	return f.commit();
 }
 
 /* zacos9-appstore-helper: rootHelperPath() in process.h. */
