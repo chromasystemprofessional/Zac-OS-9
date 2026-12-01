@@ -29,6 +29,16 @@ assert 'N_("_Mail")' in text, "the Mail menu is missing"
 assert 'N_("_Setup")' in text, "the Setup menu is missing"
 assert 'N_("_Window")' in text, "the Window menu is missing"
 
+folder = fork / "patches" / "0002-claris-emailer-folder-menu.patch"
+assert folder.is_file(), "the Folder menu patch is missing"
+folder_text = folder.read_text()
+for expected in ("folderview_new_folder_cb", "folderview_new_subfolder_cb",
+                 "folderview_edit_folder_cb", "folderview_delete_folder_cb",
+                 '"/Menu/Folder"'):
+    assert expected in folder_text, f"the Folder menu patch is missing {expected}"
+assert "0002-claris-emailer-folder-menu.patch" in series.read_text(), \
+    "the Folder menu patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"

@@ -87,9 +87,9 @@ the user's Claws Mail profile.
 ### Differences that Claws Mail cannot remove
 
 - Without the Claris Emailer edition (below), the menus stay Claws Mail's
-  (File, Edit, View, Message, Tools, Configuration, Help).  Emailer's
-  Mail/Folder/Setup/Window/SCRIPTS menus and its menu wording are not
-  replaced.
+  (File, Edit, View, Message, Tools, Configuration, Help).  With it, the
+  top-level titles and the Folder menu are Emailer's; the contents inside the
+  other menus are still Claws Mail's.
 - The Claws Mail toolbar style is icons with the text below, as Emailer's;
   the labels are Emailer's, the widgets are Claws Mail's.
 - Emailer's Mercury splash and `Claris Emailer` wordmark are extracted for
@@ -107,9 +107,11 @@ the user's Claws Mail profile.
 The menus are built into Claws Mail, so the Emailer menu bar is a fork rather
 than a profile setting.  `tools/claris-emailer/fork` carries a small patch
 series against Debian's Claws Mail 4.3.1; the first patch gives the fork
-Emailer's name and top-level menu titles (File, Edit, Mail, Setup, Window,
-SCRIPTS, Help), moves the address book and the connection/error logs to
-Window, and changes the title, About, exit prompt and CLI wording.
+Emailer's name and top-level menu titles (File, Edit, Mail, Folder, Setup,
+Window, SCRIPTS, Help), moves the address book and the connection/error logs
+to Window, and changes the title, About, exit prompt and CLI wording.  The
+second adds Emailer's Folder menu: New Folder, New Subfolder, Open Folder,
+Edit Folder and Delete Folder for the selected folder.
 
 Build it once on the machine:
 
@@ -139,9 +141,9 @@ artifact.  Install it with Software, `sudo apt install
 installing so the launcher points at the fork.  See
 [`packaging/claris-emailer`](../packaging/claris-emailer/README.md).
 
-The rest of the edition - the Folder menu, the card-file Address Book,
-Emailer's Setup windows (mail actions, schedules, destinations), the Mercury
-splash and data import - comes in later patches.  See
+The rest of the edition - the card-file Address Book, Emailer's Setup windows
+(mail actions, schedules, destinations), the Mercury splash and data import -
+comes in later patches.  See
 [`tools/claris-emailer/fork/README.md`](../tools/claris-emailer/fork/README.md)
 for the patch list and roadmap.
 

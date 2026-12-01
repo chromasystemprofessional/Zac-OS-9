@@ -1,0 +1,301 @@
+diff --git a/src/folderview.c b/src/folderview.c
+index 5d8693d..9af5fd6 100644
+--- a/src/folderview.c
++++ b/src/folderview.c
+@@ -44,6 +44,8 @@
+ #include "prefs_account.h"
+ #include "prefs_filtering.h"
+ #include "prefs_folder_item.h"
++#include "folder_item_prefs.h"
++#include "prefs_actions.h"
+ #include "account.h"
+ #include "folder.h"
+ #include "foldersel.h"
+@@ -2634,6 +2636,226 @@ static void folderview_property_cb(GtkAction *action, gpointer data)
+ 	prefs_folder_item_open(item);
+ }
+ 
++/* The Claris Emailer Folder menu.  Claws Mail's folder actions live in the
++ * per-folder-class popup; these generic versions work on the selected folder
++ * regardless of its class. */
++static FolderItem *folder_menu_item(MainWindow *mainwin)
++{
++	g_return_val_if_fail(mainwin != NULL, NULL);
++	g_return_val_if_fail(mainwin->folderview != NULL, NULL);
++	return folderview_get_selected_item(mainwin->folderview);
++}
++
++static void folderview_new_folder(FolderView *folderview, FolderItem *parent,
++		gboolean subfolder)
++{
++	FolderItem *new_item;
++	gchar *new_name;
++	gchar *display;
++	gchar *separator;
++
++	if (!parent || !parent->folder)
++		return;
++	if (FOLDER_TYPE(parent->folder) == F_NEWS) {
++		alertpanel_error(_("New folders can't be created in a news account."));
++		return;
++	}
++
++	new_name = input_dialog_with_checkbtn(
++		subfolder ? _("New subfolder") : _("New folder"),
++		subfolder ? _("Input the name of new subfolder:") :
++			_("Input the name of new folder:"),
++		_("NewFolder"),
++		_("Inherit properties and processing rules from parent folder"),
++		&(prefs_common.inherit_folder_props));
++	if (!new_name)
++		return;
++	AUTORELEASE_STR(new_name, {g_free(new_name); return;});
++
++	separator = strchr(new_name, G_DIR_SEPARATOR);
++	if (separator && FOLDER_TYPE(parent->folder) != F_IMAP) {
++		alertpanel_error(_("'%c' can't be included in folder name."),
++			G_DIR_SEPARATOR);
++		return;
++	}
++	if (FOLDER_TYPE(parent->folder) != F_IMAP &&
++			!folder_local_name_ok(new_name))
++		return;
++
++	display = trim_string(new_name, 32);
++	AUTORELEASE_STR(display, {g_free(display); return;});
++	if (folder_find_child_item_by_name(parent, new_name)) {
++		alertpanel_error(_("The folder '%s' already exists."), display);
++		return;
++	}
++
++	new_item = folder_create_folder(parent, new_name);
++	if (!new_item) {
++		alertpanel_error(_("Can't create the folder '%s'."), display);
++		return;
++	}
++	if (prefs_common.inherit_folder_props)
++		folder_item_prefs_copy_prefs(parent, new_item);
++	folder_write_list();
++	folderview_select(folderview, new_item);
++}
++
++void folderview_new_folder_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = data;
++	FolderItem *item = folder_menu_item(mainwin);
++	FolderItem *parent;
++
++	if (!item)
++		return;
++	parent = folder_item_parent(item);
++	folderview_new_folder(mainwin->folderview, parent ? parent : item, FALSE);
++}
++
++void folderview_new_subfolder_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = data;
++	FolderItem *item = folder_menu_item(mainwin);
++
++	if (item)
++		folderview_new_folder(mainwin->folderview, item, TRUE);
++}
++
++void folderview_open_folder_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = data;
++	FolderItem *item = folder_menu_item(mainwin);
++
++	if (item)
++		folderview_select(mainwin->folderview, item);
++}
++
++void folderview_edit_folder_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = data;
++	FolderView *folderview;
++	FolderItem *item;
++	FolderItem *parent;
++	gchar *new_name;
++	gchar *display;
++	gchar *message;
++	gchar *base;
++	gchar *old_id;
++	gchar *new_id;
++
++	g_return_if_fail(mainwin != NULL);
++	folderview = mainwin->folderview;
++	item = folder_menu_item(mainwin);
++	if (!item || !item->path || !item->folder)
++		return;
++	if (!folder_item_parent(item)) {
++		alertpanel_error(_("The top-level folder can't be renamed."));
++		return;
++	}
++
++	display = trim_string(item->name, 32);
++	AUTORELEASE_STR(display, {g_free(display); return;});
++	message = g_strdup_printf(_("Input new name for '%s':"), display);
++	base = g_path_get_basename(item->path);
++	new_name = input_dialog(_("Rename folder"), message, base);
++	g_free(message);
++	g_free(base);
++	if (!new_name)
++		return;
++	AUTORELEASE_STR(new_name, {g_free(new_name); return;});
++
++	if (strchr(new_name, G_DIR_SEPARATOR) != NULL) {
++		alertpanel_error(_("'%c' can't be included in folder name."),
++			G_DIR_SEPARATOR);
++		return;
++	}
++	if (!folder_local_name_ok(new_name))
++		return;
++
++	parent = folder_item_parent(item);
++	if (parent && folder_find_child_item_by_name(parent, new_name)) {
++		display = trim_string(new_name, 32);
++		alertpanel_error(_("The folder '%s' already exists."), display);
++		g_free(display);
++		return;
++	}
++
++	old_id = folder_item_get_identifier(item);
++	if (folder_item_rename(item, new_name) < 0) {
++		alertpanel_error(_("The folder could not be renamed.\n"
++			"The new folder name is not allowed."));
++		g_free(old_id);
++		return;
++	}
++	new_id = folder_item_get_identifier(item);
++	prefs_filtering_rename_path(old_id, new_id);
++	account_rename_path(old_id, new_id);
++	prefs_actions_rename_path(old_id, new_id);
++	g_free(old_id);
++	g_free(new_id);
++
++	folder_item_prefs_save_config_recursive(item);
++	folder_write_list();
++}
++
++void folderview_delete_folder_cb(GtkAction *action, gpointer data)
++{
++	MainWindow *mainwin = data;
++	FolderView *folderview;
++	FolderItem *item;
++	FolderItem *opened;
++	gchar *message;
++	gchar *display;
++	gchar *old_id;
++	gint ret;
++
++	g_return_if_fail(mainwin != NULL);
++	folderview = mainwin->folderview;
++	item = folder_menu_item(mainwin);
++	opened = folderview_get_opened_item(folderview);
++	if (!item || !item->path || !item->folder)
++		return;
++	if (!folder_item_parent(item)) {
++		alertpanel_error(_("The top-level folder can't be deleted."));
++		return;
++	}
++	if (!item->folder->klass->remove_folder) {
++		alertpanel_error(_("This folder cannot be deleted."));
++		return;
++	}
++
++	display = trim_string(item->name, 32);
++	AUTORELEASE_STR(display, {g_free(display); return;});
++	message = g_markup_printf_escaped(
++		_("All folders and messages under '%s' will be permanently deleted.\n"
++		  "Recovery will not be possible.\n\n"
++		  "Do you really want to delete?"), display);
++	AlertValue answer = alertpanel_full(_("Delete folder"), message,
++		NULL, _("_Cancel"), "edit-delete", _("D_elete"),
++		NULL, NULL, ALERTFOCUS_FIRST, FALSE,
++		NULL, ALERT_WARNING);
++	g_free(message);
++	if (answer != G_ALERTALTERNATE)
++		return;
++
++	old_id = folder_item_get_identifier(item);
++	if (opened && (item == opened || folder_is_child_of(item, opened))) {
++		summary_clear_all(folderview->summaryview);
++		folderview_close_opened(folderview, TRUE);
++	}
++	ret = item->folder->klass->remove_folder(item->folder, item);
++	if (ret < 0) {
++		folder_item_scan(item);
++		alertpanel_error(_("Can't remove the folder '%s'\n\n%s."),
++			display, g_strerror(-ret));
++		g_free(old_id);
++		return;
++	}
++	folder_write_list();
++	prefs_filtering_delete_path(old_id);
++	g_free(old_id);
++}
++
+ static void folderview_recollapse_nodes(FolderView *folderview, GtkCMCTreeNode *node)
+ {
+ 	GSList *list = NULL;
+diff --git a/src/folderview.h b/src/folderview.h
+index 94a68d7..c790d7c 100644
+--- a/src/folderview.h
++++ b/src/folderview.h
+@@ -157,4 +157,11 @@ void folderview_freeze(FolderView *folderview);
+ void folderview_thaw(FolderView *folderview);
+ void folderview_grab_focus(FolderView *folderview);
+ 
++/* The Claris Emailer Folder menu. */
++void folderview_new_folder_cb		(GtkAction	*action, gpointer data);
++void folderview_new_subfolder_cb	(GtkAction	*action, gpointer data);
++void folderview_open_folder_cb		(GtkAction	*action, gpointer data);
++void folderview_edit_folder_cb		(GtkAction	*action, gpointer data);
++void folderview_delete_folder_cb	(GtkAction	*action, gpointer data);
++
+ #endif /* __FOLDERVIEW_H__ */
+diff --git a/src/mainwindow.c b/src/mainwindow.c
+index e288d9d..c72e1a7 100644
+--- a/src/mainwindow.c
++++ b/src/mainwindow.c
+@@ -517,9 +517,17 @@ static GtkActionEntry mainwin_entries[] =
+ 	{"Edit",                        NULL, N_("_Edit"), NULL, NULL, NULL },
+ 	{"View",                        NULL, N_("_Window"), NULL, NULL, NULL },
+ 	{"Message",                     NULL, N_("_Mail"), NULL, NULL, NULL },
++	{"Folder",                      NULL, N_("_Folder"), NULL, NULL, NULL },
+ 	{"Tools",                       NULL, N_("_SCRIPTS"), NULL, NULL, NULL },
+ 	{"Configuration",               NULL, N_("_Setup"), NULL, NULL, NULL },
+ 	{"Help",                        NULL, N_("_Help"), NULL, NULL, NULL },
++/* Folder menu */
++	{"Folder/New",                  NULL, N_("New _Folder..."), NULL, NULL, G_CALLBACK(folderview_new_folder_cb) },
++	{"Folder/NewSub",               NULL, N_("New _Subfolder..."), NULL, NULL, G_CALLBACK(folderview_new_subfolder_cb) },
++	{"Folder/Open",                 NULL, N_("_Open Folder"), NULL, NULL, G_CALLBACK(folderview_open_folder_cb) },
++	{"Folder/Edit",                 NULL, N_("_Edit Folder..."), NULL, NULL, G_CALLBACK(folderview_edit_folder_cb) },
++	{"Folder/Delete",               NULL, N_("_Delete Folder..."), NULL, NULL, G_CALLBACK(folderview_delete_folder_cb) },
++	{"Folder/---",                  NULL, "---", NULL, NULL, NULL },
+ 
+ /* File menu */
+ 	{"File/AddMailbox",             NULL, N_("_Add mailbox"), NULL, NULL, NULL },
+@@ -1498,6 +1506,7 @@ MainWindow *main_window_create()
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "File", "File", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Edit", "Edit", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Message", "Message", GTK_UI_MANAGER_MENU)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Folder", "Folder", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Configuration", "Configuration", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "View", "View", GTK_UI_MANAGER_MENU)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu", "Tools", "Tools", GTK_UI_MANAGER_MENU)
+@@ -1789,6 +1798,14 @@ MainWindow *main_window_create()
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Message", "Separator6", "Message/---", GTK_UI_MANAGER_SEPARATOR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Message", "CheckSignature", "Message/CheckSignature", GTK_UI_MANAGER_MENUITEM)
+ 
++/* Folder menu */
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Folder", "New", "Folder/New", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Folder", "NewSub", "Folder/NewSub", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Folder", "Open", "Folder/Open", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Folder", "Separator1", "Folder/---", GTK_UI_MANAGER_SEPARATOR)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Folder", "Edit", "Folder/Edit", GTK_UI_MANAGER_MENUITEM)
++	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/Folder", "Delete", "Folder/Delete", GTK_UI_MANAGER_MENUITEM)
++
+ /* Window menu: the address book and the connection/error logs. */
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "SeparatorAddressBook", "View/---", GTK_UI_MANAGER_SEPARATOR)
+ 	MENUITEM_ADDUI_MANAGER(mainwin->ui_manager, "/Menu/View", "AddressBook", "Tools/AddressBook", GTK_UI_MANAGER_MENUITEM)

@@ -37,24 +37,22 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 
 | Patch | What |
 | --- | --- |
-| `0001-claris-emailer-branding-and-menus.patch` | Claris Emailer name in titles, About, exit prompt and status messages; Emailer's menu titles (File, Edit, Mail, Setup, Window, SCRIPTS); the address book and the connection/error logs move to Window. |
+| `0001-claris-emailer-branding-and-menus.patch` | Claris Emailer name in titles, About, exit prompt and status messages; Emailer's menu titles (File, Edit, Mail, Folder, Setup, Window, SCRIPTS); the address book and the connection/error logs move to Window. |
+| `0002-claris-emailer-folder-menu.patch` | Emailer's Folder menu: New Folder, New Subfolder, Open Folder, Edit Folder and Delete Folder, acting on the selected folder. |
 
 ## Roadmap
 
 The rest of the Claris Emailer edition is deliberately later patches, so each
 piece can be reviewed and tested alone:
 
-1. **Folder menu**: New Folder, New Subfolder, Open/Edit/Delete Folder in a
-   top-level Folder menu, using the folder-view actions that are popup-only
-   today.
-2. **Address Book**: a card-file window (groups, cards, search) drawn in the
+1. **Address Book**: a card-file window (groups, cards, search) drawn in the
    Emailer style over Claws Mail's address book data.
-3. **Setup**: Mail Actions, Schedules, Destinations and Service Providers
+2. **Setup**: Mail Actions, Schedules, Destinations and Service Providers
    windows.  Mail Actions map to Claws Mail's filters/actions; schedules can
    run through Claws Mail's own receive/send paths.
-4. **Splash and About**: the Mercury splash and Claris Emailer wordmark,
+3. **Splash and About**: the Mercury splash and Claris Emailer wordmark,
    extracted by the workspace installer, shown by the fork.
-5. **Data**: import Emailer accounts and address books; investigate the
+4. **Data**: import Emailer accounts and address books; investigate the
    Emailer Files mail store.
 
 ## Licence
