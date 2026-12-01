@@ -280,6 +280,7 @@
 {prefix}/share/zacos9/tools/claris-emailer/fork/patches/0005-claris-emailer-setup-menu.patch
 {prefix}/share/zacos9/tools/claris-emailer/fork/patches/0006-claris-emailer-about-artwork.patch
 {prefix}/share/zacos9/tools/claris-emailer/fork/patches/0007-claris-emailer-address-book-groups.patch
+{prefix}/share/zacos9/tools/claris-emailer/fork/patches/0008-claris-emailer-mail-menu.patch
 {prefix}/share/zacos9/tools/claris-emailer/fork/series
 {prefix}/share/zacos9/tools/claris-emailer/install-claris-emailer.sh
 {prefix}/share/zacos9/tools/classic/classic-apps.py
