@@ -83,6 +83,18 @@ for expected in ("about_logo", '"about.png"', "PRIV_PIXMAP_CLAWS_MAIL_LOGO"):
 assert "0006-claris-emailer-about-artwork.patch" in series.read_text(), \
     "the About artwork patch is not in the series"
 
+groups = fork / "patches" / "0007-claris-emailer-address-book-groups.patch"
+assert groups.is_file(), "the Address Book group card patch is missing"
+groups_text = groups.read_text()
+for expected in ("addressbook_group_card_new",
+                 "addressbook_email_card_new",
+                 "ADDR_ITEM_GROUP", "ADDR_ITEM_EMAIL",
+                 "ngettext(\"Group, %d address\""):
+    assert expected in groups_text, \
+        f"the Address Book group card patch is missing {expected}"
+assert "0007-claris-emailer-address-book-groups.patch" in series.read_text(), \
+    "the Address Book group card patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"

@@ -1,0 +1,181 @@
+diff --git a/src/addressbook.c b/src/addressbook.c
+index df61f09..705eb81 100644
+--- a/src/addressbook.c
++++ b/src/addressbook.c
+@@ -376,7 +376,16 @@ static void addressbook_cards_child_activated
+ 					(GtkFlowBox *flow,
+ 					 GtkFlowBoxChild *child,
+ 					 gpointer data);
+-static GtkWidget *addressbook_card_new	(ItemPerson *person,
++static GtkWidget *addressbook_person_card_new
++					(ItemPerson *person,
++					 GtkCMCTreeNode *node);
++static GtkWidget *addressbook_group_card_new
++					(ItemGroup *group,
++					 GtkCMCTreeNode *node);
++static GtkWidget *addressbook_email_card_new
++					(ItemEMail *email,
++					 GtkCMCTreeNode *node);
++static GtkWidget *addressbook_card_frame	(GtkWidget *box,
+ 					 GtkCMCTreeNode *node);
+ 
+ static void addressbook_start_drag(GtkWidget *widget, gint button, 
+@@ -4169,9 +4178,22 @@ static void addressbook_cards_select(GtkCMCTreeNode *node)
+ 	g_list_free(children);
+ }
+ 
+-static GtkWidget *addressbook_card_new(ItemPerson *person, GtkCMCTreeNode *node)
++static GtkWidget *addressbook_card_frame(GtkWidget *box, GtkCMCTreeNode *node)
+ {
+ 	GtkWidget *frame;
++
++	frame = gtk_frame_new(NULL);
++	gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_ETCHED_IN);
++	gtk_container_add(GTK_CONTAINER(frame), box);
++	gtk_widget_set_size_request(frame, 190, 100);
++	gtk_widget_set_hexpand(frame, TRUE);
++	gtk_widget_set_can_focus(frame, TRUE);
++	g_object_set_data(G_OBJECT(frame), "claws-address-node", node);
++	return frame;
++}
++
++static GtkWidget *addressbook_person_card_new(ItemPerson *person, GtkCMCTreeNode *node)
++{
+ 	GtkWidget *box;
+ 	GtkWidget *label;
+ 	GtkWidget *separator;
+@@ -4214,14 +4236,106 @@ static GtkWidget *addressbook_card_new(ItemPerson *person, GtkCMCTreeNode *node)
+ 		gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
+ 	}
+ 
+-	frame = gtk_frame_new(NULL);
+-	gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_ETCHED_IN);
+-	gtk_container_add(GTK_CONTAINER(frame), box);
+-	gtk_widget_set_size_request(frame, 190, 100);
+-	gtk_widget_set_hexpand(frame, TRUE);
+-	gtk_widget_set_can_focus(frame, TRUE);
+-	g_object_set_data(G_OBJECT(frame), "claws-address-node", node);
+-	return frame;
++	return addressbook_card_frame(box, node);
++}
++
++static GtkWidget *addressbook_group_card_new(ItemGroup *group, GtkCMCTreeNode *node)
++{
++	GtkWidget *box;
++	GtkWidget *label;
++	GtkWidget *separator;
++	GtkStyleContext *context;
++	const gchar *name;
++	gchar *markup;
++	gchar *members;
++	gint count;
++
++	count = g_list_length(group->listEMail);
++	name = ADDRITEM_NAME(group);
++
++	box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
++	gtk_container_set_border_width(GTK_CONTAINER(box), 6);
++
++	markup = g_markup_printf_escaped("<b>%s</b>",
++			(name && *name) ? name : _("(No name)"));
++	label = gtk_label_new(NULL);
++	gtk_label_set_markup(GTK_LABEL(label), markup);
++	g_free(markup);
++	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
++
++	separator = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
++	gtk_box_pack_start(GTK_BOX(box), separator, FALSE, FALSE, 0);
++
++	members = g_strdup_printf(
++			ngettext("Group, %d address", "Group, %d addresses", count),
++			count);
++	label = gtk_label_new(members);
++	g_free(members);
++	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	context = gtk_widget_get_style_context(label);
++	gtk_style_context_add_class(context, GTK_STYLE_CLASS_DIM_LABEL);
++	gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
++
++	if (group->remarks && *group->remarks) {
++		label = gtk_label_new(group->remarks);
++		gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
++		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++		gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
++	}
++
++	return addressbook_card_frame(box, node);
++}
++
++static GtkWidget *addressbook_email_card_new(ItemEMail *email, GtkCMCTreeNode *node)
++{
++	GtkWidget *box;
++	GtkWidget *label;
++	GtkWidget *separator;
++	GtkStyleContext *context;
++	ItemPerson *person;
++	const gchar *name;
++	gchar *markup;
++
++	person = (ItemPerson *)ADDRITEM_PARENT(email);
++	name = ADDRITEM_NAME(email);
++	if (!name || !*name)
++		name = person ? ADDRITEM_NAME(person) : NULL;
++
++	box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
++	gtk_container_set_border_width(GTK_CONTAINER(box), 6);
++
++	markup = g_markup_printf_escaped("<b>%s</b>",
++			(name && *name) ? name : _("(No name)"));
++	label = gtk_label_new(NULL);
++	gtk_label_set_markup(GTK_LABEL(label), markup);
++	g_free(markup);
++	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
++	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++	gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
++
++	separator = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
++	gtk_box_pack_start(GTK_BOX(box), separator, FALSE, FALSE, 0);
++
++	if (email->address && *email->address) {
++		label = gtk_label_new(email->address);
++		gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
++		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++		gtk_widget_set_tooltip_text(label, email->address);
++		gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
++	}
++	if (email->remarks && *email->remarks) {
++		label = gtk_label_new(email->remarks);
++		gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
++		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
++		context = gtk_widget_get_style_context(label);
++		gtk_style_context_add_class(context, GTK_STYLE_CLASS_DIM_LABEL);
++		gtk_box_pack_start(GTK_BOX(box), label, FALSE, FALSE, 0);
++	}
++
++	return addressbook_card_frame(box, node);
+ }
+ 
+ static void addressbook_cards_refresh(void)
+@@ -4244,9 +4358,17 @@ static void addressbook_cards_refresh(void)
+ 	clist = GTK_CMCTREE(addrbook.clist);
+ 	for (row = 0; (node = gtk_cmctree_node_nth(clist, row)) != NULL; row++) {
+ 		aio = gtk_cmctree_node_get_row_data(clist, node);
+-		if (aio && ADDRITEM_TYPE(aio) == ADDR_ITEM_PERSON)
++		if (!aio)
++			continue;
++		if (ADDRITEM_TYPE(aio) == ADDR_ITEM_PERSON)
++			gtk_container_add(GTK_CONTAINER(addrbook.card_flow),
++				addressbook_person_card_new((ItemPerson *)aio, node));
++		else if (ADDRITEM_TYPE(aio) == ADDR_ITEM_GROUP)
++			gtk_container_add(GTK_CONTAINER(addrbook.card_flow),
++				addressbook_group_card_new((ItemGroup *)aio, node));
++		else if (ADDRITEM_TYPE(aio) == ADDR_ITEM_EMAIL)
+ 			gtk_container_add(GTK_CONTAINER(addrbook.card_flow),
+-				addressbook_card_new((ItemPerson *)aio, node));
++				addressbook_email_card_new((ItemEMail *)aio, node));
+ 	}
+ 	gtk_widget_show_all(addrbook.card_flow);
+ 	addressbook_cards_select(addrbook.listSelected);
