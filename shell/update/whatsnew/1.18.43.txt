@@ -1,0 +1,5 @@
+ZacOS 9 1.18.43 keeps Neural and Modern voices on their own voices. Neural
+downloads now match the bundled Piper, and a broken install can be repaired
+with Download; Modern voices speak through RHVoice. Speech also keeps
+apostrophes as text, handles every English locale, and applies the chosen
+rate. If Neural still sounds Classic, open Speech and press Download once.
