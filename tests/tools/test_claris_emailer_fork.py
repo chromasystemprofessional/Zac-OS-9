@@ -158,6 +158,16 @@ for expected in ("emailer_connection_status_open", "Connection _Status",
 assert "0013-claris-emailer-connection-status.patch" in series.read_text(), \
     "the Connection Status patch is not in the series"
 
+cards = fork / "patches" / "0014-claris-emailer-card-attributes.patch"
+assert cards.is_file(), "the card attributes patch is missing"
+cards_text = cards.read_text()
+for expected in ("person->listAttrib", "UserAttribute", "190, 112",
+                 "ADDRESSBOOK_HEIGHT\t480"):
+    assert expected in cards_text, \
+        f"the card attributes patch is missing {expected}"
+assert "0014-claris-emailer-card-attributes.patch" in series.read_text(), \
+    "the card attributes patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"
