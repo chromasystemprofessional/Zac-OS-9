@@ -122,11 +122,13 @@ This page is what's true now and what's next. What changed and when is in
   so extras can be added or removed with a package release and one row,
   rather than a ZacOS release. The Illustrator 9 workspace is no longer an
   Extras item; Classic Applications installs it itself.
-- **Native Classic app workspaces** set up Illustrator 9 in Inkscape-AI9 and
-  Photoshop 6 in GIMP 3 from the user's own Adobe installation, through the
-  generic Classic Applications catalog, registry and bridge
+- **Native Classic app workspaces** set up Illustrator 9 in Inkscape-AI9,
+  Photoshop 6 in GIMP 3, and Claris Emailer 2.0 in Claws Mail from the user's
+  own Adobe or Claris installation, through the generic Classic Applications
+  catalog, registry and bridge
   ([Classic applications](docs/classic-apps.md),
-  [Illustrator 9](docs/illustrator9.md), [Photoshop 6](docs/photoshop6.md)).
+  [Illustrator 9](docs/illustrator9.md), [Photoshop 6](docs/photoshop6.md),
+  [Claris Emailer](docs/claris-emailer.md)).
   The Inkscape-AI9 fork is published with its source and package at
   [inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9);
   the Classic Applications prompt installs the workspace automatically.

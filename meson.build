@@ -92,6 +92,11 @@ test('theme-extractor', find_program('python3'),
   args: [files('tests/tools/test_extract_macos9.py'),
     meson.project_source_root() / 'tools' / 'extract-macos9-theme.py'])
 
+# Claris Emailer's artwork into a Claws Mail profile (Classic Applications).
+test('claris-emailer-assets', find_program('python3'),
+  args: [files('tests/tools/test_claris_emailer_assets.py'),
+    meson.project_source_root() / 'tools' / 'claris-emailer' / 'claris-emailer-assets.py'])
+
 # The HFS/HFS+ reader behind the Theme Installer's System Folder copy.
 test('mac-hfs', find_program('python3'),
   args: [files('tests/tools/test_mac_hfs.py'),
@@ -149,6 +154,14 @@ install_data(
 
 install_data('tools/photoshop6/install-photoshop6.sh',
   install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'photoshop6',
+  install_mode: 'rwxr-xr-x')
+
+install_data('tools/claris-emailer/install-claris-emailer.sh',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'claris-emailer',
+  install_mode: 'rwxr-xr-x')
+
+install_data('tools/claris-emailer/claris-emailer-assets.py',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'claris-emailer',
   install_mode: 'rwxr-xr-x')
 
 # Mac OS 9 icon decoder (theming, phase A).

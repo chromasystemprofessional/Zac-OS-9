@@ -2,8 +2,8 @@
 
 Old Dog runs the user's Mac OS 9 applications.  Some of them have native ZacOS
 replacements; Classic Applications is the bridge that finds the installed
-classic apps and offers the replacements without shipping any Adobe or Apple
-artwork.
+classic apps and offers the replacements without shipping any Adobe, Claris or
+Apple artwork.
 
 ## The pieces
 
@@ -53,7 +53,9 @@ The setup script is an adapter.  It reads the user's own classic application
 and writes fonts, icons, palettes or other assets to the profile.  Nothing
 from the classic application is installed system-wide or redistributed.
 The Photoshop 6 adapter works the same way and builds the GIMP workspace
-described in [Photoshop 6 workspace](photoshop6.md).
+described in [Photoshop 6 workspace](photoshop6.md).  The Claris Emailer
+adapter builds a Claws Mail profile from Emailer's icons, toolbar words and
+splash colours, described in [Claris Emailer 2.0](claris-emailer.md).
 
 `package` names the native replacement's Debian package.  The adapter
 downloads and installs that package when the native application is missing;
