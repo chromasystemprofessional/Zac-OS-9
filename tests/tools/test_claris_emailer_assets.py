@@ -1,0 +1,182 @@
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+
+TOOL = Path(sys.argv[1])
+
+
+def build_resource_fork(resources):
+    """Build a valid resource fork from [(type, id, body)]."""
+    data_offset = 256
+    data = b""
+    offsets = []
+    for rtype, res_id, body in resources:
+        offsets.append((rtype, res_id, len(data)))
+        data += struct.pack(">I", len(body)) + body
+
+    from collections import OrderedDict
+    type_counts = OrderedDict()
+    for rtype, _res_id, _body in resources:
+        type_counts[rtype] = type_counts.get(rtype, 0) + 1
+
+    header_size = 2 + 8 * len(type_counts)
+    cursor = header_size
+    type_list = struct.pack(">H", len(type_counts) - 1)
+    for rtype, count in type_counts.items():
+        type_list += struct.pack(">4sHH", rtype, count - 1, cursor)
+        cursor += 12 * count
+
+    for rtype, count in type_counts.items():
+        for rt, rid, off in offsets:
+            if rt != rtype:
+                continue
+            type_list += struct.pack(">h", rid)
+            type_list += struct.pack(">H", 0xFFFF)
+            type_list += bytes([0])
+            type_list += struct.pack(">I", off)[1:]
+            type_list += struct.pack(">I", 0)
+
+    map_size = 28 + len(type_list)
+    map_header = struct.pack(">IIII", data_offset, data_offset + len(data),
+                             len(data), map_size)
+    map_info = struct.pack(">IHH", 0, 0, 0)
+    map_ = map_header + map_info + struct.pack(">HH", 28, 28 + len(type_list)) + type_list
+    return (struct.pack(">IIII", data_offset, data_offset + len(data), len(data), map_size)
+            + b"\x00" * (data_offset - 16) + data + map_)
+
+
+def icon_32():
+    # A 32x32 1-bit bitmap (all black) and a mask with an opaque square.
+    bitmap = bytes(128)
+    mask = bytearray(128)
+    for y in range(8, 24):
+        for x in range(8, 24):
+            mask[y * 4 + x // 8] |= 0x80 >> (x % 8)
+    return bitmap + bytes(mask)
+
+
+def icon_16():
+    bitmap = bytes(32)
+    mask = bytearray(32)
+    for y in range(4, 12):
+        for x in range(4, 12):
+            mask[y * 2 + x // 8] |= 0x80 >> (x % 8)
+    return bitmap + bytes(mask)
+
+
+def colour_32():
+    # Index 5 is a warm colour in the system palette, 0 black, 255 white.
+    return bytes([0, 5, 5, 0] * 256)
+
+
+def colour_16():
+    return bytes([0, 5, 5, 0] * 64)
+
+
+def strings(*values):
+    body = struct.pack(">H", len(values))
+    for value in values:
+        encoded = value.encode("mac_roman")
+        body += bytes([len(encoded)]) + encoded
+    return body
+
+
+def pict(width, height):
+    # The version-1 BitsRect shape the decoder accepts (see
+    # tests/tools/test_extract_macos9.py).  It is black and white, so the
+    # colour picker keeps the Emailer defaults.
+    rowbytes = (width + 7) // 8
+    return (struct.pack(">H", 0) + struct.pack(">hhhh", 0, 0, height, width)
+            + b"\x11\x01" + bytes((0x90,)) + struct.pack(">H", rowbytes)
+            + struct.pack(">hhhh", 0, 0, height, width)
+            + struct.pack(">hhhh", 0, 0, height, width) * 2
+            + struct.pack(">H", 0) + b"\x00" * (rowbytes * height) + b"\xff")
+
+
+with tempfile.TemporaryDirectory(prefix="zacos9-claris-emailer-") as temporary:
+    root = Path(temporary)
+    source = root / "Claris Emailer Folder"
+    source.mkdir()
+    forks = source / ".rsrc"
+    forks.mkdir()
+    fork = build_resource_fork([
+        (b"ICN#", 32, icon_32()),
+        (b"icl8", 32, colour_32()),
+        (b"ICN#", 34, icon_32()),
+        (b"icl8", 34, colour_32()),
+        (b"ICN#", 204, icon_32()),
+        (b"ics#", 204, icon_16()),
+        (b"ics8", 204, colour_16()),
+        (b"ics#", 131, icon_16()),
+        (b"ics#", 401, icon_16()),
+        (b"STR#", 522, strings(
+            "Address Book", "New Message", "Connect Now",
+            "Folders with Unprocessed Mail", "Find", "Connection Log",
+            "Reply", "Forward", "File Message", "Print", "Delete")),
+        (b"PICT", 132, pict(8, 8)),
+        (b"PICT", 135, pict(8, 8)),
+    ])
+    (forks / "Claris Emailer").write_bytes(fork)
+
+    base = root / "base-theme"
+    (base / "gtk-3.0").mkdir(parents=True)
+    (base / "gtk-3.0" / "gtk.css").write_text(
+        "@define-color theme_selected_bg_color #9999cc;\n"
+        "@define-color theme_selected_fg_color #000000;\n"
+        "button { background-color: #cccccc; }\n")
+    (base / "index.theme").write_text("[Desktop Entry]\nName=ZacOS9\n")
+
+    profile = root / "profile"
+    themes = root / "themes"
+    icon = root / "icons" / "claris-emailer.png"
+    result = subprocess.run(
+        [sys.executable, str(TOOL), "--source", str(source), "--profile", str(profile),
+         "--themes-dir", str(themes), "--base-theme", str(base), "--icon", str(icon)],
+        capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+    theme = profile / "themes" / "ClarisEmailer"
+    for name in ("address_book.png", "mail_compose.png"):
+        path = theme / name
+        assert path.is_file(), f"missing {name}"
+        with Image.open(path) as image:
+            assert image.size == (24, 24), (name, image.size)
+    assert (theme / ".claws_themeinfo").read_text().count("\n") == 3
+
+    toolbar = (profile / "toolbar_main.xml").read_text()
+    for label, action in (("Address Book", "A_ADDRBOOK"),
+                          ("New Message", "A_COMPOSE_EMAIL"),
+                          ("Connect Now", "A_RECEIVE_ALL"),
+                          ("Delete", "A_TRASH")):
+        assert f'text="{label}"' in toolbar, toolbar
+        assert f'action="{action}"' in toolbar, toolbar
+
+    clawsrc = (profile / "clawsrc").read_text()
+    assert f"pixmap_theme_path={theme}" in clawsrc, clawsrc
+    assert "toolbar_style=3" in clawsrc, clawsrc
+    assert (profile / "ready").is_file()
+
+    assert icon.is_file(), "application icon was not written"
+    with Image.open(icon) as image:
+        assert image.size == (128, 128), image.size
+
+    css = (themes / "ClarisEmailer" / "gtk-3.0" / "gtk.css").read_text()
+    assert "@define-color theme_selected_bg_color #0000cc;" in css, css
+    assert "Claris Emailer 2.0 workspace" in css, css
+    assert "button { background-color: #cccccc; }" in css, "base theme was not kept"
+
+    # The installer may pass a folder one level above the app; the same fork
+    # must still be found.
+    result = subprocess.run(
+        [sys.executable, str(TOOL), "--source", str(root), "--profile", str(root / "p2"),
+         "--themes-dir", str(root / "t2"), "--base-theme", str(base),
+         "--icon", str(root / "i2.png")],
+        capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+print("ok    Claris Emailer artwork, toolbar labels, theme and profile")
