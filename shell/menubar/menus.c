@@ -482,6 +482,7 @@ void menus_rebuild(struct mb_bar *bar, int screen_w) {
 	}
 
 	kbmenu_add(bar->right, &bar->n_right);
+	imemenu_add(bar->right, &bar->n_right);
 
 	const bool named = app_name_shown();
 	struct mb_menu *am = new_menu(bar->right, &bar->n_right,
@@ -525,6 +526,7 @@ void menus_rebuild(struct mb_bar *bar, int screen_w) {
 			.text = bar->right[i].title_text,
 			.icon = bar->right[i].icon,
 			.handle = bar->right[i].handle,
+			.badge = bar->right[i].badge,
 		};
 	}
 	mbar_layout_left(bar->left_titles, bar->n_left);
@@ -615,6 +617,9 @@ void menus_perform(struct mb_item *item, bool option_held) {
 		break;
 	case ACT_KEYBOARD_LAYOUT:
 		menubar_set_keyboard_layout(atoi(item->arg));
+		break;
+	case ACT_IME:
+		imemenu_perform(item->arg);
 		break;
 	case ACT_TOGGLE_SETTING:
 		toggle_setting(item->arg);

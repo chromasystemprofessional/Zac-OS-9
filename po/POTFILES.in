@@ -32,6 +32,7 @@ shell/keytags/keytagswindow.cpp
 shell/keytags/main.cpp
 shell/menubar/appmenu.c
 shell/menubar/hints.c
+shell/menubar/imemenu.c
 shell/menubar/launch.c
 shell/menubar/main.c
 shell/menubar/menus.c

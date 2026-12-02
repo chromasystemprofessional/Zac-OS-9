@@ -4401,3 +4401,31 @@ msgstr "テーマインストーラ"
 #: shell/update/main.cpp:18 shell/update/update.cpp:177
 msgid "Software Update"
 msgstr "ソフトウェア・アップデート"
+
+#: shell/menubar/imemenu.c:49
+msgid "Hiragana"
+msgstr "ひらがな"
+
+#: shell/menubar/imemenu.c:50
+msgid "Katakana"
+msgstr "カタカナ"
+
+#: shell/menubar/imemenu.c:51
+msgid "Full-width Roman"
+msgstr "全角英字"
+
+#: shell/menubar/imemenu.c:52
+msgid "Half-width Katakana"
+msgstr "半角カタカナ"
+
+#: shell/menubar/imemenu.c:53
+msgid "Roman"
+msgstr "半角英字"
+
+#: shell/menubar/imemenu.c:54
+msgid "Direct Input"
+msgstr "直接入力"
+
+#: shell/menubar/imemenu.c:505
+msgid "Input Method Settings…"
+msgstr "入力メソッドの設定…"

@@ -17,6 +17,8 @@ extern "C" {
 #define MBAR_BASELINE 13
 #define MBAR_TITLE_GAP 15      /* clear pixels between adjacent titles' ink */
 #define MBAR_HILITE_PAD 10     /* highlight extends this far past the ink */
+#define MBAR_COMPACT_PAD 4     /* ...for a badge or small icon on the right */
+#define MBAR_COMPACT_GAP 9     /* clear pixels beside one (2 pads + 1) */
 #define MBAR_FIRST_TEXT_X 43   /* ink of the first text title */
 #define MBAR_ICON_X 13         /* left-hand icon title cell (estimate) */
 #define MBAR_ICON_Y 2          /* 1 px clear of the bar's top and bottom shading */
@@ -48,10 +50,17 @@ struct mbar_title {
 	const uint32_t *icon;         /* MBAR_ICON_W × MBAR_ICON_H ARGB icon title */
 	bool dimmed;
 	bool handle;                  /* a ribbed handle before it (right side only) */
+	/* A text title in white on a rounded square of this colour (ARGB), as
+	 * Mozc's mode icon (あ on orange); 0 for plain text. */
+	uint32_t badge;
 	/* Filled in by mbar_layout_*: */
 	int ink_l, ink_r; /* text ink, or the icon cell */
 	int hi_l, hi_r;   /* highlight extent; also the hit-test area */
 	int handle_l;     /* the handle's left edge, if it has one */
+	/* A badge or a small icon on the right (the input method): highlighted
+	 * only MBAR_COMPACT_PAD past what shows. */
+	bool compact;
+	int icon_off;     /* blank columns at the icon's left, when compact */
 };
 
 /* Lay titles out left to right from the left screen edge (an icon title

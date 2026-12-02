@@ -1648,6 +1648,7 @@ int main(void) {
 	toplevels_init(g.toplevel_mgr);
 	if (g.platinum_shell) {
 		appmenu_init();
+		imemenu_init(); /* on appmenu's GLib context */
 	}
 	/* The Pack (the Application palette) comes back if it was left open. */
 	char pack_open[16];

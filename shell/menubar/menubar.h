@@ -75,6 +75,7 @@ enum action {
 	ACT_FINDER,       /* arg: Finder command name */
 	ACT_DBUSMENU,     /* arg: dbusmenu "sender path id" or opaque GTK route */
 	ACT_KEYBOARD_LAYOUT, /* arg: the layout's index */
+	ACT_IME,          /* arg: the label of Fcitx's menu item to click (imemenu.c) */
 };
 
 /* ⌘⌫ (delete) as a menu shortcut. */
@@ -104,6 +105,7 @@ struct mb_menu {
 	char *title;            /* NULL for an icon title */
 	const uint32_t *icon;
 	bool handle;            /* the Application menu's ribbed handle */
+	uint32_t badge;         /* title in white on this colour (mbar_title) */
 	struct mb_item items[MAX_ITEMS];
 	int n;
 	struct plat_text *title_text;
@@ -113,10 +115,11 @@ struct mb_menu {
 struct mb_bar {
 	struct mb_menu left[MAX_TITLES];   /* logo menu, then app menus */
 	int n_left;
-	struct mb_menu right[4];           /* clock (no menu), Sticky Keys (no menu), keyboard, Application menu */
+	/* clock (no menu), Sticky Keys (no menu), keyboard, input method, Application menu */
+	struct mb_menu right[5];
 	int n_right;
 	bool has_clock;                    /* right[0] is the clock */
-	struct mbar_title left_titles[MAX_TITLES], right_titles[4];
+	struct mbar_title left_titles[MAX_TITLES], right_titles[5];
 };
 
 void menus_rebuild(struct mb_bar *bar, int screen_w);
@@ -284,6 +287,17 @@ void kbmenu_set(const char *layouts, uint32_t current);
 void kbmenu_abbrev(const char *code, const char *name, char *out, size_t size);
 /* Adds the keyboard menu, if more than one layout is in use. */
 void kbmenu_add(struct mb_menu *menus, int *n);
+
+/* ---- the input method menu (imemenu.c) ----------------------------------- */
+
+/* Becomes the StatusNotifierWatcher Fcitx 5's tray item registers with. */
+void imemenu_init(void);
+/* The menu's title (あ, ア, Ａ, A...), or NULL when there is no Fcitx. */
+const char *imemenu_title(void);
+/* Adds the input method menu, when Fcitx is running. */
+void imemenu_add(struct mb_menu *menus, int *n);
+/* Clicks Fcitx's item with this label, once the menu has closed. */
+void imemenu_perform(const char *label);
 
 /* hints.c: Hint Bubbles over the menu bar's menus. */
 #define HINT_TAIL_W 12 /* the tail's length */
