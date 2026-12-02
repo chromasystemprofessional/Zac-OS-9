@@ -12,6 +12,7 @@
 #include <QSet>
 #include <QCoreApplication>
 #include <QTimer>
+#include <QAbstractEventDispatcher>
 #include <QDir>
 #include <QFile>
 #include <QCryptographicHash>
@@ -1058,19 +1059,116 @@ void localVolumeMountDevice(const QString &device) {
 	g_object_unref(monitor);
 }
 
+/* ---- Mac disks: found when udisks says something changed --------------- */
+
+/* Mac volumes (HFS, HFS+, APFS) the system leaves unmounted are found by
+ * zacos9-mac-disks scan (udisks' objects) and mounted read-only. It used to
+ * run every 3 seconds: a Python process each time, some 7% of a core on an
+ * idle desktop. Now it runs at start and when udisks announces a change:
+ * an object added or removed (a disk plugged in or out, an image attached)
+ * or a block device's or filesystem's properties changed (a CD inserted,
+ * a volume mounted or unmounted), half a second after the last of a burst.
+ * Without the system bus, it polls as before. */
+static QTimer *g_macScanSoon = nullptr;
+static bool g_macBusy = false, g_macAgain = false;
+static QSet<QString> g_macDevices;
+
+static void macScan() {
+	if (g_macBusy) {
+		g_macAgain = true; /* once this one is done */
+		return;
+	}
+	g_macBusy = true;
+	macTool({ "scan" }, [](const QByteArray &out, const QString &error) {
+		g_macBusy = false;
+		if (!error.isEmpty()) {
+			qWarning().noquote() << "Mac disk discovery:" << error;
+			return;
+		}
+		const QJsonDocument document = QJsonDocument::fromJson(out);
+		if (!document.isArray()) {
+			qWarning() << "Invalid Mac disk discovery response";
+			return;
+		}
+		QSet<QString> present;
+		for (const QJsonValue &value : document.array()) {
+			const QString device = value.toString();
+			if (device.startsWith("/dev/") && !device.startsWith("/dev/loop")) {
+				present.insert(device);
+				mountMacDevice(device);
+			}
+		}
+		for (const QString &device : g_macDevices - present) {
+			g_tried.remove(device);
+		}
+		const bool changed = present != g_macDevices;
+		g_macDevices = present;
+		if (changed) {
+			for (auto &callback : g_cbs) {
+				callback();
+			}
+		}
+		if (g_macAgain) {
+			g_macAgain = false;
+			g_macScanSoon->start();
+		}
+	});
+}
+
+static void onUdisksSignal(GDBusConnection *, const gchar *, const gchar *, const gchar *,
+		const gchar *, GVariant *, gpointer) {
+	g_macScanSoon->start(); /* restarts: half a second after the last */
+}
+
+static void macDiscoveryStart() {
+	g_macScanSoon = new QTimer(QCoreApplication::instance());
+	g_macScanSoon->setSingleShot(true);
+	g_macScanSoon->setInterval(500);
+	QObject::connect(g_macScanSoon, &QTimer::timeout, [] { macScan(); });
+	GError *error = nullptr;
+	GDBusConnection *system = g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, &error);
+	if (!system) {
+		qWarning().noquote() << "Mac disk discovery polls: no system bus:"
+			<< (error ? error->message : "");
+		g_clear_error(&error);
+		auto *poll = new QTimer(QCoreApplication::instance());
+		poll->setInterval(3000);
+		QObject::connect(poll, &QTimer::timeout, [] { macScan(); });
+		poll->start();
+	} else {
+		const char *const udisks = "org.freedesktop.UDisks2";
+		g_dbus_connection_signal_subscribe(system, udisks, "org.freedesktop.DBus.ObjectManager",
+			nullptr, nullptr, nullptr, G_DBUS_SIGNAL_FLAGS_NONE, onUdisksSignal, nullptr, nullptr);
+		for (const char *iface : { "org.freedesktop.UDisks2.Block", "org.freedesktop.UDisks2.Filesystem" }) {
+			g_dbus_connection_signal_subscribe(system, udisks, "org.freedesktop.DBus.Properties",
+				"PropertiesChanged", nullptr, iface, G_DBUS_SIGNAL_FLAGS_NONE, onUdisksSignal,
+				nullptr, nullptr);
+		}
+		/* The connection is kept for the subscriptions' lifetime: the
+		 * Finder's. */
+	}
+	macScan();
+}
+
 void localVolumesMountAll() {
 	static GVolumeMonitor *monitor = nullptr;
 	if (monitor) {
 		return;
 	}
-	/* Qt's Wayland dispatcher need not service GLib's default context.
-	 * Bound each pass so a busy GIO source cannot monopolize the GUI. */
-	auto *events = new QTimer(QCoreApplication::instance());
-	events->setInterval(25);
-	QObject::connect(events, &QTimer::timeout, [] {
-		for (int i = 0; i < 32 && g_main_context_iteration(nullptr, FALSE); ++i) {}
-	});
-	events->start();
+	/* Qt's dispatcher runs GLib's default context when Qt is built with
+	 * GLib (QPAEventDispatcherGlib, as in the session). Without it
+	 * (QT_NO_GLIB=1, another dispatcher), iterate it ourselves, bounded
+	 * so a busy GIO source cannot monopolize the GUI. Not otherwise: 40
+	 * wake-ups a second for nothing. */
+	const QAbstractEventDispatcher *dispatcher = QAbstractEventDispatcher::instance();
+	if (!dispatcher || !QByteArray(dispatcher->metaObject()->className()).contains("Glib")) {
+		auto *events = new QTimer(QCoreApplication::instance());
+		events->setInterval(25);
+		QObject::connect(events, &QTimer::timeout, [] {
+			for (int i = 0; i < 32 && g_main_context_iteration(nullptr, FALSE); ++i) {}
+		});
+		events->start();
+	}
 	monitor = g_volume_monitor_get();
 	g_signal_connect(monitor, "volume-added", G_CALLBACK(onVolumeAdded), nullptr);
 	g_signal_connect(monitor, "volume-changed", G_CALLBACK(onVolumeAdded), nullptr);
@@ -1096,45 +1194,7 @@ void localVolumesMountAll() {
 		}
 	});
 	ramPoll->start();
-	auto *macPoll = new QTimer(QCoreApplication::instance());
-	macPoll->setInterval(3000);
-	QObject::connect(macPoll, &QTimer::timeout, macPoll, [macPoll] {
-		if (macPoll->property("busy").toBool()) {
-			return;
-		}
-		macPoll->setProperty("busy", true);
-		macTool({ "scan" }, [macPoll](const QByteArray &out, const QString &error) {
-			macPoll->setProperty("busy", false);
-			if (!error.isEmpty()) {
-				qWarning().noquote() << "Mac disk discovery:" << error;
-				macPoll->stop();
-				return;
-			}
-			const QJsonDocument document = QJsonDocument::fromJson(out);
-			if (!document.isArray()) {
-				qWarning() << "Invalid Mac disk discovery response";
-				macPoll->stop();
-				return;
-			}
-			QSet<QString> present;
-			for (const QJsonValue &value : document.array()) {
-				const QString device = value.toString();
-				if (device.startsWith("/dev/") && !device.startsWith("/dev/loop")) {
-					present.insert(device);
-					mountMacDevice(device);
-				}
-			}
-			const QSet<QString> previous = macPoll->property("devices").value<QSet<QString>>();
-			for (const QString &device : previous - present) {
-				g_tried.remove(device);
-			}
-			macPoll->setProperty("devices", QVariant::fromValue(present));
-			for (auto &callback : g_cbs) {
-				callback();
-			}
-		});
-	});
-	macPoll->start();
+	macDiscoveryStart();
 	/* PC floppy drives cannot report media changes: poll their change
 	 * line, and mount or unmount when a disk arrives or leaves. */
 	floppyPollStart([](const QString &device, bool present) {
