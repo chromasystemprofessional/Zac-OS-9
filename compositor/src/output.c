@@ -122,6 +122,8 @@ void output_set_gamma(struct wl_listener *listener, void *data) {
 	wl_list_for_each(output, &server->outputs, link) {
 		if (output->wlr_output == event->output) {
 			output->gamma_control = event->control;
+			/* New gamma is applied with the next frame: ask for one. */
+			wlr_output_schedule_frame(output->wlr_output);
 			break;
 		}
 	}
@@ -132,6 +134,23 @@ static void output_frame(struct wl_listener *listener, void *data) {
 	struct wlr_scene_output *scene_output = wlr_scene_get_scene_output(
 			output->server->scene, output->wlr_output);
 
+	/* Nothing new to show, no frame. wlr_scene_output_commit()
+	 * makes this check itself, but the frame here is built by hand (for
+	 * Zoom and gamma) and was drawn and committed on every frame event even
+	 * when nothing had changed: 60 times a second on real screens, and on
+	 * a virtual machine's GPU, whose page flips complete at once, more than
+	 * a thousand times a second (zacos9-wm at 10-15% CPU while idle).
+	 * Without a commit no frame event follows until the scene is damaged or
+	 * a frame is scheduled; Zoom (on pointer motion) and the startup screen
+	 * (its timer) schedule theirs. */
+	if (!output->wlr_output->needs_frame && !output->startup_buffer &&
+			!pixman_region32_not_empty(&scene_output->pending_commit_damage) &&
+			access_zoom_factor() <= 1.0) {
+		struct timespec idle_now;
+		clock_gettime(CLOCK_MONOTONIC, &idle_now);
+		wlr_scene_output_send_frame_done(scene_output, &idle_now);
+		return;
+	}
 	startup_output_frame(output, true);
 	int shown = output_commit_zoomed(output, scene_output);
 	if (shown == 0) {
