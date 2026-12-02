@@ -408,6 +408,52 @@ void Desktop::reload() {
 	update();
 }
 
+/* When the desktop is not the size its icons were placed on,
+ * each remembered place keeps its distance from the nearer edge: icons in
+ * the right half move with the right edge, those in the bottom half (the
+ * Trash) with the bottom, as Mac OS 9 kept the disks and the Trash in their
+ * corners when the resolution changed. Places saved before the size was
+ * remembered get it from the disk (top right) and the Trash (bottom right),
+ * where they were put. */
+void Desktop::followScreenSize() {
+	const QSize now = size();
+	if (now.width() <= 0 || now.height() <= 0 || m_state.icons.isEmpty()) {
+		return;
+	}
+	QSize was = m_state.iconsLayout;
+	if (!was.isValid()) {
+		int w = 0, h = 0;
+		if (m_disk && m_state.icons.contains(m_disk->key())) {
+			w = m_state.icons.value(m_disk->key()).x() + ICON_MARGIN_RIGHT + PL_ICON_LARGE;
+		}
+		if (m_trash && m_state.icons.contains(m_trash->key())) {
+			const QPoint t = m_state.icons.value(m_trash->key());
+			h = t.y() + ICON_MARGIN_BOTTOM + PL_ICON_LARGE + 16;
+			if (w == 0) {
+				w = t.x() + ICON_MARGIN_RIGHT + PL_ICON_LARGE;
+			}
+		}
+		was = QSize(w > 0 ? w : now.width(), h > 0 ? h : now.height());
+	}
+	if (was != now) {
+		const int dx = now.width() - was.width(), dy = now.height() - was.height();
+		for (auto it = m_state.icons.begin(); it != m_state.icons.end(); ++it) {
+			QPoint p = *it;
+			if (p.x() + PL_ICON_LARGE / 2 >= was.width() / 2) {
+				p.rx() += dx;
+			}
+			if (p.y() + PL_ICON_LARGE / 2 >= was.height() / 2) {
+				p.ry() += dy;
+			}
+			*it = p;
+		}
+	}
+	if (m_state.iconsLayout != now) {
+		m_state.iconsLayout = now;
+		m_state.save(folderPath());
+	}
+}
+
 /* The disk first at top right, Desktop items in columns below it (right
  * to left), the Trash at bottom right. */
 /* Placed icons stay where the user put them. Otherwise: the disk at top
@@ -429,6 +475,7 @@ std::function<QPoint(int)> Desktop::gridSlot(int *slotCount) const {
 void Desktop::placeIcons() {
 	const int right = width() - ICON_MARGIN_RIGHT - PL_ICON_LARGE;
 	const QPoint trashHome(right, height() - ICON_MARGIN_BOTTOM - PL_ICON_LARGE - 16);
+	followScreenSize();
 	QHash<QString, QPoint> placed = m_state.icons;
 	QSet<QString> offScreen;
 	/* A place that is off the screen now (the screen got smaller: another

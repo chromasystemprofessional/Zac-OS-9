@@ -79,6 +79,7 @@ FolderState FolderState::load(const QString &path) {
 			s.columnWidths.insert(c, w);
 		}
 	}
+	s.iconsLayout = QSize(st.value("icons-w", 0).toInt(), st.value("icons-h", 0).toInt());
 	st.beginGroup("icons");
 	for (const QString &key : st.childKeys()) {
 		const QStringList xy = st.value(key).toString().split(',');
@@ -118,6 +119,10 @@ void FolderState::save(const QString &path) const {
 	st.setValue("column-order", order.join(','));
 	st.setValue("column-widths", widths.join(','));
 	/* Names may hold '/', '=' and the like: store them percent-encoded. */
+	if (iconsLayout.isValid()) {
+		st.setValue("icons-w", iconsLayout.width());
+		st.setValue("icons-h", iconsLayout.height());
+	}
 	st.remove("icons");
 	st.beginGroup("icons");
 	for (auto it = icons.cbegin(); it != icons.cend(); ++it) {

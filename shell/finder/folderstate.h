@@ -38,6 +38,10 @@ struct FolderState {
 	/* Icons the user has placed, by item name (icon top-left, content
 	 * coordinates). Unplaced icons flow into free grid cells. */
 	QHash<QString, QPoint> icons;
+	/* The size of the desktop those places were made on, so a
+	 * change of screen size (another resolution, or the screen growing just
+	 * after login in a virtual machine) keeps them by the nearer edge. */
+	QSize iconsLayout;
 
 	static FolderState load(const QString &path);
 	void save(const QString &path) const;
