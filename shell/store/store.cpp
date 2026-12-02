@@ -300,7 +300,7 @@ void StoreWindow::loadSource(const QString &source) {
 	m_includeFlathub.enabled = false;
 	m_sourceButton.enabled = m_refreshButton.enabled = m_actionButton.enabled = false;
 	m_catalogTimedOut = false;
-	m_status = "Loading " + (source == "debian" ? QString("Debian applications") : QString("Flathub")) + "...";
+	m_status = tr9("Loading %1...").arg(source == "debian" ? tr9("Debian applications") : QStringLiteral("Flathub"));
 	m_sweep.start();
 	m_catalog.start(softwareCatalogHelper(), { source });
 	m_catalogTimeout.start();
@@ -481,8 +481,7 @@ void StoreWindow::actStyle() {
 	m_busy = true;
 	m_actionButton.enabled = false;
 	m_styleButton.enabled = false;
-	m_status = QString(turningOff ? "Switching to %1…" : "Switching to %1…")
-		.arg(turningOff ? item->styleReset : item->styleLabel);
+	m_status = tr9("Switching to %1…").arg(turningOff ? item->styleReset : item->styleLabel);
 	m_sweepPos = 0;
 	m_sweep.start();
 	update();
@@ -509,7 +508,7 @@ void StoreWindow::act() {
 		return;
 	}
 	if (m_installed) {
-		if (!Alert::ask(QStringLiteral("Remove “%1”? This removes it from your "
+		if (!Alert::ask(tr9("Remove “%1”? This removes it from your "
 				"computer; your documents are not touched.").arg(item->name),
 				"Remove", "Cancel")) {
 			return;
@@ -528,7 +527,8 @@ void StoreWindow::act() {
 	m_busy = true;
 	m_actionButton.enabled = false;
 	m_styleButton.enabled = false;
-	m_status = (wasInstalled ? "Removing " : "Installing ") + name + "…";
+	/* Translated before the name goes in: the catalog has the whole sentence. */
+	m_status = (wasInstalled ? tr9("Removing %1…") : tr9("Installing %1…")).arg(name);
 	m_sweepPos = 0;
 	m_sweep.start();
 	update();
@@ -626,11 +626,11 @@ void StoreWindow::paintDetail(pl_canvas *c, uint32_t bg) const {
 	} else if (!m_status.isEmpty()) {
 		panelText(c, m_status, textX, barY + PL_PROGRESS_H - 1, PL_FONT_VIEWS, GRAY(0x5));
 	} else {
-		QString state = (item->source == "flathub" ? "Flathub: " : item->source == "extra" ? "ZacOS Extras: "
-			: "Debian: ") +
-			QString(m_installed ? "Installed." : "Not installed.");
+		QString state = (item->source == "flathub" ? tr9("Flathub: %1") : item->source == "extra"
+			? tr9("ZacOS Extras: %1") : tr9("Debian: %1"))
+			.arg(m_installed ? tr9("Installed.") : tr9("Not installed."));
 		if (m_styleOn) {
-			state += " " + item->styleLabel + " is on.";
+			state += " " + tr9("%1 is on.").arg(item->styleLabel);
 		}
 		panelText(c, state, textX, barY + PL_PROGRESS_H - 1, PL_FONT_VIEWS, GRAY(0x5));
 	}

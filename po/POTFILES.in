@@ -86,8 +86,10 @@ shell/setup/main.cpp
 shell/setup/setup.cpp
 shell/store/main.cpp
 shell/store/store.cpp
+shell/store/storeclient.cpp
 shell/themeinstaller/main.cpp
 shell/update/main.cpp
 shell/update/update.cpp
+shell/update/updatecheck.cpp
 shell/wininstall/main.cpp
 shell/wininstall/wininstall.cpp

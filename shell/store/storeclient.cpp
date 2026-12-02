@@ -1,6 +1,7 @@
 #include "storeclient.h"
 #include "process.h"
 #include "programs.h"
+#include "tr.h"
 
 #include <QApplication>
 #include <QCryptographicHash>
@@ -257,8 +258,8 @@ static QString runWatched(const std::function<void(QProcess *)> &start, bool *ok
 		*err = QString::fromUtf8(p.readAllStandardError()).trimmed().section('\n', -1);
 		if (!*ok && err->isEmpty()) {
 			*err = started && p.exitStatus() == QProcess::NormalExit
-				? QString("The software helper stopped with status %1.").arg(p.exitCode())
-				: QString("The software helper couldn’t be run (%1).").arg(p.errorString());
+				? tr9("The software helper stopped with status %1.").arg(p.exitCode())
+				: tr9("The software helper couldn’t be run (%1).").arg(p.errorString());
 		}
 	}
 	return QString::fromUtf8(p.readAllStandardOutput());
@@ -374,7 +375,7 @@ bool parseSoftwareCatalog(const QByteArray &json, const QString &source,
 	QJsonParseError parseError;
 	const QJsonDocument doc = QJsonDocument::fromJson(json, &parseError);
 	if (!doc.isObject() || !doc.object().value("items").isArray()) {
-		*error = "Invalid software catalog: " + parseError.errorString();
+		*error = tr9("Invalid software catalog: %1").arg(parseError.errorString());
 		return false;
 	}
 	const QRegularExpression package("\\A[a-z0-9][a-z0-9+.-]+\\z");
@@ -482,7 +483,7 @@ static QByteArray fetch(QNetworkAccessManager *net, const QString &url, QString 
 	if (reply->error() == QNetworkReply::NoError) {
 		data = reply->readAll();
 	} else {
-		*err = "ZacOS Extras couldn’t be reached: " + reply->errorString();
+		*err = tr9("ZacOS Extras couldn’t be reached: %1").arg(reply->errorString());
 	}
 	reply->deleteLater();
 	return data;
@@ -508,7 +509,7 @@ bool installExtra(const StoreItem &item, QString *err) {
 	}
 	const ExtraRelease release = parseExtraReleases(list, item.extraTag, package, arch, testing);
 	if (!release.valid) {
-		*err = item.name + " hasn’t been released for this computer yet.";
+		*err = tr9("%1 hasn’t been released for this computer yet.").arg(item.name);
 		return false;
 	}
 	const QByteArray deb = fetch(&net, release.debUrl, err);
@@ -517,14 +518,14 @@ bool installExtra(const StoreItem &item, QString *err) {
 	}
 	if (!release.sha256.isEmpty() &&
 			QCryptographicHash::hash(deb, QCryptographicHash::Sha256).toHex() != release.sha256.toLatin1()) {
-		*err = "The download of " + item.name + " was damaged. Try again.";
+		*err = tr9("The download of %1 was damaged. Try again.").arg(item.name);
 		return false;
 	}
 	QTemporaryDir dir;
 	const QString path = dir.filePath(package + ".deb");
 	QFile file(path);
 	if (!dir.isValid() || !file.open(QIODevice::WriteOnly) || file.write(deb) != deb.size()) {
-		*err = "The download of " + item.name + " couldn’t be saved.";
+		*err = tr9("The download of %1 couldn’t be saved.").arg(item.name);
 		return false;
 	}
 	file.close();
@@ -532,7 +533,7 @@ bool installExtra(const StoreItem &item, QString *err) {
 	const QString fields = runWatched([&](QProcess *p) { p->start("dpkg-deb", { "-f", path, "Package" }); },
 		&ok, err);
 	if (!ok || fields.trimmed() != package) {
-		*err = "The download of " + item.name + " isn’t the package it should be.";
+		*err = tr9("The download of %1 isn’t the package it should be.").arg(item.name);
 		return false;
 	}
 	runAppstoreHelper({ "install-deb", path }, &ok, err);
@@ -559,12 +560,12 @@ bool createExtraDesktopAlias(const StoreItem &item, QString *err, const QString 
 	QString problem;
 	const QString target = targetFile.isEmpty() ? extraDesktopFile(item) : targetFile;
 	if (target.isEmpty() || !QFileInfo(target).isFile()) {
-		problem = "“" + item.extraAliasName + "” wasn’t added to the Desktop because " +
-			item.name + "’s application entry wasn’t found.";
+		problem = tr9("“%1” wasn’t added to the Desktop because %2’s application entry wasn’t found.")
+			.arg(item.extraAliasName, item.name);
 	} else {
 		const QString dir = aliasDesktopDir(desktopDir);
 		if (dir.isEmpty() || !QDir().mkpath(dir)) {
-			problem = "“" + item.extraAliasName + "” couldn’t be added to the Desktop.";
+			problem = tr9("“%1” couldn’t be added to the Desktop.").arg(item.extraAliasName);
 		} else {
 			const QString path = QDir(dir).filePath(item.extraAliasName);
 			const QFileInfo existing(path);
@@ -579,7 +580,7 @@ bool createExtraDesktopAlias(const StoreItem &item, QString *err, const QString 
 				}
 			}
 			if (existing.exists() || existing.isSymLink()) {
-				problem = "There is already a “" + item.extraAliasName + "” item on the Desktop.";
+				problem = tr9("There is already a “%1” item on the Desktop.").arg(item.extraAliasName);
 			} else {
 				AliasCreateProblem why = AliasCreateProblem::None;
 				const QString made = aliasCreate(target, dir, item.extraAliasName, QString(), &why);
@@ -587,8 +588,8 @@ bool createExtraDesktopAlias(const StoreItem &item, QString *err, const QString 
 					return true;
 				}
 				problem = why == AliasCreateProblem::RecordFailed
-					? "“" + item.extraAliasName + "” was linked, but its alias information couldn’t be saved."
-					: "“" + item.extraAliasName + "” couldn’t be added to the Desktop.";
+					? tr9("“%1” was linked, but its alias information couldn’t be saved.").arg(item.extraAliasName)
+					: tr9("“%1” couldn’t be added to the Desktop.").arg(item.extraAliasName);
 			}
 		}
 	}

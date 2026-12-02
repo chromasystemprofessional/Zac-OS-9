@@ -1,5 +1,6 @@
 #include "updatecheck.h"
 #include "process.h"
+#include "tr.h"
 
 #include <QCoreApplication>
 #include <QJsonArray>
@@ -122,13 +123,13 @@ bool versionNewer(const QString &a, const QString &b) {
 
 QString debianCheckProblem(int refreshCode, int simulateCode, const QString &error) {
 	if (simulateCode != 0) {
-		return "Couldn’t look for Debian updates: " +
-			(error.isEmpty() ? QString("apt didn’t finish") : error) + ".";
+		return tr9("Couldn’t look for Debian updates: %1.").arg(
+			error.isEmpty() ? tr9("apt didn’t finish") : error);
 	}
 	if (refreshCode != 0) {
 		/* Not an administrator, offline, or a mirror down: the lists are
 		 * the last ones fetched, and may miss updates since. */
-		return "Debian’s list of updates couldn’t be fetched, so this is as of the last time it was.";
+		return tr9("Debian’s list of updates couldn’t be fetched, so this is as of the last time it was.");
 	}
 	return QString();
 }

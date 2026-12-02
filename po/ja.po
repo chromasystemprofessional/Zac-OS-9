@@ -8023,3 +8023,354 @@ msgstr "サウンドセットは「アピアランス」▸「サウンドセッ
 
 msgid "Add photos to Appearance > Wallpaper."
 msgstr "写真は「アピアランス」▸「デスクトップピクチャ」フォルダに入れると追加できます。"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Refresh"
+msgstr "再読み込み"
+
+msgid "What changed in this version. Arrow keys scroll."
+msgstr "このバージョンで変わったこと。矢印キーでスクロールします。"
+
+msgid "Closes this window."
+msgstr "このウインドウを閉じます。"
+
+msgid "Open Theme Files"
+msgstr "テーマファイルを開く"
+
+msgid "Opens Appearance's Theme Files folder in the Sniffer."
+msgstr "アピアランスのテーマファイルフォルダを Sniffer で開きます。"
+
+msgid "Appearance…"
+msgstr "アピアランス…"
+
+msgid "Opens the Appearance control panel on its Themes tab."
+msgstr "アピアランスコントロールパネルを「テーマ」タブで開きます。"
+
+msgid "What's New in ZacOS 9 %1"
+msgstr "ZacOS 9 JA %1 の新機能"
+
+msgid "Check daily"
+msgstr "毎日確認する"
+
+msgid "Looks for updates every day, and shows this window only if there are some."
+msgstr "毎日アップデートを確認し、あるときだけこのウインドウを表示します。"
+
+msgid "Looking for a new version of ZacOS 9 and for updates to the Debian software it runs on."
+msgstr "ZacOS 9 の新しいバージョンと、その土台の Debian のソフトウェアのアップデートを探しています。"
+
+msgid " It also looks for new versions of your ZacOS Extras."
+msgstr "ZacOS Extras の新しいバージョンも探します。"
+
+msgid "Checking for updates…"
+msgstr "アップデートを確認しています…"
+
+msgid "ZacOS 9 %1 is available (this computer has %2). "
+msgstr "ZacOS 9 %1 があります（このコンピュータは %2）。"
+
+msgid "an unknown version"
+msgstr "不明なバージョン"
+
+msgid "Couldn’t look for a new ZacOS 9: %1. "
+msgstr "ZacOS 9 の新しいバージョンを確認できませんでした：%1。"
+
+msgid "Couldn’t look for ZacOS Extras updates: %1. "
+msgstr "ZacOS Extras のアップデートを確認できませんでした：%1。"
+
+msgid "Updates are available for this computer."
+msgstr "このコンピュータのアップデートがあります。"
+
+msgid "What's New…"
+msgstr "新機能…"
+
+msgid "Shows what changed in ZacOS 9 %1."
+msgstr "ZacOS 9 %1 で変わったことを表示します。"
+
+msgid "ZacOS 9 %1 is the newest version, and Debian has no updates for it."
+msgstr "ZacOS 9 %1 は最新のバージョンで、Debian のアップデートもありません。"
+
+msgid " Your ZacOS Extras are up to date."
+msgstr "ZacOS Extras も最新です。"
+
+msgid "Your software is up to date."
+msgstr "ソフトウェアは最新です。"
+
+msgid "No updates were found."
+msgstr "アップデートは見つかりませんでした。"
+
+msgid "Installing updates…"
+msgstr "アップデートをインストールしています…"
+
+msgid "Downloading ZacOS 9 %1 (%2 of %3)"
+msgstr "ZacOS 9 %1 をダウンロード中（%3 個中 %2 個目）"
+
+msgid "ZacOS 9 %1 couldn’t be downloaded: %2."
+msgstr "ZacOS 9 %1 をダウンロードできませんでした：%2。"
+
+msgid "The downloaded ZacOS 9 package is damaged (its checksum doesn’t match). Nothing was installed."
+msgstr "ダウンロードした ZacOS 9 のパッケージが壊れています（チェックサムが一致しません）。何もインストールされていません。"
+
+msgid "The downloaded package couldn’t be saved in %1."
+msgstr "ダウンロードしたパッケージを %1 に保存できませんでした。"
+
+msgid "The ZacOS 9 packages couldn’t be downloaded. Nothing was installed."
+msgstr "ZacOS 9 のパッケージをダウンロードできませんでした。何もインストールされていません。"
+
+msgid "The downloaded file isn’t ZacOS 9 %1. Nothing was installed."
+msgstr "ダウンロードしたファイルは ZacOS 9 %1 ではありません。何もインストールされていません。"
+
+msgid "Installing ZacOS 9 %1"
+msgstr "ZacOS 9 %1 をインストール中"
+
+msgid "ZacOS 9 %1 couldn’t be installed"
+msgstr "ZacOS 9 %1 をインストールできませんでした"
+
+msgid "Downloading %1 %2"
+msgstr "%1 %2 をダウンロード中"
+
+msgid "“%1” %2 couldn’t be downloaded: %3."
+msgstr "「%1」%2 をダウンロードできませんでした：%3。"
+
+msgid "The download of “%1” is damaged (its checksum doesn’t match). Nothing was installed."
+msgstr "ダウンロードした「%1」が壊れています（チェックサムが一致しません）。何もインストールされていません。"
+
+msgid "The download of “%1” couldn’t be saved in %2."
+msgstr "ダウンロードした「%1」を %2 に保存できませんでした。"
+
+msgid "The downloaded file isn’t “%1” %2. Nothing was installed."
+msgstr "ダウンロードしたファイルは「%1」%2 ではありません。何もインストールされていません。"
+
+msgid "Installing %1 %2"
+msgstr "%1 %2 をインストール中"
+
+msgid "“%1” %2 couldn’t be installed"
+msgstr "「%1」%2 をインストールできませんでした"
+
+msgid "Installing Debian updates"
+msgstr "Debian のアップデートをインストール中"
+
+msgid "ZacOS 9 was updated, but the Debian updates couldn’t be installed"
+msgstr "ZacOS 9 はアップデートしましたが、Debian のアップデートをインストールできませんでした"
+
+msgid "The Debian updates couldn’t be installed"
+msgstr "Debian のアップデートをインストールできませんでした"
+
+msgid "ZacOS 9 %1 is installed."
+msgstr "ZacOS 9 %1 をインストールしました。"
+
+msgid "Restart the computer to start using it. Programs that are open keep running the old version until then."
+msgstr "使い始めるには、コンピュータを再起動してください。それまで、開いているプログラムは古いバージョンのまま動きます。"
+
+msgid "Some programs may need to be quit and opened again before they use the new versions."
+msgstr "新しいバージョンを使うには、プログラムを終了して開き直す必要がある場合があります。"
+
+msgid "Your ZacOS Extras were restarted so they use their new versions. "
+msgstr "ZacOS Extras は新しいバージョンを使うように再起動しました。"
+
+msgid "The updates are installed."
+msgstr "アップデートをインストールしました。"
+
+msgid "The update didn’t finish."
+msgstr "アップデートを完了できませんでした。"
+
+msgid "Couldn’t look for Debian updates: %1."
+msgstr "Debian のアップデートを確認できませんでした：%1。"
+
+msgid "apt didn’t finish"
+msgstr "apt が完了しませんでした"
+
+msgid "Debian’s list of updates couldn’t be fetched, so this is as of the last time it was."
+msgstr "Debian のアップデートの一覧を取得できなかったため、前回取得した時点の内容です。"
+
+msgid "Later"
+msgstr "あとで"
+
+msgid "%1 ZacOS Extra update: %2%3. "
+msgid_plural "%1 ZacOS Extra updates: %2%3. "
+msgstr[0] "ZacOS Extras のアップデート %1 件：%2%3。"
+
+msgid "%1 Debian update: %2%3. "
+msgid_plural "%1 Debian updates: %2%3. "
+msgstr[0] "Debian のアップデート %1 件：%2%3。"
+
+msgid "%1 is on."
+msgstr "%1 がオンになっています。"
+
+msgid "Additional Sources"
+msgstr "追加のソース"
+
+msgid "All Applications"
+msgstr "すべてのアプリ"
+
+msgid "Debian applications"
+msgstr "Debian のアプリケーション"
+
+msgid "Debian: %1"
+msgstr "Debian：%1"
+
+msgid "Disable"
+msgstr "無効にする"
+
+msgid "Disable Flathub"
+msgstr "Flathub を無効にする"
+
+msgid "Disable Flathub browsing and updates? Installed applications and their data are kept."
+msgstr "Flathub の閲覧とアップデートを無効にしますか？インストール済みのアプリケーションとそのデータは残ります。"
+
+msgid "Disabled. No source is added until you enable it."
+msgstr "無効です。有効にするまでソースは追加されません。"
+
+msgid "Disabling Flathub..."
+msgstr "Flathub を無効にしています..."
+
+msgid "Enable"
+msgstr "有効にする"
+
+msgid "Enable Flathub"
+msgstr "Flathub を有効にする"
+
+msgid "Enable Flathub for your account? This downloads metadata from flathub.org. Applications are installed separately from Debian packages."
+msgstr "このアカウントで Flathub を有効にしますか？flathub.org からカタログの情報をダウンロードします。アプリケーションは Debian のパッケージとは別にインストールされます。"
+
+msgid "Enable Flathub in Additional Sources to browse its applications."
+msgstr "Flathub のアプリケーションを見るには、「追加のソース」で Flathub を有効にしてください。"
+
+msgid "Enabled."
+msgstr "有効です。"
+
+msgid "Enabling Flathub..."
+msgstr "Flathub を有効にしています..."
+
+msgid "Flathub (optional, for this account)"
+msgstr "Flathub（オプション、このアカウントのみ）"
+
+msgid "Flathub: %1"
+msgstr "Flathub：%1"
+
+msgid "Include Flathub applications"
+msgstr "Flathub のアプリケーションも含める"
+
+msgid "Installed."
+msgstr "インストール済みです。"
+
+msgid "Installing %1…"
+msgstr "%1 をインストールしています…"
+
+msgid "Loading %1..."
+msgstr "%1 を読み込んでいます..."
+
+msgid "No desktop applications found. Refresh package metadata in Software Update."
+msgstr "デスクトップアプリケーションが見つかりませんでした。ソフトウェア・アップデートでパッケージの情報を更新してください。"
+
+msgid "Not installed."
+msgstr "インストールされていません。"
+
+msgid "Preset"
+msgstr "プリセット"
+
+msgid "Remove “%1”? This removes it from your computer; your documents are not touched."
+msgstr "“%1”を削除しますか？このコンピュータから取り除きます。書類はそのまま残ります。"
+
+msgid "Removing %1…"
+msgstr "%1 を削除しています…"
+
+msgid "Search:"
+msgstr "検索："
+
+msgid "Software discovery failed."
+msgstr "ソフトウェアを探せませんでした。"
+
+msgid "Software discovery timed out."
+msgstr "ソフトウェアの検索が時間切れになりました。"
+
+msgid "Switching to %1…"
+msgstr "%1 に切り替えています…"
+
+msgid "That didn't work."
+msgstr "うまくいきませんでした。"
+
+msgid "The software catalog could not be read."
+msgstr "ソフトウェアのカタログを読み込めませんでした。"
+
+msgid "Unable to save the Flathub browsing preference."
+msgstr "Flathub の閲覧の設定を保存できませんでした。"
+
+msgid "Uses your configured APT repositories."
+msgstr "設定済みの APT リポジトリを使います。"
+
+msgid "ZacOS Extras: %1"
+msgstr "ZacOS Extras：%1"
+
+msgid "%1 hasn’t been released for this computer yet."
+msgstr "%1 は、このコンピュータ向けにはまだリリースされていません。"
+
+msgid "Featured"
+msgstr "おすすめ"
+
+msgid "Games"
+msgstr "ゲーム"
+
+msgid "Graphics"
+msgstr "グラフィックス"
+
+msgid "Incomplete application in software catalog."
+msgstr "ソフトウェアのカタログに不完全なアプリケーションがあります。"
+
+msgid "Invalid application identifier in software catalog."
+msgstr "ソフトウェアのカタログに無効なアプリケーション ID があります。"
+
+msgid "Invalid category in software catalog."
+msgstr "ソフトウェアのカタログに無効なカテゴリがあります。"
+
+msgid "Invalid icon path in software catalog."
+msgstr "ソフトウェアのカタログに無効なアイコンのパスがあります。"
+
+msgid "Invalid software catalog: %1"
+msgstr "ソフトウェアのカタログが正しくありません：%1"
+
+msgid "Multimedia"
+msgstr "マルチメディア"
+
+msgid "No package was selected."
+msgstr "パッケージが選ばれていません。"
+
+msgid "Productivity"
+msgstr "仕事効率化"
+
+msgid "That isn’t a ZacOS extra."
+msgstr "これは ZacOS Extras ではありません。"
+
+msgid "The download of %1 couldn’t be saved."
+msgstr "%1 のダウンロードを保存できませんでした。"
+
+msgid "The download of %1 isn’t the package it should be."
+msgstr "%1 のダウンロードは正しいパッケージではありません。"
+
+msgid "The download of %1 was damaged. Try again."
+msgstr "%1 のダウンロードが壊れていました。もう一度試してください。"
+
+msgid "The existing flathub remote is not the official Flathub source."
+msgstr "既存の flathub のリモートは、公式の Flathub ではありません。"
+
+msgid "The software helper couldn’t be run (%1)."
+msgstr "ソフトウェアのヘルパーを実行できませんでした（%1）。"
+
+msgid "The software helper stopped with status %1."
+msgstr "ソフトウェアのヘルパーが状態 %1 で終了しました。"
+
+msgid "There is already a “%1” item on the Desktop."
+msgstr "デスクトップにはすでに“%1”という項目があります。"
+
+msgid "Utilities"
+msgstr "ユーティリティ"
+
+msgid "ZacOS Extras couldn’t be reached: %1"
+msgstr "ZacOS Extras に接続できませんでした：%1"
+
+msgid "“%1” wasn’t added to the Desktop because %2’s application entry wasn’t found."
+msgstr "%2 のアプリケーションの情報が見つからなかったため、“%1”をデスクトップに追加しませんでした。"
+
+msgid "“%1” couldn’t be added to the Desktop."
+msgstr "“%1”をデスクトップに追加できませんでした。"
+
+msgid "“%1” was linked, but its alias information couldn’t be saved."
+msgstr "“%1”をリンクしましたが、エイリアスの情報を保存できませんでした。"
