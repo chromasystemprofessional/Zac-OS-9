@@ -10,6 +10,7 @@
 #include <QJsonObject>
 #include <QTimer>
 #include <algorithm>
+#include "tr.h"
 
 static const QString Root = "/modules/kdeconnect";
 static const QString DaemonInterface = "org.kde.kdeconnect.daemon";
@@ -207,12 +208,12 @@ void KdeConnect::finish(const std::shared_ptr<Scan> &scan) {
 	m_refreshing = false;
 	for (PhoneDevice &d : scan->devices) {
 		if (d.name.isEmpty()) {
-			d.name = "Device";
+			d.name = tr9("Device");
 		}
 	}
 	for (PhoneDevice &d : scan->requests) {
 		if (d.name.isEmpty()) {
-			d.name = "A device";
+			d.name = tr9("A device");
 		}
 	}
 	auto byName = [](const PhoneDevice &a, const PhoneDevice &b) {
@@ -250,28 +251,28 @@ void KdeConnect::action(const QString &id, const QString &plugin, const QString 
 	call(path, interface, method, args, [this, what](const QDBusMessage &reply) {
 		if (reply.type() == QDBusMessage::ErrorMessage) {
 			if (failed) {
-				failed(QString("KDE Connect couldn't %1. %2").arg(what, reply.errorMessage()));
+				failed(QString(tr9("KDE Connect couldn't %1. %2")).arg(what, reply.errorMessage()));
 			}
 		} else if (reply.arguments().size() == 1 && reply.arguments().first().typeId() == QMetaType::Bool &&
 				!reply.arguments().first().toBool() && failed) {
-			failed(QString("KDE Connect couldn't %1.").arg(what));
+			failed(QString(tr9("KDE Connect couldn't %1.")).arg(what));
 		}
 		m_debounce->start();
 	});
 }
 
-void KdeConnect::browse(const QString &id) { action(id, "sftp", "startBrowsing", {}, "browse the device"); }
-void KdeConnect::sendClipboard(const QString &id) { action(id, "clipboard", "sendClipboard", {}, "send the clipboard"); }
-void KdeConnect::ring(const QString &id) { action(id, "findmyphone", "ring", {}, "ring the device"); }
-void KdeConnect::ping(const QString &id) { action(id, "ping", "sendPing", {}, "send a ping"); }
+void KdeConnect::browse(const QString &id) { action(id, "sftp", "startBrowsing", {}, tr9("browse the device")); }
+void KdeConnect::sendClipboard(const QString &id) { action(id, "clipboard", "sendClipboard", {}, tr9("send the clipboard")); }
+void KdeConnect::ring(const QString &id) { action(id, "findmyphone", "ring", {}, tr9("ring the device")); }
+void KdeConnect::ping(const QString &id) { action(id, "ping", "sendPing", {}, tr9("send a ping")); }
 void KdeConnect::shareFiles(const QString &id, const QStringList &urls) {
-	action(id, "share", "shareUrls", { urls }, "send the files");
+	action(id, "share", "shareUrls", { urls }, tr9("send the files"));
 }
 void KdeConnect::runCommand(const QString &id, const QString &key) {
-	action(id, "remotecommands", "triggerCommand", { key }, "run the command");
+	action(id, "remotecommands", "triggerCommand", { key }, tr9("run the command"));
 }
 void KdeConnect::editCommands(const QString &id) {
-	action(id, "remotecommands", "editCommands", {}, "open the command editor");
+	action(id, "remotecommands", "editCommands", {}, tr9("open the command editor"));
 }
-void KdeConnect::acceptPairing(const QString &id) { action(id, {}, "acceptPairing", {}, "pair with the device"); }
-void KdeConnect::rejectPairing(const QString &id) { action(id, {}, "cancelPairing", {}, "reject the pairing request"); }
+void KdeConnect::acceptPairing(const QString &id) { action(id, {}, "acceptPairing", {}, tr9("pair with the device")); }
+void KdeConnect::rejectPairing(const QString &id) { action(id, {}, "cancelPairing", {}, tr9("reject the pairing request")); }

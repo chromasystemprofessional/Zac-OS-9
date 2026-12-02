@@ -67,7 +67,7 @@ test('collar-extensions', find_program('dbus-run-session'),
 )
 collar_controls_test = executable('test-collar-controls',
   '../../tests/collar/test_controls.cpp', 'systemcontrols.cpp',
-  dependencies: [qt6],
+  dependencies: [shell_common_dep, qt6],
   build_by_default: false,
 )
 test('collar-controls', find_program('dbus-run-session'),
@@ -75,7 +75,7 @@ test('collar-controls', find_program('dbus-run-session'),
 )
 collar_displays_test = executable('test-collar-displays',
   '../../tests/collar/test_displays.cpp', 'displaycontrols.cpp',
-  dependencies: [platinum_dep, qt6],
+  dependencies: [shell_common_dep, platinum_dep, qt6],
   build_by_default: false,
 )
 test('collar-displays', find_program('dbus-run-session'),

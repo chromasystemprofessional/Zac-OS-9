@@ -3,6 +3,7 @@
 #include <QProcess>
 
 #include "printers.h"
+#include "tr.h"
 
 PrinterChoice::PrinterChoice(QObject *parent) : QObject(parent) {}
 
@@ -50,7 +51,7 @@ void PrinterChoice::choose(const QString &printer) {
 		const QString error = QString::fromUtf8(p->readAllStandardError()).trimmed();
 		p->deleteLater();
 		if (code != 0 && failed) {
-			failed(QString("“%1” couldn't be made your printer. %2").arg(shownName(printer), error));
+			failed(QString(tr9("“%1” couldn't be made your printer. %2")).arg(shownName(printer), error));
 		}
 		refresh();
 	});

@@ -123,12 +123,12 @@ QString PickerWindow::details() const {
 	QStringList lines;
 	lines << "Documents you print go to this printer.";
 	if (!p.model.isEmpty() && p.model != p.shownName()) {
-		lines << "Model: " + p.model;
+		lines << tr9("Model: %1").arg(p.model);
 	}
 	if (!p.location.isEmpty()) {
-		lines << "Location: " + p.location;
+		lines << tr9("Location: %1").arg(p.location);
 	}
-	lines << "Status: " + p.status();
+	lines << tr9("Status: %1").arg(p.status());
 	if (p.temporary) {
 		lines << "Found on the network; it's set up the first time you print.";
 	}
@@ -137,7 +137,7 @@ QString PickerWindow::details() const {
 		for (int i = 1; i < group.size(); ++i) {
 			others << group[i].shownName();
 		}
-		lines << "Also available: " + others.join(", ") + ".";
+		lines << tr9("Also available: %1.").arg(others.join(tr9(", ")));
 	}
 	return lines.join('\n');
 }
@@ -153,7 +153,7 @@ void PickerWindow::choose(int row) {
 	}
 	QString error;
 	if (!setDefaultPrinter(d->printers[row].name, &error)) {
-		Alert::ask("That printer couldn't be chosen. " + error, "OK", QString());
+		Alert::ask(tr9("That printer couldn't be chosen. %1").arg(error), "OK", QString());
 	}
 	reload();
 }
@@ -167,7 +167,7 @@ QString PickerWindow::createDesktopPrinterForSelected() {
 	QString error;
 	const QString path = createDesktopPrinter(desktopFolder(), p.shownName(), p.name, &error);
 	if (path.isEmpty()) {
-		Alert::ask("The desktop printer couldn't be made. " + error, "OK", QString());
+		Alert::ask(tr9("The desktop printer couldn't be made. %1").arg(error), "OK", QString());
 	}
 	return path;
 }

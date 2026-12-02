@@ -108,7 +108,7 @@ public:
 					call(this, v->path, "org.freedesktop.UDisks2.Filesystem", "Mount", { QVariantMap() },
 							[this, name](const QDBusMessage &reply) {
 						if (!errorOf(reply).isEmpty()) {
-							log(QString("“%1” couldn't be opened: %2").arg(name, errorOf(reply)));
+							log(tr9("“%1” couldn't be opened: %2").arg(name, errorOf(reply)));
 						}
 						reload();
 					});
@@ -290,7 +290,10 @@ private:
 	}
 
 	void log(const QString &text) {
-		m_log << QTime::currentTime().toString("h:mm AP") + "  " + text;
+		/* Translated here, as the time goes in front of it; a sentence
+		 * already translated (with a name in it) passes unchanged. */
+		m_log << QLocale().toString(QTime::currentTime(), QLocale::ShortFormat) + "  " +
+			QString::fromUtf8(zacos9_label(text.toUtf8().constData()));
 		update();
 	}
 
@@ -319,7 +322,7 @@ private:
 		const VetVolume *v = chosenVolume();
 		int y = m_volumeList.frame.bottom() + PL_BUTTON_H + 28;
 		if (v && v->readOnly && !v->mountPoints.contains("/")) {
-			const QString notice = QString("“%1” is open read-only: it wasn't put away properly. "
+			const QString notice = tr9("“%1” is open read-only: it wasn't put away properly. "
 				"Click Repair to fix it and open it normally.").arg(v->name);
 			for (const QString &line : panelWrap(notice, W - 2 * M - 16, PL_FONT_SYSTEM)) {
 				panelText(c, line, M + 8, y, PL_FONT_SYSTEM, RGB(0x99, 0, 0));
@@ -349,7 +352,6 @@ private:
 				"OK", QString());
 			return;
 		}
-		const QString verb = repair ? "repaired" : "verified";
 		if (v->mountPoints.isEmpty()) {
 			check(*v, repair, false);
 			return;
@@ -361,22 +363,36 @@ private:
 			return;
 		}
 		const QString names = holderNames(holders);
-		const QString them = names.contains(", ") || names.contains(" and ") ? "them" : "it";
-		if (!Alert::ask(QString("“%1” is in use by %2, so it can't be closed to be %3. Quit %4 now? "
-				"Unsaved changes in %4 will be lost.").arg(v->name, names, verb, them),
-				repair ? "Quit and Repair" : "Quit and Verify")) {
+		QStringList distinct;
+		for (const Holder &h : holders) {
+			if (!distinct.contains(h.name)) {
+				distinct << h.name;
+			}
+		}
+		const bool many = distinct.size() > 1;
+		/* Whole sentences, so each language can word them its own way. */
+		const QString message = repair
+			? (many ? tr9("“%1” is in use by %2, so it can't be closed to be repaired. Quit them now? "
+					"Unsaved changes in them will be lost.")
+				: tr9("“%1” is in use by %2, so it can't be closed to be repaired. Quit it now? "
+					"Unsaved changes in it will be lost."))
+			: (many ? tr9("“%1” is in use by %2, so it can't be closed to be verified. Quit them now? "
+					"Unsaved changes in them will be lost.")
+				: tr9("“%1” is in use by %2, so it can't be closed to be verified. Quit it now? "
+					"Unsaved changes in it will be lost."));
+		if (!Alert::ask(message.arg(v->name, names), repair ? "Quit and Repair" : "Quit and Verify")) {
 			return;
 		}
 		const VetVolume volume = *v;
 		m_busy = true;
 		updateButtons();
-		log(QString("Quitting %1…").arg(names));
+		log(tr9("Quitting %1…").arg(names));
 		const QStringList units = unitsOf(holders);
 		quit(holders, [this, volume, repair, units] {
 			const QList<Holder> still = programsUsing(volume.mountPoints.first());
 			if (!still.isEmpty()) {
 				m_busy = false;
-				log(QString("%1 wouldn't quit, so “%2” stays open.").arg(holderNames(still), volume.name));
+				log(tr9("%1 wouldn't quit, so “%2” stays open.").arg(holderNames(still), volume.name));
 				updateButtons();
 				return;
 			}
@@ -449,22 +465,24 @@ private:
 	void check(const VetVolume &v, bool repair, bool open, const QStringList &restart = QStringList()) {
 		const QString name = v.name, path = v.path, fs = "org.freedesktop.UDisks2.Filesystem";
 		const bool wasReadOnly = v.readOnly;
-		const auto failed = [this, name](const QString &step, const QDBusMessage &reply) {
+		/* `message` is translated whole: %1 the volume, %2 the error. */
+		const auto failed = [this, name](const QString &message, const QDBusMessage &reply) {
 			m_busy = false;
-			log(QString("“%1” couldn't be %2: %3").arg(name, step, errorOf(reply)));
+			log(message.arg(name, errorOf(reply)));
 			reload();
 			updateButtons();
 		};
 		const auto checked = [=](const QDBusMessage &reply) {
 			const bool ok = reply.arguments().value(0).toBool();
 			if (!errorOf(reply).isEmpty()) {
-				log(QString("“%1” couldn't be %2: %3").arg(name, repair ? "repaired" : "verified", errorOf(reply)));
+				log((repair ? tr9("“%1” couldn't be repaired: %2") : tr9("“%1” couldn't be verified: %2"))
+					.arg(name, errorOf(reply)));
 			} else if (ok) {
-				log(repair ? QString("“%1” has been repaired, or needed no repair.").arg(name)
-					: QString("“%1” appears to be OK.").arg(name));
+				log(repair ? tr9("“%1” has been repaired, or needed no repair.").arg(name)
+					: tr9("“%1” appears to be OK.").arg(name));
 			} else {
-				log(repair ? QString("“%1” couldn't be fully repaired. Copy what's on it elsewhere.").arg(name)
-					: QString("“%1” has problems. Click Repair to fix them.").arg(name));
+				log(repair ? tr9("“%1” couldn't be fully repaired. Copy what's on it elsewhere.").arg(name)
+					: tr9("“%1” has problems. Click Repair to fix them.").arg(name));
 			}
 			if (!open) {
 				m_busy = false;
@@ -477,15 +495,15 @@ private:
 			const auto opened = [this, name, readOnly, restart](const QDBusMessage &mounted) {
 				m_busy = false;
 				log(errorOf(mounted).isEmpty()
-					? QString("“%1” is open %2again.").arg(name, readOnly ? "read-only " : "")
-					: QString("“%1” couldn't be opened again: %2").arg(name, errorOf(mounted)));
+					? (readOnly ? tr9("“%1” is open read-only again.") : tr9("“%1” is open again.")).arg(name)
+					: tr9("“%1” couldn't be opened again: %2").arg(name, errorOf(mounted)));
 				if (!restart.isEmpty()) {
 					systemctl("start", restart);
 					QStringList names;
 					for (const QString &unit : restart) {
 						names << unit.chopped(int(strlen(".service")));
 					}
-					log(QString("%1 started again.").arg(names.join(", ")));
+					log(tr9("%1 started again.").arg(names.join(tr9(", "))));
 				}
 				reload();
 				updateButtons();
@@ -498,7 +516,7 @@ private:
 						[this, name, opened](const QDBusMessage &ro) {
 						opened(ro);
 						if (errorOf(ro).isEmpty()) {
-							log(QString("“%1” wouldn't open normally; Repair may fix it.").arg(name));
+							log(tr9("“%1” wouldn't open normally; Repair may fix it.").arg(name));
 						}
 					});
 					return;
@@ -506,7 +524,7 @@ private:
 				opened(mounted);
 			});
 		};
-		log(QString("%1 “%2”…").arg(repair ? "Repairing" : "Verifying", name));
+		log((repair ? tr9("Repairing “%1”…") : tr9("Verifying “%1”…")).arg(name));
 		m_busy = true;
 		updateButtons();
 		const QString method = repair ? "Repair" : "Check";
@@ -516,7 +534,8 @@ private:
 		}
 		call(this, path, fs, "Unmount", { QVariantMap() }, [=](const QDBusMessage &closed) {
 			if (!errorOf(closed).isEmpty()) {
-				failed(QString("closed to be %1 (a program is using it)").arg(repair ? "repaired" : "verified"), closed);
+				failed(repair ? tr9("“%1” couldn't be closed to be repaired (a program is using it): %2")
+					: tr9("“%1” couldn't be closed to be verified (a program is using it): %2"), closed);
 				return;
 			}
 			call(this, path, fs, method, { QVariantMap() }, checked);
@@ -533,7 +552,7 @@ private:
 			w->deleteLater();
 			const QDBusMessage reply = w->reply();
 			if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) {
-				log("Disk Setup needs UDisks, which isn't running: " + reply.errorMessage());
+				log(tr9("Disk Setup needs UDisks, which isn't running: %1").arg(reply.errorMessage()));
 				return;
 			}
 			const UDisksObjects objects = qdbus_cast<UDisksObjects>(reply.arguments().first());
@@ -550,7 +569,7 @@ private:
 			for (int i = 0; i < m_volumes.size(); i++) {
 				const VetVolume &v = m_volumes[i];
 				rows << QString("%1   (%2, %3%4)").arg(v.name, formatName(v.type), sizeText(v.size),
-					v.mountPoints.isEmpty() ? QString() : QString(", in use"));
+					v.mountPoints.isEmpty() ? QString() : tr9(", in use"));
 				if (v.path == was) {
 					select = i;
 				}
@@ -566,7 +585,7 @@ private:
 				const DiskDrive &d = m_drives[i];
 				m_drivePopup.items.emplace_back(QString("%1 — %2 (%3)%4").arg(d.device.section('/', -1),
 					d.model.isEmpty() ? QString("Drive") : d.model, sizeText(d.size),
-					d.live ? QString(", ZacOS is running from it") : QString()));
+					d.live ? tr9(", ZacOS is running from it") : QString()));
 				if (d.block == drive) {
 					m_drive = i;
 				}
@@ -758,7 +777,7 @@ private:
 		int y = PANE + 56;
 		const int tw = W - M - 8 - RX;
 		if (r && r->gap >= 0) {
-			panelText(c, "Free space, " + sizeText(m_map.gaps[r->gap].size), RX, y);
+			panelText(c, tr9("Free space, %1").arg(sizeText(m_map.gaps[r->gap].size)), RX, y);
 			y += 18;
 			for (const QString &line : panelWrap("Click + to make a partition here.", tw, PL_FONT_VIEWS)) {
 				panelText(c, line, RX, y, PL_FONT_VIEWS);
@@ -766,7 +785,7 @@ private:
 			}
 		} else if (p) {
 			const QString title = p->block.isEmpty() ? QString("New partition")
-				: p->device.section('/', -1) + (p->inUse() ? "  (in use)" : "");
+				: p->device.section('/', -1) + (p->inUse() ? tr9("  (in use)") : QString());
 			panelText(c, title, RX, y);
 			panelLabel(c, "Name:", m_name.rect.left() - 6, m_name.rect.top() + 15);
 			panelLabel(c, "Format:", m_format.rect.left() - 6, m_format.rect.top() + 15);
@@ -780,7 +799,7 @@ private:
 			} else if (p->inUse()) {
 				note = "Eject it to change it.";
 			} else if (!p->block.isEmpty() && !resizable(p->type)) {
-				note = formatName(p->type) + " partitions can't be resized here.";
+				note = tr9("%1 partitions can't be resized here.").arg(formatName(p->type));
 			} else if (!p->block.isEmpty() && p->minSize == 0 && m_measuring && m_measuringBlock == p->block) {
 				note = "Finding how small it can be…";
 			} else if (!p->block.isEmpty() && m_measureProblem.contains(p->block)) {
@@ -919,10 +938,10 @@ private:
 		}
 		const DiskDrive start = m_drives[m_drive];
 		const QStringList erased = erasedBy(start, m_ops);
-		QString message = QString("Make %1 change%2 to %3?").arg(m_ops.size()).arg(m_ops.size() == 1 ? "" : "s")
-			.arg(start.device);
+		QString message = tr9("Make %1 change to %2?", "Make %1 changes to %2?", m_ops.size())
+			.arg(m_ops.size()).arg(start.device);
 		if (!erased.isEmpty()) {
-			message += " Everything on " + erased.join(", ") + " will be erased. This can't be undone.";
+			message += tr9(" Everything on %1 will be erased. This can't be undone.").arg(erased.join(tr9(", ")));
 		}
 		if (!Alert::ask(message, erased.isEmpty() ? "Apply" : "Erase and Apply", "Cancel")) {
 			return;
@@ -944,7 +963,7 @@ private:
 		const QString part = op.part >= 0 && op.part < d.parts.size() ? d.parts[op.part].block : QString();
 		const auto next = [this, d, op, index](const QDBusMessage &reply, const QString &created = QString()) {
 			if (!errorOf(reply).isEmpty()) {
-				log("That couldn't be done: " + errorOf(reply) + " The changes after it weren't made.");
+				log(tr9("That couldn't be done: %1 The changes after it weren't made.").arg(errorOf(reply)));
 				finish();
 				return;
 			}
@@ -1024,6 +1043,9 @@ int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	/* Its labels are translated as drawn (as the Startup Disk panel's are);
+	 * the sentences that name a disk or a volume are translated whole first. */
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName(tr9("Disk Setup"));
 	QApplication::setDoubleClickInterval(pl_double_click_ms());
 	QGuiApplication::setDesktopFileName("zacos9-disksetup"); /* Wayland app_id */

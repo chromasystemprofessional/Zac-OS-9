@@ -3,6 +3,8 @@
 #include <QLocale>
 #include <algorithm>
 
+#include "tr.h"
+
 static QString bytes(const QVariant &v) {
 	QByteArray b = v.toByteArray();
 	while (b.endsWith('\0')) {
@@ -96,16 +98,16 @@ void parseUDisks(const UDisksObjects &objects, QList<VetVolume> *volumes, QMap<Q
 }
 
 QString driveHealth(const VetDrive &d) {
-	QString text = d.model.isEmpty() ? QString("This drive") : d.model;
+	const QString text = d.model.isEmpty() ? tr9("This drive") : d.model;
 	if (!d.smart) {
-		return text + ": its health isn't known (no SMART readings yet).";
+		return tr9("%1: its health isn't known (no SMART readings yet).").arg(text);
 	}
-	QStringList parts = { d.failing ? "FAILING — copy what's on it elsewhere now" : "healthy" };
+	QStringList parts = { d.failing ? tr9("FAILING — copy what's on it elsewhere now") : tr9("healthy") };
 	if (d.celsius >= 0) {
 		parts << QString::number(qRound(d.celsius)) + " °C";
 	}
 	if (d.hours >= 0) {
-		parts << QLocale().toString(d.hours) + " hours powered on";
+		parts << tr9("%1 hours powered on").arg(QLocale().toString(d.hours));
 	}
-	return text + ": " + parts.join(", ") + ".";
+	return tr9("%1: %2.").arg(text, parts.join(tr9(", ")));
 }

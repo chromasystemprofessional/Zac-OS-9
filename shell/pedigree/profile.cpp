@@ -9,6 +9,8 @@
 #include <QSysInfo>
 #include <cctype>
 
+#include "tr.h"
+
 namespace {
 
 QString root() {
@@ -114,13 +116,13 @@ QString uptimeText() {
 	const qint64 days = seconds / 86400, hours = seconds / 3600 % 24, minutes = seconds / 60 % 60;
 	QStringList parts;
 	if (days) {
-		parts << QString("%1 day%2").arg(days).arg(days == 1 ? "" : "s");
+		parts << tr9("%1 day", "%1 days", days).arg(days);
 	}
 	if (hours || days) {
-		parts << QString("%1 hour%2").arg(hours).arg(hours == 1 ? "" : "s");
+		parts << tr9("%1 hour", "%1 hours", hours).arg(hours);
 	}
-	parts << QString("%1 minute%2").arg(minutes).arg(minutes == 1 ? "" : "s");
-	return parts.join(", ");
+	parts << tr9("%1 minute", "%1 minutes", minutes).arg(minutes);
+	return parts.join(tr9(", "));
 }
 
 ProfileItem systemOverview() {
@@ -183,7 +185,7 @@ QList<ProfileItem> batteries() {
 			const double full = read(base + "/" + kind + "_full").toDouble();
 			const double design = read(base + "/" + kind + "_full_design").toDouble();
 			if (full > 0 && design > 0) {
-				details << item("Condition", QString("%1% of its original capacity").arg(qRound(100 * full / design)));
+				details << item("Condition", tr9("%1% of its original capacity").arg(qRound(100 * full / design)));
 				break;
 			}
 		}
@@ -221,7 +223,7 @@ ProfileItem hardwareOverview() {
 	const int cores = colonValues(cpuinfo, "cpu cores").value(0).toInt();
 	if (threads > 0) {
 		list << item("Processors", cores > 0 && cores != threads
-			? QString("%1 cores, %2 threads").arg(cores).arg(threads)
+			? tr9("%1 cores, %2 threads").arg(cores).arg(threads)
 			: QString("%1").arg(threads));
 	}
 	add(list, "Speed", cpuSpeed(read("/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq")));
@@ -243,7 +245,7 @@ QString pciName(const QString &device) {
 	if (!name.isEmpty()) {
 		return maker.isEmpty() ? name : maker + " " + name;
 	}
-	return QString("PCI device %1:%2").arg(vendor, id);
+	return tr9("PCI device %1:%2").arg(vendor, id);
 }
 
 ProfileItem displays() {
@@ -379,10 +381,11 @@ ProfileItem disks() {
 		QList<ProfileItem> details;
 		add(details, "Model", model);
 		details << item("Capacity", bytes > 0 ? profileSize(bytes) : QStringLiteral("No media"));
-		QString kind = dev.startsWith("sr") ? "CD or DVD drive"
-			: read(base + "/queue/rotational") == "1" ? "Hard disk" : "Solid-state disk";
+		/* Translated here, as the removable note joins it. */
+		QString kind = tr9(dev.startsWith("sr") ? "CD or DVD drive"
+			: read(base + "/queue/rotational") == "1" ? "Hard disk" : "Solid-state disk");
 		if (read(base + "/removable") == "1" && !dev.startsWith("sr")) {
-			kind += ", removable";
+			kind += tr9(", removable");
 		}
 		details << item("Kind", kind);
 		bool partitioned = false;
@@ -398,7 +401,7 @@ ProfileItem disks() {
 			QString summary = volume[0].value;
 			for (const ProfileItem &v : volume) {
 				if (v.label == "Mounted at") {
-					summary += ", at " + v.value;
+					summary += tr9(", at %1").arg(v.value);
 				}
 			}
 			details << item(part, summary, volume);
@@ -429,7 +432,7 @@ ProfileItem usb() {
 			name = idsDevice(ids, vendor, product);
 		}
 		if (name.isEmpty()) {
-			name = QString("USB device %1:%2").arg(vendor, product);
+			name = tr9("USB device %1:%2").arg(vendor, product);
 		}
 		QList<ProfileItem> details;
 		add(details, "Manufacturer", maker);
@@ -451,7 +454,7 @@ ProfileItem pci() {
 		const QString vendor = read(base + "/vendor").mid(2), id = read(base + "/device").mid(2);
 		QString name = idsDevice(ids, vendor, id);
 		if (name.isEmpty()) {
-			name = QString("PCI device %1:%2").arg(vendor, id);
+			name = tr9("PCI device %1:%2").arg(vendor, id);
 		}
 		QList<ProfileItem> details;
 		add(details, "Manufacturer", idsVendor(ids, vendor));
@@ -499,9 +502,9 @@ ProfileItem sound() {
 
 void reportItems(QString &out, const QList<ProfileItem> &items, int depth) {
 	for (const ProfileItem &i : items) {
-		out += QString(depth * 4, ' ') + i.label;
+		out += QString(depth * 4, ' ') + QString::fromUtf8(zacos9_label(i.label.toUtf8().constData()));
 		if (!i.value.isEmpty()) {
-			out += ": " + i.value;
+			out += ": " + QString::fromUtf8(zacos9_label(i.value.toUtf8().constData()));
 		}
 		out += '\n';
 		reportItems(out, i.children, depth + 1);
@@ -568,7 +571,7 @@ QString profileSize(double bytes) {
 		u++;
 	}
 	if (u == 0) {
-		return QString("%1 bytes").arg(qRound64(bytes));
+		return tr9("%1 bytes").arg(qRound64(bytes));
 	}
 	// One decimal below 10, whole numbers above, as "1.5 GB" and "251 GB".
 	const QString n = bytes < 10 ? QString::number(bytes, 'f', 1) : QString::number(qRound64(bytes));
@@ -611,6 +614,6 @@ QString profileText(const QList<ProfileItem> &items) {
 }
 
 QString profileReport(const QList<ProfileItem> &system, const QList<ProfileItem> &devices) {
-	return "Pedigree report\n\nSystem Profile\n\n" + profileText(system) + "\nDevices and Volumes\n\n" +
-		profileText(devices);
+	return tr9("Pedigree report") + "\n\n" + tr9("System Profile") + "\n\n" + profileText(system) + "\n" +
+		tr9("Devices and Volumes") + "\n\n" + profileText(devices);
 }

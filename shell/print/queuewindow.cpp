@@ -11,6 +11,7 @@
 #include "alert.h"
 #include "icons.h"
 #include "panelkit.h"
+#include "tr.h"
 
 namespace {
 
@@ -23,7 +24,9 @@ QString when(qint64 seconds) {
 		return QString();
 	}
 	const QDateTime t = QDateTime::fromSecsSinceEpoch(seconds);
-	return t.date() == QDate::currentDate() ? t.toString("h:mm AP") : t.toString("MMM d, h:mm AP");
+	/* In the reader's language: "21:15", "11月29日 21:15". */
+	return t.date() == QDate::currentDate() ? QLocale().toString(t.time(), QLocale::ShortFormat)
+		: QLocale().toString(t, QLocale::ShortFormat);
 }
 
 } // namespace
@@ -49,13 +52,13 @@ QueueWindow::QueueWindow(const QString &printer) : d(std::make_unique<Parts>(thi
 	d->list.frame = QRect(M, LIST_TOP, W - 2 * M, LIST_BOTTOM - LIST_TOP);
 	d->list.picked = [this](int) { updateButtons(); };
 	const int y = H - M - PL_BUTTON_H;
-	d->hold = PanelButton("Hold", QRect(M, y, 80, PL_BUTTON_H));
+	d->hold = PanelButton(tr9("Hold"), QRect(M, y, 80, PL_BUTTON_H));
 	d->hold.clicked = [this] { holdOrResume(); };
-	d->remove = PanelButton("Remove", QRect(M + 88, y, 80, PL_BUTTON_H));
+	d->remove = PanelButton(tr9("Remove"), QRect(M + 88, y, 80, PL_BUTTON_H));
 	d->remove.clicked = [this] { removeJob(); };
-	d->stop = PanelButton("Stop Printing", QRect(W - M - 4 - 120, y, 120, PL_BUTTON_H));
+	d->stop = PanelButton(tr9("Stop Printing"), QRect(W - M - 4 - 120, y, 120, PL_BUTTON_H));
 	d->stop.clicked = [this] { stopOrStart(); };
-	d->next = PanelButton("Print Next", QRect(M + 176, y, 92, PL_BUTTON_H));
+	d->next = PanelButton(tr9("Print Next"), QRect(M + 176, y, 92, PL_BUTTON_H));
 	d->next.clicked = [this] { printNext(); };
 	d->host.buttons = { &d->hold, &d->remove, &d->next, &d->stop };
 	d->timer.setInterval(2000);
@@ -90,7 +93,7 @@ void QueueWindow::refresh() {
 	int selected = -1;
 	for (int i = 0; i < d->jobs.size(); ++i) {
 		const PrintJob &j = d->jobs[i];
-		rows << (j.title.isEmpty() ? QString("Job %1").arg(j.id) : j.title) + "  –  " + j.status();
+		rows << (j.title.isEmpty() ? tr9("Job %1").arg(j.id) : j.title) + "  –  " + j.status();
 		icons.push_back(PL_ICON_DOCUMENT);
 		if (j.id == selectedId) {
 			selected = i;
@@ -112,13 +115,13 @@ QStringList QueueWindow::rows() const {
 QString QueueWindow::printerStatus() const {
 	if (!d->known) {
 		const QString problem = cupsProblem();
-		return problem.isEmpty() ? "This printer isn't set up on this computer any more." : problem;
+		return problem.isEmpty() ? tr9("This printer isn't set up on this computer any more.") : problem;
 	}
 	QString s = d->printer.status();
 	if (d->jobs.isEmpty()) {
-		s += ". No documents waiting.";
+		s += tr9(". No documents waiting.");
 	} else {
-		s += QString(". %1 document%2.").arg(d->jobs.size()).arg(d->jobs.size() == 1 ? "" : "s");
+		s += tr9(". %1 document.", ". %1 documents.", d->jobs.size()).arg(d->jobs.size());
 	}
 	return s;
 }
@@ -126,20 +129,20 @@ QString QueueWindow::printerStatus() const {
 QString QueueWindow::jobDetails() const {
 	const int row = d->list.state.selected;
 	if (row < 0 || row >= d->jobs.size()) {
-		return d->jobs.isEmpty() ? QString("Drop documents here to print them.") : QString();
+		return d->jobs.isEmpty() ? tr9("Drop documents here to print them.") : QString();
 	}
 	const PrintJob &j = d->jobs[row];
 	QStringList parts{ j.status() };
 	if (!j.owner.isEmpty()) {
-		parts << "from " + j.owner;
+		parts << tr9("from %1").arg(j.owner);
 	}
 	if (j.kilobytes > 0) {
-		parts << QString("%1 KB").arg(j.kilobytes);
+		parts << tr9("%1 KB").arg(j.kilobytes);
 	}
 	if (!when(j.created).isEmpty()) {
-		parts << "sent " + when(j.created);
+		parts << tr9("sent %1").arg(when(j.created));
 	}
-	return parts.join(", ") + ".";
+	return tr9("%1.").arg(parts.join(tr9(", ")));
 }
 
 void QueueWindow::selectJob(int row) {
@@ -151,11 +154,11 @@ void QueueWindow::updateButtons() {
 	const int row = d->list.state.selected;
 	const bool job = row >= 0 && row < d->jobs.size();
 	const bool held = job && d->jobs[row].held();
-	*d->hold.label = Text(held ? "Resume" : "Hold", 80, PL_FONT_SYSTEM);
+	*d->hold.label = Text(held ? tr9("Resume") : tr9("Hold"), 80, PL_FONT_SYSTEM);
 	d->hold.enabled = job && (held || d->jobs[row].state == "pending");
 	d->remove.enabled = job;
 	d->next.enabled = job && d->jobs[row].state == "pending";
-	*d->stop.label = Text(d->printer.state == 5 ? "Start Printing" : "Stop Printing", 120, PL_FONT_SYSTEM);
+	*d->stop.label = Text(d->printer.state == 5 ? tr9("Start Printing") : tr9("Stop Printing"), 120, PL_FONT_SYSTEM);
 	d->stop.enabled = d->known;
 	update();
 }
@@ -176,7 +179,7 @@ void QueueWindow::printNext() {
 	const PrintJob j = d->jobs[row];
 	QString error;
 	if (!urgentJob(d->queue, j.id, &error)) {
-		problem(QString("“%1” couldn't be moved ahead.").arg(j.title), error);
+		problem(tr9("“%1” couldn't be moved ahead.").arg(j.title), error);
 	}
 	refresh();
 }
@@ -189,7 +192,7 @@ void QueueWindow::holdOrResume() {
 	const PrintJob j = d->jobs[row];
 	QString error;
 	if (!holdJob(d->queue, j.id, !j.held(), &error)) {
-		problem(QString("“%1” couldn't be %2.").arg(j.title, j.held() ? "resumed" : "held"), error);
+		problem((j.held() ? tr9("“%1” couldn't be resumed.") : tr9("“%1” couldn't be held.")).arg(j.title), error);
 	}
 	refresh();
 }
@@ -202,7 +205,7 @@ void QueueWindow::removeJob() {
 	const PrintJob j = d->jobs[row];
 	QString error;
 	if (!cancelJob(d->queue, j.id, &error)) {
-		problem(QString("“%1” couldn't be removed.").arg(j.title), error);
+		problem(tr9("“%1” couldn't be removed.").arg(j.title), error);
 	}
 	refresh();
 }
@@ -211,7 +214,7 @@ void QueueWindow::stopOrStart() {
 	const bool start = d->printer.state == 5;
 	QString error;
 	if (!setPrinterEnabled(d->queue, start, &error)) {
-		problem(QString("The printer couldn't be %1.").arg(start ? "started" : "stopped"), error);
+		problem(start ? tr9("The printer couldn't be started.") : tr9("The printer couldn't be stopped."), error);
 	}
 	refresh();
 }
@@ -223,16 +226,17 @@ void QueueWindow::printDropped(const QStringList &files) {
 	}
 	QString error;
 	if (!printable.isEmpty() && printFiles(d->queue, printable, &error).size() < printable.size()) {
-		problem("Some documents couldn't be printed.", error);
+		problem(tr9("Some documents couldn't be printed."), error);
 	}
 	if (!others.isEmpty()) {
 		QStringList names;
 		for (const QString &f : others) {
 			names << QFileInfo(f).fileName();
 		}
-		problem(QString("%1 can't be printed from here. Open %2 in %3 program and choose Print.")
-			.arg(names.size() == 1 ? "“" + names[0] + "”" : QString("%1 of the documents").arg(names.size()),
-				names.size() == 1 ? "it" : "them", names.size() == 1 ? "its" : "their"), QString());
+		problem(names.size() == 1
+			? tr9("“%1” can't be printed from here. Open it in its program and choose Print.").arg(names[0])
+			: tr9("%1 of the documents can't be printed from here. Open them in their program and choose Print.")
+				.arg(names.size()), QString());
 	}
 	refresh();
 }
@@ -249,7 +253,7 @@ void QueueWindow::paintEvent(QPaintEvent *) {
 		panelText(c, line, M + 44, y, PL_FONT_VIEWS, C_BLACK, W - M - 56);
 		y += 12;
 	}
-	panelText(c, "Documents:", M, LIST_TOP - 6, PL_FONT_SYSTEM);
+	panelText(c, tr9("Documents:"), M, LIST_TOP - 6, PL_FONT_SYSTEM);
 	d->list.paint(c, true);
 	y = LIST_BOTTOM + 16;
 	for (const QString &line : panelWrap(jobDetails(), W - 2 * M, PL_FONT_VIEWS).mid(0, 2)) {

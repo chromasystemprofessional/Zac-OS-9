@@ -28,7 +28,7 @@ int main(int argc, char *argv[]) {
 	QStringList args = app.arguments().mid(1);
 	QString queue = !args.isEmpty() && !QFileInfo::exists(args.first()) ? args.takeFirst() : defaultPrinter();
 	if (queue.isEmpty()) {
-		Alert::ask("No printer has been chosen. Choose one in Printer Picker.", "OK", QString());
+		Alert::ask(tr9("No printer has been chosen. Choose one in Printer Picker."), "OK", QString());
 		return 1;
 	}
 	QueueWindow window(queue);

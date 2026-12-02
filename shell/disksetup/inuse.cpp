@@ -6,6 +6,8 @@
 #include <cstring>
 #include <unistd.h>
 
+#include "tr.h"
+
 /* Whether `path` is `mountPoint` or inside it ("(deleted)" suffix and all). */
 static bool under(const QString &path, const QString &mountPoint) {
 	return path == mountPoint || path.startsWith(mountPoint + '/');
@@ -70,7 +72,7 @@ QList<Holder> programsUsing(const QString &mountPoint, const QString &proc) {
 			h.name = QString::fromLocal8Bit(comm.readAll()).trimmed();
 		}
 		if (h.name.isEmpty()) {
-			h.name = QString("process %1").arg(pid);
+			h.name = tr9("process %1").arg(pid);
 		}
 		/* "0::/user.slice/user-1001.slice/user@1001.service/app.slice/lab.service" */
 		QFile cgroup(dir + "/cgroup");
@@ -97,5 +99,5 @@ QString holderNames(const QList<Holder> &holders) {
 		return names.join(QString());
 	}
 	const QString last = names.takeLast();
-	return names.join(", ") + " and " + last;
+	return tr9("%1 and %2").arg(names.join(tr9(", ")), last);
 }

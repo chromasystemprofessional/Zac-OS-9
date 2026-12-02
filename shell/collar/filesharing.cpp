@@ -6,6 +6,7 @@
 #include <QRegularExpression>
 
 #include "sharingclient.h"
+#include "tr.h"
 
 void parseSharingConf(const QByteArray &conf, bool *afp, bool *smb) {
 	const KeyValueFile file = KeyValueFile::parse(conf);
@@ -119,7 +120,7 @@ void SharingStatus::setOn(bool wantOn, bool lastAfp, bool lastSmb) {
 	runSharingHelper({ "apply" }, sharingConfWith(conf, newAfp, newSmb), &ok, &err);
 	busy = false;
 	if (!ok && failed) {
-		failed(err.isEmpty() ? QString("File sharing couldn't be turned %1.").arg(wantOn ? "on" : "off")
+		failed(err.isEmpty() ? (wantOn ? tr9("File sharing couldn't be turned on.") : tr9("File sharing couldn't be turned off."))
 			: err.section('\n', -1));
 	}
 	refresh();

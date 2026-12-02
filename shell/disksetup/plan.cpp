@@ -357,7 +357,7 @@ QStringList erasedBy(const DiskDrive &start, const QList<DiskOp> &ops) {
 				}
 			}
 			if (d.parts.isEmpty() && !d.table.isEmpty()) {
-				out << "the partition table of " + d.device;
+				out << tr9("the partition table of %1").arg(d.device);
 			}
 		} else if ((op.kind == DiskOp::Delete || op.kind == DiskOp::Format) && p && !p->block.isEmpty()) {
 			out << QString("%1 (%2)").arg(partName(*p), sizeText(p->size));

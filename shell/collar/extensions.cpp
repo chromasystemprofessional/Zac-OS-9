@@ -7,6 +7,7 @@
 #include <QDBusServiceWatcher>
 #include <QDBusVariant>
 #include <QTimer>
+#include "tr.h"
 
 static QVariant unwrap(const QVariant &value) {
 	return value.canConvert<QDBusVariant>() ? value.value<QDBusVariant>().variant() : value;
@@ -177,7 +178,7 @@ void CollarExtensions::activate(const QString &key, const QString &item) {
 		watcher->deleteLater();
 		const QDBusMessage reply = watcher->reply();
 		if (reply.type() == QDBusMessage::ErrorMessage && failed) {
-			failed(reply.errorMessage().isEmpty() ? QString("%1 didn't respond.").arg(label) : reply.errorMessage());
+			failed(reply.errorMessage().isEmpty() ? QString(tr9("%1 didn't respond.")).arg(label) : reply.errorMessage());
 		}
 		m_debounce->start();
 	});
