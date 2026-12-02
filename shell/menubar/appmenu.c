@@ -648,9 +648,7 @@ static void strip_mnemonic(const char *in, char *out, size_t size) {
 	if (out[0] && front_is_ours()) {
 		const char *translated = zacos9_tr(out);
 		if (translated != out && strcmp(translated, out) != 0) {
-			char copy[512];
-			snprintf(copy, sizeof(copy), "%s", translated);
-			snprintf(out, size, "%s", copy);
+			g_strlcpy(out, translated, size);
 		}
 	}
 }
