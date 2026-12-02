@@ -1,4 +1,15 @@
 #include "appearance.h"
+#include "installedfonts.h"
+#include <cmath>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFontDatabase>
+#include <QFontInfo>
+#include <QFontMetricsF>
+#include <QLabel>
+#include <QListWidget>
+#include <QVBoxLayout>
+#include <fontconfig/fontconfig.h>
 #include "tr.h"
 #include "process.h"
 
@@ -136,9 +147,68 @@ AppearancePanel::AppearancePanel() {
 	 * through gsettings, Qt through the Platinum style when it starts.
 	 * Mac OS 9's Fonts tab: the typeface, its size and smoothing. */
 	m_fontGroupTop = BOX_TOP;
+	/* Two columns: the system font on the left, programs' and the
+	 * Terminal's on the right. */
+	const int sysPopX = BOX_L + ITEM_INSET + 104, sysPopW = MID - 6 - ITEM_INSET - sysPopX;
+	const int progPopX = MID + 6 + ITEM_INSET + 80, progPopW = BOX_R - ITEM_INSET - progPopX;
+	m_sysFamily.rect = QRect(sysPopX, ITEM_TOP + 8, sysPopW, PL_POPUP_H);
+	m_sysLatin.rect = QRect(sysPopX, ITEM_TOP + 38, sysPopW, PL_POPUP_H);
+	m_sysWeight.rect = QRect(sysPopX, ITEM_TOP + 68, sysPopW, PL_POPUP_H);
+	m_sysSize.rect = QRect(sysPopX, ITEM_TOP + 98, sysPopW, PL_POPUP_H);
+	loadSystemFamilies();
+	m_sysFamily.hint = "Sets the font of kana and kanji in menus, window titles and icon names, and of every letter with outline text (ui-text=outline).";
+	m_sysLatin.hint = "Sets a font of its own for Latin letters and digits in outline text. Same as the Japanese font: its own.";
+	m_sysLatin.chosen = [this](int row) {
+		m_sysLatin.selected = row;
+		pl_setting_set("system-latin-family",
+			row == 0 ? nullptr : m_sysLatinIds[row].toUtf8().constData());
+		update();
+	};
+	m_sysFamily.chosen = [this](int row) {
+		m_sysFamily.selected = row;
+		pl_setting_set("system-font-family",
+			row == 0 ? nullptr : m_sysFamilyIds[row].toUtf8().constData());
+		update();
+	};
+	static const char *const weightIds[] = { "light", "regular", "medium", "bold" };
+	/* With their weights: "Medium" alone is already the Mouse panel's word. */
+	m_sysWeight.items = { PopupItem("Light (300)"), PopupItem("Regular (400)"), PopupItem("Medium (500)"),
+		PopupItem("Bold (700)") };
+	{
+		const QString weight = setting("system-font-weight");
+		m_sysWeight.selected = 1;
+		for (int i = 0; i < 4; i++) {
+			if (weight == weightIds[i]) {
+				m_sysWeight.selected = i;
+			}
+		}
+	}
+	m_sysWeight.hint = "Sets how heavy the system font is.";
+	m_sysWeight.chosen = [this](int row) {
+		m_sysWeight.selected = row;
+		pl_setting_set("system-font-weight", row == 1 ? nullptr : weightIds[row]);
+		update();
+	};
+	static const int sysSizes[] = { 12, 13, 14, 15 };
+	{
+		const int sysSize = setting("system-font-size").toInt();
+		m_sysSize.selected = 1; /* 13 */
+		for (int i = 0; i < static_cast<int>(std::size(sysSizes)); i++) {
+			m_sysSize.items.push_back(PopupItem(QString("%1 pt").arg(sysSizes[i])));
+			if (sysSizes[i] == sysSize) {
+				m_sysSize.selected = i;
+			}
+		}
+	}
+	m_sysSize.hint = "Sets how big the system font is.";
+	m_sysSize.chosen = [this](int row) {
+		m_sysSize.selected = row;
+		pl_setting_set("system-font-size", row == 1 ? nullptr : QByteArray::number(sysSizes[row]).constData());
+		update();
+	};
 	static const int sizes[4] = { 9, 10, 12, 14 };
-	m_fontFamily.rect = QRect(BOX_L + ITEM_INSET + 170, ITEM_TOP + 8, 200, PL_POPUP_H);
-	m_fontSize.rect = QRect(BOX_L + ITEM_INSET + 170, ITEM_TOP + 38, 200, PL_POPUP_H);
+	m_fontFamily.rect = QRect(progPopX, ITEM_TOP + 8, progPopW, PL_POPUP_H);
+	m_fontSize.rect = QRect(progPopX, ITEM_TOP + 38, progPopW, PL_POPUP_H);
 	loadFontFamilies();
 	m_fontFamily.hint = "Sets the typeface programs use. Programs already open change when opened again.";
 	m_fontFamily.chosen = [this](int row) {
@@ -158,13 +228,60 @@ AppearancePanel::AppearancePanel() {
 		applyProgramFonts();
 		update();
 	};
-	m_smoothFonts = PanelCheckbox("Smooth text in programs",
-		QPoint(BOX_L + ITEM_INSET, m_fontSize.rect.bottom() + 10));
+	/* Smoothing is for all text, the outline text of ZacOS's own and
+	 * programs': under the System Font group, with Add Installed Fonts…
+	 * under it. */
+	m_smoothFonts = PanelCheckbox("Smooth text",
+		QPoint(BOX_L + ITEM_INSET, m_sysSize.rect.bottom() + PL_GROUP_MARGIN + 1 + 14));
+	/* The right column is Programs, then the Terminal (its font and size in
+	 * two rows), the two groups ending level with the button on the left;
+	 * the room left over goes half to each. */
+	{
+		const int columnBottom = m_smoothFonts.pos.y() + 22 + 22 - 1;
+		const int title = 20, rowsTop = ITEM_TOP - BOX_TOP + 8;
+		const int natural = (m_fontSize.rect.bottom() + PL_GROUP_MARGIN + 1) + title + rowsTop + 30 +
+			PL_POPUP_H + PL_GROUP_MARGIN + 1;
+		const int spare = std::max(0, columnBottom - natural);
+		m_progGroupBottom = m_fontSize.rect.bottom() + PL_GROUP_MARGIN + 1 + spare / 2;
+		m_termGroupTop = m_progGroupBottom + title;
+		m_termFamily.rect = QRect(progPopX, m_termGroupTop + rowsTop, progPopW, PL_POPUP_H);
+		m_termSize.rect = QRect(progPopX, m_termFamily.rect.top() + 30, progPopW, PL_POPUP_H);
+		m_termGroupBottom = std::max(columnBottom, m_termSize.rect.bottom() + PL_GROUP_MARGIN + 1);
+	}
 	m_smoothFonts.on = setting("font-smoothing") != "false";
-	m_smoothFonts.hint = "Softens the edges of text in programs. Off: crisp, jagged text like the 1990s'.";
+	m_smoothFonts.hint = "Softens the edges of outline text, ZacOS's own and programs'. Off: crisp, jagged text like the 1990s'.";
 	m_smoothFonts.toggled = [this](bool on) {
 		pl_setting_set("font-smoothing", on ? nullptr : "false");
 		applyProgramFonts();
+		update();
+	};
+	m_addFonts = PanelButton("Add Installed Fonts…", QRect(BOX_L + ITEM_INSET,
+		m_smoothFonts.pos.y() + 22, 200, 22));
+	m_addFonts.hint = "Lets programs and the system font use fonts installed with apt (sudo apt install fonts-…).";
+	m_addFonts.clicked = [this] { addInstalledFonts(); };
+	loadTerminalFamilies();
+	m_termFamily.hint = "Sets the Terminal's typeface. Terminal windows opened from now on use it.";
+	m_termFamily.chosen = [this](int row) {
+		m_termFamily.selected = row;
+		pl_setting_set("terminal-font-family",
+			row == 0 ? nullptr : m_termFamilyIds[row].toUtf8().constData());
+		applyTerminalFont();
+		update();
+	};
+	static const int termSizes[] = { 9, 10, 11, 12, 13, 14, 16, 18, 20 };
+	const int termSize = setting("terminal-font-size").toInt();
+	m_termSize.selected = 2; /* 11 pt */
+	for (int i = 0; i < static_cast<int>(std::size(termSizes)); i++) {
+		m_termSize.items.push_back(PopupItem(QString("%1 pt").arg(termSizes[i])));
+		if (termSizes[i] == termSize) {
+			m_termSize.selected = i;
+		}
+	}
+	m_termSize.hint = "Sets how big text is in the Terminal. Terminal windows opened from now on use it.";
+	m_termSize.chosen = [this](int row) {
+		m_termSize.selected = row;
+		pl_setting_set("terminal-font-size", QByteArray::number(termSizes[row]).constData());
+		applyTerminalFont();
 		update();
 	};
 
@@ -403,6 +520,175 @@ void AppearancePanel::loadFontFamilies() {
 	m_fontFamily.selected = std::max<int>(0, m_fontFamilyIds.indexOf(setting("font-family")));
 }
 
+/* Any family for the system font; Default is Noto Sans CJK JP. */
+void AppearancePanel::loadSystemFamilies() {
+	m_sysFamilyIds = { QString() };
+	QStringList names = { "Default (Noto Sans CJK JP)" };
+	for (const QString &family : programFontFamilies()) {
+		if (!m_sysFamilyIds.contains(family) && !family.startsWith("ZacOS 9")) {
+			m_sysFamilyIds << family;
+			names << family;
+		}
+	}
+	m_sysFamily.items.clear();
+	for (const QString &name : names) {
+		m_sysFamily.items.push_back(PopupItem(name));
+	}
+	m_sysFamily.selected = std::max<int>(0, m_sysFamilyIds.indexOf(setting("system-font-family")));
+	/* The Latin font: any family, or the Japanese font's own letters. */
+	m_sysLatinIds = { QString() };
+	m_sysLatin.items.clear();
+	m_sysLatin.items.push_back(PopupItem("Same as the Japanese font"));
+	for (int i = 1; i < m_sysFamilyIds.size(); i++) {
+		m_sysLatinIds << m_sysFamilyIds[i];
+		m_sysLatin.items.push_back(PopupItem(m_sysFamilyIds[i]));
+	}
+	m_sysLatin.selected = std::max<int>(0, m_sysLatinIds.indexOf(setting("system-latin-family")));
+}
+
+/* Monospaced families only, as Fontconfig (which foot uses) names them:
+ * a Terminal's columns need every letter the same width. Dual-width faces
+ * count too, Japanese ones (Noto Sans Mono CJK JP) being all of that kind;
+ * Qt calls them proportional, and lists families with their foundry. */
+static QStringList monospacedFamilies() {
+	QStringList families;
+	for (const int spacing : { FC_MONO, FC_DUAL }) {
+		FcPattern *pat = FcPatternCreate();
+		FcPatternAddInteger(pat, FC_SPACING, spacing);
+		FcObjectSet *os = FcObjectSetBuild(FC_FAMILY, nullptr);
+		FcFontSet *set = FcFontList(nullptr, pat, os);
+		for (int i = 0; set && i < set->nfont; i++) {
+			FcChar8 *family = nullptr;
+			if (FcPatternGetString(set->fonts[i], FC_FAMILY, 0, &family) == FcResultMatch && family) {
+				const QString name = QString::fromUtf8(reinterpret_cast<const char *>(family));
+				if (!name.startsWith("ZacOS 9") && !families.contains(name)) {
+					families << name;
+				}
+			}
+		}
+		if (set) {
+			FcFontSetDestroy(set);
+		}
+		FcObjectSetDestroy(os);
+		FcPatternDestroy(pat);
+	}
+	families.sort(Qt::CaseInsensitive);
+	return families;
+}
+
+/* Fontconfig calls a font monospaced or dual-width only when
+ * every glyph has one width or two; Japanese terminal fonts (VL Gothic, Noto
+ * Sans Mono CJK JP) carry a few glyphs of other widths and get neither, so
+ * none of them was offered. Measured instead, as the Terminal lays text out:
+ * its Latin letters and digits all one width, and its own kana and kanji,
+ * if it has them, exactly two of those. */
+static bool terminalReady(const QString &family) {
+	QFont font(family);
+	font.setPixelSize(24);
+	font.setStyleStrategy(QFont::NoFontMerging); /* this font's glyphs only */
+	const QFontMetricsF m(font);
+	if (QFontInfo(font).family().compare(family, Qt::CaseInsensitive) != 0) {
+		return false;
+	}
+	const qreal cell = m.horizontalAdvance(QLatin1Char('W'));
+	if (cell <= 0) {
+		return false;
+	}
+	for (const QChar ch : QStringLiteral("iMl0@_.mw")) {
+		if (!m.inFont(ch) || std::abs(m.horizontalAdvance(ch) - cell) > 0.5) {
+			return false;
+		}
+	}
+	for (const QChar ch : QStringLiteral("あア漢")) {
+		if (m.inFont(ch) && std::abs(m.horizontalAdvance(ch) - 2 * cell) > 0.75) {
+			return false;
+		}
+	}
+	return true;
+}
+
+void AppearancePanel::loadTerminalFamilies() {
+	m_termFamilyIds = { QString() };
+	QStringList names = { "Default (monospace)" };
+	QStringList families = monospacedFamilies();
+	for (const QString &family : QFontDatabase::families()) {
+		/* Qt also lists a family once per foundry ("Nimbus Mono PS [urw]"):
+		 * the plain name is enough. */
+		if (!families.contains(family) && !family.startsWith("ZacOS 9") && !family.contains(" [") &&
+				QFontDatabase::isSmoothlyScalable(family) && terminalReady(family)) {
+			families << family;
+		}
+	}
+	families.sort(Qt::CaseInsensitive);
+	for (const QString &family : families) {
+		m_termFamilyIds << family;
+		names << family;
+	}
+	m_termFamily.items.clear();
+	for (const QString &name : names) {
+		m_termFamily.items.push_back(PopupItem(name));
+	}
+	m_termFamily.selected = std::max<int>(0, m_termFamilyIds.indexOf(setting("terminal-font-family")));
+}
+
+/* foot reads ~/.config/foot/foot.ini, which is the person's own; ours is a
+ * file of its own that foot.ini includes first, so a font set there by
+ * hand still wins. foot reads its configuration when a window opens. */
+void AppearancePanel::applyTerminalFont() {
+	const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/foot";
+	QDir().mkpath(dir);
+	const QString family = m_termFamilyIds.value(std::clamp(m_termFamily.selected, 0,
+		std::max(0, (int)m_termFamilyIds.size() - 1)));
+	const QString size = m_termSize.items.empty() ? QString("11")
+		: m_termSize.items[std::clamp(m_termSize.selected, 0, (int)m_termSize.items.size() - 1)]
+			.text.section(' ', 0, 0);
+	QSaveFile ours(dir + "/zacos9-font.ini");
+	if (ours.open(QIODevice::WriteOnly)) {
+		ours.write("# Written by the Appearance control panel (Fonts > Terminal).\n[main]\n");
+		ours.write(QString("font=%1:size=%2\n").arg(family.isEmpty() ? QString("monospace") : family, size)
+			.toUtf8());
+		ours.commit();
+	}
+	const QString main = dir + "/foot.ini";
+	QFile f(main);
+	QString text;
+	if (f.open(QIODevice::ReadOnly)) {
+		text = QString::fromUtf8(f.readAll());
+		f.close();
+	}
+	/* foot reads only the first foot.ini it finds, so the person's replaces
+	 * ZacOS's (title, scrollback, the ⌘ keys): include ZacOS's first. */
+	QString defaults;
+	for (const QString &d : qEnvironmentVariable("XDG_CONFIG_DIRS").split(':', Qt::SkipEmptyParts)) {
+		if (d.contains("zacos9") && QFileInfo::exists(d + "/foot/foot.ini")) {
+			defaults = d + "/foot/foot.ini";
+			break;
+		}
+	}
+	QString include;
+	if (!defaults.isEmpty() && !text.contains(defaults)) {
+		include += "include=" + defaults + "\n";
+	}
+	if (!text.contains("zacos9-font.ini")) {
+		include += "include=" + dir + "/zacos9-font.ini\n";
+	}
+	if (include.isEmpty()) {
+		return;
+	}
+	const int at = text.indexOf(QRegularExpression("^\\[main\\][^\n]*\n", QRegularExpression::MultilineOption));
+	if (at >= 0) {
+		const int after = text.indexOf('\n', at) + 1;
+		text.insert(after, include);
+	} else {
+		text.prepend("[main]\n" + include);
+	}
+	QSaveFile out(main);
+	if (out.open(QIODevice::WriteOnly)) {
+		out.write(text.toUtf8());
+		out.commit();
+	}
+}
+
 void AppearancePanel::loadAlertSounds() {
 	m_soundIds = alertSoundIds();
 	QStringList names;
@@ -481,6 +767,7 @@ void AppearancePanel::showTab(int tab) {
 		: std::vector<PanelCheckbox *>{};
 	m_host.buttons = m_tab == 0 ? std::vector<PanelButton *>{ &m_newTheme, &m_editTheme, &m_saveTheme }
 		: m_tab == 4 ? std::vector<PanelButton *>{ &m_previewTheme, &m_addSound }
+		: m_tab == 2 ? std::vector<PanelButton *>{ &m_addFonts }
 		: std::vector<PanelButton *>{};
 	m_host.edits = {};
 	/* Hint Bubbles for this tab's lists, slider and pop-up. */
@@ -496,6 +783,9 @@ void AppearancePanel::showTab(int tab) {
 	case 2:
 		m_host.hintAreas.push_back({ &m_fontFamily.rect, "Sets the typeface programs use. Programs already open change when opened again." });
 		m_host.hintAreas.push_back({ &m_fontSize.rect, "Sets how big text is in programs. Programs already open change when opened again." });
+		for (PanelPopup *p : { &m_sysFamily, &m_sysLatin, &m_sysWeight, &m_sysSize, &m_termFamily, &m_termSize }) {
+			m_host.hintAreas.push_back({ &p->rect, p->hint });
+		}
 		break;
 	case 3:
 		m_host.hintAreas.push_back({ &m_patterns.frame, "Chooses the pattern that covers the desktop." });
@@ -524,6 +814,9 @@ void AppearancePanel::showTab(int tab) {
 	}
 	if (m_tab == 2) {
 		loadFontFamilies();
+		loadTerminalFamilies();
+		loadSystemFamilies();
+		checkInstalledFonts();
 	}
 	const auto lists = visibleLists();
 	m_focus = lists.empty() ? nullptr : lists.front();
@@ -576,13 +869,29 @@ void AppearancePanel::paintAppearanceTab(pl_canvas *c) {
 }
 
 void AppearancePanel::paintFontsTab(pl_canvas *c) {
-	Text title("Fonts", 300, PL_FONT_SYSTEM);
-	pl_group_box_paint(c, BOX_L, BOX_TOP, BOX_R,
-		m_smoothFonts.hitRect().bottom() + PL_GROUP_MARGIN + 1, title.t, PANE);
-	panelText(c, "Program font:", BOX_L + ITEM_INSET, m_fontFamily.rect.top() + 15);
+	Text sysTitle("System Font", 300, PL_FONT_SYSTEM);
+	pl_group_box_paint(c, BOX_L, BOX_TOP, MID - 6, m_sysSize.rect.bottom() + PL_GROUP_MARGIN + 1,
+		sysTitle.t, PANE);
+	panelText(c, "Japanese font:", BOX_L + ITEM_INSET, m_sysFamily.rect.top() + 15);
+	m_sysFamily.paint(c);
+	panelText(c, "Latin font:", BOX_L + ITEM_INSET, m_sysLatin.rect.top() + 15);
+	m_sysLatin.paint(c);
+	panelText(c, "Weight:", BOX_L + ITEM_INSET, m_sysWeight.rect.top() + 15);
+	m_sysWeight.paint(c);
+	panelText(c, "Size:", BOX_L + ITEM_INSET, m_sysSize.rect.top() + 15);
+	m_sysSize.paint(c);
+	Text progTitle("Programs", 300, PL_FONT_SYSTEM);
+	pl_group_box_paint(c, MID + 6, BOX_TOP, BOX_R, m_progGroupBottom, progTitle.t, PANE);
+	panelText(c, "Font:", MID + 6 + ITEM_INSET, m_fontFamily.rect.top() + 15);
 	m_fontFamily.paint(c);
-	panelText(c, "Size of text in programs:", BOX_L + ITEM_INSET, m_fontSize.rect.top() + 15);
+	panelText(c, "Size:", MID + 6 + ITEM_INSET, m_fontSize.rect.top() + 15);
 	m_fontSize.paint(c);
+	Text termTitle("Terminal", 300, PL_FONT_SYSTEM);
+	pl_group_box_paint(c, MID + 6, m_termGroupTop, BOX_R, m_termGroupBottom, termTitle.t, PANE);
+	panelText(c, "Font:", MID + 6 + ITEM_INSET, m_termFamily.rect.top() + 15);
+	m_termFamily.paint(c);
+	panelText(c, "Size:", MID + 6 + ITEM_INSET, m_termSize.rect.top() + 15);
+	m_termSize.paint(c);
 	m_host.paintControls(c, PANE);
 }
 
@@ -1222,7 +1531,10 @@ void AppearancePanel::mousePressEvent(QMouseEvent *e) {
 		}
 		return;
 	}
-	if (m_tab == 2 && (m_fontFamily.press(this, pos) || m_fontSize.press(this, pos))) {
+	if (m_tab == 2 && (m_fontFamily.press(this, pos) || m_fontSize.press(this, pos) ||
+			m_termFamily.press(this, pos) || m_termSize.press(this, pos) ||
+			m_sysFamily.press(this, pos) || m_sysLatin.press(this, pos) || m_sysWeight.press(this, pos) ||
+			m_sysSize.press(this, pos))) {
 		update();
 		return;
 	}
@@ -1383,4 +1695,69 @@ QString AppearancePanel::recordAlertSound() {
 	const QString named = dir.filePath(name + ".wav");
 	QFile::remove(named);
 	return QFile::rename(raw, named) ? named : QString();
+}
+
+/* The button is on while there are fonts to add. */
+void AppearancePanel::checkInstalledFonts() {
+	m_addFonts.enabled = !unregisteredInstalledFonts().isEmpty();
+}
+
+void AppearancePanel::addInstalledFonts() {
+	const QList<InstalledFont> fonts = unregisteredInstalledFonts();
+	if (fonts.isEmpty()) {
+		QMessageBox::information(this, tr9("Add Installed Fonts"),
+			tr9("All the fonts installed with apt can already be used."));
+		checkInstalledFonts();
+		update();
+		return;
+	}
+	/* Each font with a checkbox, all on: some (Chinese and Korean faces
+	 * that came with a Japanese package, say) may not be wanted. */
+	QDialog ask(this);
+	ask.setWindowTitle(tr9("Add Installed Fonts"));
+	auto *layout = new QVBoxLayout(&ask);
+	auto *text = new QLabel(tr9("Let programs and the system font use these fonts installed with apt?"), &ask);
+	text->setWordWrap(true);
+	layout->addWidget(text);
+	auto *list = new QListWidget(&ask);
+	for (const InstalledFont &f : fonts) {
+		auto *item = new QListWidgetItem(f.package.isEmpty() ? f.family
+			: QString("%1 (%2)").arg(f.family, f.package), list);
+		item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+		item->setCheckState(Qt::Checked);
+	}
+	list->setMinimumSize(400, std::min(320, 8 + 24 * static_cast<int>(fonts.size())));
+	layout->addWidget(list);
+	auto *buttons = new QDialogButtonBox(&ask);
+	QPushButton *add = buttons->addButton(tr9("Add"), QDialogButtonBox::AcceptRole);
+	buttons->addButton(tr9("Cancel"), QDialogButtonBox::RejectRole);
+	add->setDefault(true);
+	QObject::connect(buttons, &QDialogButtonBox::accepted, &ask, &QDialog::accept);
+	QObject::connect(buttons, &QDialogButtonBox::rejected, &ask, &QDialog::reject);
+	layout->addWidget(buttons);
+	if (ask.exec() != QDialog::Accepted) {
+		return;
+	}
+	QList<InstalledFont> chosen;
+	for (int i = 0; i < list->count(); i++) {
+		if (list->item(i)->checkState() == Qt::Checked) {
+			chosen << fonts[i];
+		}
+	}
+	if (chosen.isEmpty()) {
+		return;
+	}
+	QString error;
+	if (!registerInstalledFonts(chosen, &error)) {
+		QMessageBox::warning(this, tr9("Add Installed Fonts"),
+			tr9("The fonts couldn’t be added: %1").arg(error));
+		return;
+	}
+	loadFontFamilies();
+	loadTerminalFamilies();
+	loadSystemFamilies();
+	checkInstalledFonts();
+	update();
+	QMessageBox::information(this, tr9("Add Installed Fonts"),
+		tr9("The fonts were added. They are in the font menus here now, and programs opened from now on can use them."));
 }

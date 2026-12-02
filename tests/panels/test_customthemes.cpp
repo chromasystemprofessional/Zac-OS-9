@@ -171,7 +171,9 @@ int main(int argc, char **argv) {
 	assert(programFamilies.contains(installedFamily));
 	panel.showTab(2);
 	panel.show();
-	const QPointF familyButton(304, 81);
+	/* The program font's pop-up, in the right-hand column (the system font
+	 * is on the left). */
+	const QPointF familyButton(520, 81);
 	QMouseEvent openFamily(QEvent::MouseButtonPress, familyButton,
 		panel.mapToGlobal(familyButton.toPoint()), Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
 	QApplication::sendEvent(&panel, &openFamily);
