@@ -21,6 +21,7 @@
 #include "platinumshell.h"
 #include "settings.h"
 #include "textfile.h"
+#include "tr.h"
 
 namespace {
 
@@ -94,8 +95,8 @@ protected:
 	 * keep the text in a file first. */
 	void closeEvent(QCloseEvent *e) override {
 		if (!m_forget && !m_note.text.trimmed().isEmpty()) {
-			switch (Alert::choose("Closing this note throws it away. Save its text in a file first?",
-					"Save…", "Cancel", "Don't Save")) {
+			switch (Alert::choose(tr9("Closing this note throws it away. Save its text in a file first?"),
+					tr9("Save…"), tr9("Cancel"), tr9("Don't Save"))) {
 			case Alert::Cancel:
 				e->ignore();
 				return;
@@ -124,7 +125,7 @@ private:
 	}
 
 	bool exportText() {
-		const QString path = QFileDialog::getSaveFileName(this, "Export Text",
+		const QString path = QFileDialog::getSaveFileName(this, tr9("Export Text"),
 			QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/" +
 				noteTitle(m_note.text).remove(QChar(0x2026)).replace('/', '-') + ".txt");
 		if (path.isEmpty()) {
@@ -132,14 +133,14 @@ private:
 		}
 		QString error;
 		if (!writeTextFile(path, TextFile{ m_note.text, LineEnding::Lf }, &error)) {
-			Alert::ask("The note's text could not be saved. " + error, "OK", QString());
+			Alert::ask(tr9("The note's text could not be saved. ") + error, tr9("OK"), QString());
 			return false;
 		}
 		return true;
 	}
 
 	void importText() {
-		const QString path = QFileDialog::getOpenFileName(this, "Import Text",
+		const QString path = QFileDialog::getOpenFileName(this, tr9("Import Text"),
 			QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation));
 		if (path.isEmpty()) {
 			return;
@@ -147,7 +148,7 @@ private:
 		TextFile file;
 		QString error;
 		if (!readTextFile(path, &file, &error)) {
-			Alert::ask("That file could not be read. " + error, "OK", QString());
+			Alert::ask(tr9("That file could not be read. ") + error, tr9("OK"), QString());
 			return;
 		}
 		Note note;
@@ -158,33 +159,33 @@ private:
 
 	void buildMenus() {
 		/* Exported to ZacOS 9's menu bar, as other programs' are. */
-		QMenu *file = menuBar()->addMenu("File");
-		file->addAction("New Note", QKeySequence::New, [this] {
+		QMenu *file = menuBar()->addMenu(tr9("File"));
+		file->addAction(tr9("New Note"), QKeySequence::New, [this] {
 			Note note;
 			note.color = m_note.color;
 			DogEars::instance().newNote(note);
 		});
-		file->addAction("Close Note", QKeySequence::Close, this, [this] { close(); });
+		file->addAction(tr9("Close Note"), QKeySequence::Close, this, [this] { close(); });
 		file->addSeparator();
-		file->addAction("Import Text...", this, [this] { importText(); });
-		file->addAction("Export Text...", this, [this] { exportText(); });
+		file->addAction(tr9("Import Text..."), this, [this] { importText(); });
+		file->addAction(tr9("Export Text..."), this, [this] { exportText(); });
 		file->addSeparator();
-		file->addAction("Quit", QKeySequence::Quit, [] { DogEars::instance().quit(); })
+		file->addAction(tr9("Quit"), QKeySequence::Quit, [] { DogEars::instance().quit(); })
 			->setMenuRole(QAction::NoRole);
 
-		QMenu *edit = menuBar()->addMenu("Edit");
-		edit->addAction("Undo", QKeySequence::Undo, m_edit, &QPlainTextEdit::undo);
+		QMenu *edit = menuBar()->addMenu(tr9("Edit"));
+		edit->addAction(tr9("Undo"), QKeySequence::Undo, m_edit, &QPlainTextEdit::undo);
 		edit->addSeparator();
-		edit->addAction("Cut", QKeySequence::Cut, m_edit, &QPlainTextEdit::cut);
-		edit->addAction("Copy", QKeySequence::Copy, m_edit, &QPlainTextEdit::copy);
-		edit->addAction("Paste", QKeySequence::Paste, m_edit, &QPlainTextEdit::paste);
-		edit->addAction("Clear", this, [this] { m_edit->textCursor().removeSelectedText(); });
-		edit->addAction("Select All", QKeySequence::SelectAll, m_edit, &QPlainTextEdit::selectAll);
+		edit->addAction(tr9("Cut"), QKeySequence::Cut, m_edit, &QPlainTextEdit::cut);
+		edit->addAction(tr9("Copy"), QKeySequence::Copy, m_edit, &QPlainTextEdit::copy);
+		edit->addAction(tr9("Paste"), QKeySequence::Paste, m_edit, &QPlainTextEdit::paste);
+		edit->addAction(tr9("Clear"), this, [this] { m_edit->textCursor().removeSelectedText(); });
+		edit->addAction(tr9("Select All"), QKeySequence::SelectAll, m_edit, &QPlainTextEdit::selectAll);
 
-		QMenu *color = menuBar()->addMenu("Color");
+		QMenu *color = menuBar()->addMenu(tr9("Color"));
 		auto *group = new QActionGroup(color);
 		for (int i = 0; i < NOTE_COLORS; i++) {
-			QAction *a = color->addAction(noteColorName(static_cast<NoteColor>(i)), this, [this, i] {
+			QAction *a = color->addAction(tr9(noteColorName(static_cast<NoteColor>(i))), this, [this, i] {
 				m_note.color = static_cast<NoteColor>(i);
 				applyColor();
 				DogEars::instance().changed();
@@ -243,6 +244,7 @@ int main(int argc, char *argv[]) {
 	/* zacos9-wm draws every frame; Qt must not add its own. */
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
+	zacos9_i18n_init();
 	QApplication::setApplicationName("Dog Ears");
 	QApplication::setQuitOnLastWindowClosed(false);
 	QGuiApplication::setDesktopFileName("zacos9-dogears"); /* Wayland app_id */

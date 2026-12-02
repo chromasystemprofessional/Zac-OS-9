@@ -19,7 +19,7 @@ test('scribble-speech',
 )
 test('scribble-files',
   executable('test-scribble-files', '../../tests/scribble/test_textfile.cpp', 'textfile.cpp',
-    dependencies: [qt6],
+    dependencies: [shell_common_dep, qt6],
     build_by_default: false,
   ),
 )

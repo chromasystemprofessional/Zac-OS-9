@@ -8,6 +8,7 @@ shell/calculator/main.cpp
 shell/common/alert.cpp
 shell/disksetup/main.cpp
 shell/disksetup/plan.cpp
+shell/dogears/main.cpp
 shell/files/findcriteria.cpp
 shell/files/searchsites.cpp
 shell/finder/desktop.cpp
@@ -76,13 +77,18 @@ shell/panels/users.cpp
 shell/panels/zacmenu.cpp
 shell/picture/main.cpp
 shell/picture/picturewindow.cpp
+shell/plotter/expr.cpp
+shell/plotter/main.cpp
 shell/print/picker_main.cpp
 shell/print/pickerwindow.cpp
 shell/print/queue_main.cpp
 shell/screenshare/host.cpp
 shell/screenshare/viewer.cpp
+shell/scribble/scribblewindow.cpp
+shell/scribble/textfile.cpp
 shell/setup/main.cpp
 shell/setup/setup.cpp
+shell/stash/stashwindow.cpp
 shell/store/main.cpp
 shell/store/store.cpp
 shell/themeinstaller/main.cpp

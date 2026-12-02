@@ -15,6 +15,7 @@
 
 #include "alert.h"
 #include "settings.h"
+#include "tr.h"
 
 /* The Font and Size menus act on every Scribble window, and are kept. */
 static const char *const FONTS[] = { "Sans Serif", "Serif", "Monospaced" };
@@ -43,8 +44,8 @@ ScribbleWindow::ScribbleWindow() {
 	connect(m_edit->document(), &QTextDocument::modificationChanged, this, [this] { updateTitle(); });
 	connect(&m_speech, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
 		if (error == QProcess::FailedToStart && !m_speechStopped) {
-			Alert::ask("Speech could not start. Install and configure speech-dispatcher.",
-				"OK", QString());
+			Alert::ask(tr9("Speech could not start. Install and configure speech-dispatcher."),
+				tr9("OK"), QString());
 		}
 	});
 	connect(&m_speech, &QProcess::finished, this,
@@ -56,7 +57,7 @@ ScribbleWindow::ScribbleWindow() {
 				if (reason.isEmpty()) {
 					reason = "speech-dispatcher returned an error.";
 				}
-				Alert::ask("Speech failed: " + reason, "OK", QString());
+				Alert::ask(tr9("Speech failed: ") + reason, tr9("OK"), QString());
 			}
 		});
 	updateTitle();
@@ -71,7 +72,7 @@ ScribbleWindow *ScribbleWindow::newWindow() {
 }
 
 void ScribbleWindow::chooseAndOpen() {
-	const QString path = QFileDialog::getOpenFileName(nullptr, "Open",
+	const QString path = QFileDialog::getOpenFileName(nullptr, tr9("Open"),
 		QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation),
 		"Text documents (*.txt *.text *.md *.log *.conf *.ini *.csv README* *);;Styled documents (*.html *.htm);;All files (*)");
 	if (path.isEmpty()) {
@@ -89,8 +90,8 @@ bool ScribbleWindow::open(const QString &path) {
 	QString error;
 	TextFile file;
 	if (!readTextFile(path, &file, &error)) {
-		Alert::ask(QString::fromUtf8("“%1” could not be opened. %2").arg(QFileInfo(path).fileName(), error),
-			"OK", QString());
+		Alert::ask(tr9("“%1” could not be opened. %2").arg(QFileInfo(path).fileName(), error),
+			tr9("OK"), QString());
 		return false;
 	}
 	m_file = file;
@@ -107,7 +108,7 @@ bool ScribbleWindow::open(const QString &path) {
 }
 
 void ScribbleWindow::updateTitle() {
-	setWindowTitle(m_path.isEmpty() ? QStringLiteral("untitled") : QFileInfo(m_path).fileName());
+	setWindowTitle(m_path.isEmpty() ? tr9("untitled") : QFileInfo(m_path).fileName());
 }
 
 bool ScribbleWindow::isStyledPath(const QString &path) {
@@ -136,7 +137,7 @@ bool ScribbleWindow::save() {
 		const QString styled = QFileInfo(m_path).path() + '/' + QFileInfo(m_path).completeBaseName() + ".html";
 		switch (Alert::choose(QString::fromUtf8("“%1” has styled text, which a plain text file can't keep. "
 				"Save it as a styled document, “%2”?").arg(QFileInfo(m_path).fileName(), QFileInfo(styled).fileName()),
-				"Save Styled", "Cancel", "Plain Text")) {
+				tr9("Save Styled"), tr9("Cancel"), tr9("Plain Text"))) {
 		case Alert::Ok:
 			m_path = styled;
 			updateTitle();
@@ -150,8 +151,8 @@ bool ScribbleWindow::save() {
 	m_file.text = isStyledPath(m_path) ? m_edit->toHtml() : m_edit->toPlainText();
 	QString error;
 	if (!writeTextFile(m_path, m_file, &error)) {
-		Alert::ask(QString::fromUtf8("“%1” could not be saved. %2").arg(QFileInfo(m_path).fileName(), error),
-			"OK", QString());
+		Alert::ask(tr9("“%1” could not be saved. %2").arg(QFileInfo(m_path).fileName(), error),
+			tr9("OK"), QString());
 		return false;
 	}
 	m_edit->document()->setModified(false);
@@ -161,7 +162,7 @@ bool ScribbleWindow::save() {
 bool ScribbleWindow::saveAs() {
 	const QString start = m_path.isEmpty() ?
 		QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/untitled.txt" : m_path;
-	const QString path = QFileDialog::getSaveFileName(this, "Save As", start);
+	const QString path = QFileDialog::getSaveFileName(this, tr9("Save As"), start);
 	if (path.isEmpty()) {
 		return false;
 	}
@@ -173,9 +174,9 @@ bool ScribbleWindow::saveAs() {
 void ScribbleWindow::closeEvent(QCloseEvent *e) {
 	stopSpeaking();
 	if (m_edit->document()->isModified() && !m_edit->toPlainText().isEmpty()) {
-		const QString name = m_path.isEmpty() ? QStringLiteral("untitled") : QFileInfo(m_path).fileName();
-		switch (Alert::choose(QString::fromUtf8("Save changes to the document “%1” before closing?").arg(name),
-				"Save", "Cancel", "Don't Save")) {
+		const QString name = m_path.isEmpty() ? tr9("untitled") : QFileInfo(m_path).fileName();
+		switch (Alert::choose(tr9("Save changes to the document “%1” before closing?").arg(name),
+				tr9("Save"), tr9("Cancel"), tr9("Don't Save"))) {
 		case Alert::Ok:
 			if (!save()) {
 				e->ignore();
@@ -194,18 +195,18 @@ void ScribbleWindow::closeEvent(QCloseEvent *e) {
 
 void ScribbleWindow::speakSelection() {
 	if (m_speech.state() != QProcess::NotRunning) {
-		Alert::ask("Speech is already in progress. Choose Stop Speaking first.", "OK", QString());
+		Alert::ask(tr9("Speech is already in progress. Choose Stop Speaking first."), tr9("OK"), QString());
 		return;
 	}
 	QString text = m_edit->textCursor().selectedText();
 	text.replace(QChar::ParagraphSeparator, '\n');
 	text.replace(QChar::LineSeparator, '\n');
 	if (text.trimmed().isEmpty()) {
-		Alert::ask("Select some text to speak.", "OK", QString());
+		Alert::ask(tr9("Select some text to speak."), tr9("OK"), QString());
 		return;
 	}
 	if (text.size() > 16000) {
-		Alert::ask("The selection is too long to speak at once.", "OK", QString());
+		Alert::ask(tr9("The selection is too long to speak at once."), tr9("OK"), QString());
 		return;
 	}
 	m_speechStopped = false;
@@ -230,7 +231,7 @@ void ScribbleWindow::stopSpeaking() {
 void ScribbleWindow::find(bool again) {
 	if (!again || m_findText.isEmpty()) {
 		bool ok = false;
-		const QString text = QInputDialog::getText(this, "Find", "Find what:", QLineEdit::Normal,
+		const QString text = QInputDialog::getText(this, tr9("Find"), tr9("Find what:"), QLineEdit::Normal,
 			m_findText, &ok);
 		if (!ok || text.isEmpty()) {
 			return;
@@ -263,15 +264,15 @@ void ScribbleWindow::applyFont() {
 
 void ScribbleWindow::buildMenus() {
 	/* Exported to ZacOS 9's menu bar, as other programs' are. */
-	QMenu *file = menuBar()->addMenu("File");
-	file->addAction("New", QKeySequence::New, [] { newWindow(); });
-	file->addAction("Open...", QKeySequence::Open, [] { chooseAndOpen(); })->setMenuRole(QAction::NoRole);
+	QMenu *file = menuBar()->addMenu(tr9("File"));
+	file->addAction(tr9("New"), QKeySequence::New, [] { newWindow(); });
+	file->addAction(tr9("Open..."), QKeySequence::Open, [] { chooseAndOpen(); })->setMenuRole(QAction::NoRole);
 	file->addSeparator();
-	file->addAction("Close", QKeySequence::Close, this, [this] { close(); });
-	file->addAction("Save", QKeySequence::Save, this, [this] { save(); });
-	file->addAction("Save As...", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this, [this] { saveAs(); });
+	file->addAction(tr9("Close"), QKeySequence::Close, this, [this] { close(); });
+	file->addAction(tr9("Save"), QKeySequence::Save, this, [this] { save(); });
+	file->addAction(tr9("Save As..."), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), this, [this] { saveAs(); });
 	file->addSeparator();
-	QAction *quit = file->addAction("Quit", QKeySequence::Quit, [] {
+	QAction *quit = file->addAction(tr9("Quit"), QKeySequence::Quit, [] {
 		/* Each window asks about its own changes; Cancel stops the quit. */
 		for (ScribbleWindow *w : QList<ScribbleWindow *>(windows())) {
 			if (!w->close()) {
@@ -281,31 +282,31 @@ void ScribbleWindow::buildMenus() {
 	});
 	quit->setMenuRole(QAction::NoRole);
 
-	QMenu *edit = menuBar()->addMenu("Edit");
-	edit->addAction("Undo", QKeySequence::Undo, m_edit, &QTextEdit::undo);
-	edit->addAction("Redo", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), m_edit, &QTextEdit::redo);
+	QMenu *edit = menuBar()->addMenu(tr9("Edit"));
+	edit->addAction(tr9("Undo"), QKeySequence::Undo, m_edit, &QTextEdit::undo);
+	edit->addAction(tr9("Redo"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Z), m_edit, &QTextEdit::redo);
 	edit->addSeparator();
-	edit->addAction("Cut", QKeySequence::Cut, m_edit, &QTextEdit::cut);
-	edit->addAction("Copy", QKeySequence::Copy, m_edit, &QTextEdit::copy);
-	edit->addAction("Paste", QKeySequence::Paste, m_edit, &QTextEdit::paste);
-	edit->addAction("Clear", this, [this] { m_edit->textCursor().removeSelectedText(); });
-	edit->addAction("Select All", QKeySequence::SelectAll, m_edit, &QTextEdit::selectAll);
+	edit->addAction(tr9("Cut"), QKeySequence::Cut, m_edit, &QTextEdit::cut);
+	edit->addAction(tr9("Copy"), QKeySequence::Copy, m_edit, &QTextEdit::copy);
+	edit->addAction(tr9("Paste"), QKeySequence::Paste, m_edit, &QTextEdit::paste);
+	edit->addAction(tr9("Clear"), this, [this] { m_edit->textCursor().removeSelectedText(); });
+	edit->addAction(tr9("Select All"), QKeySequence::SelectAll, m_edit, &QTextEdit::selectAll);
 	edit->addSeparator();
-	edit->addAction("Find...", QKeySequence::Find, this, [this] { find(false); });
-	edit->addAction("Find Again", QKeySequence(Qt::CTRL | Qt::Key_G), this, [this] { find(true); });
+	edit->addAction(tr9("Find..."), QKeySequence::Find, this, [this] { find(false); });
+	edit->addAction(tr9("Find Again"), QKeySequence(Qt::CTRL | Qt::Key_G), this, [this] { find(true); });
 
-	QMenu *speech = menuBar()->addMenu("Speech");
-	speech->addAction("Speak Selection", this, [this] { speakSelection(); });
-	speech->addAction("Stop Speaking", this, [this] { stopSpeaking(); });
+	QMenu *speech = menuBar()->addMenu(tr9("Speech"));
+	speech->addAction(tr9("Speak Selection"), this, [this] { speakSelection(); });
+	speech->addAction(tr9("Stop Speaking"), this, [this] { stopSpeaking(); });
 
 	/* SimpleText's Style menu, for the selection (or what's typed next). */
-	QMenu *style = menuBar()->addMenu("Style");
+	QMenu *style = menuBar()->addMenu(tr9("Style"));
 	const auto restyle = [this](std::function<void(QTextCharFormat &, const QTextCharFormat &)> change) {
 		QTextCharFormat now = m_edit->currentCharFormat(), f;
 		change(f, now);
 		m_edit->mergeCurrentCharFormat(f);
 	};
-	style->addAction("Plain Text", QKeySequence(Qt::CTRL | Qt::Key_T), this, [restyle] {
+	style->addAction(tr9("Plain Text"), QKeySequence(Qt::CTRL | Qt::Key_T), this, [restyle] {
 		restyle([](QTextCharFormat &f, const QTextCharFormat &) {
 			f.setFontWeight(QFont::Normal);
 			f.setFontItalic(false);
@@ -313,19 +314,19 @@ void ScribbleWindow::buildMenus() {
 		});
 	});
 	style->addSeparator();
-	style->addAction("Bold", QKeySequence::Bold, this, [restyle] {
+	style->addAction(tr9("Bold"), QKeySequence::Bold, this, [restyle] {
 		restyle([](QTextCharFormat &f, const QTextCharFormat &now) {
 			f.setFontWeight(now.fontWeight() > QFont::Normal ? QFont::Normal : QFont::Bold);
 		});
 	});
-	style->addAction("Italic", QKeySequence::Italic, this, [restyle] {
+	style->addAction(tr9("Italic"), QKeySequence::Italic, this, [restyle] {
 		restyle([](QTextCharFormat &f, const QTextCharFormat &now) { f.setFontItalic(!now.fontItalic()); });
 	});
-	style->addAction("Underline", QKeySequence::Underline, this, [restyle] {
+	style->addAction(tr9("Underline"), QKeySequence::Underline, this, [restyle] {
 		restyle([](QTextCharFormat &f, const QTextCharFormat &now) { f.setFontUnderline(!now.fontUnderline()); });
 	});
 
-	QMenu *fontMenu = menuBar()->addMenu("Font");
+	QMenu *fontMenu = menuBar()->addMenu(tr9("Font"));
 	auto *fonts = new QActionGroup(fontMenu);
 	for (const char *name : FONTS) {
 		QAction *a = fontMenu->addAction(name, [name] {
@@ -338,10 +339,10 @@ void ScribbleWindow::buildMenus() {
 		a->setChecked(settings().value("font", FONTS[0]).toString() == name);
 		fonts->addAction(a);
 	}
-	QMenu *sizeMenu = menuBar()->addMenu("Size");
+	QMenu *sizeMenu = menuBar()->addMenu(tr9("Size"));
 	auto *sizes = new QActionGroup(sizeMenu);
 	for (int size : SIZES) {
-		QAction *a = sizeMenu->addAction(QString("%1 Point").arg(size), [size] {
+		QAction *a = sizeMenu->addAction(QString(tr9("%1 Point")).arg(size), [size] {
 			settings().setValue("size", size);
 			for (ScribbleWindow *w : windows()) {
 				w->applyFont();

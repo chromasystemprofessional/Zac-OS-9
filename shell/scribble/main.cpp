@@ -8,11 +8,13 @@
 #include "platinumshell.h"
 #include "scribblewindow.h"
 #include "settings.h"
+#include "tr.h"
 
 int main(int argc, char *argv[]) {
 	/* zacos9-wm draws every frame; Qt must not add its own. */
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
+	zacos9_i18n_init();
 	QApplication::setApplicationName("Scribble");
 	QApplication::setDoubleClickInterval(pl_double_click_ms());
 	QGuiApplication::setDesktopFileName("zacos9-scribble"); /* Wayland app_id */

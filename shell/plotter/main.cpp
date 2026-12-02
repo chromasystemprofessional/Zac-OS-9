@@ -16,6 +16,7 @@
 #include "platinumshell.h"
 #include "settings.h"
 #include "theme.h"
+#include "tr.h"
 
 namespace {
 
@@ -25,17 +26,17 @@ constexpr uint32_t FACE = GRAY(0xD);
 class Plotter : public QWidget {
 public:
 	Plotter() : m_host(this) {
-		setWindowTitle("Plotter");
+		setWindowTitle(tr9("Plotter"));
 		setFixedSize(W, H);
 		m_edit.rect = QRect(M + 30, 14, W - 2 * M - 30, PL_EDIT_H);
-		m_edit.hint = "A function of x, such as sin(x), x^2 - 3x or 2sqrt(abs x). Press Return to draw it.";
+		m_edit.hint = tr9("A function of x, such as sin(x), x^2 - 3x or 2sqrt(abs x). Press Return to draw it.");
 		m_edit.setText("sin(x) + x/4");
 		const int by = H - M - PL_BUTTON_H;
-		m_in = PanelButton("Zoom In", QRect(M, by, 90, PL_BUTTON_H));
+		m_in = PanelButton(tr9("Zoom In"), QRect(M, by, 90, PL_BUTTON_H));
 		m_in.clicked = [this] { m_span /= 2; update(); };
-		m_out = PanelButton("Zoom Out", QRect(M + 98, by, 90, PL_BUTTON_H));
+		m_out = PanelButton(tr9("Zoom Out"), QRect(M + 98, by, 90, PL_BUTTON_H));
 		m_out.clicked = [this] { m_span *= 2; update(); };
-		m_draw = PanelButton("Graph", QRect(W - M - 4 - 80, by, 80, PL_BUTTON_H), true);
+		m_draw = PanelButton(tr9("Graph"), QRect(W - M - 4 - 80, by, 80, PL_BUTTON_H), true);
 		m_draw.clicked = [this] { graph(); };
 		m_host.edits = { &m_edit };
 		m_host.buttons = { &m_in, &m_out, &m_draw };
@@ -128,7 +129,7 @@ private:
 			lastY = py;
 		}
 		pl_outline(c, GX - 1, GY - 1, GX + GW, GY + GH, C_BLACK);
-		panelText(c, QString("x from %1 to %2").arg(x0).arg(-x0), GX + GW - 140, GY + GH + 14, PL_FONT_VIEWS);
+		panelText(c, tr9("x from %1 to %2").arg(x0).arg(-x0), GX + GW - 140, GY + GH + 14, PL_FONT_VIEWS);
 	}
 };
 
@@ -138,6 +139,7 @@ int main(int argc, char *argv[]) {
 	/* zacos9-wm draws every frame; Qt must not add its own. */
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
+	zacos9_i18n_init();
 	QApplication::setApplicationName("Plotter");
 	QGuiApplication::setDesktopFileName("zacos9-plotter"); /* Wayland app_id */
 	platinumShellInit();

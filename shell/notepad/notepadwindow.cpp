@@ -33,23 +33,23 @@ NotepadWindow::NotepadWindow(int page) {
 	connect(m_saveTimer, &QTimer::timeout, this, [this] { savePage(); });
 	resize(420, 520);
 
-	QMenu *file = menuBar()->addMenu("File");
-	file->addAction("Close", QKeySequence::Close, this, &QWidget::close);
+	QMenu *file = menuBar()->addMenu(tr9("File"));
+	file->addAction(tr9("Close"), QKeySequence::Close, this, &QWidget::close);
 	file->addSeparator();
-	file->addAction("Quit", QKeySequence::Quit, qApp, &QApplication::quit)
+	file->addAction(tr9("Quit"), QKeySequence::Quit, qApp, &QApplication::quit)
 		->setMenuRole(QAction::NoRole);
-	QMenu *edit = menuBar()->addMenu("Edit");
-	edit->addAction("Undo", QKeySequence::Undo, m_edit, &QPlainTextEdit::undo);
-	edit->addAction("Cut", QKeySequence::Cut, m_edit, &QPlainTextEdit::cut);
-	edit->addAction("Copy", QKeySequence::Copy, m_edit, &QPlainTextEdit::copy);
-	edit->addAction("Paste", QKeySequence::Paste, m_edit, &QPlainTextEdit::paste);
-	edit->addAction("Select All", QKeySequence::SelectAll, m_edit, &QPlainTextEdit::selectAll);
+	QMenu *edit = menuBar()->addMenu(tr9("Edit"));
+	edit->addAction(tr9("Undo"), QKeySequence::Undo, m_edit, &QPlainTextEdit::undo);
+	edit->addAction(tr9("Cut"), QKeySequence::Cut, m_edit, &QPlainTextEdit::cut);
+	edit->addAction(tr9("Copy"), QKeySequence::Copy, m_edit, &QPlainTextEdit::copy);
+	edit->addAction(tr9("Paste"), QKeySequence::Paste, m_edit, &QPlainTextEdit::paste);
+	edit->addAction(tr9("Select All"), QKeySequence::SelectAll, m_edit, &QPlainTextEdit::selectAll);
 
-	QMenu *pageMenu = menuBar()->addMenu("Page");
-	pageMenu->addAction("Previous Page", QKeySequence(Qt::CTRL | Qt::Key_Up), this, [this] {
+	QMenu *pageMenu = menuBar()->addMenu(tr9("Page"));
+	pageMenu->addAction(tr9("Previous Page"), QKeySequence(Qt::CTRL | Qt::Key_Up), this, [this] {
 		showPage(m_page - 1);
 	});
-	pageMenu->addAction("Next Page", QKeySequence(Qt::CTRL | Qt::Key_Down), this, [this] {
+	pageMenu->addAction(tr9("Next Page"), QKeySequence(Qt::CTRL | Qt::Key_Down), this, [this] {
 		showPage(m_page + 1);
 	});
 
