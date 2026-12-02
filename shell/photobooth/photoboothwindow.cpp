@@ -19,6 +19,7 @@
 
 #include <gst/app/gstappsink.h>
 #include <gst/video/video-frame.h>
+#include "tr.h"
 
 /* ---- the live picture ---------------------------------------------------- */
 
@@ -36,7 +37,7 @@ void PhotoView::paintEvent(QPaintEvent *) {
 	p.fillRect(rect(), Qt::black);
 	if (m_frame.isNull()) {
 		p.setPen(Qt::white);
-		p.drawText(rect(), Qt::AlignCenter, QStringLiteral("No camera"));
+		p.drawText(rect(), Qt::AlignCenter, tr9("No camera"));
 		return;
 	}
 	/* Scaled to fit the window, keeping the picture's shape, centred. */
@@ -147,7 +148,7 @@ QList<Camera> PhotoBoothWindow::cameras() {
 		for (const QString &entry : dev.entryList(QStringList() << QStringLiteral("video*"), QDir::System)) {
 			Camera c;
 			c.path = QStringLiteral("/dev/") + entry;
-			c.name = QStringLiteral("Camera %1").arg(entry.mid(5));
+			c.name = tr9("Camera %1").arg(entry.mid(5));
 			found.append(c);
 		}
 	}
@@ -265,7 +266,7 @@ void PhotoBoothWindow::takePhoto() {
 		const QString path = dir + QLatin1Char('/') + name;
 		if (!QFileInfo::exists(path)) {
 			if (m_view->frame().save(path, "PNG")) {
-				showMessage(QStringLiteral("Saved %1").arg(name));
+				showMessage(tr9("Saved %1").arg(name));
 			} else {
 				showMessage(QStringLiteral("The photo couldn't be saved."));
 			}

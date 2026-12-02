@@ -20,6 +20,7 @@
 #include "alert.h"
 #include "platinumshell.h"
 #include "zacos-snapshot-v1-client-protocol.h"
+#include "tr.h"
 
 namespace {
 constexpr quint64 MAX_PIXELS = 32u * 1024u * 1024u;
@@ -253,7 +254,7 @@ bool captureImage(const QString &geometry, const QString &filename, QString &err
 	painter.end();
 	QSaveFile file(filename);
 	if (!file.open(QIODevice::WriteOnly) || !result.save(&file, "PNG") || !file.commit()) {
-		error = "Could not save the screenshot: " + file.errorString();
+		error = tr9("Could not save the screenshot: %1").arg(file.errorString());
 		return false;
 	}
 	return true;
@@ -262,6 +263,9 @@ bool captureImage(const QString &geometry, const QString &filename, QString &err
 
 int main(int argc, char **argv) {
 	QApplication application(argc, argv);
+	zacos9_i18n_init();
+	/* Its window is interface: labels are translated as they are drawn. */
+	zacos9_i18n_labels(1);
 	platinumShellInit();
 	QStringList args = application.arguments().mid(1);
 	const bool cli = args.removeAll("--cli") != 0;

@@ -171,10 +171,11 @@ AppInstallWindow::AppInstallWindow(const QStringList &files) {
 		}
 	}
 	if (!refused.isEmpty()) {
-		m_failures << (refused.size() == 1 ? "“" + refused.front() + "” isn't"
-		                                   : refused.join(", ") + " aren't") +
-			" an application to install (the Applications folder takes .deb, .AppImage and "
-			".tar.gz/.tar.xz files, and Windows .exe and .msi installers)";
+		m_failures << (refused.size() == 1
+			? tr9("“%1” isn't an application to install (the Applications folder takes .deb, .AppImage and "
+				".tar.gz/.tar.xz files, and Windows .exe and .msi installers)").arg(refused.front())
+			: tr9("%1 aren't applications to install (the Applications folder takes .deb, .AppImage and "
+				".tar.gz/.tar.xz files, and Windows .exe and .msi installers)").arg(refused.join(tr9(", "))));
 	}
 	setWindowTitle(tr9("Install"));
 	setFixedSize(W, H);
@@ -206,7 +207,7 @@ void AppInstallWindow::next() {
 	m_name = QFileInfo(m_file).fileName();
 	m_progress = -1;
 	m_stoppable = true;
-	m_doing = "Installing: " + m_name;
+	m_doing = tr9("Installing: %1").arg(m_name);
 	update();
 	const QString lower = m_name.toLower();
 	if (lower.endsWith(".deb")) {
@@ -237,7 +238,7 @@ void AppInstallWindow::fail(const QString &why) {
 void AppInstallWindow::succeed() {
 	m_progress = 1;
 	m_stoppable = false;
-	m_doing = "Installed: " + m_name;
+	m_doing = tr9("Installed: %1").arg(m_name);
 	update();
 	QTimer::singleShot(400, this, [this] { next(); });
 }
@@ -319,16 +320,18 @@ void AppInstallWindow::installDeb() {
 		const QString pkg = fields->value("Package");
 		m_name = pkg;
 		const QString who = fields->value("Maintainer").section('<', 0, 0).trimmed();
-		const QString message = "Install “" + pkg + "” " + fields->value("Version") +
-			(who.isEmpty() ? QString() : ", from " + who) + "? A package's setup runs with "
-			"full access to this computer, so only install software from publishers you trust.";
+		const QString message = (who.isEmpty()
+			? tr9("Install “%1” %2? A package's setup runs with full access to this computer, "
+				"so only install software from publishers you trust.").arg(pkg, fields->value("Version"))
+			: tr9("Install “%1” %2, from %3? A package's setup runs with full access to this computer, "
+				"so only install software from publishers you trust.").arg(pkg, fields->value("Version"), who));
 		if (!Alert::ask(message, "Install", "Cancel")) {
 			next();
 			return;
 		}
 		/* apt can't be stopped safely part way through. */
 		m_stoppable = false;
-		m_doing = "Installing: " + pkg;
+		m_doing = tr9("Installing: %1").arg(pkg);
 		update();
 		auto dl = std::make_shared<double>(-1), pm = std::make_shared<double>(-1);
 		run("pkexec", { HELPER, "install-deb", m_file }, [this](int code) {
@@ -383,7 +386,7 @@ void AppInstallWindow::installAppImage() {
 		fail("it couldn't be copied.");
 		return;
 	}
-	m_doing = "Copying: " + m_name;
+	m_doing = tr9("Copying: %1").arg(m_name);
 	const qint64 size = std::max<qint64>(1, m_src->size());
 	connect(&m_copyStep, &QTimer::timeout, this, [this, size] {
 		const QByteArray chunk = m_src->read(1 << 20);
@@ -421,7 +424,7 @@ void AppInstallWindow::installAppImage() {
 void AppInstallWindow::appImageCopied() {
 	m_stoppable = false;
 	m_progress = -1;
-	m_doing = "Finishing: " + m_name;
+	m_doing = tr9("Finishing: %1").arg(m_name);
 	update();
 	auto tmp = std::make_shared<QTemporaryDir>();
 	const QString root = tmp->path() + "/squashfs-root";
@@ -543,7 +546,7 @@ void AppInstallWindow::installArchive() {
 		QDir(m_target).removeRecursively(); /* a newer copy replaces an older one */
 	}
 	auto total = std::make_shared<int>(0);
-	m_doing = "Opening: " + m_name;
+	m_doing = tr9("Opening: %1").arg(m_name);
 	update();
 	run("tar", { "-tf", m_file }, [this, total](int code) {
 		if (code != 0 || *total == 0) {
@@ -551,7 +554,7 @@ void AppInstallWindow::installArchive() {
 			return;
 		}
 		QDir().mkpath(m_target);
-		m_doing = "Unpacking: " + m_name;
+		m_doing = tr9("Unpacking: %1").arg(m_name);
 		m_progress = 0;
 		update();
 		auto done = std::make_shared<int>(0);
@@ -575,7 +578,7 @@ void AppInstallWindow::installArchive() {
 void AppInstallWindow::archiveUnpacked() {
 	m_stoppable = false;
 	m_progress = -1;
-	m_doing = "Finishing: " + m_name;
+	m_doing = tr9("Finishing: %1").arg(m_name);
 	update();
 	std::vector<QFileInfo> programs, icons;
 	QHash<QString, QString> entry;
@@ -682,7 +685,7 @@ void AppInstallWindow::paintEvent(QPaintEvent *) {
 	pl_fill(c, 0, 0, W - 1, H - 1, FACE);
 	pl_image(c, 14, 16, pl_icon(PL_ICON_APPLICATION, PL_ICON_LARGE), PL_ICON_LARGE, PL_ICON_LARGE);
 	const int remaining = static_cast<int>(m_queue.size()) + (m_file.isEmpty() ? 0 : 1);
-	panelText(c, QString("Items remaining to be installed: %1").arg(remaining), TEXT_X, 26);
+	panelText(c, tr9("Items remaining to be installed: %1").arg(remaining), TEXT_X, 26);
 	panelText(c, m_doing, TEXT_X, 44, PL_FONT_VIEWS, C_BLACK, W - TEXT_X - 14);
 	pl_progress_paint(c, TEXT_X, 52, W - TEXT_X - 14, m_progress < 0 ? m_sweepPos : m_progress,
 		pl_accent_current());

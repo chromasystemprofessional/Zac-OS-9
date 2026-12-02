@@ -110,8 +110,8 @@ PictureWindow::PictureWindow(QWidget *parent) : QMainWindow(parent) {
 		button->setFixedSize(26, 20);
 		button->setFocusPolicy(Qt::NoFocus);
 	}
-	m_out->setToolTip("Zoom Out");
-	m_in->setToolTip("Zoom In");
+	m_out->setToolTip(tr9("Zoom Out"));
+	m_in->setToolTip(tr9("Zoom In"));
 	m_zoom = new QLabel;
 	m_zoom->setAlignment(Qt::AlignCenter);
 	m_zoom->setMinimumWidth(44);
@@ -134,18 +134,18 @@ PictureWindow::PictureWindow(QWidget *parent) : QMainWindow(parent) {
 	setCentralWidget(central);
 
 	// Exported to ZacOS 9's menu bar when it shows applications' menus.
-	QMenu *file = menuBar()->addMenu("File");
-	QAction *openAction = file->addAction("Open...", QKeySequence::Open, this, [this] { chooseFile(); });
+	QMenu *file = menuBar()->addMenu(tr9("File"));
+	QAction *openAction = file->addAction(tr9("Open..."), QKeySequence::Open, this, [this] { chooseFile(); });
 	openAction->setMenuRole(QAction::NoRole);
 	file->addSeparator();
-	file->addAction("Close Window", QKeySequence::Close, this, [this] { close(); });
-	QMenu *view = menuBar()->addMenu("View");
-	QAction *in = view->addAction("Zoom In", this, [this] { zoomIn(); });
+	file->addAction(tr9("Close Window"), QKeySequence::Close, this, [this] { close(); });
+	QMenu *view = menuBar()->addMenu(tr9("View"));
+	QAction *in = view->addAction(tr9("Zoom In"), this, [this] { zoomIn(); });
 	in->setShortcuts({ QKeySequence::ZoomIn, QKeySequence(Qt::CTRL | Qt::Key_Equal) });
-	view->addAction("Zoom Out", QKeySequence::ZoomOut, this, [this] { zoomOut(); });
+	view->addAction(tr9("Zoom Out"), QKeySequence::ZoomOut, this, [this] { zoomOut(); });
 	view->addSeparator();
-	view->addAction("Actual Size", QKeySequence(Qt::CTRL | Qt::Key_0), this, [this] { actualSize(); });
-	view->addAction("Fit to Screen", QKeySequence(Qt::CTRL | Qt::Key_9), this, [this] { fitToScreen(); });
+	view->addAction(tr9("Actual Size"), QKeySequence(Qt::CTRL | Qt::Key_0), this, [this] { actualSize(); });
+	view->addAction(tr9("Fit to Screen"), QKeySequence(Qt::CTRL | Qt::Key_9), this, [this] { fitToScreen(); });
 	zoomTo(1, QPoint(-1, -1), false);
 }
 
@@ -352,8 +352,8 @@ bool PictureWindow::chooseFile() {
 	const QString start = m_path.isEmpty()
 		? QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)
 		: QFileInfo(m_path).absolutePath();
-	const QString path = QFileDialog::getOpenFileName(this, "Open", start,
-		QString("Pictures (%1)").arg(filters.join(' ')));
+	const QString path = QFileDialog::getOpenFileName(this, tr9("Open"), start,
+		tr9("Pictures (%1)").arg(filters.join(' ')));
 	if (path.isEmpty()) {
 		return false;
 	}
@@ -361,7 +361,7 @@ bool PictureWindow::chooseFile() {
 	QString error;
 	if (!target->open(path, &error)) {
 		Alert::ask(QString::fromUtf8("\u201c%1\u201d could not be opened. %2").arg(QFileInfo(path).fileName(), error),
-			"OK", QString());
+			tr9("OK"), QString());
 		if (target != this) {
 			target->deleteLater();
 		}

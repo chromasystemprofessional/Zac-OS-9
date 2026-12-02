@@ -18,6 +18,7 @@
 #include "platinumshell.h"
 #include "settings.h"
 #include "sync.h"
+#include "tr.h"
 
 namespace {
 
@@ -31,16 +32,16 @@ public:
 		setFixedSize(W, H);
 		m_list.frame = QRect(M, 30, W - 2 * M, 9 * PL_LIST_ROW_H + 2);
 		m_list.picked = [this](int) { updateButtons(); };
-		m_host.hintAreas.push_back({ &m_list.frame, "Folder pairs Retriever keeps alike." });
+		m_host.hintAreas.push_back({ &m_list.frame, tr9("Folder pairs Retriever keeps alike.") });
 		const int y = m_list.frame.bottom() + 10;
-		m_add = PanelButton("Add Pair…", QRect(M, y, 96, PL_BUTTON_H));
-		m_add.hint = "Chooses two folders to keep alike.";
+		m_add = PanelButton(tr9("Add Pair…"), QRect(M, y, 96, PL_BUTTON_H));
+		m_add.hint = tr9("Chooses two folders to keep alike.");
 		m_add.clicked = [this] { addPair(); };
-		m_remove = PanelButton("Remove", QRect(M + 104, y, 80, PL_BUTTON_H));
-		m_remove.hint = "Stops keeping the selected pair alike. Nothing in the folders changes.";
+		m_remove = PanelButton(tr9("Remove"), QRect(M + 104, y, 80, PL_BUTTON_H));
+		m_remove.hint = tr9("Stops keeping the selected pair alike. Nothing in the folders changes.");
 		m_remove.clicked = [this] { removePair(); };
-		m_sync = PanelButton("Synchronize Now", QRect(W - M - 4 - 140, H - M - PL_BUTTON_H, 140, PL_BUTTON_H), true);
-		m_sync.hint = "Copies each folder's newer files to the other.";
+		m_sync = PanelButton(tr9("Synchronize Now"), QRect(W - M - 4 - 140, H - M - PL_BUTTON_H, 140, PL_BUTTON_H), true);
+		m_sync.hint = tr9("Copies each folder's newer files to the other.");
 		m_sync.clicked = [this] { syncAll(); };
 		m_host.buttons = { &m_add, &m_remove, &m_sync };
 		m_host.defaultButton = &m_sync;
@@ -52,11 +53,11 @@ protected:
 		Pixels px(W, H);
 		pl_canvas *c = &px.c;
 		pl_fill(c, 0, 0, W - 1, H - 1, FACE);
-		panelText(c, "Keep these folders alike:", M, 22);
+		panelText(c, tr9("Keep these folders alike:"), M, 22);
 		m_list.paint(c, true);
 		int y = m_list.frame.bottom() + PL_BUTTON_H + 28;
-		for (const QString &line : panelWrap("The newer copy of a file replaces the older one in both folders. "
-				"Deleting a file in one folder doesn't delete it in the other.", W - 2 * M, PL_FONT_VIEWS)) {
+		for (const QString &line : panelWrap(tr9("The newer copy of a file replaces the older one in both folders. "
+				"Deleting a file in one folder doesn't delete it in the other."), W - 2 * M, PL_FONT_VIEWS)) {
 			panelText(c, line, M, y, PL_FONT_VIEWS, GRAY(0x5));
 			y += 12;
 		}
@@ -132,17 +133,17 @@ private:
 	}
 
 	void addPair() {
-		const QString left = QFileDialog::getExistingDirectory(this, "Choose the first folder");
+		const QString left = QFileDialog::getExistingDirectory(this, tr9("Choose the first folder"));
 		if (left.isEmpty()) {
 			return;
 		}
-		const QString right = QFileDialog::getExistingDirectory(this, "Choose the folder to keep like it");
+		const QString right = QFileDialog::getExistingDirectory(this, tr9("Choose the folder to keep like it"));
 		if (right.isEmpty()) {
 			return;
 		}
 		const QString l = QFileInfo(left).canonicalFilePath(), r = QFileInfo(right).canonicalFilePath();
 		if (l == r || l.startsWith(r + '/') || r.startsWith(l + '/')) {
-			Alert::ask("Choose two different folders, neither inside the other.", "OK", QString());
+			Alert::ask(tr9("Choose two different folders, neither inside the other."), tr9("OK"), QString());
 			return;
 		}
 		m_pairs.append({ l, r });
@@ -169,18 +170,18 @@ private:
 	void syncFrom(int index, int failures) {
 		if (index >= m_pairs.size()) {
 			m_busy = false;
-			m_status = failures ? QString("%1 pair(s) couldn't be synchronized.").arg(failures)
-				: QString("Synchronized at %1.").arg(QTime::currentTime().toString("h:mm AP"));
+			m_status = failures ? tr9("%1 pair couldn't be synchronized.", "%1 pairs couldn't be synchronized.", failures).arg(failures)
+				: tr9("Synchronized at %1.").arg(QLocale().toString(QTime::currentTime(), QLocale::ShortFormat));
 			updateButtons();
 			update();
 			return;
 		}
-		m_status = QString("Synchronizing “%1”…").arg(QFileInfo(m_pairs[index].left).fileName());
+		m_status = tr9("Synchronizing “%1”…").arg(QFileInfo(m_pairs[index].left).fileName());
 		update();
 		syncPair(m_pairs[index], [this, index, failures](const QString &error) {
 			if (!error.isEmpty()) {
-				Alert::ask(QString("“%1” couldn't be synchronized. %2")
-					.arg(QFileInfo(m_pairs[index].left).fileName(), error), "OK", QString());
+				Alert::ask(QString(tr9("“%1” couldn't be synchronized. %2"))
+					.arg(QFileInfo(m_pairs[index].left).fileName(), error), tr9("OK"), QString());
 			}
 			syncFrom(index + 1, failures + (error.isEmpty() ? 0 : 1));
 		});
@@ -193,6 +194,9 @@ int main(int argc, char *argv[]) {
 	/* zacos9-wm draws every frame; Qt must not add its own. */
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
+	zacos9_i18n_init();
+	/* Its window is interface: labels are translated as they are drawn. */
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName("Retriever");
 	QApplication::setDoubleClickInterval(pl_double_click_ms());
 	QGuiApplication::setDesktopFileName("zacos9-retriever"); /* Wayland app_id */

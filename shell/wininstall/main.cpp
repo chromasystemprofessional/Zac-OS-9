@@ -9,6 +9,8 @@ int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	/* Its window is interface: labels are translated as they are drawn. */
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName(tr9("Windows Installer"));
 	QGuiApplication::setDesktopFileName("zacos9-wininstall");
 

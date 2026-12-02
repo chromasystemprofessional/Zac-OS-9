@@ -23,6 +23,7 @@
 #include <poll.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "i18n.h"
 #include "menubar.h"
@@ -608,7 +609,30 @@ void appmenu_set_active_pid(uint32_t pid) {
 
 /* ---- building our menus from a layout ----------------------------------------- */
 
-/* "_File" -> "File", "__" -> "_". */
+/* Is the front program one of ZacOS's own (zacos9-notepad and the rest)?
+ * Their menus are plain English literals in Qt; the menu bar translates
+ * them from the catalog, as the control panels' labels are. Other
+ * programs' menus are theirs to translate. Kept for the pid last asked. */
+static bool front_is_ours(void) {
+	static uint32_t checked_pid;
+	static bool ours;
+	if (active_pid == checked_pid) {
+		return ours;
+	}
+	checked_pid = active_pid;
+	ours = false;
+	char link[64], exe[4096];
+	snprintf(link, sizeof(link), "/proc/%u/exe", active_pid);
+	const ssize_t n = readlink(link, exe, sizeof(exe) - 1);
+	if (n > 0) {
+		exe[n] = '\0';
+		const char *base = strrchr(exe, '/');
+		ours = strncmp(base ? base + 1 : exe, "zacos9-", 7) == 0;
+	}
+	return ours;
+}
+
+/* "_File" -> "File", "__" -> "_"; for ZacOS's own programs, translated. */
 static void strip_mnemonic(const char *in, char *out, size_t size) {
 	size_t o = 0;
 	for (size_t i = 0; in[i] && o + 1 < size; i++) {
@@ -621,6 +645,14 @@ static void strip_mnemonic(const char *in, char *out, size_t size) {
 		out[o++] = in[i];
 	}
 	out[o] = '\0';
+	if (out[0] && front_is_ours()) {
+		const char *translated = zacos9_tr(out);
+		if (translated != out && strcmp(translated, out) != 0) {
+			char copy[512];
+			snprintf(copy, sizeof(copy), "%s", translated);
+			snprintf(out, size, "%s", copy);
+		}
+	}
 }
 
 /* Control+letter (⌘ here) is the only shortcut the menu bar can show. */

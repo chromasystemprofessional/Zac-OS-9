@@ -588,10 +588,10 @@ private:
 	}
 
 	bool ask(const QString &address, const QString &name, QTcpSocket *tcp) {
-		const QString who = name.isEmpty() ? QString("A computer at %1").arg(address)
-		                                   : QString("“%1” (%2)").arg(name, address);
-		Alert alert(QString("%1 wants to %2 your screen.").arg(who,
-				m_settings.control ? "see and control" : "see"),
+		const QString who = name.isEmpty() ? tr9("A computer at %1").arg(address)
+		                                   : tr9("“%1” (%2)").arg(name, address);
+		Alert alert((m_settings.control ? tr9("%1 wants to see and control your screen.")
+				: tr9("%1 wants to see your screen.")).arg(who),
 			"Allow", "Deny");
 		QTimer::singleShot(ASK_TIMEOUT_MS, &alert, [&alert] { alert.reject(); });
 		/* Gave up waiting: no need to keep asking. */
@@ -678,6 +678,8 @@ int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	/* Its window is interface: labels are translated as they are drawn. */
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName(tr9("Screen Sharing"));
 	QApplication::setQuitOnLastWindowClosed(false);
 	QGuiApplication::setDesktopFileName("zacos9-screenshare-host");

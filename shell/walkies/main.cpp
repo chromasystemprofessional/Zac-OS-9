@@ -23,6 +23,7 @@
 #include "platinumshell.h"
 #include "settings.h"
 #include "tricksets.h"
+#include "tr.h"
 
 namespace {
 
@@ -36,16 +37,16 @@ public:
 		setFixedSize(W, H);
 		m_list.frame = QRect(M, 30, W - 2 * M, 8 * PL_LIST_ROW_H + 2);
 		m_list.picked = [this](int) { updateButtons(); };
-		m_host.hintAreas.push_back({ &m_list.frame, "Places you take this computer. • marks the one it's set up for." });
+		m_host.hintAreas.push_back({ &m_list.frame, tr9("Places you take this computer. • marks the one it's set up for.") });
 		const int y = m_list.frame.bottom() + 10;
-		m_save = PanelButton("Save Current…", QRect(M, y, 120, PL_BUTTON_H));
-		m_save.hint = "Remembers this computer's network, sound, time zone, printer and startup set as a place.";
+		m_save = PanelButton(tr9("Save Current…"), QRect(M, y, 120, PL_BUTTON_H));
+		m_save.hint = tr9("Remembers this computer's network, sound, time zone, printer and startup set as a place.");
 		m_save.clicked = [this] { saveCurrent(); };
-		m_delete = PanelButton("Delete", QRect(M + 128, y, 80, PL_BUTTON_H));
-		m_delete.hint = "Forgets the chosen place. Nothing on the computer changes.";
+		m_delete = PanelButton(tr9("Delete"), QRect(M + 128, y, 80, PL_BUTTON_H));
+		m_delete.hint = tr9("Forgets the chosen place. Nothing on the computer changes.");
 		m_delete.clicked = [this] { deleteChosen(); };
-		m_switch = PanelButton("Switch To", QRect(W - M - 4 - 100, y, 100, PL_BUTTON_H), true);
-		m_switch.hint = "Sets the computer up for the chosen place.";
+		m_switch = PanelButton(tr9("Switch To"), QRect(W - M - 4 - 100, y, 100, PL_BUTTON_H), true);
+		m_switch.hint = tr9("Sets the computer up for the chosen place.");
 		m_switch.clicked = [this] { switchTo(); };
 		m_host.buttons = { &m_save, &m_delete, &m_switch };
 		m_host.defaultButton = &m_switch;
@@ -57,7 +58,7 @@ protected:
 		Pixels px(W, H);
 		pl_canvas *c = &px.c;
 		pl_fill(c, 0, 0, W - 1, H - 1, FACE);
-		panelText(c, "Places:", M, 22);
+		panelText(c, tr9("Places:"), M, 22);
 		m_list.paint(c, true);
 		int y = m_save.rect.bottom() + 22;
 		Location l;
@@ -162,7 +163,7 @@ private:
 			*outputs << (ok ? QString::fromUtf8(p->readAllStandardOutput()) : QString());
 			if (!ok && !quietFailures) {
 				const QString why = QString::fromUtf8(p->readAllStandardError()).trimmed().section('\n', -1);
-				log("Couldn't set " + step.what + (why.isEmpty() ? QString(".") : ": " + why));
+				log(why.isEmpty() ? tr9("Couldn't set %1.").arg(step.what) : tr9("Couldn't set %1: %2").arg(step.what, why));
 			}
 			p->deleteLater();
 			run(steps, outputs, quietFailures, done);
@@ -180,8 +181,8 @@ private:
 
 	void saveCurrent() {
 		bool ok = false;
-		const QString name = QInputDialog::getText(this, "Save Current Place", "Name of this place:",
-			QLineEdit::Normal, chosen().isEmpty() ? QString("Home") : chosen(), &ok).trimmed();
+		const QString name = QInputDialog::getText(this, tr9("Save Current Place"), tr9("Name of this place:"),
+			QLineEdit::Normal, chosen().isEmpty() ? QString(tr9("Home")) : chosen(), &ok).trimmed();
 		if (!ok || name.isEmpty()) {
 			return;
 		}
@@ -196,7 +197,7 @@ private:
 			QString error;
 			if (saveLocation(l, &error)) {
 				setCurrentLocation(name);
-				log("Saved “" + name + "”.");
+				log(tr9("Saved “%1”.").arg(name));
 			} else {
 				log(error);
 			}
@@ -207,7 +208,7 @@ private:
 
 	void deleteChosen() {
 		const QString name = chosen();
-		if (!name.isEmpty() && Alert::ask("Forget the place “" + name + "”?", "Forget", "Cancel")) {
+		if (!name.isEmpty() && Alert::ask(tr9("Forget the place “%1”?").arg(name), tr9("Forget"), tr9("Cancel"))) {
 			deleteLocation(name);
 			if (currentLocation() == name) {
 				setCurrentLocation(QString());
@@ -238,10 +239,10 @@ private:
 		}
 		m_busy = true;
 		updateButtons();
-		log("Switching to “" + l.name + "”…");
+		log(tr9("Switching to “%1”…").arg(l.name));
 		run(applySteps(l, set.services), std::make_shared<QStringList>(), false, [this, l] {
 			setCurrentLocation(l.name);
-			log("Set up for “" + l.name + "”.");
+			log(tr9("Set up for “%1”.").arg(l.name));
 			m_busy = false;
 			fill();
 		});
@@ -254,6 +255,9 @@ int main(int argc, char *argv[]) {
 	/* zacos9-wm draws every frame; Qt must not add its own. */
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
+	zacos9_i18n_init();
+	/* Its window is interface: labels are translated as they are drawn. */
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName("Walkies");
 	QApplication::setDoubleClickInterval(pl_double_click_ms());
 	QGuiApplication::setDesktopFileName("zacos9-walkies"); /* Wayland app_id */

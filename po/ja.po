@@ -8023,3 +8023,709 @@ msgstr "サウンドセットは「アピアランス」▸「サウンドセッ
 
 msgid "Add photos to Appearance > Wallpaper."
 msgstr "写真は「アピアランス」▸「デスクトップピクチャ」フォルダに入れると追加できます。"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Actual Size"
+msgstr "実際のサイズ"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Fit to Screen"
+msgstr "画面に合わせる"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Large Pieces"
+msgstr "大きいピース"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Layout"
+msgstr "レイアウト"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Medium Pieces"
+msgstr "中くらいのピース"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "New Puzzle"
+msgstr "新しいパズル"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Open Picture…"
+msgstr "ピクチャを開く…"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Open..."
+msgstr "開く..."
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Practice"
+msgstr "練習"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Puppy School"
+msgstr "パピースクール"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Puzzle"
+msgstr "パズル"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Small Pieces"
+msgstr "小さいピース"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Start Over"
+msgstr "最初からやり直す"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Zoom In"
+msgstr "拡大"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Zoom Out"
+msgstr "縮小"
+
+msgid "\n\nYour Mac OS 9 System Folder did not supply its %1; the theme keeps ZacOS's own."
+msgstr "\n\nMac OS 9 のシステムフォルダには %1 がなかったため、テーマは ZacOS のものを使います。"
+
+msgid " A grown-up can make it easier in the Mouse control panel."
+msgstr "おうちの人に、マウスのコントロールパネルで簡単にしてもらうこともできます。"
+
+msgid " If your double-clicks are too slow, the Mouse control panel sets how fast they must be."
+msgstr "ダブルクリックが間に合わないときは、マウスのコントロールパネルで速さを変えられます。"
+
+msgid "%1 already exists but has no readable System file; leaving it alone."
+msgstr "%1 はすでにありますが、読み取れるシステムファイルがないので、そのままにします。"
+
+msgid "%1 aren't applications to install (the Applications folder takes .deb, .AppImage and .tar.gz/.tar.xz files, and Windows .exe and .msi installers)"
+msgstr "%1 はインストールできるアプリケーションではありません（アプリケーションフォルダに入れられるのは .deb、.AppImage、.tar.gz／.tar.xz のファイルと、Windows の .exe・.msi のインストーラです）"
+
+msgid "“%1” isn't an application to install (the Applications folder takes .deb, .AppImage and .tar.gz/.tar.xz files, and Windows .exe and .msi installers)"
+msgstr "“%1”はインストールできるアプリケーションではありません（アプリケーションフォルダに入れられるのは .deb、.AppImage、.tar.gz／.tar.xz のファイルと、Windows の .exe・.msi のインストーラです）"
+
+msgid "%1 asks for a kind of password this viewer doesn’t know."
+msgstr "%1 は、このビューアが知らない種類のパスワードを求めています。"
+
+msgid "%1 doesn’t offer an encrypted connection with a password."
+msgstr "%1 は、パスワード付きの暗号化された接続に対応していません。"
+
+msgid "%1 isn’t a screen sharing server."
+msgstr "%1 は画面共有のサーバではありません。"
+
+msgid "%1 pair couldn't be synchronized."
+msgid_plural "%1 pairs couldn't be synchronized."
+msgstr[0] "%1 組を同期できませんでした。"
+
+msgid "%1 refused the encryption."
+msgstr "%1 が暗号化を拒否しました。"
+
+msgid "%1 sent a name too long."
+msgstr "%1 から長すぎる名前が送られてきました。"
+
+msgid "%1 sent a picture in a form this viewer doesn’t know (%2)."
+msgstr "%1 から、このビューアが知らない形式の画像が送られてきました（%2）。"
+
+msgid "%1 sent a picture off its screen."
+msgstr "%1 から、画面の外の画像が送られてきました。"
+
+msgid "%1 sent a picture this viewer can’t show."
+msgstr "%1 から、このビューアでは表示できない画像が送られてきました。"
+
+msgid "%1 sent a pointer too big."
+msgstr "%1 から大きすぎるポインタが送られてきました。"
+
+msgid "%1 sent something this viewer doesn’t understand (%2)."
+msgstr "%1 から、このビューアが理解できないものが送られてきました（%2）。"
+
+msgid "%1 sent too much at once."
+msgstr "%1 から一度に多すぎるデータが送られてきました。"
+
+msgid "%1 wants to see and control your screen."
+msgstr "%1 が、この画面を見て操作しようとしています。"
+
+msgid "%1 wants to see your screen."
+msgstr "%1 が、この画面を見ようとしています。"
+
+msgid "%1 · no sound"
+msgstr "%1 · サウンドなし"
+
+msgid "%1’s certificate isn’t the one it had before. Another computer may be pretending to be it. Its fingerprint is now:\n%2\nConnect only if this is what Screen Sharing on that computer shows."
+msgstr "%1 の証明書が以前と違います。別のコンピュータがなりすましている可能性があります。現在のフィンガープリント：\n%2\nそのコンピュータの画面共有に表示されているものと同じ場合だけ接続してください。"
+
+msgid "%1’s encryption is too old."
+msgstr "%1 の暗号化の方式が古すぎます。"
+
+msgid "%1’s screen has no size."
+msgstr "%1 の画面に大きさがありません。"
+
+msgid "A computer at %1"
+msgstr "%1 のコンピュータ"
+
+msgid "“%1” (%2)"
+msgstr "“%1”（%2）"
+
+msgid "Add Pair…"
+msgstr "組を追加…"
+
+msgid "Allow"
+msgstr "許可"
+
+msgid "Deny"
+msgstr "拒否"
+
+msgid "Almost! Let go when the ball is on Zac."
+msgstr "おしい！ボールが Zac の上にあるときに、ボタンをはなしてね。"
+
+msgid "Apple menu icon"
+msgstr "アップルメニューのアイコン"
+
+msgid "Camera %1"
+msgstr "カメラ %1"
+
+msgid "Caught it!"
+msgstr "つかまえた！"
+
+msgid "Choose the Mac OS 9 theme file"
+msgstr "Mac OS 9 のテーマファイルを選んでください"
+
+msgid "Choose the Mac OS 9 theme file you copied out of Mac OS 9.\n\nIn Old Dog, copy the theme from Appearance ▸ Theme Files to your\nhome folder, then pick it here. The theme's name comes from the file."
+msgstr "Mac OS 9 からコピーしたテーマファイルを選んでください。\n\nOld Dog で「アピアランス ▸ Theme Files」からホームフォルダに\nテーマをコピーしてから、ここで選びます。テーマの名前はファイル名になります。"
+
+msgid "Choose the first folder"
+msgstr "1 つ目のフォルダを選んでください"
+
+msgid "Choose the folder to keep like it"
+msgstr "同じ内容に保つフォルダを選んでください"
+
+msgid "Choose two different folders, neither inside the other."
+msgstr "別々の 2 つのフォルダを選んでください（片方がもう片方の中にあってはいけません）。"
+
+msgid "Chooses two folders to keep alike."
+msgstr "同じ内容に保つ 2 つのフォルダを選びます。"
+
+msgid "Click"
+msgstr "クリック"
+
+msgid "Point"
+msgstr "ポイント"
+
+msgid "Drag"
+msgstr "ドラッグ"
+
+msgid "Click Install to run it. Its own windows will guide you through."
+msgstr "「インストール」をクリックすると実行します。あとはインストーラのウインドウの案内に従ってください。"
+
+msgid "Click the bone to catch it! Press the button and let go."
+msgstr "ほねをクリックしてつかまえよう！ボタンを押して、はなしてね。"
+
+msgid "Combined displays exceed the 32-megapixel screenshot limit."
+msgstr "ディスプレイ全体が、スクリーンショットの上限（3200 万画素）を超えています。"
+
+msgid "Connect Anyway"
+msgstr "それでも接続"
+
+msgid "Connecting to %1 for the first time. Check that its certificate’s fingerprint, in Screen Sharing on that computer, is:\n%2"
+msgstr "%1 に初めて接続します。そのコンピュータの画面共有に表示されている証明書のフィンガープリントが、次と同じか確かめてください：\n%2"
+
+msgid "Copies each folder's newer files to the other."
+msgstr "それぞれのフォルダの新しいファイルを、もう一方にコピーします。"
+
+msgid "Copying: %1"
+msgstr "コピー中：%1"
+
+msgid "Installing: %1"
+msgstr "インストール中：%1"
+
+msgid "Installed: %1"
+msgstr "インストール済み：%1"
+
+msgid "Installed: %1."
+msgstr "インストールしました：%1。"
+
+msgid "Finishing: %1"
+msgstr "仕上げ中：%1"
+
+msgid "Opening: %1"
+msgstr "開いています：%1"
+
+msgid "Unpacking: %1"
+msgstr "展開中：%1"
+
+msgid "Could not allocate the combined screenshot."
+msgstr "スクリーンショットのためのメモリを確保できませんでした。"
+
+msgid "Could not allocate the screenshot image."
+msgstr "スクリーンショットの画像のメモリを確保できませんでした。"
+
+msgid "Could not connect to the ZacOS compositor."
+msgstr "ZacOS のコンポジタに接続できませんでした。"
+
+msgid "Could not read the screenshot image."
+msgstr "スクリーンショットの画像を読み取れませんでした。"
+
+msgid "Could not save the screenshot: %1"
+msgstr "スクリーンショットを保存できませんでした：%1"
+
+msgid "Could not send the screenshot request."
+msgstr "スクリーンショットの要求を送れませんでした。"
+
+msgid "Couldn't copy %1 out of the Mac disk."
+msgstr "Mac のディスクから %1 をコピーできませんでした。"
+
+msgid "Couldn't copy %1's resource fork."
+msgstr "%1 のリソースフォークをコピーできませんでした。"
+
+msgid "Couldn't create %1."
+msgstr "%1 を作れませんでした。"
+
+msgid "Couldn't start %1."
+msgstr "%1 を起動できませんでした。"
+
+msgid "Couldn't create the appearance Theme Files folder."
+msgstr "アピアランスの Theme Files フォルダを作れませんでした。"
+
+msgid "Couldn't move the copied System Folder into place."
+msgstr "コピーしたシステムフォルダを所定の場所に移せませんでした。"
+
+msgid "Couldn't set %1."
+msgstr "%1を設定できませんでした。"
+
+msgid "Couldn't set %1: %2"
+msgstr "%1を設定できませんでした：%2"
+
+msgid "the default printer"
+msgstr "デフォルトのプリンタ"
+
+msgid "the network"
+msgstr "ネットワーク"
+
+msgid "the service %1"
+msgstr "サービス %1 "
+
+msgid "the sound output"
+msgstr "サウンドの出力先"
+
+msgid "the time zone"
+msgstr "時間帯"
+
+msgid "the volume"
+msgstr "音量"
+
+msgid "Couldn't start python3."
+msgstr "python3 を起動できませんでした。"
+
+msgid "Disabled"
+msgstr "無効"
+
+msgid "Double-click on the doghouse itself."
+msgstr "犬小屋そのものをダブルクリックしてね。"
+
+msgid "Double-click the doghouse to open it: click twice, quickly, without moving the mouse. This is how you open things in ZacOS."
+msgstr "犬小屋をダブルクリックして開こう。マウスを動かさずに、すばやく 2 回クリックするよ。ZacOS では、こうやってものを開くんだ。"
+
+msgid "Drag a Windows installer here"
+msgstr "ここに Windows のインストーラをドラッグしてください"
+
+msgid "Drag the ball to Zac: put the arrow on the ball, hold the button down, move the mouse, then let go over Zac."
+msgstr "ボールを Zac のところまでドラッグしよう。矢印をボールに合わせて、ボタンを押したままマウスを動かし、Zac の上ではなしてね。"
+
+msgid "Dropped on Zac. That's a drag."
+msgstr "Zac の上に落とせたね。それがドラッグだよ。"
+
+msgid "Error"
+msgstr "エラー"
+
+msgid "Folder pairs Retriever keeps alike."
+msgstr "Retriever が同じ内容に保つフォルダの組。"
+
+msgid "Forget the place “%1”?"
+msgstr "場所“%1”を削除しますか？"
+
+msgid "Forgets the chosen place. Nothing on the computer changes."
+msgstr "選んだ場所を削除します。コンピュータの設定は変わりません。"
+
+msgid "Full Screen"
+msgstr "フルスクリーン"
+
+msgid "Give Zac the ball! Hold the button down on the ball, move it to Zac, then let go."
+msgstr "Zac にボールをあげよう！ボールの上でボタンを押したまま Zac まで動かして、はなしてね。"
+
+msgid "Good click."
+msgstr "上手なクリック。"
+
+msgid "Good dog! You earned your Mouse badge!"
+msgstr "えらい！マウスのバッジをもらえたよ！"
+
+msgid "Great job! Now something new."
+msgstr "すごい！次は新しいことをやってみよう。"
+
+msgid "Hold Shift or Option (Alt Gr) to see their characters. Outlined keys add an accent to the next letter."
+msgstr "Shift か Option（Alt Gr）を押すと、そのキーの文字が表示されます。枠で囲まれたキーは、次の文字にアクセント記号を付けます。"
+
+msgid "Install Another"
+msgstr "ほかをインストール"
+
+msgid "Install a Windows Program"
+msgstr "Windows のプログラムをインストール"
+
+msgid "Install “%1” %2, from %3? A package's setup runs with full access to this computer, so only install software from publishers you trust."
+msgstr "%3 の“%1” %2 をインストールしますか？パッケージのセットアップはこのコンピュータのすべてにアクセスできるので、信頼できる発行元のソフトウェアだけをインストールしてください。"
+
+msgid "Install “%1” %2? A package's setup runs with full access to this computer, so only install software from publishers you trust."
+msgstr "“%1” %2 をインストールしますか？パッケージのセットアップはこのコンピュータのすべてにアクセスできるので、信頼できる発行元のソフトウェアだけをインストールしてください。"
+
+msgid "Installing… Follow the installer's windows; this one waits until it's done."
+msgstr "インストール中です… インストーラのウインドウの案内に従ってください。このウインドウは終わるまで待ちます。"
+
+msgid "Invalid screenshot selection geometry."
+msgstr "スクリーンショットの範囲が正しくありません。"
+
+msgid "It opened. That's a double-click."
+msgstr "開いたね。それがダブルクリックだよ。"
+
+msgid "Items remaining to be installed: %1"
+msgstr "インストールを待っている項目：%1"
+
+msgid "Keep these folders alike:"
+msgstr "同じ内容に保つフォルダ："
+
+msgid "Knock knock! Click the doghouse two times, really fast."
+msgstr "トントン！犬小屋をすばやく 2 回クリックしてね。"
+
+msgid "Let go when the ball is over Zac."
+msgstr "ボールが Zac の上に来たら、ボタンをはなしてね。"
+
+msgid "Missed: the arrow has to be on the bone when you press."
+msgstr "はずれ。ボタンを押すときは、矢印をほねに合わせておいてね。"
+
+msgid "Move the mouse (or slide a finger on the trackpad) until the arrow on the screen touches the bone."
+msgstr "マウスを動かして（またはトラックパッドを指でなぞって）、画面の矢印をほねに当てよう。"
+
+msgid "Move the mouse to touch the bone with the arrow!"
+msgstr "マウスを動かして、矢印をほねに当てよう！"
+
+msgid "Name of this place:"
+msgstr "この場所の名前："
+
+msgid "Native Screen Snapshot needs the updated ZacOS compositor. Restart after installing the update. No legacy screencopy was attempted."
+msgstr "スクリーンショットには新しい ZacOS のコンポジタが必要です。アップデートをインストールしてから再起動してください。"
+
+msgid "Network: %1"
+msgstr "ネットワーク：%1"
+
+msgid "No camera"
+msgstr "カメラなし"
+
+msgid "No computer called %1 was found."
+msgstr "%1 という名前のコンピュータは見つかりませんでした。"
+
+msgid "Nothing remembered."
+msgstr "保存された場所はありません。"
+
+msgid "Now click the bone: with the arrow on it, press the mouse button once and let go."
+msgstr "こんどは、ほねをクリックしよう。矢印をほねに合わせて、マウスのボタンを 1 回押して、はなしてね。"
+
+msgid "Old Dog's Mac OS 9 System Folder wasn't found.\n\nCopy it from Old Dog's disk into your Classic folder? The theme\nuses its Apple menu icon, desktop pictures, sounds and fonts.\nThe disk is mounted read-only; you may be asked for an\nadministrator's password."
+msgstr "Old Dog の Mac OS 9 システムフォルダが見つかりません。\n\nOld Dog のディスクから Classic フォルダにコピーしますか？テーマは\nそのアップルメニューのアイコン、デスクトップピクチャ、サウンド、\nフォントを使います。ディスクは読み出し専用でマウントされます。\n管理者のパスワードを求められることがあります。"
+
+msgid "Old Dog's startup disk wasn't found. Choose it in the Startup Disk control panel first."
+msgstr "Old Dog の起動ディスクが見つかりません。先に起動ディスクのコントロールパネルで選んでください。"
+
+msgid "Oops, missed! Put the arrow on the bone first."
+msgstr "あっ、はずれ！先に矢印をほねに合わせてね。"
+
+msgid "Open Picture"
+msgstr "ピクチャを開く"
+
+msgid "Open Without Installing"
+msgstr "インストールせずに開く"
+
+msgid "Or open one from Sniffer."
+msgstr "または Sniffer から開いてください。"
+
+msgid "Pictures (%1)"
+msgstr "ピクチャ（%1）"
+
+msgid "Places you take this computer. • marks the one it's set up for."
+msgstr "このコンピュータを持っていく場所。• は今の設定の場所です。"
+
+msgid "Places:"
+msgstr "場所："
+
+msgid "Plays the other computer’s sound here."
+msgstr "相手のコンピュータのサウンドをここで鳴らします。"
+
+msgid "Port %1 (for the sound) is in use: %2"
+msgstr "ポート %1（サウンド用）は使用中です：%2"
+
+msgid "Port %1 is in use: %2"
+msgstr "ポート %1 は使用中です：%2"
+
+msgid "Printer: %1"
+msgstr "プリンタ：%1"
+
+msgid "Put the arrow on the ball first, then press and hold."
+msgstr "まず矢印をボールに合わせてから、ボタンを押したままにしてね。"
+
+msgid "Put the arrow on the ball, then hold the button down."
+msgstr "矢印をボールに合わせて、ボタンを押したままにしてね。"
+
+msgid "Remembers this computer's network, sound, time zone, printer and startup set as a place."
+msgstr "このコンピュータのネットワーク、サウンド、時間帯、プリンタ、起動セットを場所として保存します。"
+
+msgid "Save Current Place"
+msgstr "今の場所を保存"
+
+msgid "Save Current…"
+msgstr "今の場所を保存…"
+
+msgid "Saved %1"
+msgstr "%1 を保存しました"
+
+msgid "Saved “%1”."
+msgstr "“%1”を保存しました。"
+
+msgid "Screen sharing isn’t on at %1."
+msgstr "%1 では画面共有が入になっていません。"
+
+msgid "Screenshot capture timed out."
+msgstr "スクリーンショットの撮影が時間切れになりました。"
+
+msgid "Set up for “%1”."
+msgstr "“%1”の設定にしました。"
+
+msgid "Sets the computer up for the chosen place."
+msgstr "選んだ場所の設定に切り替えます。"
+
+msgid "Setting up Windows support (first time only)…"
+msgstr "Windows 対応を準備しています（初回のみ）…"
+
+msgid "Shows the other computer full screen again (Control-Option-Escape)."
+msgstr "相手のコンピュータを再びフルスクリーンで表示します（Control-Option-Escape）。"
+
+msgid "Shows the other computer in a window, so you can use this one beside it (Control-Option-Escape)."
+msgstr "相手のコンピュータをウインドウで表示し、こちらのコンピュータも並べて使えるようにします（Control-Option-Escape）。"
+
+msgid "Sound: %1"
+msgstr "サウンド：%1"
+
+msgid "Sound: %1 at %2%"
+msgstr "サウンド：%1（%2%）"
+
+msgid "Startup set: %1"
+msgstr "起動セット：%1"
+
+msgid "Stops keeping the selected pair alike. Nothing in the folders changes."
+msgstr "選んだ組を同じ内容に保つのをやめます。フォルダの中身は変わりません。"
+
+msgid "Stops showing the other computer’s screen here."
+msgstr "相手のコンピュータの画面の表示をやめます。"
+
+msgid "Switch To"
+msgstr "切り替える"
+
+msgid "Switching to “%1”…"
+msgstr "“%1”に切り替えています…"
+
+msgid "Synchronize Now"
+msgstr "今すぐ同期"
+
+msgid "Synchronized at %1."
+msgstr "%1 に同期しました。"
+
+msgid "Synchronizing “%1”…"
+msgstr "“%1”を同期しています…"
+
+msgid "System Folder"
+msgstr "システムフォルダ"
+
+msgid "Take Photo"
+msgstr "写真を撮る"
+
+msgid "That computer is no longer connected."
+msgstr "そのコンピュータはもう接続されていません。"
+
+msgid "That computer isn’t viewing this screen."
+msgstr "そのコンピュータはこの画面を見ていません。"
+
+msgid "That file doesn't exist. Copy the theme out of Mac OS 9 first."
+msgstr "そのファイルはありません。先に Mac OS 9 からテーマをコピーしてください。"
+
+msgid "That isn't a Windows installer. Drag a .exe or .msi file here."
+msgstr "Windows のインストーラではありません。.exe か .msi のファイルをここにドラッグしてください。"
+
+msgid "That was one click. Click twice, quickly."
+msgstr "いまのは 1 回のクリック。すばやく 2 回クリックしてね。"
+
+msgid "That was one click. Do two, really fast!"
+msgstr "いまのは 1 回。すばやく 2 回やってみよう！"
+
+msgid "That's it: the arrow is on the bone."
+msgstr "そう！矢印がほねに当たったよ。"
+
+msgid "The Mac disk has no System Folder on it."
+msgstr "Mac のディスクにシステムフォルダがありません。"
+
+msgid "The Mac disk tool (zacos9-mac-disks) isn't installed."
+msgstr "Mac のディスク用ツール（zacos9-mac-disks）がインストールされていません。"
+
+msgid "The Mac disk tool failed."
+msgstr "Mac のディスク用ツールが失敗しました。"
+
+msgid "The System Folder couldn't be copied:\n\n%1\n\nThe theme installs without its Apple menu icon, pictures, sounds and fonts."
+msgstr "システムフォルダをコピーできませんでした：\n\n%1\n\nテーマは、アップルメニューのアイコン、ピクチャ、サウンド、フォントなしでインストールされます。"
+
+msgid "The Windows program could not be started."
+msgstr "Windows のプログラムを起動できませんでした。"
+
+msgid "The arrow moved off the bone before you let go. Try to keep the mouse still while you click."
+msgstr "はなす前に、矢印がほねからずれちゃった。クリックするときはマウスを動かさないようにしてね。"
+
+msgid "The arrow slipped off! Try to keep the mouse still."
+msgstr "矢印がずれちゃった！マウスを動かさないようにしてね。"
+
+msgid "The camera couldn't be opened."
+msgstr "カメラを開けませんでした。"
+
+msgid "The camera stopped."
+msgstr "カメラが止まりました。"
+
+msgid "The certificate couldn’t be made (is openssl installed?)."
+msgstr "証明書を作れませんでした（openssl はインストールされていますか？）。"
+
+msgid "The certificate couldn’t be read."
+msgstr "証明書を読み取れませんでした。"
+
+msgid "The compositor connection failed during screenshot capture."
+msgstr "スクリーンショットの撮影中に、コンポジタとの接続に失敗しました。"
+
+msgid "The compositor disconnected during screenshot capture."
+msgstr "スクリーンショットの撮影中に、コンポジタとの接続が切れました。"
+
+msgid "The compositor returned invalid screenshot dimensions."
+msgstr "コンポジタから返されたスクリーンショットの大きさが正しくありません。"
+
+msgid "The connection isn’t secure enough for sound."
+msgstr "サウンドを送るには、接続の安全性が足りません。"
+
+msgid "The connection was refused."
+msgstr "接続を拒否されました。"
+
+msgid "The doghouse opened! Woof!"
+msgstr "犬小屋が開いたよ！ワン！"
+
+msgid "The installer finished. If it installed a program, you'll find it in the Applications folder."
+msgstr "インストーラが終了しました。プログラムがインストールされていれば、アプリケーションフォルダにあります。"
+
+msgid "The installer stopped before finishing (code %1)."
+msgstr "インストーラが途中で止まりました（コード %1）。"
+
+msgid "The location couldn't be saved."
+msgstr "場所を保存できませんでした。"
+
+msgid "The name or password isn’t right."
+msgstr "名前かパスワードが正しくありません。"
+
+msgid "The name or password isn’t right. Try again."
+msgstr "名前かパスワードが正しくありません。もう一度試してください。"
+
+msgid "The newer copy of a file replaces the older one in both folders. Deleting a file in one folder doesn't delete it in the other."
+msgstr "両方のフォルダで、新しいほうのファイルが古いほうを置き換えます。片方のフォルダでファイルを削除しても、もう片方からは削除されません。"
+
+msgid "The other computer didn’t send its sound."
+msgstr "相手のコンピュータからサウンドが送られてきませんでした。"
+
+msgid "The other computer doesn’t share its sound."
+msgstr "相手のコンピュータはサウンドを共有していません。"
+
+msgid "The other computer ended the connection."
+msgstr "相手のコンピュータが接続を終了しました。"
+
+msgid "The other computer stopped sending its sound."
+msgstr "相手のコンピュータがサウンドの送信を止めました。"
+
+msgid "The photo couldn't be saved."
+msgstr "写真を保存できませんでした。"
+
+msgid "The selected rectangle is outside the available displays."
+msgstr "選んだ範囲がディスプレイの外にあります。"
+
+msgid "The selected screenshot exceeds the 32-megapixel limit."
+msgstr "選んだ範囲が、スクリーンショットの上限（3200 万画素）を超えています。"
+
+msgid "The sound came with a different certificate from the screen’s."
+msgstr "サウンドの証明書が、画面の証明書と違います。"
+
+msgid "The sound couldn’t be played here (is pacat installed?)."
+msgstr "サウンドをここで鳴らせませんでした（pacat はインストールされていますか？）。"
+
+msgid "The sound couldn’t be played here."
+msgstr "サウンドをここで鳴らせませんでした。"
+
+msgid "The theme extractor couldn't be found."
+msgstr "テーマの取り出しツールが見つかりません。"
+
+msgid "The theme extractor failed."
+msgstr "テーマの取り出しに失敗しました。"
+
+msgid "Theme “%1” was installed from your Mac OS 9 folder."
+msgstr "テーマ“%1”を Mac OS 9 のフォルダからインストールしました。"
+
+msgid "These couldn't be installed: "
+msgstr "次の項目をインストールできませんでした："
+
+msgid "This couldn't be installed: "
+msgstr "次の項目をインストールできませんでした："
+
+msgid "Time zone: %1"
+msgstr "時間帯：%1"
+
+msgid "Too many displays to capture (maximum 16)."
+msgstr "ディスプレイが多すぎて撮影できません（最大 16 台）。"
+
+msgid "Use My Desktop"
+msgstr "このデスクトップを使う"
+
+msgid "Use a name without slashes, 64 characters at most."
+msgstr "スラッシュを含まない、64 文字以内の名前にしてください。"
+
+msgid "Well done. On to the next step."
+msgstr "よくできました。次に進もう。"
+
+msgid "Well done. You can point, click, double-click and drag: all you need to use ZacOS."
+msgstr "よくできました。ポイント、クリック、ダブルクリック、ドラッグができるようになったね。ZacOS を使うのに必要なことは、これで全部だよ。"
+
+msgid "Windows support (Wine) isn't installed on this computer."
+msgstr "このコンピュータには Windows 対応（Wine）がインストールされていません。"
+
+msgid "Wine couldn't be started."
+msgstr "Wine を起動できませんでした。"
+
+msgid "You did it! Choose New Puzzle to play again."
+msgstr "できたね！もう一度遊ぶには「新しいパズル」を選んでね。"
+
+msgid "You found it!"
+msgstr "見つけたね！"
+
+msgid "You'll find it in the Applications folder."
+msgstr "アプリケーションフォルダにあります。"
+
+msgid "You'll find them in the Applications folder."
+msgstr "アプリケーションフォルダにあります。"
+
+msgid "Zac loves it! Again!"
+msgstr "Zac は大よろこび！もう一回！"
+
+msgid "ZacOS found no Mac OS 9 artwork in that file.\n\nThe file must be the theme's resource fork. Copy the theme from\nAppearance ▸ Theme Files in Mac OS 9 (Old Dog) to your home folder,\nwhich materialises its resource fork as a .rsrc/.finf companion.\nThen choose the file again."
+msgstr "そのファイルには Mac OS 9 のアートワークが見つかりませんでした。\n\nテーマのリソースフォークのファイルが必要です。Mac OS 9（Old Dog）の\n「アピアランス ▸ Theme Files」からホームフォルダにテーマをコピーすると、\nリソースフォークが .rsrc／.finf のファイルとして作られます。\nそれからもう一度ファイルを選んでください。"
+
+msgid "rsync stopped with status %1."
+msgstr "rsync が状態 %1 で終了しました。"
+
+msgid "“%1” can't be found."
+msgstr "“%1”が見つかりません。"
+
+msgid "“%1” couldn't be synchronized. %2"
+msgstr "“%1”を同期できませんでした。%2"
+
+msgid "h:mm AP"
+msgstr "AP h:mm"

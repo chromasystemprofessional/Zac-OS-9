@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "common.h"
+#include "tr.h"
 
 namespace screenshare {
 
@@ -158,9 +159,9 @@ RfbClient::RfbClient() {
 		if (e == QAbstractSocket::RemoteHostClosedError && m_state == State::Running) {
 			fail("The other computer ended the connection.");
 		} else if (e == QAbstractSocket::ConnectionRefusedError) {
-			fail("Screen sharing isn’t on at " + m_host + ".");
+			fail(tr9("Screen sharing isn’t on at %1.").arg(m_host));
 		} else if (e == QAbstractSocket::HostNotFoundError) {
-			fail("No computer called " + m_host + " was found.");
+			fail(tr9("No computer called %1 was found.").arg(m_host));
 		} else {
 			fail(m_socket.errorString());
 		}
@@ -273,7 +274,7 @@ bool RfbClient::step() {
 		}
 		const QByteArray v = bytes(12);
 		if (!v.startsWith("RFB 003.")) {
-			fail(m_host + " isn’t a screen sharing server.");
+			fail(tr9("%1 isn’t a screen sharing server.").arg(m_host));
 			return false;
 		}
 		m_socket.write("RFB 003.008\n");
@@ -306,7 +307,7 @@ bool RfbClient::step() {
 			m_socket.write(QByteArray(1, char(SEC_NONE)));
 			m_state = State::SecurityResult;
 		} else {
-			fail(m_host + " asks for a kind of password this viewer doesn’t know.");
+			fail(tr9("%1 asks for a kind of password this viewer doesn’t know.").arg(m_host));
 			return false;
 		}
 		return true;
@@ -316,7 +317,7 @@ bool RfbClient::step() {
 			return false;
 		}
 		if (u8() != 0 || u8() < 2) {
-			fail(m_host + "’s encryption is too old.");
+			fail(tr9("%1’s encryption is too old.").arg(m_host));
 			return false;
 		}
 		m_socket.write(QByteArray("\x00\x02", 2));
@@ -327,7 +328,7 @@ bool RfbClient::step() {
 			return false;
 		}
 		if (u8() != 0) {
-			fail(m_host + " refused the encryption.");
+			fail(tr9("%1 refused the encryption.").arg(m_host));
 			return false;
 		}
 		m_state = State::VeNCryptSubtypes;
@@ -345,7 +346,7 @@ bool RfbClient::step() {
 			x509plain = x509plain || u32() == VENCRYPT_X509PLAIN;
 		}
 		if (!x509plain) {
-			fail(m_host + " doesn’t offer an encrypted connection with a password.");
+			fail(tr9("%1 doesn’t offer an encrypted connection with a password.").arg(m_host));
 			return false;
 		}
 		QByteArray out(4, 0);
@@ -359,7 +360,7 @@ bool RfbClient::step() {
 			return false;
 		}
 		if (u8() != 1) {
-			fail(m_host + " refused the encryption.");
+			fail(tr9("%1 refused the encryption.").arg(m_host));
 			return false;
 		}
 		/* TLS from here on; the password goes over it (encrypted). */
@@ -410,7 +411,7 @@ bool RfbClient::step() {
 		m_pos += 16; /* its pixel format: ours comes next */
 		const quint32 len = u32();
 		if (len > 4096) {
-			fail(m_host + " sent a name too long.");
+			fail(tr9("%1 sent a name too long.").arg(m_host));
 			return false;
 		}
 		if (!need(len)) {
@@ -418,7 +419,7 @@ bool RfbClient::step() {
 		}
 		const QString name = QString::fromUtf8(bytes(len));
 		if (w <= 0 || h <= 0 || w > MAX_SIDE || h > MAX_SIDE) {
-			fail(m_host + "’s screen has no size.");
+			fail(tr9("%1’s screen has no size.").arg(m_host));
 			return false;
 		}
 		m_fb = QImage(w, h, QImage::Format_RGB32);
@@ -503,7 +504,7 @@ bool RfbClient::serverMessage() {
 		const qint32 len = s32();
 		const qint64 skip = len < 0 ? -qint64(len) : len;
 		if (skip > (64 << 20)) {
-			fail(m_host + " sent too much at once.");
+			fail(tr9("%1 sent too much at once.").arg(m_host));
 			return false;
 		}
 		if (!need(skip)) {
@@ -513,7 +514,7 @@ bool RfbClient::serverMessage() {
 		return true;
 	}
 	default:
-		fail(QString("%1 sent something this viewer doesn’t understand (%2).").arg(m_host).arg(type));
+		fail(tr9("%1 sent something this viewer doesn’t understand (%2).").arg(m_host).arg(type));
 		return false;
 	}
 }
@@ -532,7 +533,7 @@ bool RfbClient::rectangle() {
 	switch (enc) {
 	case ENC_RAW: {
 		if (!inside) {
-			fail(m_host + " sent a picture off its screen.");
+			fail(tr9("%1 sent a picture off its screen.").arg(m_host));
 			return false;
 		}
 		if (!need(qsizetype(w) * h * 4)) {
@@ -553,7 +554,7 @@ bool RfbClient::rectangle() {
 		}
 		const int sx = u16(), sy = u16();
 		if (!inside || sx + w > m_fb.width() || sy + h > m_fb.height()) {
-			fail(m_host + " sent a picture off its screen.");
+			fail(tr9("%1 sent a picture off its screen.").arg(m_host));
 			return false;
 		}
 		const QImage from = m_fb.copy(sx, sy, w, h);
@@ -568,7 +569,7 @@ bool RfbClient::rectangle() {
 		}
 		const quint32 len = u32();
 		if (len > (64u << 20) || !inside) {
-			fail(m_host + " sent a picture this viewer can’t show.");
+			fail(tr9("%1 sent a picture this viewer can’t show.").arg(m_host));
 			return false;
 		}
 		if (!need(len)) {
@@ -578,7 +579,7 @@ bool RfbClient::rectangle() {
 		if (!inflateZrle(bytes(len), &raw) ||
 				!zrleDecode(reinterpret_cast<const uint8_t *>(raw.constData()), raw.size(), w, h,
 					w && h ? pixels(x, y) : nullptr, m_fb.bytesPerLine() / 4)) {
-			fail(m_host + " sent a picture this viewer can’t show.");
+			fail(tr9("%1 sent a picture this viewer can’t show.").arg(m_host));
 			return false;
 		}
 		break;
@@ -586,7 +587,7 @@ bool RfbClient::rectangle() {
 	case ENC_CURSOR: { /* x, y: its hotspot */
 		const qsizetype mask = qsizetype((w + 7) / 8) * h;
 		if (w > 256 || h > 256) {
-			fail(m_host + " sent a pointer too big.");
+			fail(tr9("%1 sent a pointer too big.").arg(m_host));
 			return false;
 		}
 		if (!need(qsizetype(w) * h * 4 + mask)) {
@@ -610,7 +611,7 @@ bool RfbClient::rectangle() {
 	}
 	case ENC_DESKTOPSIZE:
 		if (w <= 0 || h <= 0 || w > MAX_SIDE || h > MAX_SIDE) {
-			fail(m_host + "’s screen has no size.");
+			fail(tr9("%1’s screen has no size.").arg(m_host));
 			return false;
 		}
 		m_fb = QImage(w, h, QImage::Format_RGB32);
@@ -621,7 +622,7 @@ bool RfbClient::rectangle() {
 		}
 		break;
 	default:
-		fail(QString("%1 sent a picture in a form this viewer doesn’t know (%2).").arg(m_host).arg(enc));
+		fail(tr9("%1 sent a picture in a form this viewer doesn’t know (%2).").arg(m_host).arg(enc));
 		return false;
 	}
 	if (enc != ENC_CURSOR && enc != ENC_DESKTOPSIZE) {

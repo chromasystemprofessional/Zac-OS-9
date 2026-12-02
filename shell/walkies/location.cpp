@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 
 #include "settings.h"
+#include "tr.h"
 
 static QString dir() {
 	return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zacos9/Walkies";
@@ -90,23 +91,23 @@ void setCurrentLocation(const QString &name) {
 QList<WalkiesStep> applySteps(const Location &l, const QMap<QString, bool> &services) {
 	QList<WalkiesStep> steps;
 	if (!l.network.isEmpty()) {
-		steps << WalkiesStep{ "the network", "nmcli", { "connection", "up", "id", l.network } };
+		steps << WalkiesStep{ tr9("the network"), "nmcli", { "connection", "up", "id", l.network } };
 	}
 	if (!l.sink.isEmpty()) {
-		steps << WalkiesStep{ "the sound output", "pactl", { "set-default-sink", l.sink } };
+		steps << WalkiesStep{ tr9("the sound output"), "pactl", { "set-default-sink", l.sink } };
 		if (l.volume >= 0) {
-			steps << WalkiesStep{ "the volume", "pactl",
+			steps << WalkiesStep{ tr9("the volume"), "pactl",
 				{ "set-sink-volume", l.sink, QString::number(std::min(l.volume, 150)) + "%" } };
 		}
 	}
 	if (!l.timezone.isEmpty()) {
-		steps << WalkiesStep{ "the time zone", "timedatectl", { "set-timezone", l.timezone } };
+		steps << WalkiesStep{ tr9("the time zone"), "timedatectl", { "set-timezone", l.timezone } };
 	}
 	if (!l.printer.isEmpty()) {
-		steps << WalkiesStep{ "the default printer", "lpoptions", { "-d", l.printer } };
+		steps << WalkiesStep{ tr9("the default printer"), "lpoptions", { "-d", l.printer } };
 	}
 	for (auto it = services.cbegin(); it != services.cend(); ++it) {
-		steps << WalkiesStep{ "the service " + it.key(), "systemctl",
+		steps << WalkiesStep{ tr9("the service %1").arg(it.key()), "systemctl",
 			{ "--user", it.value() ? "enable" : "disable", it.key() } };
 	}
 	return steps;
@@ -114,10 +115,10 @@ QList<WalkiesStep> applySteps(const Location &l, const QMap<QString, bool> &serv
 
 QList<WalkiesStep> captureSteps() {
 	return {
-		{ "the network", "nmcli", { "-t", "-f", "NAME,TYPE", "connection", "show", "--active" } },
-		{ "the sound output", "pactl", { "get-default-sink" } },
+		{ tr9("the network"), "nmcli", { "-t", "-f", "NAME,TYPE", "connection", "show", "--active" } },
+		{ tr9("the sound output"), "pactl", { "get-default-sink" } },
 		{ "the volume", "pactl", { "get-sink-volume", "@DEFAULT_SINK@" } },
-		{ "the time zone", "timedatectl", { "show", "-p", "Timezone", "--value" } },
+		{ tr9("the time zone"), "timedatectl", { "show", "-p", "Timezone", "--value" } },
 		{ "the default printer", "lpstat", { "-d" } },
 	};
 }
@@ -143,10 +144,11 @@ void parseCapture(const QStringList &out, Location *l) {
 
 QString describe(const Location &l) {
 	QStringList parts;
-	if (!l.network.isEmpty()) parts << "Network: " + l.network;
-	if (!l.sink.isEmpty()) parts << "Sound: " + l.sink.section('.', -1) + (l.volume >= 0 ? QString(" at %1%").arg(l.volume) : QString());
-	if (!l.timezone.isEmpty()) parts << "Time zone: " + l.timezone;
-	if (!l.printer.isEmpty()) parts << "Printer: " + QString(l.printer).replace('_', ' ');
-	if (!l.trickSet.isEmpty()) parts << "Startup set: " + l.trickSet;
+	if (!l.network.isEmpty()) parts << tr9("Network: %1").arg(l.network);
+	if (!l.sink.isEmpty()) parts << (l.volume >= 0 ? tr9("Sound: %1 at %2%").arg(l.sink.section('.', -1)).arg(l.volume)
+		: tr9("Sound: %1").arg(l.sink.section('.', -1)));
+	if (!l.timezone.isEmpty()) parts << tr9("Time zone: %1").arg(l.timezone);
+	if (!l.printer.isEmpty()) parts << tr9("Printer: %1").arg(QString(l.printer).replace('_', ' '));
+	if (!l.trickSet.isEmpty()) parts << tr9("Startup set: %1").arg(l.trickSet);
 	return parts.isEmpty() ? QString("Nothing remembered.") : parts.join("  ·  ");
 }

@@ -147,7 +147,7 @@ protected:
 		update();
 		if (!m_done && std::all_of(m_pieces.cbegin(), m_pieces.cend(), [](const Piece &x) { return x.placed; })) {
 			m_done = true;
-			Alert::ask("You did it! Choose New Puzzle to play again.", "OK", QString());
+			Alert::ask(tr9("You did it! Choose New Puzzle to play again."), tr9("OK"), QString());
 		}
 	}
 
@@ -200,19 +200,19 @@ public:
 		setWindowTitle(_("Jigsaw Puzzle"));
 		auto *board = new Board;
 		setCentralWidget(board);
-		QMenu *puzzle = menuBar()->addMenu("Puzzle");
-		puzzle->addAction("New Puzzle", QKeySequence::New, board, [board] { board->newPuzzle(); });
-		puzzle->addAction("Open Picture…", QKeySequence::Open, this, [this, board] {
-			const QString path = QFileDialog::getOpenFileName(this, "Open Picture", QString(),
+		QMenu *puzzle = menuBar()->addMenu(tr9("Puzzle"));
+		puzzle->addAction(tr9("New Puzzle"), QKeySequence::New, board, [board] { board->newPuzzle(); });
+		puzzle->addAction(tr9("Open Picture…"), QKeySequence::Open, this, [this, board] {
+			const QString path = QFileDialog::getOpenFileName(this, tr9("Open Picture"), QString(),
 				"Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.webp)");
 			if (!path.isEmpty()) {
 				board->loadPicture(path);
 			}
 		});
 		puzzle->addSeparator();
-		puzzle->addAction("Large Pieces", this, [board] { board->setPieces(4); });
-		puzzle->addAction("Medium Pieces", this, [board] { board->setPieces(6); });
-		puzzle->addAction("Small Pieces", this, [board] { board->setPieces(9); });
+		puzzle->addAction(tr9("Large Pieces"), this, [board] { board->setPieces(4); });
+		puzzle->addAction(tr9("Medium Pieces"), this, [board] { board->setPieces(6); });
+		puzzle->addAction(tr9("Small Pieces"), this, [board] { board->setPieces(9); });
 	}
 };
 
@@ -223,6 +223,8 @@ int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	/* Its window is interface: labels are translated as they are drawn. */
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName(tr9("Jigsaw Puzzle"));
 	QGuiApplication::setDesktopFileName("zacos9-jigsaw"); /* Wayland app_id */
 	platinumShellInit();
