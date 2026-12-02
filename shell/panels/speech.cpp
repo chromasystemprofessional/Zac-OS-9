@@ -25,7 +25,9 @@ class SpeechPanel : public ControlPanel {
 	static constexpr int KIND_H = ROWS(3);
 	static constexpr int G4 = G3 + KIND_H + 20, G5 = G4 + SLIDER_GROUP_H + 20;
 	static constexpr int ALERTS_H = 1 + PL_GROUP_MARGIN_TOP + PL_CHECKBOX_SIZE + PL_GROUP_MARGIN;
-	static constexpr int PANEL_H = G5 + ALERTS_H + 16;
+	/* Room under the last group for the three notes (refreshNotes), which
+	 * otherwise ran over Talking Alerts. */
+	static constexpr int PANEL_H = G5 + ALERTS_H + 16 + 3 * 14;
 
 public:
 	SpeechPanel() : ControlPanel(_("Speech"), PANEL_H) {
@@ -527,7 +529,7 @@ private:
 			m_notes.push_back(m_progress);
 		} else if (!piperVoicesPresent()) {
 			const double mb = piperDownloadBytes() / 1048576.0;
-			m_notes.push_back(QString("Neural voices fetch about %1 MB: Piper plus Amy "
+			m_notes.push_back(tr9("Neural voices fetch about %1 MB: Piper plus Amy "
 				"(female) and Ryan (male).").arg(QString::number(mb, 'f', 0)));
 			m_notes.push_back(QString("Amy and Ryan come from rhasspy/piper-voices; "
 				"Ryan's dataset is CC BY-NC-SA 4.0."));

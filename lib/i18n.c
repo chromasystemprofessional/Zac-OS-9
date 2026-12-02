@@ -23,6 +23,20 @@ const char *zacos9_tr(const char *msgid) {
 	return dgettext("zacos9", msgid);
 }
 
+static int labels;
+
+void zacos9_i18n_labels(int on) {
+	labels = on;
+}
+
+const char *zacos9_label(const char *s) {
+	/* An empty msgid would return the catalog's header. */
+	if (!labels || !s || !*s) {
+		return s;
+	}
+	return dgettext("zacos9", s);
+}
+
 const char *zacos9_trn(const char *singular, const char *plural, unsigned long n) {
 	return dngettext("zacos9", singular, plural, n);
 }

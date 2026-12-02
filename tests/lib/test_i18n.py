@@ -99,6 +99,10 @@ def main():
         result = run([str(BINARY)], env=env)
         if result.stdout.splitlines() != ["マウス", "ダブルクリックの速さ"]:
             sys.exit(f"test_i18n: Japanese catalog gave {result.stdout!r}")
+        # The control panels' labels, looked up when they are drawn.
+        result = run([str(BINARY), "labels"], env=env)
+        if result.stdout.splitlines() != ["Program font:", "プログラムのフォント:", "[]", "Sakura's iMac"]:
+            sys.exit(f"test_i18n: draw-time labels gave {result.stdout!r}")
 
         # Russian: the same first slice, in Cyrillic.
         russian = tmp / "locale-ru" / "ru" / "LC_MESSAGES" / "zacos9.mo"

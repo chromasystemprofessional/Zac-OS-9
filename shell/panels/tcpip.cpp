@@ -19,6 +19,8 @@
  * nmcli. TODO: the layout is ours, from the HIG's controls and spacing and
  * the arrangement of the Mac OS 9 panel.
  */
+#include "i18n.h"
+#include "tr.h"
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDialog>
@@ -1242,11 +1244,14 @@ private:
 			if (c == 1 || c == 3) {
 				return "Connected, but no Internet here. Only for nearby computers? See Options…";
 			}
-			QString s = d.wifi() ? QString("Connected to “%1”").arg(d.connection) : "Connected";
-			if (!m_live.ip4.isEmpty()) {
-				s += QString(", with the address %1").arg(m_live.ip4[0].section('/', 0, 0));
+			/* Whole sentences, translated before the name and address go
+			 * in (pieces put together found no translation). */
+			const QString ip = m_live.ip4.isEmpty() ? QString() : m_live.ip4[0].section('/', 0, 0);
+			if (d.wifi()) {
+				return ip.isEmpty() ? tr9("Connected to “%1”.").arg(d.connection)
+					: tr9("Connected to “%1”, with the address %2.").arg(d.connection, ip);
 			}
-			return s + ".";
+			return ip.isEmpty() ? tr9("Connected.") : tr9("Connected, with the address %1.").arg(ip);
 		}
 		if (state.startsWith("connecting")) {
 			return "Connecting…";
@@ -1325,6 +1330,8 @@ int main(int argc, char *argv[]) {
 	/* zacos9-wm draws every frame; Qt must not add its own. */
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
+	zacos9_i18n_init();
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName("TCP/IP");
 	QApplication::setDoubleClickInterval(pl_double_click_ms());
 	QGuiApplication::setDesktopFileName("zacos9-tcpip"); /* Wayland app_id */

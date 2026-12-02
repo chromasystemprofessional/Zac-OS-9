@@ -19,6 +19,17 @@ int main(int argc, char **argv) {
 		return 0;
 	}
 	zacos9_i18n_init();
+	if (argc > 1 && strcmp(argv[1], "labels") == 0) {
+		/* Draw-time lookup (zacos9_label): nothing until a program turns it
+		 * on; then a literal in the catalog is translated, an empty string
+		 * stays empty (not the catalog's header), and anything else, such
+		 * as a person's own name for something, is drawn as it is. */
+		printf("%s\n", zacos9_label("Program font:"));
+		zacos9_i18n_labels(1);
+		printf("%s\n[%s]\n%s\n", zacos9_label("Program font:"), zacos9_label(""),
+			zacos9_label("Sakura's iMac"));
+		return 0;
+	}
 	printf("%s\n%s\n", zacos9_tr("Mouse"), zacos9_tr("Double-Click Speed"));
 	return 0;
 }

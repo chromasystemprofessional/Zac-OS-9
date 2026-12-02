@@ -14,6 +14,7 @@
  * pactl, as the Sound panel does. While the panel is open it is BlueZ's
  * pairing agent. See docs/bluetooth.md.
  */
+#include "i18n.h"
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDBusArgument>
@@ -596,6 +597,8 @@ int main(int argc, char *argv[]) {
 	/* zacos9-wm draws every frame; Qt must not add its own. */
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
+	zacos9_i18n_init();
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName("Bluetooth");
 	QApplication::setDoubleClickInterval(pl_double_click_ms());
 	QGuiApplication::setDesktopFileName("zacos9-bluetooth"); /* Wayland app_id */

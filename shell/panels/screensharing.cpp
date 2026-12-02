@@ -592,6 +592,7 @@ int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName(tr9("Screen Sharing"));
 	QApplication::setDoubleClickInterval(pl_double_click_ms());
 	QGuiApplication::setDesktopFileName("zacos9-screensharing"); /* Wayland app_id */
