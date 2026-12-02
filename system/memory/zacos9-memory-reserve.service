@@ -1,0 +1,13 @@
+[Unit]
+Description=ZacOS 9: the kernel's free-page reserve back to its own size (not raised for huge pages)
+DefaultDependencies=no
+After=systemd-modules-load.service
+Before=systemd-sysctl.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/zacos9/zacos9-memory-reserve
+
+[Install]
+WantedBy=sysinit.target

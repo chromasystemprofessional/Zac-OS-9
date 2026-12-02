@@ -70,6 +70,7 @@ usr/lib/modules-load.d/zacos9-floppy.conf
 usr/lib/systemd/system/macipgw.service.d/zacos9.conf
 usr/lib/systemd/system/zacos9-gpe-guard.service
 usr/lib/systemd/system/zacos9-gpe-guard.timer
+usr/lib/systemd/system/zacos9-memory-reserve.service
 usr/lib/systemd/system/zacos9-ramdisk.service
 usr/lib/systemd/system/zacos9-wakealarm.service
 usr/lib/systemd/user/zacos9-hdmi-watchdog.service
@@ -83,6 +84,7 @@ usr/libexec/zacos9/zacos9-hdmi-watchdog
 usr/libexec/zacos9/zacos9-intel-graphics
 usr/libexec/zacos9/zacos9-mac-mount
 usr/libexec/zacos9/zacos9-memory-helper
+usr/libexec/zacos9/zacos9-memory-reserve
 usr/libexec/zacos9/zacos9-modules-helper
 usr/libexec/zacos9/zacos9-nouveau-legacy
 usr/libexec/zacos9/zacos9-sharing-helper
