@@ -23,6 +23,7 @@
 #include "panelkit.h"
 #include "platinumshell.h"
 #include "settings.h"
+#include "tr.h"
 
 static constexpr int MARGIN = 8;
 static constexpr int TOPIC_H = 22, TOPIC_GAP = 6; /* the topic buttons' row */
@@ -62,7 +63,7 @@ ToyBox *ToyBox::open() {
 }
 
 ToyBox::ToyBox() : m_settings(settingsFile(), QSettings::IniFormat) {
-	setWindowTitle("Toy Box");
+	setWindowTitle(tr9("Toy Box"));
 	setAttribute(Qt::WA_DeleteOnClose);
 	setAttribute(Qt::WA_OpaquePaintEvent);
 	setAcceptDrops(true);
@@ -135,13 +136,13 @@ void ToyBox::addAliases(const std::vector<std::pair<QString, QString>> &targets,
  * asking anyone to type the bullet. */
 void ToyBox::newPage() {
 	if (pagesIn(toyBoxPath()).size() >= 8) {
-		Alert::ask("The Toy Box holds eight pages at most.", "OK", "");
+		Alert::ask(tr9("The Toy Box holds eight pages at most."), "OK", "");
 		return;
 	}
 	const QString root = toyBoxPath();
 	QString folder;
 	for (int i = 1; ; i++) {
-		folder = root + QString("/") + BULLET + QString("Page %1").arg(i);
+		folder = root + QString("/") + BULLET + QString(tr9("Page %1")).arg(i);
 		if (!QFileInfo::exists(folder) && !QFileInfo(folder).isSymLink()) {
 			break;
 		}
@@ -353,7 +354,7 @@ void ToyBox::paintEvent(QPaintEvent *) {
 	}
 	if (m_items.empty()) {
 		for (int i = 0; i < 2; i++) {
-			Text t(i == 0 ? "Drag icons here to add them" : "to the Toy Box.", W - 40, PL_FONT_VIEWS);
+			Text t(i == 0 ? tr9("Drag icons here to add them") : "to the Toy Box.", W - 40, PL_FONT_VIEWS);
 			pl_text(&content, t.t, (W - SB_WIDTH - t.inkWidth()) / 2, (H - top) / 2 - 4 + 13 * i,
 				GRAY(0x6));
 		}
@@ -370,14 +371,14 @@ void ToyBox::paintEvent(QPaintEvent *) {
 void ToyBox::sizeMenu(QPoint at, Item *item) {
 	std::vector<PopupItem> items;
 	if (item) {
-		items = { PopupItem("Open"), PopupItem("Remove From Toy Box"), PopupItem("", true, true) };
+		items = { PopupItem("Open"), PopupItem(tr9("Remove From Toy Box")), PopupItem("", true, true) };
 	}
 	const int newPageItem = static_cast<int>(items.size());
-	items.push_back(PopupItem("New Page…"));
+	items.push_back(PopupItem(tr9("New Page…")));
 	items.push_back(PopupItem("", true, true));
 	const int first = static_cast<int>(items.size());
 	items.insert(items.end(), { PopupItem("Small Buttons"), PopupItem("Medium Buttons"),
-		PopupItem("Large Buttons") });
+		PopupItem(tr9("Large Buttons")) });
 	const QString path = item ? item->path : QString();
 	panelMenuNear(this, items, first + static_cast<int>(m_size), QRect(at, QSize(1, 1)), at.y(),
 		PL_FONT_SYSTEM, [this, first, newPageItem, path](int i) {

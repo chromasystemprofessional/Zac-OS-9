@@ -86,7 +86,7 @@ void refreshUserFontCache(const QString &directory) {
 				timeout->stop();
 				if (status != QProcess::NormalExit || code != 0) {
 					const QString reason = process->property("font-cache-timeout").toBool() ?
-						"The refresh timed out." : QString::fromUtf8(process->readAllStandardError());
+						tr9("The refresh timed out.") : QString::fromUtf8(process->readAllStandardError());
 					Alert::ask(tr9("The font files changed, but the font cache could not be updated for %1. %2")
 						.arg(directory, reason), "OK", QString());
 				}
@@ -193,7 +193,7 @@ static bool countTransfer(const QString &path, TransferState &state, quint64 &un
 		return true;
 	}
 	if (!info.isDir() || !info.isReadable()) {
-		state.errors << "“" + info.fileName() + "” cannot be read or is not an ordinary file or folder.";
+		state.errors << tr9("“%1” cannot be read or is not an ordinary file or folder.").arg(info.fileName());
 		return false;
 	}
 	units++;
@@ -302,11 +302,11 @@ static bool copyRecursively(const QString &src, const QString &dst, TransferStat
 	}
 	ok = ok && !state.stopped.load();
 	if (!ok && created && !removeCopy(dst)) {
-		state.errors << "An incomplete copy could not be removed: " + dst + ". The source is unchanged.";
+		state.errors << tr9("An incomplete copy could not be removed: %1. The source is unchanged.").arg(dst);
 		state.changed << QFileInfo(dst).absolutePath();
 	}
 	if (ok && !QFile::setPermissions(dst, info.permissions())) {
-		state.errors << "The copy was saved, but its permissions could not be preserved: " + dst;
+		state.errors << tr9("The copy was saved, but its permissions could not be preserved: %1").arg(dst);
 	}
 	return ok;
 }
@@ -367,7 +367,8 @@ QString createVirtualAlias(const QString &vfsPath, const QString &destDir, const
 
 /* "Report copy", "Report copy 2", ... (Mac OS 8 naming). */
 static QString copyName(const QDir &dir, const QString &name, const QSet<QString> &reserved) {
-	QString base = name + " copy";
+	/* "Report copy" in English; each language words it its own way. */
+	QString base = tr9("%1 copy").arg(name);
 	if (!dir.exists(base) && !QFileInfo(dir.filePath(base)).isSymLink() &&
 			!reserved.contains(dir.filePath(base))) {
 		return base;
@@ -528,8 +529,8 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 			}
 			if (ok) {
 				if (!aliasMoveRecord(task.src, task.target, task.copy)) {
-					state.errors << "The item was transferred, but its alias identity record could "
-						"not be preserved: " + task.target;
+					state.errors << tr9("The item was transferred, but its alias identity record could "
+						"not be preserved: %1").arg(task.target);
 				}
 			}
 			if (ok && task.resourceFork) {
@@ -539,8 +540,8 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 					const bool restored = task.copy ? removeCopy(task.target) :
 						QDir().rename(task.target, task.src);
 					if (!restored) {
-						state.errors << "The resource fork transfer failed and the file could not be restored. "
-							"Check " + task.src + " and " + task.target;
+						state.errors << tr9("The resource fork transfer failed and the file could not be restored. "
+							"Check %1 and %2").arg(task.src, task.target);
 						state.changed << destAbs << QFileInfo(task.src).absolutePath();
 					}
 				}
@@ -552,8 +553,8 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 					state.changed << QFileInfo(task.src).absolutePath();
 				}
 			} else if (!state.stopped.load()) {
-				state.errors << "“" + QFileInfo(task.src).fileName() +
-					"” could not be transferred. Check the source and destination folders.";
+				state.errors << tr9("“%1” could not be transferred. Check the source and destination folders.")
+					.arg(QFileInfo(task.src).fileName());
 				break;
 			}
 		}
@@ -963,8 +964,8 @@ static void setPanelsEnabled(QDropEvent *e, bool enabled) {
 		Finder::instance().folderChanged(vfsPathFor("system-folder/control-panels"));
 		Finder::instance().folderChanged(vfsPathFor("system-folder/control-panels-disabled"));
 		if (!refused.isEmpty()) {
-			Alert::ask(enabled ? "That control panel could not be turned back on." :
-				"That control panel could not be turned off.", "OK", QString());
+			Alert::ask(enabled ? tr9("That control panel could not be turned back on.") :
+				tr9("That control panel could not be turned off."), "OK", QString());
 		}
 	});
 }
@@ -1000,8 +1001,8 @@ static void setCollarModulesEnabled(QDropEvent *e, bool enabled) {
 		Finder::instance().folderChanged(vfsPathFor("system-folder/collar-modules"));
 		Finder::instance().folderChanged(vfsPathFor("system-folder/collar-modules-disabled"));
 		if (!refused.isEmpty()) {
-			Alert::ask(enabled ? "That module could not be turned back on." :
-				"That module could not be turned off.", "OK", QString());
+			Alert::ask(enabled ? tr9("That module could not be turned back on.") :
+				tr9("That module could not be turned off."), "OK", QString());
 		}
 	});
 }
@@ -1026,8 +1027,8 @@ static void runExtensionToggles(const QList<QPair<QString, QStringList>> &work, 
 				/* What the helper or pkexec said: "Not authorized…", or
 				 * that it stopped. A drop that does nothing must say so. */
 				*failed = error.isEmpty() ? (enabled ?
-					QString("That extension could not be turned on.") :
-					QString("That extension could not be turned off.")) : error;
+					QString(tr9("That extension could not be turned on.")) :
+					QString(tr9("That extension could not be turned off."))) : error;
 			}
 			runExtensionToggles(work, index + 1, enabled, failed);
 		});

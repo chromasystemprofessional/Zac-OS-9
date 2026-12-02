@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 #include <sys/vfs.h>
 #include <unistd.h>
+#include "tr.h"
 
 namespace {
 
@@ -322,7 +323,7 @@ AliasResolution aliasResolve(const QString &aliasPath, bool reconnect) {
 		if (!id.valid) {
 			/* A plain symbolic link: adopt it so it can reconnect later. */
 			if (!aliasRecord(aliasPath, final)) {
-				out.error = "The alias identity record could not be saved.";
+				out.error = tr9("The alias identity record could not be saved.");
 			}
 		} else if (!sameIdentity(final, id)) {
 			/* As Mac OS 9 did: the original by its identity first, if it
@@ -333,12 +334,12 @@ AliasResolution aliasResolve(const QString &aliasPath, bool reconnect) {
 			if (!moved.isEmpty()) {
 				if (!aliasRecord(aliasPath, moved)) {
 					out.state = AliasState::Missing;
-					out.error = "The original was found, but its alias identity record could not be updated.";
+					out.error = tr9("The original was found, but its alias identity record could not be updated.");
 					return out;
 				}
 				if (!repoint(aliasPath, moved)) {
 					out.state = AliasState::Missing;
-					out.error = "The original was found, but the alias link could not be repaired.";
+					out.error = tr9("The original was found, but the alias link could not be repaired.");
 					return out;
 				}
 				out.state = AliasState::Reconnected;
@@ -348,7 +349,7 @@ AliasResolution aliasResolve(const QString &aliasPath, bool reconnect) {
 			if (QFileInfo(final).canonicalFilePath() == QDir(id.parent).filePath(id.name) &&
 					!id.filesystem.isEmpty() && filesystemOf(final) == id.filesystem && !QFileInfo(final).isDir()) {
 				if (!aliasRecord(aliasPath, final)) {
-					out.error = "The alias identity record could not be saved.";
+					out.error = tr9("The alias identity record could not be saved.");
 				}
 				out.state = AliasState::Ok;
 				out.target = final;
@@ -359,7 +360,7 @@ AliasResolution aliasResolve(const QString &aliasPath, bool reconnect) {
 			return out;
 		} else if (id.filesystem.isEmpty()) {
 			if (!aliasRecord(aliasPath, final)) {
-				out.error = "The alias identity record could not be saved.";
+				out.error = tr9("The alias identity record could not be saved.");
 			}
 		}
 		out.state = AliasState::Ok;
@@ -371,9 +372,9 @@ AliasResolution aliasResolve(const QString &aliasPath, bool reconnect) {
 		const QString found = search(id, aliasPath);
 		if (!found.isEmpty()) {
 			if (!aliasRecord(aliasPath, found)) {
-				out.error = "The original was found, but its alias identity record could not be updated.";
+				out.error = tr9("The original was found, but its alias identity record could not be updated.");
 			} else if (!repoint(aliasPath, found)) {
-				out.error = "The original was found, but the alias link could not be repaired.";
+				out.error = tr9("The original was found, but the alias link could not be repaired.");
 			} else {
 				out.state = AliasState::Reconnected;
 				out.target = found;
@@ -392,25 +393,25 @@ bool aliasReconnect(const QString &aliasPath, const QString &newTarget, QString 
 	};
 	const QFileInfo target(newTarget);
 	if (!QFileInfo(aliasPath).isSymLink()) {
-		return fail("This is not an alias.");
+		return fail(tr9("This is not an alias."));
 	}
 	if (!target.exists()) {
-		return fail("The chosen item does not exist.");
+		return fail(tr9("The chosen item does not exist."));
 	}
 	const QString absolute = target.absoluteFilePath();
 	QString final;
 	if (absolute == QFileInfo(aliasPath).absoluteFilePath() ||
 			(target.isSymLink() && chase(absolute, &final) != AliasState::Ok) ||
 			(target.isSymLink() && final == QFileInfo(aliasPath).absoluteFilePath())) {
-		return fail("An alias cannot point to itself.");
+		return fail(tr9("An alias cannot point to itself."));
 	}
 	const QString oldTarget = QFileInfo(aliasPath).symLinkTarget();
 	if (!repoint(aliasPath, absolute)) {
-		return fail("The alias could not be updated. Check folder permissions.");
+		return fail(tr9("The alias could not be updated. Check folder permissions."));
 	}
 	if (!aliasRecord(aliasPath, absolute)) {
 		repoint(aliasPath, oldTarget);
-		return fail("The alias record could not be saved. The previous target was restored.");
+		return fail(tr9("The alias record could not be saved. The previous target was restored."));
 	}
 	return true;
 }
@@ -451,11 +452,11 @@ bool aliasRemoveRecord(const QString &aliasPath) {
 QString aliasProblemText(AliasState state) {
 	switch (state) {
 	case AliasState::Loop:
-		return "The alias points to itself through a chain of aliases.";
+		return tr9("The alias points to itself through a chain of aliases.");
 	case AliasState::Changed:
-		return "The original has been replaced by a different item.";
+		return tr9("The original has been replaced by a different item.");
 	case AliasState::Missing:
-		return "The original could not be found. It may have been deleted or its disk disconnected.";
+		return tr9("The original could not be found. It may have been deleted or its disk disconnected.");
 	default:
 		return {};
 	}

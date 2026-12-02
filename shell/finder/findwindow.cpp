@@ -82,12 +82,12 @@ FindDialog::FindDialog(const QString &folder) : m_folder(folder) {
 	}
 	m_scope.chosen = [this](int i) { m_scope.selected = i; update(); };
 	// Sized here: a button lays out its label when it's made; relayout() moves them.
-	m_more = PanelButton(tr9("More Choices"), QRect(0, 0, 110, PL_BUTTON_H), false);
+	m_more = PanelButton(tr9("More Choices"), QRect(0, 0, 100, PL_BUTTON_H), false);
 	m_more.clicked = [this] {
 		addRow(FindField::Modified);
 		relayout();
 	};
-	m_fewer = PanelButton(tr9("Fewer Choices"), QRect(0, 0, 110, PL_BUTTON_H), false);
+	m_fewer = PanelButton(tr9("Fewer Choices"), QRect(0, 0, 100, PL_BUTTON_H), false);
 	m_fewer.clicked = [this] {
 		if (m_rows.size() > 1) {
 			m_rows.pop_back();
@@ -227,9 +227,11 @@ void FindDialog::relayout() {
 	const int bottom = y + (contents ? NOTE_H : 0) + 8;
 	m_scope.rect = QRect(M + 80, SCOPE_Y, 220, PL_POPUP_H);
 	m_more.rect.moveTo(M, bottom);
-	m_fewer.rect.moveTo(M + m_more.rect.width() + 10, bottom);
-	m_saveSearch.rect.moveTo(m_fewer.rect.right() + 10, bottom);
-	m_savedSearches.rect.moveTo(m_saveSearch.rect.right() + 10, bottom);
+	/* Narrow enough that Saved Searches… keeps clear of the Find button,
+	 * whose default ring reaches 4 pixels out. */
+	m_fewer.rect.moveTo(m_more.rect.right() + 9, bottom);
+	m_saveSearch.rect.moveTo(m_fewer.rect.right() + 9, bottom);
+	m_savedSearches.rect.moveTo(m_saveSearch.rect.right() + 9, bottom);
 	m_find.rect.moveTo(DIALOG_W - M - 4 - m_find.rect.width(), bottom);
 	m_more.enabled = n < MAX_ROWS;
 	m_fewer.enabled = n > 1;
@@ -381,7 +383,7 @@ void FoundWindow::search(const FindQuery &query) {
 			}
 		}
 	}
-	auto *w = new FoundWindow("whose " + query.describe());
+	auto *w = new FoundWindow(tr9("whose %1").arg(query.describe()));
 	foundWindows().push_back(w);
 	w->show();
 	Finder::instance().setFront(w);

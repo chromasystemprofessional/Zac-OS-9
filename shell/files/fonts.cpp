@@ -25,6 +25,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <unistd.h>
+#include "tr.h"
 
 namespace {
 std::vector<FontFace> catalog;
@@ -253,8 +254,8 @@ std::vector<FontFace> fontInspect(const QString &file, QString *error) {
 bool fontCanInstall(const QString &file, QString *error) {
 	if (!QStringList{ "ttf", "otf", "ttc", "otc" }.contains(QFileInfo(file).suffix().toLower())) {
 		if (error) {
-			*error = "Only TrueType/OpenType font files and collections (.ttf, .otf, .ttc, .otc) "
-				"can be installed: " + file;
+			*error = tr9("Only TrueType/OpenType font files and collections (.ttf, .otf, .ttc, .otc) "
+				"can be installed: %1").arg(file);
 		}
 		return false;
 	}

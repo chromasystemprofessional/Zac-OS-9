@@ -393,7 +393,7 @@ void LabelEditor::commit() {
 			return;
 		}
 	} else if (!QDir().rename(item->path, dir.filePath(name))) {
-		Alert::ask(QStringLiteral("The item “%1” could not be renamed.").arg(item->visibleName()),
+		Alert::ask(tr9("The item “%1” could not be renamed.").arg(item->visibleName()),
 			"OK", "");
 		return;
 	}

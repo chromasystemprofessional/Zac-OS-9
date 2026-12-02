@@ -19,6 +19,7 @@
 #include <QWidget>
 
 #include <functional>
+#include "tr.h"
 
 static const QRegularExpression ClippingName(
 	"^.* clipping( \\d+)?\\.(txt|png)$", QRegularExpression::CaseInsensitiveOption);
@@ -134,7 +135,7 @@ QStringList makeClippings(const QMimeData *mime, const QString &folder, QString 
 		for (const QUrl &url : remoteUrls(mime)) {
 			QString title = linkTitle(mime, url).remove(QRegularExpression("[/\\\\:\\n]")).simplified().left(60);
 			if (title.isEmpty()) {
-				title = "Internet location";
+				title = tr9("Internet location");
 			}
 			const QByteArray body = "[InternetShortcut]\r\nURL=" + url.toString(QUrl::FullyEncoded).toUtf8() + "\r\n";
 			const QString path = save(folder, title, ".url", body, error);
@@ -282,13 +283,13 @@ void showClipboardWindow() {
 			const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
 			if (mime && mime->hasImage()) {
 				w->showPicture(qvariant_cast<QImage>(mime->imageData()));
-				w->setStatus("Clipboard contents: picture");
+				w->setStatus(tr9("Clipboard contents: picture"));
 			} else if (mime && mime->hasText() && !mime->text().isEmpty()) {
 				w->showText(mime->text());
-				w->setStatus("Clipboard contents: text");
+				w->setStatus(tr9("Clipboard contents: text"));
 			} else {
 				w->showNothing(QString());
-				w->setStatus("Clipboard contents: none");
+				w->setStatus(tr9("Clipboard contents: none"));
 			}
 		};
 		QObject::connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, w, update);

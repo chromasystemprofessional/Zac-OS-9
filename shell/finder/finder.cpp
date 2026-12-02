@@ -703,8 +703,8 @@ void Finder::openItem(Item *item) {
 						});
 					}
 				} else if (!vfsLaunch(item->path)) {
-					Alert::ask(item->visibleName() + " could not be opened. Its "
-						"application may have been removed.", "OK", QString());
+					Alert::ask(tr9("%1 could not be opened. Its application may have been removed.")
+						.arg(item->visibleName()), "OK", QString());
 				}
 				return;
 			}
@@ -716,7 +716,7 @@ void Finder::openItem(Item *item) {
 				QString source;
 				if (vfsResourceOpenPath(item->path, &source)) {
 					if (!appOpenFile(source)) {
-						Alert::ask(item->visibleName() + " could not be opened.", "OK", QString());
+						Alert::ask(tr9("%1 could not be opened.").arg(item->visibleName()), "OK", QString());
 					}
 					return;
 				}
@@ -775,8 +775,8 @@ void Finder::openItem(Item *item) {
 		} else if (item->kind == PL_ICON_INTERNET_LOCATION) {
 			const QString url = internetLocationUrl(item->path);
 			if (url.isEmpty() || !appOpenUrl(url)) {
-				Alert::ask(item->visibleName() + " could not be opened." +
-					(url.isEmpty() ? QString(" It holds no address.") : QString()), "OK", QString());
+				Alert::ask((url.isEmpty() ? tr9("%1 could not be opened. It holds no address.")
+					: tr9("%1 could not be opened.")).arg(item->visibleName()), "OK", QString());
 			}
 		} else if (item->kind >= PL_ICON_ROM_NES && item->kind <= PL_ICON_ROM_PS3) {
 			/* A console game: Game Player runs it, regardless of the file's
@@ -784,12 +784,12 @@ void Finder::openItem(Item *item) {
 			 * whether it is a PlayStation 3 game folder. */
 			if (!platinumStartApplication(siblingProgram("zacos9-gameplayer"),
 					{ "--play", item->path })) {
-				Alert::ask(item->visibleName() + " could not be opened. Game Player "
-					"may not be installed.", "OK", QString());
+				Alert::ask(tr9("%1 could not be opened. Game Player may not be installed.")
+					.arg(item->visibleName()), "OK", QString());
 			}
 		} else {
 			if (!appOpenFile(item->path)) {
-				Alert::ask(item->visibleName() + " could not be opened.", "OK", QString());
+				Alert::ask(tr9("%1 could not be opened.").arg(item->visibleName()), "OK", QString());
 			}
 		}
 	}
@@ -857,9 +857,9 @@ void Finder::openLocalVolume(Item *item) {
 }
 
 void Finder::mountMacImage(const QString &image) {
-	auto *progress = new QProgressDialog("Mounting " + QFileInfo(image).fileName() + " read-only...",
+	auto *progress = new QProgressDialog(tr9("Mounting %1 read-only...").arg(QFileInfo(image).fileName()),
 		QString(), 0, 0);
-	progress->setWindowTitle("Mounting Disk");
+	progress->setWindowTitle(tr9("Mounting Disk"));
 	progress->setCancelButton(nullptr);
 	progress->setWindowModality(Qt::ApplicationModal);
 	progress->setMinimumDuration(0);
@@ -879,9 +879,9 @@ void Finder::mountMacImage(const QString &image) {
 /* A generic disk image: UDisks sets up a read-only loop device, the
  * desktop mounts its filesystem, and the first mounted folder opens. */
 void Finder::mountDiskImage(const QString &image) {
-	auto *progress = new QProgressDialog("Mounting " + QFileInfo(image).fileName() + " read-only...",
+	auto *progress = new QProgressDialog(tr9("Mounting %1 read-only...").arg(QFileInfo(image).fileName()),
 		QString(), 0, 0);
-	progress->setWindowTitle("Mounting Disk");
+	progress->setWindowTitle(tr9("Mounting Disk"));
 	progress->setCancelButton(nullptr);
 	progress->setWindowModality(Qt::ApplicationModal);
 	progress->setMinimumDuration(0);
@@ -917,9 +917,9 @@ static bool isExpandable(const QString &path) {
 
 void Finder::expandArchive(const QString &archive) {
 	const QString tool = siblingProgram("zacos9-expand");
-	auto *progress = new QProgressDialog("Expanding “" + QFileInfo(archive).fileName() + "”…",
+	auto *progress = new QProgressDialog(tr9("Expanding “%1”…").arg(QFileInfo(archive).fileName()),
 		QString(), 0, 0);
-	progress->setWindowTitle("Expanding");
+	progress->setWindowTitle(tr9("Expanding"));
 	progress->setCancelButton(nullptr);
 	progress->setWindowModality(Qt::ApplicationModal);
 	progress->setMinimumDuration(0);
@@ -1173,7 +1173,7 @@ void Finder::printWindow() {
 	const QString title = fw ? fw->windowTitle() : QStringLiteral("Desktop");
 	const QImage image = fw ? fw->printImage() : m_desktop->printImage();
 	if (image.isNull()) {
-		printProblem("There's nothing in “" + title + "” to print.");
+		printProblem(tr9("There's nothing in “%1” to print.").arg(title));
 		return;
 	}
 	/* A PDF named for the window (the print job's name), gone once lp
@@ -1181,12 +1181,12 @@ void Finder::printWindow() {
 	QTemporaryDir dir;
 	const QString pdf = dir.path() + "/" + QString(title).replace('/', '-') + ".pdf";
 	if (!dir.isValid() || writeWindowPdf(title, image, loadPageSetup(), pdf) == 0) {
-		printProblem("“" + title + "” couldn't be prepared for printing.");
+		printProblem(tr9("“%1” couldn't be prepared for printing.").arg(title));
 		return;
 	}
 	QString error;
 	if (printFiles(printer, { pdf }, &error).isEmpty()) {
-		printProblem("“" + title + "” couldn't be printed. " + error);
+		printProblem(tr9("“%1” couldn't be printed. %2").arg(title, error));
 	}
 }
 
@@ -1256,8 +1256,8 @@ void Finder::encryptSelection() {
 	if (source.isEmpty()) {
 		return;
 	}
-	const QString destination = QFileDialog::getSaveFileName(nullptr, "Encrypt File",
-		source + ".gpg", "GPG encrypted files (*.gpg);;All files (*)");
+	const QString destination = QFileDialog::getSaveFileName(nullptr, tr9("Encrypt File"),
+		source + ".gpg", tr9("GPG encrypted files (*.gpg);;All files (*)"));
 	if (destination.isEmpty()) {
 		return;
 	}
@@ -1306,7 +1306,7 @@ void Finder::decryptSelection() {
 		suggested += ".decrypted";
 	}
 	const QString destination = QFileDialog::getSaveFileName(nullptr, tr9("Decrypt File"),
-		suggested, "All files (*)");
+		suggested, tr9("All files (*)"));
 	if (destination.isEmpty()) {
 		return;
 	}
@@ -1357,7 +1357,7 @@ void Finder::printDocuments(const QStringList &files, const QString &queue) {
 	}
 	QString error;
 	if (!printable.isEmpty() && printFiles(printer, printable, &error).size() < printable.size()) {
-		printProblem("Not everything could be printed. " + error);
+		printProblem(tr9("Not everything could be printed. %1").arg(error));
 	}
 	for (const QString &f : viaOffice) {
 		if (!QProcess::startDetached(office, { "--headless", "--pt", printer, f })) {
@@ -1423,7 +1423,7 @@ void Finder::launchClassic(const QStringList &disks, const QString &openPath) {
 				QString why = QString::fromUtf8(check->readAllStandardError()).trimmed();
 				if (why.isEmpty()) {
 					why = check->property("launchTimedOut").toBool()
-						? "Old Dog's startup check timed out." : "Old Dog could not be started.";
+						? tr9("Old Dog's startup check timed out.") : tr9("Old Dog could not be started.");
 				}
 				Alert::ask(why, "OK", QString());
 			} else if (!platinumStartApplication(classicLauncher(), args)) {
@@ -1742,9 +1742,11 @@ void Finder::indexSelection() {
 			}
 			if (--*left == 0) {
 				Alert::ask(errors->isEmpty()
-					? QString("%1 will be indexed in the background. Find can search its contents "
-						"once that's done.").arg(folders.size() == 1 ? "“" + displayName(folders.first()) + "”"
-						: QString("The %1 folders").arg(folders.size()))
+					? (folders.size() == 1
+						? tr9("“%1” will be indexed in the background. Find can search its contents "
+							"once that's done.").arg(displayName(folders.first()))
+						: tr9("The %1 folders will be indexed in the background. Find can search their contents "
+							"once that's done.").arg(folders.size()))
 					: errors->first(), "OK", QString());
 			}
 		});
@@ -1889,13 +1891,13 @@ static QFileInfo resolveAliasChoice(const QString &aliasPath, const AliasResolut
 		return QFileInfo();
 	}
 	const Alert::Choice choice = Alert::choose(aliasProblemText(r.state) +
-		" Choose a new original for “" + name + "”?", "Choose File…", "Cancel", "Choose Folder…");
+		tr9(" Choose a new original for “%1”?").arg(name), tr9("Choose File…"), tr9("Cancel"), tr9("Choose Folder…"));
 	if (choice == Alert::Cancel) {
 		return QFileInfo();
 	}
 	const QString chosen = choice == Alert::Other ?
-		QFileDialog::getExistingDirectory(nullptr, "Fix Alias", QFileInfo(aliasPath).absolutePath()) :
-		QFileDialog::getOpenFileName(nullptr, "Fix Alias", QFileInfo(aliasPath).absolutePath());
+		QFileDialog::getExistingDirectory(nullptr, tr9("Fix Alias"), QFileInfo(aliasPath).absolutePath()) :
+		QFileDialog::getOpenFileName(nullptr, tr9("Fix Alias"), QFileInfo(aliasPath).absolutePath());
 	QString error;
 	if (!chosen.isEmpty()) {
 		if (aliasReconnect(aliasPath, chosen, &error)) {
@@ -1966,7 +1968,7 @@ void Finder::getInfo(bool sharing) {
 			ResourceDetails details;
 			vfsResourceDetails(path, &metadata, &details.kind, &details.location,
 				&details.sources, &details.access);
-			details.name = vfsName(path);
+			details.name = vfsShownName(path);
 			details.metadata = metadata;
 			InfoWindow::openVirtual(path, PL_ICON_FOLDER, details.name, details);
 		} else {
@@ -1990,11 +1992,11 @@ void Finder::getInfo(bool sharing) {
 				ResourceDetails details;
 				vfsResourceDetails(item->path, &metadata, &details.kind, &details.location,
 					&details.sources, &details.access);
-				details.name = item->name;
+				details.name = item->visibleName();
 				details.metadata = metadata;
 				/* An application's icon is its desktop entry's, even
 				 * though the window shows the virtual item's details. */
-				InfoWindow::openVirtual(item->path, item->kind, item->name, details,
+				InfoWindow::openVirtual(item->path, item->kind, item->visibleName(), details,
 					app ? real : QString());
 			}
 			continue;
@@ -2186,8 +2188,8 @@ void Finder::emptyTrash(bool option) {
 		return;
 	}
 	if (!applications.empty()) {
-		QProgressDialog progress("Uninstalling applications...", QString(), 0, 0);
-		progress.setWindowTitle("Uninstalling Applications");
+		QProgressDialog progress(tr9("Uninstalling applications..."), QString(), 0, 0);
+		progress.setWindowTitle(tr9("Uninstalling Applications"));
 		progress.setWindowModality(Qt::ApplicationModal);
 		progress.setMinimumDuration(0);
 		progress.setCancelButton(nullptr);
@@ -2196,7 +2198,7 @@ void Finder::emptyTrash(bool option) {
 		quint64 completed = 0;
 		QStringList returned;
 		for (const auto &entry : applications) {
-			progress.setLabelText(QString("Uninstalling %1 (%2 of %3). Personal data is kept.")
+			progress.setLabelText(QString(tr9("Uninstalling %1 (%2 of %3). Personal data is kept."))
 				.arg(entry.name).arg(completed + 1).arg(applications.size()));
 			QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
 			appRefresh();
@@ -2240,8 +2242,8 @@ void Finder::emptyTrash(bool option) {
 						: packagesInstalled({ id }, &ok, &error);
 					if (ok && installed) {
 						ok = false;
-						error = "The uninstall command finished, but the application is still installed: " +
-							entry.name;
+						error = tr9("The uninstall command finished, but the application is still installed: %1")
+							.arg(entry.name);
 					}
 				}
 			}
@@ -2251,7 +2253,7 @@ void Finder::emptyTrash(bool option) {
 			if (!ok) {
 				progress.hide();
 				qWarning().noquote() << error;
-				Alert::ask(error + "\nThe application remains queued in Trash; Put Away cancels removal.",
+				Alert::ask(error + tr9("\nThe application remains queued in Trash; Put Away cancels removal."),
 					"OK", QString());
 				vfsRefresh();
 				folderChanged(files);

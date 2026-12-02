@@ -14,6 +14,7 @@
 #include "pixels.h"
 #include "platinumshell.h"
 #include "settings.h"
+#include "tr.h"
 
 namespace {
 
@@ -125,7 +126,7 @@ int writeWindowPdf(const QString &title, const QImage &content, const PageSetup 
 		p.drawText(head, Qt::AlignRight | Qt::AlignBottom, date);
 		p.drawLine(QPointF(0, HEADER - 3), QPointF(width, HEADER - 3));
 		p.drawText(QRectF(0, HEADER + body, width, FOOTER), Qt::AlignHCenter | Qt::AlignBottom,
-			QString("Page %1 of %2").arg(page + 1).arg(pages));
+			tr9("Page %1 of %2").arg(page + 1).arg(pages));
 		const int top = page * slice;
 		const int rows = std::min(slice, content.height() - top);
 		/* Pixel art stays sharp: no smoothing. */
@@ -145,7 +146,7 @@ constexpr uint32_t BG = GRAY(0xD);
 class PageSetupDialog : public QDialog {
 public:
 	PageSetupDialog() {
-		setWindowTitle("Page Setup");
+		setWindowTitle(tr9("Page Setup"));
 		m_setup = loadPageSetup();
 		setFixedSize(W, H);
 		m_paper.rect = QRect(LABEL + 8, 20, 150, PL_POPUP_H);

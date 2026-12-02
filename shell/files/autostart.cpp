@@ -18,6 +18,7 @@
 #include <sys/file.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include "tr.h"
 
 namespace {
 
@@ -217,7 +218,7 @@ bool autostartSetEnabled(const AutostartContext &context, const QString &id, boo
 		return false;
 	};
 	if (id.isEmpty() || id.contains('/') || !id.endsWith(".desktop")) {
-		return fail("Invalid startup item.");
+		return fail(tr9("Invalid startup item."));
 	}
 	QString source = context.userDir + "/" + id;
 	const bool userOverride = QFileInfo(source).isFile();
@@ -232,7 +233,7 @@ bool autostartSetEnabled(const AutostartContext &context, const QString &id, boo
 	}
 	KeyFile file;
 	if (source.isEmpty() || !file.load(source)) {
-		return fail("The startup item could not be read.");
+		return fail(tr9("The startup item could not be read."));
 	}
 	if (enabled) {
 		if (userOverride && file.boolean("Hidden")) {
@@ -246,10 +247,10 @@ bool autostartSetEnabled(const AutostartContext &context, const QString &id, boo
 						return QFileInfo(dir + "/" + id).isFile();
 					});
 				if (!lowerPriorityExists) {
-					return fail("There is no lower-priority startup entry to restore.");
+					return fail(tr9("There is no lower-priority startup entry to restore."));
 				}
 				return QFile::remove(context.userDir + "/" + id) ? true :
-					fail("The disabled override could not be removed.");
+					fail(tr9("The disabled override could not be removed."));
 			}
 		}
 		g_key_file_remove_key(file.kf, "Desktop Entry", "Hidden", nullptr);
@@ -264,7 +265,7 @@ bool autostartSetEnabled(const AutostartContext &context, const QString &id, boo
 	const bool ok = out.open(QIODevice::WriteOnly) &&
 		out.write(data, qint64(length)) == qint64(length) && out.commit();
 	g_free(data);
-	return ok ? true : fail("The startup item could not be saved.");
+	return ok ? true : fail(tr9("The startup item could not be saved."));
 }
 
 static const AutostartEntry *entryWithId(const std::vector<AutostartEntry> &entries,
@@ -283,16 +284,16 @@ bool autostartAddApplication(const AutostartContext &context, const QString &id,
 		return false;
 	};
 	if (id.isEmpty() || id.contains('/') || id.startsWith('.') || !id.endsWith(".desktop")) {
-		return fail("Only applications can be startup items.");
+		return fail(tr9("Only applications can be startup items."));
 	}
 	KeyFile app;
 	if (!app.load(desktopFile) || app.str("Type") != "Application" || app.boolean("Hidden")) {
-		return fail("Only applications can be startup items.");
+		return fail(tr9("Only applications can be startup items."));
 	}
 	const QString name = app.localized("Name", context.locale).trimmed().isEmpty() ?
 		QFileInfo(id).completeBaseName() : app.localized("Name", context.locale).trimmed();
 	if (!app.boolean("DBusActivatable") && !executableAvailable(execProgram(app.str("Exec")))) {
-		return fail("“" + name + "” can't open at login: its program could not be found.");
+		return fail(tr9("“%1” can't open at login: its program could not be found.").arg(name));
 	}
 
 	auto entries = autostartEntries(context);
@@ -327,23 +328,23 @@ bool autostartAddApplication(const AutostartContext &context, const QString &id,
 	{
 		QFile f(candidate);
 		if (!scratch.isValid() || !f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size()) {
-			return fail("“" + name + "” could not be added to Startup Items.");
+			return fail(tr9("“%1” could not be added to Startup Items.").arg(name));
 		}
 	}
 	KeyFile check;
 	const QString reason = check.load(candidate) ?
 		disabledReason(candidate, check, context.desktops) : QStringLiteral("Invalid desktop entry");
 	if (!reason.isEmpty()) {
-		return fail("“" + name + "” can't open at login: " +
-			(reason == "Program not found" ? "its program could not be found." :
-				"its desktop entry is not valid."));
+		return fail((reason == "Program not found"
+			? tr9("“%1” can't open at login: its program could not be found.")
+			: tr9("“%1” can't open at login: its desktop entry is not valid.")).arg(name));
 	}
 	if (!QDir().mkpath(context.userDir)) {
-		return fail("The autostart folder could not be created.");
+		return fail(tr9("The autostart folder could not be created."));
 	}
 	QSaveFile out(context.userDir + "/" + id);
 	if (!out.open(QIODevice::WriteOnly) || out.write(bytes) != bytes.size() || !out.commit()) {
-		return fail("“" + name + "” could not be added to Startup Items.");
+		return fail(tr9("“%1” could not be added to Startup Items.").arg(name));
 	}
 	return true;
 }
@@ -360,7 +361,7 @@ bool autostartRemove(const AutostartContext &context, const QString &id, bool *t
 		*trashed = false;
 	}
 	if (id.isEmpty() || id.contains('/') || id.startsWith('.') || !id.endsWith(".desktop")) {
-		return fail("Invalid startup item.");
+		return fail(tr9("Invalid startup item."));
 	}
 	const bool systemEntry = std::any_of(context.systemDirs.cbegin(), context.systemDirs.cend(),
 		[&](const QString &dir) { return QFileInfo(dir + "/" + id).isFile(); });
@@ -369,7 +370,7 @@ bool autostartRemove(const AutostartContext &context, const QString &id, bool *t
 	}
 	const QString user = context.userDir + "/" + id;
 	if (!QFileInfo(user).isFile()) {
-		return fail("The startup item is no longer there.");
+		return fail(tr9("The startup item is no longer there."));
 	}
 	if (QFile::moveToTrash(user)) {
 		if (trashed) {
@@ -379,7 +380,7 @@ bool autostartRemove(const AutostartContext &context, const QString &id, bool *t
 	}
 	/* No Trash on that disk: removing the user's own entry is the same
 	 * outcome, and nothing outside the autostart folder is touched. */
-	return QFile::remove(user) ? true : fail("The startup item could not be removed.");
+	return QFile::remove(user) ? true : fail(tr9("The startup item could not be removed."));
 }
 
 bool autostartRunSession(QString *error) {
@@ -407,13 +408,13 @@ bool autostartRunSession(const AutostartContext &context, QString *error) {
 		runtime = QStandardPaths::writableLocation(QStandardPaths::StateLocation) + "/zacos9";
 	}
 	if (!QDir().mkpath(runtime)) {
-		return fail("The session runtime directory could not be created.");
+		return fail(tr9("The session runtime directory could not be created."));
 	}
 	const QString base = runtime + "/zacos9-autostart-" + QString::fromLatin1(key);
 	const int lock = ::open(QFile::encodeName(base + ".lock").constData(),
 		O_CREAT | O_RDWR | O_CLOEXEC, 0600);
 	if (lock < 0) {
-		return fail("The session startup lock could not be opened.");
+		return fail(tr9("The session startup lock could not be opened."));
 	}
 	if (flock(lock, LOCK_EX | LOCK_NB) != 0) {
 		::close(lock);
@@ -452,7 +453,7 @@ bool autostartRunSession(const AutostartContext &context, QString *error) {
 	QSaveFile started(base + ".started");
 	if (!started.open(QIODevice::WriteOnly) || started.write("started\n") != 8 ||
 			!started.commit()) {
-		errors << "The session startup marker could not be written.";
+		errors << tr9("The session startup marker could not be written.");
 	}
 	::close(lock);
 	if (!errors.isEmpty()) {

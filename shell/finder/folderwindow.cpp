@@ -32,6 +32,7 @@
 #include "platinumshell.h"
 #include "programs.h"
 #include "panelkit.h"
+#include "tr.h"
 
 /* Item-count header: HIG figure 2-24. */
 static constexpr int HEADER_H = 21;       /* white row, #DDD, #AAA shade */
@@ -739,7 +740,7 @@ pl_scrollbar FolderWindow::horizontalBar() const {
 
 QString FolderWindow::headerText() const {
 	const int n = static_cast<int>(m_items.size());
-	QString items = n == 1 ? QStringLiteral("1 item") : QStringLiteral("%1 items").arg(n);
+	const QString items = tr9("%1 item", "%1 items", n).arg(n);
 	const qint64 free = QStorageInfo(spacePath(m_path)).bytesAvailable();
 	QString avail;
 	if (free >= 1024LL * 1024 * 1024) {
@@ -747,7 +748,7 @@ QString FolderWindow::headerText() const {
 	} else {
 		avail = QString::number(free / (1024 * 1024)) + " MB";
 	}
-	return items + ", " + avail + " available";
+	return tr9("%1, %2 available").arg(items, avail);
 }
 
 void FolderWindow::scrollStep() {

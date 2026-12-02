@@ -9,6 +9,7 @@
 #include "appdb.h"
 #include "pixels.h"
 #include "settings.h"
+#include "tr.h"
 #include "vfs.h"
 
 #include <QFile>
@@ -17,6 +18,7 @@
 #include <sys/xattr.h>
 
 QString finderDate(const QDateTime &t); /* infowindow.cpp */
+QString finderDateIn(const QDateTime &t, const char *pattern);
 QString finderSize(qint64 bytes);
 
 static const ColumnInfo COLUMNS[COL_COUNT] = {
@@ -245,16 +247,15 @@ QString fitListDate(const QDateTime &t, bool relative, int width, const QDateTim
 	if (!t.isValid()) {
 		return QStringLiteral("--");
 	}
-	const QLocale en(QLocale::English);
 	QStringList forms;
 	const qint64 days = now.date().daysTo(t.date());
-	const char *word = !relative ? nullptr : days == 0 ? "Today" : days == -1 ? "Yesterday" :
-		days == 1 ? "Tomorrow" : nullptr;
-	if (word) {
-		forms << QString(word) + ", " + en.toString(t, "h:mm AP") << QString(word);
+	const QString word = !relative ? QString() : days == 0 ? tr9("Today") :
+		days == -1 ? tr9("Yesterday") : days == 1 ? tr9("Tomorrow") : QString();
+	if (!word.isEmpty()) {
+		forms << tr9("%1, %2").arg(word, finderDateIn(t, "h:mm AP")) << word;
 	} else {
-		forms << en.toString(t, "dddd, MMMM d, yyyy, h:mm AP") << en.toString(t, "ddd, MMM d, yyyy, h:mm AP")
-			<< en.toString(t, "M/d/yy, h:mm AP") << en.toString(t, "M/d/yy");
+		forms << finderDateIn(t, "dddd, MMMM d, yyyy, h:mm AP") << finderDateIn(t, "ddd, MMM d, yyyy, h:mm AP")
+			<< finderDateIn(t, "M/d/yy, h:mm AP") << finderDateIn(t, "M/d/yy");
 	}
 	for (const QString &form : forms) {
 		if (textWidth(form) <= width) {
@@ -302,7 +303,7 @@ QString columnText(Item &item, int column, const ListViewOptions &options, int w
 
 void sortByColumn(std::vector<Item *> &items, int column) {
 	const auto byName = [](Item *a, Item *b) {
-		return a->name.compare(b->name, Qt::CaseInsensitive) < 0;
+		return QString::localeAwareCompare(a->visibleName(), b->visibleName()) < 0;
 	};
 	/* Text A-Z, empty last, then by name. */
 	const auto text = [&](const QString &ta, const QString &tb, Item *a, Item *b) {
@@ -369,9 +370,10 @@ QString listDate(const QDateTime &t, bool relative, const QDateTime &now) {
 		return finderDate(t);
 	}
 	const qint64 days = now.date().daysTo(t.date());
-	const char *word = days == 0 ? "Today" : days == -1 ? "Yesterday" : days == 1 ? "Tomorrow" : nullptr;
-	if (!word) {
+	const QString word = days == 0 ? tr9("Today") : days == -1 ? tr9("Yesterday") :
+		days == 1 ? tr9("Tomorrow") : QString();
+	if (word.isEmpty()) {
 		return finderDate(t);
 	}
-	return QString(word) + ", " + QLocale(QLocale::English).toString(t, "h:mm AP");
+	return tr9("%1, %2").arg(word, finderDateIn(t, "h:mm AP"));
 }

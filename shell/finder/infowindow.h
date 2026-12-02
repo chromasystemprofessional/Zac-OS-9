@@ -144,6 +144,7 @@ private:
 
 /* Mac-style time stamp: "Thu, Oct 1, 2026, 9:41 AM". */
 QString finderDate(const QDateTime &t);
+QString finderDateIn(const QDateTime &t, const char *pattern);
 /* "Zacintosh HD:home:root:" as the Mac wrote paths. */
 QString macPath(const QString &dir);
 /* "12K", "1.4 MB", "2.3 GB" */
