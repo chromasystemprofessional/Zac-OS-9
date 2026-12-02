@@ -70,6 +70,7 @@
 {prefix}/bin/zacos9-wine
 {prefix}/bin/zacos9-wininstall
 {prefix}/bin/zacos9-wm
+{prefix}/bin/zacos9-xim-connect
 {prefix}/lib/modprobe.d/zacos9-hda.conf
 {prefix}/lib/modules-load.d/zacos9-floppy.conf
 {prefix}/lib/systemd/system/macipgw.service.d/zacos9.conf

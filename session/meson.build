@@ -12,6 +12,11 @@ install_data('zacos9-web-sharing', install_dir: get_option('bindir'),
 # Starts Fcitx 5 only in a Japanese session (the login item's command).
 install_data('zacos9-fcitx-autostart', install_dir: get_option('bindir'),
   install_mode: 'rwxr-xr-x')
+# Asks Fcitx to connect to X11 for its XIM once Xwayland has started (the
+# compositor runs it): Fcitx starts without DISPLAY so it doesn't start
+# Xwayland itself.
+install_data('zacos9-xim-connect', install_dir: get_option('bindir'),
+  install_mode: 'rwxr-xr-x')
 # Starts the session's polkit agent only when another one is not running.
 install_data('zacos9-polkit-agent', install_dir: get_option('bindir'),
   install_mode: 'rwxr-xr-x')
