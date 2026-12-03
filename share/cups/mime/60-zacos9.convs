@@ -1,0 +1,6 @@
+# Adobe Reader/Acrobat PostScript, as printed by apps that see the
+# driverless PPD's *PSVersion. The printer itself only takes URF, PWG raster
+# or JPEG; without a direct conversion CUPS turns this type only into CUPS
+# PostScript and the printer answers "Can't detect file type". Convert it to
+# PDF here, then the normal PDF -> PWG raster/URF chain prints it.
+application/vnd.adobe-reader-postscript application/pdf 0 gstopdf

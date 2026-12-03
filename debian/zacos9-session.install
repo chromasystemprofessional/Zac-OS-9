@@ -151,6 +151,7 @@ usr/share/applications/zacos9-volume-collar.desktop
 usr/share/applications/zacos9-walkies.desktop
 usr/share/applications/zacos9-wininstall.desktop
 usr/share/applications/zacos9-zacmenu.desktop
+usr/share/cups/mime/60-zacos9.convs
 usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.zacos9.service
 usr/share/fonts/truetype/zacos9/ZacOS9System-Regular.ttf
 usr/share/fonts/truetype/zacos9/ZacOS9Views-Italic.ttf
