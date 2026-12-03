@@ -4401,3 +4401,3625 @@ msgstr "テーマインストーラ"
 #: shell/update/main.cpp:18 shell/update/update.cpp:177
 msgid "Software Update"
 msgstr "ソフトウェア・アップデート"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sticky Keys"
+msgstr "スティッキーキー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Slow Keys"
+msgstr "スローキー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Mouse Keys"
+msgstr "マウスキー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Zoom"
+msgstr "ズーム"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "On (or press Shift five times)"
+msgstr "入（または Shift キーを 5 回押す）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "On"
+msgstr "入"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Delay:"
+msgstr "遅延:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "On (or press ⌘-Shift-Clear)"
+msgstr "入（または ⌘-Shift-Clear を押す）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Speed:"
+msgstr "速度:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "On (or press ⌘-Option-K)"
+msgstr "入（または ⌘-Option-K を押す）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Mouse Keys: the keypad's 1-9 move the pointer, 5 clicks, 0 holds"
+msgstr "マウスキー: 1〜9 で移動、5 でクリック、0 で押下、"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "the button down and . lets it go. ⌘-Option-Up and Down zoom."
+msgstr ". で放す。⌘-Option-↑↓ でズーム。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sticky Keys: press Shift, Command, Option or Control and then a key, rather than both at once."
+msgstr "スティッキーキー: Shift、Command、Option、Control を同時に押す代わりに、先に押してから別のキーを押します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Slow Keys: a key types only after you hold it down for a moment, so brief presses are ignored."
+msgstr "スローキー: キーを少しの間押し続けたときだけ入力されるので、短く触れただけの入力は無視されます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how long you hold a key down before it types."
+msgstr "キーを押してから入力されるまでの時間を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Mouse Keys: move the pointer with the numeric keypad; 5 clicks."
+msgstr "マウスキー: テンキーでポインタを動かします。5 でクリック。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how long you hold a keypad key before the pointer starts to move."
+msgstr "テンキーを押してからポインタが動き始めるまでの時間を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how fast the pointer moves with Mouse Keys."
+msgstr "マウスキーでのポインタの速さを設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Zoom: magnifies the screen around the pointer."
+msgstr "ズーム: ポインタの周りの画面を拡大します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how much Zoom magnifies."
+msgstr "ズームの拡大率を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Themes"
+msgstr "テーマ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Fonts"
+msgstr "フォント"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Double-click title bar to collapse windows"
+msgstr "タイトルバーをダブルクリックしてウインドウをしまう"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Collapses a window to its title bar when you double-click the title bar."
+msgstr "タイトルバーをダブルクリックすると、ウインドウをタイトルバーだけにしまいます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Smart Scrolling"
+msgstr "スマートスクロール"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Puts both scroll arrows together, and sizes the scroll box to show how much of the window you can see."
+msgstr "スクロール矢印を両方まとめて配置し、ウインドウ内で見えている割合に合わせてスクロールボックスの大きさを変えます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets the typeface programs use. Programs already open change when opened again."
+msgstr "プログラムで使う書体を設定します。開いているプログラムは、開き直すと変わります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Small (9 pt)"
+msgstr "小（9 ポイント）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Medium (10 pt)"
+msgstr "中（10 ポイント）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Large (12 pt)"
+msgstr "大（12 ポイント）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Larger (14 pt)"
+msgstr "特大（14 ポイント）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how big text is in programs. Programs already open change when opened again."
+msgstr "プログラムの文字の大きさを設定します。開いているプログラムは、開き直すと変わります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Smooth text in programs"
+msgstr "文字を滑らかにする"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Softens the edges of text in programs. Off: crisp, jagged text like the 1990s'."
+msgstr "文字の輪郭を滑らかにします。切にすると 1990 年代のようなくっきりしたギザギザの文字になります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Accent Color"
+msgstr "アクセントカラー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Gold"
+msgstr "ゴールド"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Pink"
+msgstr "ピンク"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Gray"
+msgstr "グレイ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Fit"
+msgstr "合わせる"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Fill"
+msgstr "敷き詰める"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Stretch"
+msgstr "引き伸ばす"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Center"
+msgstr "中央"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Tile"
+msgstr "タイル"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Add Recording..."
+msgstr "録音を追加..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Records a new alert sound with the microphone."
+msgstr "マイクで新しい警告音を録音します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Add Alert Sound"
+msgstr "警告音を追加"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Record a new alert sound with the microphone, or use a sound file?"
+msgstr "マイクで新しい警告音を録音しますか？それともサウンドファイルを使いますか？"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Use File…"
+msgstr "ファイルを使う…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Add Alert Sound Recording"
+msgstr "警告音の録音を追加"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Plays the sounds of the selected sound set."
+msgstr "選択したサウンドセットの音を再生します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Off"
+msgstr "切"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Loud"
+msgstr "大"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not save interface sound volume."
+msgstr "インターフェイスの音量を保存できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The name for a theme you save."
+msgstr "保存するテーマの名前。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "My Theme"
+msgstr "マイテーマ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Save Theme..."
+msgstr "テーマを保存..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Saves the current settings as a theme with a name you choose."
+msgstr "現在の設定に名前を付けてテーマとして保存します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Save Theme"
+msgstr "テーマを保存"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Name of the new theme:"
+msgstr "新しいテーマの名前:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "New Theme..."
+msgstr "新規テーマ..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Creates a theme with its own window and menu colours, desktop, sounds and font."
+msgstr "ウインドウやメニューの色、デスクトップ、サウンド、フォントを持つテーマを作ります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Edit Theme..."
+msgstr "テーマを編集..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Changes the selected theme. Imported Mac OS 9 themes are copied, so the import stays as it is."
+msgstr "選択したテーマを変更します。読み込んだ Mac OS 9 のテーマはコピーされるので、元のものはそのままです。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Default"
+msgstr "デフォルト"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No wallpapers"
+msgstr "壁紙がありません"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Saved themes: colours, pattern, picture and sounds together. Click one to use it."
+msgstr "保存したテーマ: 色、パターン、ピクチャ、サウンドのセット。クリックすると使用します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the colour of scroll bars, sliders and progress bars."
+msgstr "スクロールバー、スライダ、プログレスバーの色を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the colour of selected text."
+msgstr "選択したテキストの色を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the pattern that covers the desktop."
+msgstr "デスクトップを覆うパターンを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses a picture for the desktop, over its pattern."
+msgstr "パターンの上に表示するデスクトップのピクチャを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses how the picture fills the screen."
+msgstr "ピクチャを画面にどう配置するかを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the sounds menus, windows and controls make."
+msgstr "メニュー、ウインドウ、コントロールが出す音を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the sound alerts play."
+msgstr "警告で鳴らす音を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Highlight Color"
+msgstr "強調表示色"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sample"
+msgstr "サンプル"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Program font:"
+msgstr "プログラムのフォント:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Size of text in programs:"
+msgstr "プログラムの文字サイズ:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Patterns"
+msgstr "パターン"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Pictures"
+msgstr "ピクチャ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Placement:"
+msgstr "配置:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Selected wallpaper is missing; select a photo."
+msgstr "選択した壁紙が見つかりません。写真を選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Select a photo to use wallpaper."
+msgstr "壁紙にする写真を選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sound Set"
+msgstr "サウンドセット"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Alert Sound"
+msgstr "警告音"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Tip: drop a Mac OS 9 theme on the System Folder to install it."
+msgstr "ヒント: Mac OS 9 のテーマをシステムフォルダにドロップするとインストールできます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Windows"
+msgstr "ウインドウ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Scroll Bars"
+msgstr "スクロールバー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Scroll arrows together at the end, and a scroll box that"
+msgstr "スクロール矢印を端にまとめ、スクロールボックスの"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "shows how much of the contents the window holds."
+msgstr "大きさでウインドウ内の表示割合を示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Recording needs PipeWire's pw-record, which couldn't be started."
+msgstr "録音には PipeWire の pw-record が必要ですが、起動できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Recording"
+msgstr "録音"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Recording… Make the sound now, then click Stop."
+msgstr "録音中… 音を出してから「停止」をクリックしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Nothing was recorded. Check the sound input in the Sound control panel."
+msgstr "何も録音されませんでした。「サウンド」コントロールパネルでサウンド入力を確認してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Name of the new alert sound:"
+msgstr "新しい警告音の名前:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "This computer has no Bluetooth adapter that Bluetooth can use."
+msgstr "このコンピュータには Bluetooth で使えるアダプタがありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Bluetooth On"
+msgstr "Bluetooth 入"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Turns Bluetooth on or off."
+msgstr "Bluetooth を入または切にします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Looks for Bluetooth devices nearby. Put the device in pairing mode first."
+msgstr "近くの Bluetooth デバイスを探します。先にデバイスをペアリングモードにしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Removes the selected device. You must pair it again to use it."
+msgstr "選択したデバイスを削除します。使うには再度ペアリングが必要です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Plays sound through the selected device."
+msgstr "選択したデバイスから音を再生します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Pairs with or connects to the selected device, or disconnects it."
+msgstr "選択したデバイスとペアリングまたは接続するか、接続を解除します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Bluetooth devices this computer knows, and ones found nearby."
+msgstr "このコンピュータが認識している Bluetooth デバイスと、近くで見つかったデバイス。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Devices:"
+msgstr "デバイス:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Bluetooth is off."
+msgstr "Bluetooth は切です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connecting…"
+msgstr "接続中…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connected, sound plays here"
+msgstr "接続済み（ここで音を再生）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connected"
+msgstr "接続済み"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Paired"
+msgstr "ペアリング済み"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Found"
+msgstr "検出"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Stop Searching"
+msgstr "検索を中止"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Disconnect"
+msgstr "接続解除"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Play Sound Here"
+msgstr "ここで音を再生"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Forget"
+msgstr "削除"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Searching for devices. Put the device you want in pairing mode."
+msgstr "デバイスを検索しています。使いたいデバイスをペアリングモードにしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Pair"
+msgstr "ペアリング"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Left"
+msgstr "左"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Right"
+msgstr "右"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Up"
+msgstr "上"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Down"
+msgstr "下"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Press the keys to show and hide the Collar."
+msgstr "Collar を表示／非表示にするキーを押してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "System"
+msgstr "システム"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Show Collar"
+msgstr "Collar を表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Hide Collar"
+msgstr "Collar を隠す"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Hot key to show/hide"
+msgstr "ホットキーで表示／非表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses whether The Collar is shown, hidden, or shown and hidden with a hot key."
+msgstr "Collar を表示するか、隠すか、ホットキーで表示／非表示を切り替えるかを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Define hot key…"
+msgstr "ホットキーを設定…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets the key that shows and hides The Collar."
+msgstr "Collar を表示／非表示にするキーを設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Font:"
+msgstr "フォント:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Show/Hide"
+msgstr "表示／非表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Current hot key"
+msgstr "現在のホットキー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Font Settings"
+msgstr "フォント設定"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Desktop pattern import timed out."
+msgstr "デスクトップパターンの読み込みがタイムアウトしました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Desktop pattern importer isn't installed."
+msgstr "デスクトップパターンの読み込みツールがインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sound theme import timed out."
+msgstr "サウンドテーマの読み込みがタイムアウトしました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chime"
+msgstr "チャイム"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "desktop pattern"
+msgstr "デスクトップパターン"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "desktop picture"
+msgstr "デスクトップピクチャ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "alert sound"
+msgstr "警告音"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "sound set"
+msgstr "サウンドセット"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Theme"
+msgstr "テーマ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Left end"
+msgstr "左端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Title bar"
+msgstr "タイトルバー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Middle"
+msgstr "中央部"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Right end"
+msgstr "右端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Aqua span"
+msgstr "Aqua 部分"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive left end"
+msgstr "非アクティブの左端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive middle"
+msgstr "非アクティブの中央部"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive right end"
+msgstr "非アクティブの右端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive Aqua span"
+msgstr "非アクティブの Aqua 部分"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog left end"
+msgstr "ダイアログの左端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog title bar"
+msgstr "ダイアログのタイトルバー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog middle"
+msgstr "ダイアログの中央部"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog right end"
+msgstr "ダイアログの右端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive dialog left end"
+msgstr "非アクティブのダイアログの左端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive dialog middle"
+msgstr "非アクティブのダイアログの中央部"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive dialog right end"
+msgstr "非アクティブのダイアログの右端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Buttons"
+msgstr "ボタン"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Close, pressed"
+msgstr "クローズ（押下時）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Zoom, pressed"
+msgstr "ズーム（押下時）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Collapse"
+msgstr "しまう"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Collapse, pressed"
+msgstr "しまう（押下時）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog close"
+msgstr "ダイアログのクローズ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog buttons"
+msgstr "ダイアログのボタン"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog close, pressed"
+msgstr "ダイアログのクローズ（押下時）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog zoom"
+msgstr "ダイアログのズーム"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog zoom, pressed"
+msgstr "ダイアログのズーム（押下時）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog collapse"
+msgstr "ダイアログのしまう"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog collapse, pressed"
+msgstr "ダイアログのしまう（押下時）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Top edge"
+msgstr "上端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Window frame"
+msgstr "ウインドウの枠"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive top edge"
+msgstr "非アクティブの上端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Bottom edge"
+msgstr "下端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive bottom edge"
+msgstr "非アクティブの下端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Left edge"
+msgstr "左辺"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive left edge"
+msgstr "非アクティブの左辺"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Right edge"
+msgstr "右辺"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive right edge"
+msgstr "非アクティブの右辺"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog top edge"
+msgstr "ダイアログの上端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog frame"
+msgstr "ダイアログの枠"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog bottom edge"
+msgstr "ダイアログの下端"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog left edge"
+msgstr "ダイアログの左辺"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dialog right edge"
+msgstr "ダイアログの右辺"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Pop-up tab"
+msgstr "ポップアップのタブ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Pop-up"
+msgstr "ポップアップ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inactive pop-up tab"
+msgstr "非アクティブのポップアップのタブ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menu bar background"
+msgstr "メニューバーの背景"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menus"
+msgstr "メニュー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menu background"
+msgstr "メニューの背景"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Selected item"
+msgstr "選択した項目"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose the city or region you're in:"
+msgstr "現在いる都市または地域を選んでください:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Set Time Zone…"
+msgstr "時間帯を設定…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the time zone this computer is in."
+msgstr "このコンピュータがある時間帯を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Set automatically"
+msgstr "自動的に設定"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Keeps the clock right by asking a time server on the Internet."
+msgstr "インターネット上のタイムサーバに問い合わせて時計を正確に保ちます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Show the clock in the menu bar"
+msgstr "メニューバーに時計を表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows the time at the right of the menu bar."
+msgstr "メニューバーの右側に時刻を表示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Use 24-hour time"
+msgstr "24 時間表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Show the day of the week"
+msgstr "曜日を表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows the day of the week beside the time in the menu bar."
+msgstr "メニューバーの時刻の横に曜日を表示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Play a sound on the hour"
+msgstr "正時に音を鳴らす"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Plays a sound at the start of each hour."
+msgstr "毎時ちょうどに音を鳴らします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Bluetooth isn’t running on this computer (the bluez package isn’t installed, or its service is stopped)."
+msgstr "このコンピュータでは Bluetooth が動作していません（bluez パッケージがインストールされていないか、そのサービスが停止しています）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not create appearance preferences folder."
+msgstr "アピアランスの環境設定フォルダを作成できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Theme preference is too long or contains a line break."
+msgstr "テーマの設定が長すぎるか、改行が含まれています。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Too many appearance preferences."
+msgstr "アピアランスの設定が多すぎます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a regular WAVE file no larger than 8 MiB."
+msgstr "8 MiB 以下の通常の WAVE ファイルを選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The selected file is not a RIFF WAVE recording."
+msgstr "選んだファイルは RIFF WAVE の録音ではありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not create the personal alert-sounds folder."
+msgstr "個人用の警告音フォルダを作成できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A sound with that name already exists. Rename the recording and try again."
+msgstr "同じ名前のサウンドがすでにあります。録音の名前を変えてもう一度試してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The WAVE recording grew beyond the 8 MiB limit."
+msgstr "WAVE の録音が 8 MiB の上限を超えました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The WAVE recording changed while it was copied."
+msgstr "WAVE の録音がコピー中に変更されました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The sound theme is no longer available."
+msgstr "そのサウンドテーマはもう利用できません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The appearance theme is no longer available."
+msgstr "そのアピアランステーマはもう利用できません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme specifies an unknown accent color."
+msgstr "テーマに不明なアクセントカラーが指定されています。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme specifies an invalid highlight color."
+msgstr "テーマに無効な強調表示色が指定されています。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme specifies an unknown background mode."
+msgstr "テーマに不明な背景モードが指定されています。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme specifies an unknown wallpaper placement."
+msgstr "テーマに不明な壁紙の配置が指定されています。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Give the appearance theme a name."
+msgstr "アピアランステーマに名前を付けてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A theme with that name already exists. Choose a new name."
+msgstr "同じ名前のテーマがすでにあります。別の名前を選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose one of the accent colours."
+msgstr "アクセントカラーのいずれかを選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The highlight colour must be six hexadecimal digits."
+msgstr "強調表示色は 16 進数 6 桁で指定してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The desktop background must be a pattern or a picture."
+msgstr "デスクトップの背景はパターンかピクチャにしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose how the desktop picture is placed."
+msgstr "デスクトップピクチャの配置方法を選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The chosen sound set is no longer installed."
+msgstr "選んだサウンドセットはもうインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The chosen alert sound is no longer installed."
+msgstr "選んだ警告音はもうインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The chosen program font is no longer installed."
+msgstr "選んだプログラムのフォントはもうインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The desktop art name is too long."
+msgstr "デスクトップアートの名前が長すぎます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme's program palette must be dark or light."
+msgstr "テーマのプログラム配色はダークかライトのどちらかにしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not create the theme's folder."
+msgstr "テーマのフォルダを作成できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not write the theme."
+msgstr "テーマを書き込めませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not write the theme preset."
+msgstr "テーマのプリセットを書き込めませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Another theme is being installed or saved. Try again in a moment."
+msgstr "別のテーマをインストールまたは保存中です。少し待ってからもう一度試してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a regular image no larger than 8 MiB."
+msgstr "8 MiB 以下の通常の画像を選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not create the theme's chrome folder."
+msgstr "テーマのクロームフォルダを作成できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "That ARGB tile is too short."
+msgstr "その ARGB タイルは短すぎます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "That ARGB tile has an invalid size."
+msgstr "その ARGB タイルのサイズは無効です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not write the theme's artwork."
+msgstr "テーマのアートワークを書き込めませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "That image could not be read, or is too large for a window tile."
+msgstr "その画像は読み込めないか、ウインドウのタイルとしては大きすぎます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "That image could not be converted."
+msgstr "その画像を変換できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "That image could not be written as a PNG."
+msgstr "その画像を PNG として書き込めませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a theme to edit."
+msgstr "編集するテーマを選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No theme to save."
+msgstr "保存するテーマがありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Give the theme a name."
+msgstr "テーマに名前を付けてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme's name is too long (64 characters at most)."
+msgstr "テーマの名前が長すぎます（64 文字まで）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme's name cannot start with a dot or contain a slash."
+msgstr "テーマの名前はピリオドで始めたり、スラッシュを含めたりできません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "That theme name cannot be used for its folder. Choose another name."
+msgstr "そのテーマ名はフォルダ名に使えません。別の名前を選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Only themes made with the Theme Editor can be changed here."
+msgstr "ここで変更できるのは、テーマエディタで作ったテーマだけです。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A theme cannot inherit its own artwork."
+msgstr "テーマは自分自身のアートワークを継承できません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The imported theme this one copies is no longer installed."
+msgstr "このテーマのコピー元である読み込みテーマは、もうインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme's preset is outside the Theme Files folder."
+msgstr "テーマのプリセットが「Theme Files」フォルダの外にあります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme's folder is a symbolic link; it was left alone."
+msgstr "テーマのフォルダがシンボリックリンクなので、変更しませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a theme to delete."
+msgstr "削除するテーマを選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Imported themes stay in Theme Files. Edit one to make a copy you can change."
+msgstr "読み込んだテーマは「Theme Files」に残ります。変更できるコピーを作るには、編集してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The built-in theme cannot be deleted."
+msgstr "内蔵のテーマは削除できません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not remove the theme's preset."
+msgstr "テーマのプリセットを削除できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Date format:"
+msgstr "日付の書式:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The date and time couldn't be changed."
+msgstr "日付と時刻を変更できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Current Date"
+msgstr "現在の日付"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Current Time"
+msgstr "現在の時刻"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Network Time"
+msgstr "ネットワークタイム"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menu Bar Clock"
+msgstr "メニューバーの時計"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The date, time and time zone are set by the system here."
+msgstr "ここでは日付、時刻、時間帯はシステムが設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Never"
+msgstr "しない"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "1 minute"
+msgstr "1 分"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 minutes"
+msgstr "%1 分"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "1 hour"
+msgstr "1 時間"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 hours"
+msgstr "%1 時間"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Put the display to sleep when inactive for"
+msgstr "ディスプレイをスリープさせるまでの時間"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Put the system to sleep when inactive for"
+msgstr "システムをスリープさせるまでの時間"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Schedule"
+msgstr "スケジュール"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "1 min"
+msgstr "1 分"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A window filling a screen keeps that screen awake,"
+msgstr "画面いっぱいのウインドウがあると、その画面と"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "and the system too. Any key or the mouse wakes them."
+msgstr "システムもスリープしません。操作で復帰します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how long the computer waits, while you aren't using it, before it turns the screen off."
+msgstr "コンピュータを使っていないとき、画面を切るまでの待ち時間を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how long the computer waits, while you aren't using it, before it goes to sleep."
+msgstr "コンピュータを使っていないとき、スリープするまでの待ち時間を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Start up"
+msgstr "起動"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shut down"
+msgstr "終了"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Every Day"
+msgstr "毎日"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Weekdays"
+msgstr "平日"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Weekends"
+msgstr "週末"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Turns the computer on by itself at the time chosen, if it is shut down (not every computer can)."
+msgstr "システム終了している場合、指定した時刻にコンピュータを自動的に起動します（対応していないコンピュータもあります）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shuts the computer down by itself at the time chosen. Save your work first."
+msgstr "指定した時刻にコンピュータを自動的にシステム終了します。先に作業を保存してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Set Schedule"
+msgstr "スケジュールを設定"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Saves the schedule. An administrator's password may be asked for."
+msgstr "スケジュールを保存します。管理者のパスワードを求められることがあります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Schedule saved."
+msgstr "スケジュールを保存しました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Open “%1” documents with:"
+msgstr "“%1” 書類を開くアプリケーション:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Change…"
+msgstr "変更…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the program that opens this kind of document."
+msgstr "この種類の書類を開くプログラムを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No installed application can open this kind of document."
+msgstr "この種類の書類を開けるアプリケーションはインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The application for “%1” documents couldn't be changed. %2"
+msgstr "“%1” 書類のアプリケーションを変更できませんでした。%2"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No installed application says which documents it opens."
+msgstr "開ける書類の種類を示しているアプリケーションはインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Kinds of documents your applications can open:"
+msgstr "アプリケーションで開ける書類の種類:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Selected Kind"
+msgstr "選択した種類"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Extensions:"
+msgstr "拡張子:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Opens with:"
+msgstr "開くアプリケーション:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "no application"
+msgstr "アプリケーションなし"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1’s Computer"
+msgstr "%1 のコンピュータ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "none (not connected)"
+msgstr "なし（未接続）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Start/Stop"
+msgstr "開始／停止"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Activity Monitor"
+msgstr "使用状況"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Users & Groups"
+msgstr "ユーザとグループ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "File sharing"
+msgstr "ファイル共有"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "other Macs"
+msgstr "他の Mac"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Windows File Sharing"
+msgstr "Windows ファイル共有"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Windows file sharing"
+msgstr "Windows ファイル共有"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Windows computers"
+msgstr "Windows コンピュータ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Your login password. Other computers use it to connect as you."
+msgstr "ログインパスワードです。他のコンピュータがあなたとして接続するときに使います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The name other computers see for this one."
+msgstr "他のコンピュータに表示されるこのコンピュータの名前。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Allow Mac OS 8.1 and earlier to connect"
+msgstr "Mac OS 8.1 以前からの接続を許可"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lets older Macs connect over AppleTalk, with passwords sent less securely."
+msgstr "古い Mac が AppleTalk で接続できるようにします。パスワードの送信は安全性が低くなります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Type a password of up to 8 characters in Short Password. Mac OS 8.1 and earlier can’t send a longer one, so they connect with this one instead of the password you log in with."
+msgstr "「短いパスワード」に 8 文字までのパスワードを入力してください。Mac OS 8.1 以前は長いパスワードを送れないため、ログインパスワードの代わりにこれで接続します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A separate, shorter password for older Macs, which can't send a long one."
+msgstr "長いパスワードを送れない古い Mac 用の、別の短いパスワード。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Network Identity"
+msgstr "ネットワーク識別情報"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Owner Name:"
+msgstr "所有者名:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Owner Password:"
+msgstr "所有者パスワード:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Set for Windows sharing"
+msgstr "Windows 共有用に設定済み"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Not set yet"
+msgstr "未設定"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Computer Name:"
+msgstr "コンピュータ名:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "IP Address:"
+msgstr "IP アドレス:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Status"
+msgstr "状況"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 is %2…"
+msgstr "%1: %2…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "shutting down"
+msgstr "終了中"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "starting up"
+msgstr "開始中"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 on. Click Stop to prevent %2 from accessing this computer."
+msgstr "%1 は入です。他の %2 がこのコンピュータにアクセスできないようにするには「停止」をクリックしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 off. Click Start to allow %2 to access this computer."
+msgstr "%1 は切です。%2 がこのコンピュータにアクセスできるようにするには「開始」をクリックしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Short Password:"
+msgstr "短いパスワード:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Set (8 characters at most)"
+msgstr "設定済み（8 文字まで）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Not set yet (8 characters at most)"
+msgstr "未設定（8 文字まで）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Type your password in Owner Password first. Windows computers need it to connect, and it is the password you log in with."
+msgstr "先に「所有者パスワード」にパスワードを入力してください。Windows コンピュータからの接続に必要で、ログインに使うパスワードです。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The computer needs a name."
+msgstr "コンピュータには名前が必要です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The file sharing settings couldn’t be changed."
+msgstr "ファイル共有の設定を変更できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The Short Password couldn’t be stored. %1"
+msgstr "短いパスワードを保存できませんでした。%1"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "That isn’t the password you log in with. The Owner Password is your login password."
+msgstr "ログインに使うパスワードではありません。所有者パスワードはログインパスワードです。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The password couldn’t be stored. %1"
+msgstr "パスワードを保存できませんでした。%1"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The people connected to this computer now."
+msgstr "現在このコンピュータに接続している人。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Disconnects the selected person."
+msgstr "選択した人の接続を解除します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The folders and disks you share."
+msgstr "共有しているフォルダとディスク。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 — %2, from %3"
+msgstr "%1 — %2、%3 から"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No one is connected."
+msgstr "接続している人はいません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Home folders: each user’s own, with their password"
+msgstr "ホームフォルダ: 各ユーザ自身のもの（各自のパスワードで）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Nothing: file sharing is off."
+msgstr "なし: ファイル共有は切です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connected Users"
+msgstr "接続中のユーザ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shared Items"
+msgstr "共有項目"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Disconnect %1? Any work they have open on this computer may be lost."
+msgstr "%1 の接続を解除しますか？このコンピュータで開いている作業が失われる場合があります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The people who can connect to this computer."
+msgstr "このコンピュータに接続できる人。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 (Owner)"
+msgstr "%1（所有者）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Allow guests to connect"
+msgstr "ゲストの接続を許可"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lets anyone connect without a password, to items shared with Everyone."
+msgstr "「全員」と共有している項目に、誰でもパスワードなしで接続できるようにします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Guests connect without a name or password, and see only folders shared with Everyone."
+msgstr "ゲストは名前やパスワードなしで接続し、「全員」と共有しているフォルダだけを見られます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 owns this computer and connects to their home folder with the password they log in with, from Macs and from Windows."
+msgstr "%1 はこのコンピュータの所有者で、Mac からも Windows からも、ログインパスワードでホームフォルダに接続します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose an Item"
+msgstr "項目を選択"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Your programs. Choose the one the F-key opens."
+msgstr "あなたのプログラム。F キーで開くものを選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Document…"
+msgstr "書類…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses a document for the F-key to open instead."
+msgstr "代わりに F キーで開く書類を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Folder…"
+msgstr "フォルダ…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses a folder for the F-key to open instead."
+msgstr "代わりに F キーで開くフォルダを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose"
+msgstr "選択"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose an application:"
+msgstr "アプリケーションを選んでください:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a Folder"
+msgstr "フォルダを選択"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a Document"
+msgstr "書類を選択"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Function Keys"
+msgstr "ファンクションキー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose…"
+msgstr "選択…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the program, document or folder this F-key opens."
+msgstr "この F キーで開くプログラム、書類、フォルダを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Makes this F-key an ordinary key again."
+msgstr "この F キーを通常のキーに戻します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Use F1 through F12 as function keys (hold ⌘ for these)"
+msgstr "F1〜F12 をファンクションキーとして使う（⌘ を押しながら）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Leaves F1 to F12 to programs; hold ⌘ with an F-key to open what it is set to."
+msgstr "F1〜F12 はプログラムに任せます。設定したものを開くには ⌘ を押しながら F キーを押します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose an item for each key to open, or drop one onto its row."
+msgstr "各キーで開く項目を選ぶか、その行に項目をドロップしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Nothing assigned"
+msgstr "割り当てなし"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menu Blinking"
+msgstr "メニューの点滅"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Insertion Point Blinking"
+msgstr "挿入ポイントの点滅"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Documents"
+msgstr "書類"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Show Desktop when in background"
+msgstr "バックグラウンドでデスクトップを表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Show Toy Box at system startup"
+msgstr "システム起動時に Toy Box を表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Folder that is set by the application"
+msgstr "アプリケーションが設定したフォルダ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Last folder used in the application"
+msgstr "アプリケーションで最後に使ったフォルダ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Documents folder"
+msgstr "書類フォルダ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "With the desktop hidden, Command-Tab or the Application"
+msgstr "デスクトップを隠しているときは、Command-Tab か"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "menu brings the Sniffer back."
+msgstr "アプリケーションメニューで Sniffer に戻れます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows the desktop's icons while another program is in front. Off: they hide, and a click on the desktop does nothing."
+msgstr "他のプログラムが手前にあるときもデスクトップのアイコンを表示します。切にするとアイコンは隠れ、デスクトップをクリックしても何も起きません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Opens the Toy Box when you log in."
+msgstr "ログイン時に Toy Box を開きます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how many times a menu item blinks when you choose it."
+msgstr "メニュー項目を選んだときに点滅する回数を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how fast the insertion point blinks in text."
+msgstr "テキスト内の挿入ポイントが点滅する速さを設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the folder Open and Save dialogs start in."
+msgstr "「開く」「保存」ダイアログで最初に表示するフォルダを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "When opening or saving, take me to:"
+msgstr "開くときや保存するときに表示する場所:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Web"
+msgstr "Web"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "E-mail"
+msgstr "電子メール"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Web Browser:"
+msgstr "Web ブラウザ:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "E-mail Program:"
+msgstr "メールプログラム:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Select…"
+msgstr "選択…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Download Files To"
+msgstr "ダウンロード先"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Share my Web Pages folder (port 8080)"
+msgstr "Web ページフォルダを共有（ポート 8080）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Programs that ask for the system's browser, mail program"
+msgstr "システムのブラウザ、メールプログラム、ダウンロード"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "or downloads folder use these."
+msgstr "フォルダを使うプログラムはこの設定に従います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the program that opens web pages."
+msgstr "Web ページを開くプログラムを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the program that writes e-mail."
+msgstr "電子メールを書くプログラムを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the folder where downloaded files go."
+msgstr "ダウンロードしたファイルの保存先フォルダを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lets other computers read the pages in your Web Pages folder with a web browser."
+msgstr "他のコンピュータが Web ブラウザで「Web ページ」フォルダ内のページを読めるようにします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Download Files To:"
+msgstr "ダウンロード先:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Web Sharing couldn't be changed."
+msgstr "Web 共有を変更できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "None installed"
+msgstr "未インストール"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose one"
+msgstr "選んでください"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Keyboard Layouts"
+msgstr "キーボード配列"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Key Repeat Rate"
+msgstr "キーリピート速度"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Delay Until Repeat"
+msgstr "リピート入力認識までの時間"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Switch with Command-Option-Space"
+msgstr "Command-Option-スペースで切り替え"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Function Keys…"
+msgstr "ファンクションキー…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how fast a key repeats while you hold it down. Off: keys never repeat."
+msgstr "キーを押し続けたときに繰り返す速さを設定します。切にするとリピートしません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how long you hold a key down before it starts to repeat."
+msgstr "キーを押してからリピートが始まるまでの時間を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Switches keyboard layouts with Command-Option-Space as well as Command-Space."
+msgstr "Command-スペースに加えて Command-Option-スペースでもキーボード配列を切り替えます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The keyboard layouts you can type with. Check the ones you want in the keyboard menu."
+msgstr "入力に使えるキーボード配列です。キーボードメニューに表示したいものにチェックを付けてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Opens Function Keys, where F-keys can open programs, documents and folders."
+msgstr "F キーでプログラム、書類、フォルダを開けるように設定する「ファンクションキー」を開きます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Try them here:"
+msgstr "ここで試してください:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Your keychains. A locked keychain's passwords can't be used until you unlock it."
+msgstr "キーチェーンの一覧です。ロックされたキーチェーンのパスワードは、ロックを解除するまで使えません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Unlock"
+msgstr "ロック解除"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Unlocks the keychain (it asks for its password) or locks it."
+msgstr "キーチェーンのロックを解除（パスワードを尋ねます）またはロックします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Make Default"
+msgstr "デフォルトにする"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Makes this keychain the one new passwords are kept in."
+msgstr "新しいパスワードを保存するキーチェーンにします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "What this keychain keeps, by name."
+msgstr "このキーチェーンに保存されている項目（名前順）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Remove…"
+msgstr "削除…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Removes the selected item from the keychain, for good."
+msgstr "選択した項目をキーチェーンから完全に削除します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Keychains:"
+msgstr "キーチェーン:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Items in “%1”:"
+msgstr "“%1” 内の項目:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Items:"
+msgstr "項目:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "There is no keyring running, so there are no keychains."
+msgstr "キーリングが動作していないため、キーチェーンがありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Locked: unlock it to use or change its items."
+msgstr "ロック中: 項目を使ったり変更したりするにはロックを解除してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "  (locked)"
+msgstr "  （ロック中）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "  – default"
+msgstr "  – デフォルト"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "(no name)"
+msgstr "（名前なし）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Remove “%1” from the keychain? Its password can't be brought back."
+msgstr "“%1” をキーチェーンから削除しますか？そのパスワードは元に戻せません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Remove"
+msgstr "削除"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lock"
+msgstr "ロック"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Number Format"
+msgstr "数値の書式"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses how numbers, money, dates and measurements are written. Type to find one."
+msgstr "数値、通貨、日付、単位の書き方を選びます。入力して検索できます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the language programs use and how lists are sorted. Type to find one."
+msgstr "プログラムで使う言語とリストの並べ替え方を選びます。入力して検索できます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Programs you open after your next login use it."
+msgstr "次回のログイン後に開いたプログラムから適用されます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "That language couldn't be added to the system."
+msgstr "その言語をシステムに追加できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Your choice couldn't be saved."
+msgstr "選択内容を保存できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Virtual memory lets programs use more memory than the computer has, keeping what they use least on the startup disk."
+msgstr "仮想メモリを使うと、プログラムはコンピュータの実メモリより多くのメモリを使えます。あまり使わない部分は起動ディスクに置かれます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "How much of the startup disk virtual memory may use."
+msgstr "仮想メモリが使える起動ディスクの容量。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Quit the biggest program before memory runs out"
+msgstr "メモリが不足する前に最も大きいプログラムを終了"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "When memory and virtual memory are nearly full, quits the program using the most, instead of letting the computer stop responding (earlyoom)."
+msgstr "メモリと仮想メモリがほぼいっぱいになったとき、コンピュータが応答しなくなる代わりに、最も多くメモリを使っているプログラムを終了します（earlyoom）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Compressed Memory keeps memory that hasn't been used for a while compressed in RAM, so there is room for more before anything goes to the disk."
+msgstr "メモリ圧縮は、しばらく使われていないメモリを RAM 内で圧縮し、ディスクを使う前により多くの領域を確保します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Use up to:"
+msgstr "使用量の上限:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "a quarter of memory"
+msgstr "メモリの 4 分の 1"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "half of memory"
+msgstr "メモリの半分"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "three quarters of memory"
+msgstr "メモリの 4 分の 3"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "all of memory"
+msgstr "メモリのすべて"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The most of the computer's memory Compressed Memory may hold. It only takes what it needs."
+msgstr "メモリ圧縮が使えるメモリの上限です。必要な分だけ使います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A RAM Disk is a disk made of memory: very fast, and emptied when the computer shuts down unless it is saved."
+msgstr "RAM ディスクはメモリで作るディスクです。非常に高速ですが、保存しない限りシステム終了時に空になります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "How much memory the RAM Disk may hold."
+msgstr "RAM ディスクが使えるメモリの量。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Save on Shut Down"
+msgstr "システム終了時に保存"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Keeps what's on the RAM Disk when the computer shuts down, and puts it back at startup."
+msgstr "システム終了時に RAM ディスクの内容を保存し、起動時に元に戻します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Use Defaults"
+msgstr "デフォルトを使用"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Virtual memory on, the out-of-memory guard on, Compressed Memory off, and no RAM Disk."
+msgstr "仮想メモリ入、メモリ不足時の保護入、メモリ圧縮切、RAM ディスクなし。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The memory settings couldn't be read."
+msgstr "メモリの設定を読み込めませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Disk Cache"
+msgstr "ディスクキャッシュ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The system sizes the disk cache by itself."
+msgstr "ディスクキャッシュのサイズはシステムが自動的に決めます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Virtual Memory"
+msgstr "仮想メモリ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Virtual memory is off."
+msgstr "仮想メモリは切です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "(earlyoom isn't installed)"
+msgstr "（earlyoom がインストールされていません）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Compressed Memory"
+msgstr "メモリ圧縮"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Needs systemd-zram-generator, which isn't installed."
+msgstr "systemd-zram-generator が必要ですが、インストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Set up, but not running."
+msgstr "設定済みですが、動作していません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Compressed Memory is off."
+msgstr "メモリ圧縮は切です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "RAM Disk"
+msgstr "RAM ディスク"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "One moment…"
+msgstr "お待ちください…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how big everything on this screen is drawn; each screen has its own. At 1.25×, 1.5× and 1.75× the pixel art stays sharp, but some of its dots are a screen pixel bigger than others; at Normal, 2× and 3× every dot is the same."
+msgstr "この画面に描かれるものの大きさを設定します。画面ごとに設定できます。1.25×、1.5×、1.75× ではピクセルアートはくっきりしたままですが、一部の点が他より 1 ピクセル大きくなります。標準、2×、3× ではすべての点が同じ大きさです。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows the same picture on every screen."
+msgstr "すべての画面に同じ映像を表示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The resolutions this screen can show. Click one to use it."
+msgstr "この画面で表示できる解像度です。クリックすると使用します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Pixel size:"
+msgstr "ピクセルサイズ:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Arrangement"
+msgstr "配置"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Mirror Displays"
+msgstr "ディスプレイをミラーリング"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menu Bar on Every Display"
+msgstr "すべてのディスプレイにメニューバー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows the menu bar at the top of every screen, not only the main one. Its menus open on the screen whose menu bar you click."
+msgstr "メインの画面だけでなく、すべての画面の上端にメニューバーを表示します。メニューはクリックしたメニューバーの画面に開きます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Main Display"
+msgstr "メインディスプレイ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Where the desktop icons live. The menu bar's home is here too."
+msgstr "デスクトップのアイコンを置く画面です。メニューバーの本来の場所もここです。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Resolution"
+msgstr "解像度"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Normal"
+msgstr "標準"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Large (2×)"
+msgstr "大（2×）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Larger (3×)"
+msgstr "特大（3×）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Rotation"
+msgstr "回転"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Rotates this screen. 90° and 270° turn it sideways, for a tablet or a monitor on its side."
+msgstr "この画面を回転します。90° と 270° ではタブレットや縦置きモニタ用に横向きにします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A nested session's rotation is not used at the next boot."
+msgstr "入れ子のセッションの回転は、次回の起動には使われません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The login screen and boot splash follow the main screen."
+msgstr "ログイン画面と起動画面はメイン画面に従います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The login screen and boot splash were not changed."
+msgstr "ログイン画面と起動画面は変更されませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Changes take effect at once."
+msgstr "変更はすぐに有効になります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "In a window (nested), the resolution is the window's size."
+msgstr "ウインドウ内（入れ子）では、解像度はウインドウのサイズです。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "After Dark Modules"
+msgstr "After Dark モジュール"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Start the screen saver when inactive for"
+msgstr "スクリーンセーバを開始するまでの時間"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "After Dark"
+msgstr "After Dark"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The After Dark modules you have imported. Choose one to use."
+msgstr "読み込んだ After Dark モジュールです。使うものを選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Import…"
+msgstr "読み込む…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Imports an After Dark disk image or archive. Drop a folder of modules on the panel instead."
+msgstr "After Dark のディスクイメージやアーカイブを読み込みます。モジュールのフォルダをパネルにドロップすることもできます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A preview of the chosen screen saver."
+msgstr "選んだスクリーンセーバのプレビュー。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Ask for my password to wake"
+msgstr "復帰時にパスワードを要求"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "It shows until the display sleeps (Nap Time)."
+msgstr "ディスプレイがスリープするまで表示されます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A window filling a screen keeps it away from that one."
+msgstr "全画面のウインドウがある画面には出ません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses what the screen shows while you aren't using the computer."
+msgstr "コンピュータを使っていないときに画面に表示するものを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how long the computer waits, while you aren't using it, before the screen saver starts."
+msgstr "コンピュータを使っていないとき、スクリーンセーバが始まるまでの待ち時間を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Asks for your login password before the screen saver or sleep gives the screen back."
+msgstr "スクリーンセーバやスリープから画面に戻るときに、ログインパスワードを尋ねます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "After Dark is not installed."
+msgstr "After Dark がインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "After Dark could not start."
+msgstr "After Dark を起動できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The importer could not start."
+msgstr "読み込みツールを起動できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The import took too long."
+msgstr "読み込みに時間がかかりすぎました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "This module did not start."
+msgstr "このモジュールは起動しませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The After Dark module list could not be read."
+msgstr "After Dark モジュールの一覧を読み込めませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Drop a disk image here."
+msgstr "ディスクイメージをここにドロップ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Import After Dark Modules"
+msgstr "After Dark モジュールを読み込む"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Importing replaces the After Dark modules already imported. Continue?"
+msgstr "読み込むと、すでに読み込んである After Dark モジュールは置き換えられます。続けますか？"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Import"
+msgstr "読み込む"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Importing…"
+msgstr "読み込み中…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The import did not work."
+msgstr "読み込みに失敗しました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The import finished."
+msgstr "読み込みが完了しました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lets other ZacOS computers see this screen, or stops letting them."
+msgstr "他の ZacOS コンピュータにこの画面を見せるかどうかを切り替えます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Ask before someone views my screen"
+msgstr "画面を見られる前に確認する"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows an alert to Allow or Deny each computer that connects."
+msgstr "接続してくるコンピュータごとに、許可するか拒否するかの警告を表示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Anyone who knows your login password will be able to see your screen without asking you first. Turn off asking?"
+msgstr "ログインパスワードを知っている人は、確認なしにあなたの画面を見られるようになります。確認を切にしますか？"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Let them control the mouse and keyboard"
+msgstr "マウスとキーボードの操作を許可"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Without this, other computers can watch but not click or type."
+msgstr "これを切にすると、他のコンピュータは画面を見ることはできますが、クリックや入力はできません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Changing this disconnects the computers viewing this screen now."
+msgstr "これを変更すると、現在この画面を見ているコンピュータの接続が解除されます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Change"
+msgstr "変更"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Let them hear this computer’s sound"
+msgstr "このコンピュータの音を聞けるようにする"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Plays what this computer plays on theirs too, while they view the screen."
+msgstr "画面を見ている間、このコンピュータで再生している音を相手のコンピュータでも再生します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Start Screen Sharing when I log in"
+msgstr "ログイン時に画面共有を開始"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Turns screen sharing on each time you log in."
+msgstr "ログインするたびに画面共有を入にします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The login setting couldn’t be changed."
+msgstr "ログインの設定を変更できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The password you log in with"
+msgstr "ログインに使うパスワード"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Screen sharing is shutting down…"
+msgstr "画面共有を終了しています…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Screen sharing is starting up…"
+msgstr "画面共有を開始しています…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Screen sharing on. Click Stop to prevent other computers from seeing this screen."
+msgstr "画面共有は入です。他のコンピュータからこの画面が見えないようにするには「停止」をクリックしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Screen sharing off. Click Start to let other ZacOS computers see this screen."
+msgstr "画面共有は切です。他の ZacOS コンピュータにこの画面を見せるには「開始」をクリックしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Certificate:"
+msgstr "証明書:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Made when you first click Start"
+msgstr "最初に「開始」をクリックしたときに作成"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Screen Sharing’s server isn’t installed."
+msgstr "画面共有のサーバがインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "It didn’t start."
+msgstr "起動しませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The screen sharing settings couldn’t be saved."
+msgstr "画面共有の設定を保存できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "It stopped."
+msgstr "停止しました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The computers viewing this screen now."
+msgstr "現在この画面を見ているコンピュータ。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Disconnects the selected computer."
+msgstr "選択したコンピュータの接続を解除します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 — %2 since %3"
+msgstr "%1 — %3 から %2"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No one is viewing this screen."
+msgstr "この画面を見ている人はいません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Screen sharing is off."
+msgstr "画面共有は切です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connected Computers"
+msgstr "接続中のコンピュータ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Disconnect %1? It will stop seeing this screen."
+msgstr "%1 の接続を解除しますか？この画面は見えなくなります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Screen sharing isn’t on."
+msgstr "画面共有は入になっていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Other ZacOS computers sharing their screens. Click one, then Connect."
+msgstr "画面を共有している他の ZacOS コンピュータです。1 つクリックしてから「接続」をクリックしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Another computer’s name or IP address, to connect to one not in the list."
+msgstr "一覧にないコンピュータに接続するための、そのコンピュータの名前または IP アドレス。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows the other computer’s screen here, full screen. Control-Option-Escape switches between full screen and a window."
+msgstr "相手のコンピュータの画面をここにフルスクリーンで表示します。Control-Option-Escape でフルスクリーンとウインドウを切り替えます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Looking for ZacOS computers sharing their screens…"
+msgstr "画面を共有している ZacOS コンピュータを探しています…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shared Screens"
+msgstr "共有画面"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Address:"
+msgstr "アドレス:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a computer in the list, or type its name or address."
+msgstr "一覧からコンピュータを選ぶか、名前またはアドレスを入力してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Screen Sharing’s viewer isn’t installed."
+msgstr "画面共有のビューアがインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sound Devices"
+msgstr "サウンドデバイス"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Volume"
+msgstr "音量"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Alert Volume"
+msgstr "警告音の音量"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sound Input"
+msgstr "サウンド入力"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Output:"
+msgstr "出力:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Reading sound outputs..."
+msgstr "サウンド出力を読み込んでいます..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Input:"
+msgstr "入力:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Reading sound inputs..."
+msgstr "サウンド入力を読み込んでいます..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Quiet"
+msgstr "小"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Mute"
+msgstr "消音"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sound:"
+msgstr "サウンド:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how loud the computer plays sound."
+msgstr "コンピュータの音量を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how much sound comes from the left and right speakers."
+msgstr "左右のスピーカーの音のバランスを設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how loud alert sounds are, compared with other sound."
+msgstr "他の音と比べた警告音の大きさを設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the sound the computer plays for an alert."
+msgstr "警告のときに鳴らす音を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Turns all sound off. Click again to turn it back on."
+msgstr "すべての音を消します。もう一度クリックすると元に戻ります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the speakers or headphones that play sound."
+msgstr "音を再生するスピーカーやヘッドフォンを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the microphone or line input that records sound."
+msgstr "録音に使うマイクやライン入力を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No sound outputs available"
+msgstr "使えるサウンド出力がありません"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a sound output"
+msgstr "サウンド出力を選んでください"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No sound inputs available"
+msgstr "使えるサウンド入力がありません"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a sound input"
+msgstr "サウンド入力を選んでください"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Changing sound output..."
+msgstr "サウンド出力を変更しています..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No sound outputs are available."
+msgstr "使えるサウンド出力がありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a sound output and an input source."
+msgstr "サウンド出力と入力ソースを選んでください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The sound server did not respond in time."
+msgstr "サウンドサーバが時間内に応答しませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "An output change is already in progress."
+msgstr "出力の変更がすでに進行中です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No sound output was selected."
+msgstr "サウンド出力が選ばれていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The sound output changed, but the new output did not appear."
+msgstr "サウンド出力は変更されましたが、新しい出力が表示されませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "An input change is already in progress."
+msgstr "入力の変更がすでに進行中です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No sound input was selected."
+msgstr "サウンド入力が選ばれていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No valid sound output or volume was selected."
+msgstr "有効なサウンド出力または音量が選ばれていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Speaker balance is available only for stereo outputs."
+msgstr "スピーカーのバランスはステレオ出力でのみ使えます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Classic Voice"
+msgstr "クラシック音声"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Modern Voice"
+msgstr "モダン音声"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Neural Voice"
+msgstr "ニューラル音声"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Speak With"
+msgstr "使用する音声"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Rate"
+msgstr "速度"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Talking Alerts"
+msgstr "しゃべる警告"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Reading voices…"
+msgstr "音声を読み込んでいます…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Download…"
+msgstr "入手…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Classic voice"
+msgstr "クラシック音声"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Modern voice"
+msgstr "モダン音声"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Neural voice"
+msgstr "ニューラル音声"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Which list speaks for Talking Alerts and reading."
+msgstr "しゃべる警告と読み上げに使う一覧。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Try Voice"
+msgstr "音声を試す"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Speak the text of alerts"
+msgstr "警告のテキストを読み上げる"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the Classic voice ZacOS speaks with."
+msgstr "ZacOS が使うクラシック音声を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the Modern voice ZacOS speaks with."
+msgstr "ZacOS が使うモダン音声を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the Neural voice ZacOS speaks with."
+msgstr "ZacOS が使うニューラル音声を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Speaks a sentence in the chosen list's voice and rate."
+msgstr "選んだ一覧の音声と速度で文を読み上げます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how fast the voice speaks."
+msgstr "読み上げの速さを設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "When an alert isn't answered after a moment, it speaks its message."
+msgstr "警告にしばらく応答がないと、そのメッセージを読み上げます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Amy and Ryan are installed."
+msgstr "Amy と Ryan がインストールされています。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Speech needs speech-dispatcher, which isn't installed."
+msgstr "スピーチには speech-dispatcher が必要ですが、インストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Default voice"
+msgstr "デフォルトの音声"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "English"
+msgstr "英語"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No modern voices"
+msgstr "モダン音声がありません"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Starting neural voices…"
+msgstr "ニューラル音声を開始しています…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No neural voices"
+msgstr "ニューラル音声がありません"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Modern voices need the rhvoice-english and speech-dispatcher-rhvoice packages."
+msgstr "モダン音声には rhvoice-english などが必要です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Neural voices fetch about %1 MB: Piper plus Amy (female) and Ryan (male)."
+msgstr "ニューラル音声は約 %1 MB（Piper と Amy、Ryan）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Amy and Ryan come from rhasspy/piper-voices; Ryan's dataset is CC BY-NC-SA 4.0."
+msgstr "音声: piper-voices（Ryan は CC BY-NC-SA 4.0）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "There is no Piper build for this computer."
+msgstr "このコンピュータ用の Piper のビルドはありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Downloading…"
+msgstr "ダウンロード中…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Downloading… %1 of %2 MB"
+msgstr "ダウンロード中… %2 MB 中 %1 MB"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The download could not be saved. Try again later."
+msgstr "ダウンロードしたものを保存できませんでした。あとでもう一度試してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The Piper archive would not unpack. Try again later."
+msgstr "Piper のアーカイブを展開できませんでした。あとでもう一度試してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The helper script could not be saved. Try again later."
+msgstr "ヘルパースクリプトを保存できませんでした。あとでもう一度試してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The speech module could not be saved. Try again later."
+msgstr "スピーチモジュールを保存できませんでした。あとでもう一度試してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "speechd.conf could not be updated. Try again later."
+msgstr "speechd.conf を更新できませんでした。あとでもう一度試してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Try Again"
+msgstr "再試行"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 stopped with status %2."
+msgstr "%1 はステータス %2 で停止しました。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1 couldn't be run."
+msgstr "%1 を実行できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The systems this computer can start up from. Click one to start from it next time."
+msgstr "このコンピュータが起動できるシステムです。クリックすると次回そこから起動します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Show every version"
+msgstr "すべてのバージョンを表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lists every installed version of each system, not just the newest."
+msgstr "最新のものだけでなく、各システムのインストールされているすべてのバージョンを表示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Look for Other Systems"
+msgstr "ほかのシステムを探す"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Looks on every disk for other systems to start up from."
+msgstr "すべてのディスクから、起動できるほかのシステムを探します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Restarts the computer from the selected system."
+msgstr "選択したシステムでコンピュータを再起動します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the Mac OS disk that Classic starts up from."
+msgstr "クラシック環境の起動に使う Mac OS ディスクを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Old Dog starts up with:"
+msgstr "Old Dog の起動ディスク:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Old Dog's launcher"
+msgstr "Old Dog のランチャー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Old Dog has no disk with a System Folder."
+msgstr "Old Dog にはシステムフォルダのあるディスクがありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Restart the computer now?"
+msgstr "今すぐコンピュータを再起動しますか？"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Restart the computer now? It will start up with “%1”."
+msgstr "今すぐコンピュータを再起動しますか？“%1” で起動します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Select the system you want to start up with:"
+msgstr "起動に使うシステムを選んでください:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No tablet is connected."
+msgstr "タブレットが接続されていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connected Tablet"
+msgstr "接続中のタブレット"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Map the Tablet To"
+msgstr "タブレットの割り当て先"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Orientation"
+msgstr "向き"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The main display (with the menu bar)"
+msgstr "メインディスプレイ（メニューバーのある画面）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "All screens together"
+msgstr "すべての画面をまとめて"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "ExpressKeys on the left (right-handed)"
+msgstr "ExpressKeys を左側に（右利き）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "ExpressKeys on the right (left-handed)"
+msgstr "ExpressKeys を右側に（左利き）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The whole tablet covers the screen chosen here."
+msgstr "タブレット全体が、ここで選んだ画面に対応します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "nmcli isn't installed."
+msgstr "nmcli がインストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "nmcli didn't answer."
+msgstr "nmcli が応答しませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Other Network"
+msgstr "その他のネットワーク"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Join Network"
+msgstr "ネットワークに接続"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The name of the Wi-Fi network to join."
+msgstr "接続する Wi-Fi ネットワークの名前。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the kind of security the network uses."
+msgstr "ネットワークが使うセキュリティの種類を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Security:"
+msgstr "セキュリティ:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "WPA/WPA2 Personal"
+msgstr "WPA/WPA2 パーソナル"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "WPA3 Personal"
+msgstr "WPA3 パーソナル"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The network's password. It is kept by the system, never put on a command line."
+msgstr "ネットワークのパスワードです。システムが保管し、コマンドラインに渡されることはありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Show password"
+msgstr "パスワードを表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows the password as you type it."
+msgstr "入力中のパスワードを表示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Join"
+msgstr "接続"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Enter the name of the network to join."
+msgstr "接続するネットワークの名前を入力してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The network “%1” needs a password."
+msgstr "ネットワーク “%1” にはパスワードが必要です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Network name:"
+msgstr "ネットワーク名:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses how this computer gets an IPv6 address, or turns IPv6 off."
+msgstr "このコンピュータが IPv6 アドレスを取得する方法を選ぶか、IPv6 を切にします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Automatic"
+msgstr "自動"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Link-local only"
+msgstr "リンクローカルのみ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Use only the name servers set here"
+msgstr "ここで設定したネームサーバだけを使う"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Uses only the name servers in the TCP/IP window, ignoring those the network suggests."
+msgstr "ネットワークが提案するものを無視し、TCP/IP ウインドウのネームサーバだけを使います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connect automatically"
+msgstr "自動的に接続"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connects to this network whenever it is in range."
+msgstr "このネットワークが範囲内にあるときはいつも接続します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Local network only, not for the Internet"
+msgstr "ローカルネットワークのみ（インターネットには使わない）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "For a network of nearby computers with no way to the Internet: Internet traffic goes through your other connections instead."
+msgstr "インターネットにつながらない近くのコンピュータのネットワーク用です。インターネットの通信は他の接続を使います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Private Wi-Fi address"
+msgstr "プライベート Wi-Fi アドレス"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Uses a different hardware address on this network, so it is harder to track the computer."
+msgstr "このネットワークでは別のハードウェアアドレスを使い、コンピュータを追跡されにくくします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A different hardware address for each network, so"
+msgstr "ネットワークごとに別のハードウェアアドレスを使い、"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "networks can't follow this computer from one to the next."
+msgstr "ネットワーク間でこのコンピュータを追跡されないようにします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Info"
+msgstr "情報"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connect via:"
+msgstr "接続方法:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Network:"
+msgstr "ネットワーク:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Configure:"
+msgstr "設定方法:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Manually"
+msgstr "手入力"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Using DHCP Server"
+msgstr "DHCP サーバを参照"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Info…"
+msgstr "情報…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows this computer's addresses on the network."
+msgstr "このコンピュータのネットワーク上のアドレスを表示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Options…"
+msgstr "オプション…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets IPv6, private Wi-Fi addresses and automatic connection."
+msgstr "IPv6、プライベート Wi-Fi アドレス、自動接続を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Setup"
+msgstr "設定"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Subnet mask:"
+msgstr "サブネットマスク:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Router address:"
+msgstr "ルータアドレス:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Name server addr.:"
+msgstr "ネームサーバアドレス:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Search domains:"
+msgstr "検索ドメイン名:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses how this computer connects to the network: Ethernet or Wi-Fi."
+msgstr "このコンピュータのネットワーク接続方法（Ethernet または Wi-Fi）を選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the Wi-Fi network to join, or turns Wi-Fi on or off."
+msgstr "接続する Wi-Fi ネットワークを選ぶか、Wi-Fi を入／切にします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses whether the network gives this computer its address (DHCP) or you type it in (Manually)."
+msgstr "アドレスをネットワークから取得するか（DHCP）、手入力するかを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "This computer's IP address."
+msgstr "このコンピュータの IP アドレス。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The subnet mask: which addresses are on the local network."
+msgstr "サブネットマスク: ローカルネットワークに含まれるアドレスの範囲。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The address of the router that reaches other networks."
+msgstr "他のネットワークにつながるルータのアドレス。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The name servers, one address per line, that turn names into addresses."
+msgstr "名前をアドレスに変換するネームサーバ（1 行に 1 つ）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Domains tried after a short name, one per line."
+msgstr "短い名前のあとに試すドメイン（1 行に 1 つ）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No network interfaces"
+msgstr "ネットワークインターフェイスがありません"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Not available"
+msgstr "利用できません"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Save changes to the current configuration?"
+msgstr "現在の設定への変更を保存しますか？"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Don’t Save"
+msgstr "保存しない"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The IP address must be four numbers from 0 to 255 separated by periods, such as 192.168.1.20."
+msgstr "IP アドレスは 192.168.1.20 のように、0〜255 の 4 つの数字をピリオドで区切って入力してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The subnet mask isn’t valid. It is usually 255.255.255.0."
+msgstr "サブネットマスクが無効です。通常は 255.255.255.0 です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The router address isn’t a valid IP address."
+msgstr "ルータアドレスが有効な IP アドレスではありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "“%1” isn’t a valid name server address."
+msgstr "“%1” は有効なネームサーバアドレスではありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The configuration couldn’t be saved. %1"
+msgstr "設定を保存できませんでした。%1"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Applying the new configuration…"
+msgstr "新しい設定を適用しています…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Wi-Fi Off"
+msgstr "Wi-Fi 切"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Turn Wi-Fi On"
+msgstr "Wi-Fi を入にする"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a Network"
+msgstr "ネットワークを選択"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Other Network…"
+msgstr "その他のネットワーク…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Turn Wi-Fi Off"
+msgstr "Wi-Fi を切にする"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Turning Wi-Fi on…"
+msgstr "Wi-Fi を入にしています…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Turning Wi-Fi off…"
+msgstr "Wi-Fi を切にしています…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "NetworkManager isn’t running, so TCP/IP can’t be set up here."
+msgstr "NetworkManager が動作していないため、ここでは TCP/IP を設定できません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "There are no network interfaces."
+msgstr "ネットワークインターフェイスがありません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Wi-Fi is off."
+msgstr "Wi-Fi は切です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connected. This network wants you to sign in: open a web page."
+msgstr "接続済み。このネットワークではサインインが必要です。Web ページを開いてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connected, for the local network only."
+msgstr "接続済み（ローカルネットワークのみ）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Connected, but no Internet here. Only for nearby computers? See Options…"
+msgstr "接続済みですが、インターネットにはつながっていません。近くのコンピュータ専用ですか？「オプション…」を参照してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Wi-Fi isn’t available."
+msgstr "Wi-Fi は利用できません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No cable is connected."
+msgstr "ケーブルが接続されていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Not connected to a network."
+msgstr "ネットワークに接続していません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Hardware address:"
+msgstr "ハードウェアアドレス:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Signal:"
+msgstr "信号:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "%1  (mask %2)"
+msgstr "%1  （マスク %2）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "IP address:"
+msgstr "IP アドレス:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Name servers:"
+msgstr "ネームサーバ:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "IPv6 addresses:"
+msgstr "IPv6 アドレス:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Inherited"
+msgstr "継承"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Custom"
+msgstr "カスタム"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Theme Editor"
+msgstr "テーマエディタ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The theme's name, as the Appearance panel lists it."
+msgstr "「アピアランス」パネルの一覧に表示されるテーマの名前。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Light Palette"
+msgstr "ライト配色"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Starts the window and menu colours from Platinum's light greys."
+msgstr "ウインドウとメニューの色を Platinum の明るいグレイから始めます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dark Palette"
+msgstr "ダーク配色"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Starts the window, menu and program colours from a dark grey palette."
+msgstr "ウインドウ、メニュー、プログラムの色を暗いグレイの配色から始めます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Delete Theme..."
+msgstr "テーマを削除..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Removes a theme made with this editor. Imported themes are kept."
+msgstr "このエディタで作ったテーマを削除します。読み込んだテーマは残ります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Delete Theme"
+msgstr "テーマを削除"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Closes without saving your changes."
+msgstr "変更を保存せずに閉じます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Saves the theme and uses it at once."
+msgstr "テーマを保存してすぐに使います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Duplicate..."
+msgstr "複製..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Saves these settings as a new theme, leaving this one as it is."
+msgstr "この設定を新しいテーマとして保存します。このテーマはそのまま残ります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Duplicate Theme"
+msgstr "テーマを複製"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Name of the copy:"
+msgstr "コピーの名前:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Artwork..."
+msgstr "アートワーク..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses each title bar, button, frame and menu picture: imported, Platinum or your own image."
+msgstr "タイトルバー、ボタン、枠、メニューのピクチャをそれぞれ選びます（読み込んだもの、Platinum、自分の画像）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "How the theme will look: its menu bar, an open menu and a window."
+msgstr "テーマの見た目のプレビュー: メニューバー、開いたメニュー、ウインドウ。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The title bar's background colour."
+msgstr "タイトルバーの背景色。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Stripe light"
+msgstr "ストライプ（明）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The light lines across an active title bar."
+msgstr "アクティブなタイトルバーを横切る明るい線。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Stripe dark"
+msgstr "ストライプ（暗）"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The shadow lines under the light stripes."
+msgstr "明るいストライプの下の影の線。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Title text"
+msgstr "タイトルの文字"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The window title's colour. Inactive titles are dimmed from it."
+msgstr "ウインドウタイトルの色。非アクティブのタイトルはこれを薄くした色になります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Face"
+msgstr "面"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The window frame's face colour."
+msgstr "ウインドウの枠の面の色。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Highlight"
+msgstr "ハイライト"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The frame's lit top and left edge."
+msgstr "枠の上辺と左辺の明るい部分。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shadow"
+msgstr "影"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The frame's shaded bottom and right edge."
+msgstr "枠の下辺と右辺の影の部分。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Border"
+msgstr "境界線"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The outline around a window."
+msgstr "ウインドウの周りの輪郭線。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menu bar"
+msgstr "メニューバー"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The menu bar's background."
+msgstr "メニューバーの背景。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Bar text"
+msgstr "バーの文字"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The menu bar's titles."
+msgstr "メニューバーのタイトル。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menu face"
+msgstr "メニューの面"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The background of pull-down menus."
+msgstr "プルダウンメニューの背景。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menu text"
+msgstr "メニューの文字"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Menu commands and shortcuts."
+msgstr "メニューのコマンドとショートカット。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Accent:"
+msgstr "アクセント:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Colours scroll bars, sliders, progress bars and selected menu items."
+msgstr "スクロールバー、スライダ、プログレスバー、選択したメニュー項目の色。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Highlight:"
+msgstr "強調表示:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The colour of selected text."
+msgstr "選択したテキストの色。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Pattern:"
+msgstr "パターン:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The tile that covers the desktop."
+msgstr "デスクトップを覆うタイル。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Picture:"
+msgstr "ピクチャ:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A picture for the desktop, over its pattern."
+msgstr "パターンの上に表示するデスクトップのピクチャ。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "How the desktop picture fills the screen."
+msgstr "デスクトップピクチャを画面にどう配置するか。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sound set:"
+msgstr "サウンドセット:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The sounds menus, windows and controls make."
+msgstr "メニュー、ウインドウ、コントロールが出す音。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Alert:"
+msgstr "警告音:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The sound alerts play."
+msgstr "警告で鳴らす音。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "System Font"
+msgstr "システムフォント"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Text:"
+msgstr "テキスト:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The typeface programs use. Programs already open change when opened again."
+msgstr "プログラムで使う書体。開いているプログラムは、開き直すと変わります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Welcome to ZacOS"
+msgstr "ZacOS へようこそ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "New"
+msgstr "新規"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Theme name:"
+msgstr "テーマ名:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Window Title"
+msgstr "ウインドウタイトル"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Window Frame"
+msgstr "ウインドウの枠"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Window Artwork"
+msgstr "ウインドウのアートワーク"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A piece of the window or menu chrome to paint."
+msgstr "描くウインドウまたはメニューのクロームの部品。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Use Imported"
+msgstr "読み込んだものを使う"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Uses the artwork from the imported theme this copy is linked to."
+msgstr "このコピーのリンク先である読み込みテーマのアートワークを使います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Draws this part with the palette's flat Platinum paint."
+msgstr "この部品を配色の平坦な Platinum 塗りで描きます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose Image..."
+msgstr "画像を選択..."
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Uses a PNG, JPEG or other picture for this part."
+msgstr "この部品に PNG、JPEG などのピクチャを使います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "All Imported"
+msgstr "すべて読み込んだもの"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "All Platinum"
+msgstr "すべて Platinum"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets every part at once: the import's artwork where it has one, or flat Platinum paint."
+msgstr "すべての部品を一度に設定します: 読み込みテーマにアートワークがあればそれを、なければ平坦な Platinum 塗りを使います。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Done"
+msgstr "完了"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The selected part. A checked pattern means transparency."
+msgstr "選択した部品。市松模様は透明を表します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "That image could not be read, or is too large for a window tile (4096 pixels a side, about four megapixels)."
+msgstr "その画像は読み込めないか、ウインドウのタイルとしては大きすぎます（1 辺 4096 ピクセル、約 4 メガピクセルまで）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Title-bar button art must be at most 64 by 64 pixels; larger art is scaled down."
+msgstr "タイトルバーのボタンのアートは 64×64 ピクセル以下にしてください。大きいものは縮小されます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Title-bar art must be at most 2048 by 256 pixels."
+msgstr "タイトルバーのアートは 2048×256 ピクセル以下にしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Platinum paint"
+msgstr "Platinum 塗り"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No artwork"
+msgstr "アートワークなし"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Window artwork"
+msgstr "ウインドウのアートワーク"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Parts"
+msgstr "部品"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Tracking Speed"
+msgstr "軌跡の速さ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Use Trackpad for"
+msgstr "トラックパッドで行う操作"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Clicking"
+msgstr "クリック"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Dragging"
+msgstr "ドラッグ"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Drag Lock"
+msgstr "ドラッグロック"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Clicking: tap the pad to click. Dragging: tap twice and keep"
+msgstr "クリック: 軽く叩く。ドラッグ: 2 回叩いて指を置いたまま"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "your finger down to drag. Drag Lock: tap again to let go."
+msgstr "動かす。ドラッグロック: もう一度叩いて放す。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how fast the pointer moves when you move your finger on the trackpad."
+msgstr "トラックパッド上で指を動かしたときのポインタの速さを設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how quickly you must tap twice for a double-click."
+msgstr "ダブルクリックとみなす 2 回のタップの間隔を設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lets you tap the trackpad to click."
+msgstr "トラックパッドを軽く叩いてクリックできるようにします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lets you tap twice and slide your finger to drag."
+msgstr "2 回叩いて指を滑らせるとドラッグできるようにします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Keeps a drag going when you lift your finger, until you tap again."
+msgstr "指を離してもドラッグを続け、もう一度叩くまで保ちます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "You need an administrator's name and password for that."
+msgstr "それには管理者の名前とパスワードが必要です。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The Users control panel needs accountsservice, which isn't installed or running."
+msgstr "「ユーザ」コントロールパネルには accountsservice が必要ですが、インストールされていないか動作していません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "There is already an account with that short name."
+msgstr "そのショートネームのアカウントはすでにあります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "accountsservice gave no list of accounts."
+msgstr "accountsservice からアカウントの一覧を取得できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Limited accounts need malcontent, which isn't installed."
+msgstr "制限付きアカウントには malcontent が必要ですが、インストールされていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The people who can use this computer. Double-click one to change it."
+msgstr "このコンピュータを使える人です。ダブルクリックすると変更できます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "New User…"
+msgstr "新規ユーザ…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Makes an account for a new person."
+msgstr "新しい人のアカウントを作ります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Changes the selected person's name, picture, password or kind of account."
+msgstr "選択した人の名前、ピクチャ、パスワード、アカウントの種類を変更します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Delete…"
+msgstr "削除…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Deletes the selected person's account."
+msgstr "選択した人のアカウントを削除します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets up the Guest account and the login window's welcome message."
+msgstr "ゲストアカウントとログインウインドウのようこそメッセージを設定します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Administrator"
+msgstr "管理者"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Delete the account “%1”? Its home folder (%2) can be kept for an administrator to look through, or deleted with everything in it."
+msgstr "アカウント “%1” を削除しますか？ホームフォルダ（%2）は管理者が確認できるように残すか、中身ごと削除できます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Keep Home Folder"
+msgstr "ホームフォルダを残す"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Delete Everything"
+msgstr "すべて削除"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "People who use this computer:"
+msgstr "このコンピュータを使う人:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Looking for accounts…"
+msgstr "アカウントを探しています…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Can administer this computer."
+msgstr "このコンピュータを管理できます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "A standard account."
+msgstr "標準アカウント。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Can't log in."
+msgstr "ログインできません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Click an account to see it; New User… adds one."
+msgstr "アカウントをクリックすると表示します。「新規ユーザ…」で追加できます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The person's full name, shown at login."
+msgstr "ログイン時に表示される、その人のフルネーム。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The short name the system uses: lowercase letters, digits and - or _."
+msgstr "システムが使うショートネーム: 英小文字、数字、- または _。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the person's picture, shown at login."
+msgstr "ログイン時に表示される、その人のピクチャを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Choose a Picture"
+msgstr "ピクチャを選択"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The person's login password."
+msgstr "その人のログインパスワード。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Type the password again, to be sure it is right."
+msgstr "確認のため、パスワードをもう一度入力してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Can administer this computer"
+msgstr "このコンピュータを管理できる"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lets this person change system settings and install software."
+msgstr "この人がシステム設定を変更したり、ソフトウェアをインストールしたりできるようにします。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Can log in"
+msgstr "ログインできる"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Lets this person log in. Off: the account stays, but can't be used."
+msgstr "この人がログインできるようにします。切にすると、アカウントは残りますが使えません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Use only chosen programs"
+msgstr "選んだプログラムだけを使う"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Limits this person to the programs you choose. An administrator can undo it; not a security boundary: programs started some other way still run."
+msgstr "この人が使えるプログラムを、選んだものだけに制限します。管理者は元に戻せます。セキュリティ上の境界ではなく、他の方法で起動したプログラムは動作します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Programs…"
+msgstr "プログラム…"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Chooses the programs this person can use."
+msgstr "この人が使えるプログラムを選びます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Gives this person only the Sniffer's essential commands, which they can't turn off. For children and people new to computers."
+msgstr "この人には Sniffer の基本的なコマンドだけを表示し、本人は切にできません。子供やコンピュータに不慣れな人向けです。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Create"
+msgstr "作成"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Type the person's name."
+msgstr "その人の名前を入力してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The short name must start with a lowercase letter and have only lowercase letters, digits, - and _ (32 at most)."
+msgstr "ショートネームは英小文字で始め、英小文字、数字、-、_ だけを使ってください（32 文字まで）。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The two passwords aren't the same. Type the password again in both boxes."
+msgstr "2 つのパスワードが一致しません。両方の欄にもう一度入力してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Type a password for the new account, twice."
+msgstr "新しいアカウントのパスワードを 2 回入力してください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The account wasn't made."
+msgstr "アカウントは作成されませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The password couldn't be prepared."
+msgstr "パスワードを準備できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "New password:"
+msgstr "新しいパスワード:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Leave blank to keep it."
+msgstr "空欄のままにすると変更しません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The passwords don't match."
+msgstr "パスワードが一致しません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No programs chosen yet."
+msgstr "まだプログラムが選ばれていません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "The current program list couldn't be read; Programs… sets a new one."
+msgstr "現在のプログラムの一覧を読み込めませんでした。「プログラム…」で新しく設定できます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Check the programs this person can use."
+msgstr "この人が使えるプログラムにチェックを付けてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Programs %1 can use:"
+msgstr "%1 が使えるプログラム:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Only the applications in the Applications folder are listed."
+msgstr "アプリケーションフォルダ内のアプリケーションだけが表示されます。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Allow guests to log in"
+msgstr "ゲストのログインを許可"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Adds a Guest account with no password. Its home folder is emptied each time someone logs in as Guest."
+msgstr "パスワードのないゲストアカウントを追加します。ゲストとしてログインするたびにホームフォルダは空になります。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shown in the login window instead of \"Welcome to ZacOS 9.\" Leave it empty for the standard one."
+msgstr "ログインウインドウに「ZacOS 9 JA へようこそ。」の代わりに表示します。標準のものを使うには空のままにしてください。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "No password; nothing is kept between logins."
+msgstr "パスワードなし。ログイン間で何も保持されません。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Welcome message:"
+msgstr "ようこそメッセージ:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Remember recently used items"
+msgstr "最近使った項目を記憶"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Documents:"
+msgstr "書類:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Applications:"
+msgstr "アプリケーション:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Servers:"
+msgstr "サーバ:"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Show recent items as submenus"
+msgstr "最近使った項目をサブメニューで表示"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Could not save the recent-menu preference."
+msgstr "最近使った項目メニューの設定を保存できませんでした。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Turn this off to list recent items directly"
+msgstr "切にすると、最近使った項目を Zac メニューに"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "in the Zac menu, with their category."
+msgstr "種類とともに直接表示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Shows recent items in submenus of the Zac menu, rather than all in the menu itself."
+msgstr "最近使った項目を、Zac メニューに直接並べるのではなく、サブメニューに表示します。"
+
+#. Control panel label: looked up at draw time (zacos9_label)
+msgid "Sets how many recent items the Zac menu remembers."
+msgstr "Zac メニューが記憶する最近使った項目の数を設定します。"
+
+msgid ", "
+msgstr "、"
+
+msgid "locked"
+msgstr "ロック中です"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "up"
+msgstr "接続中"
+
+msgid "none"
+msgstr "なし"
+
+msgid "AM"
+msgstr "午前"
+
+msgid "PM"
+msgstr "午後"
+
+msgid "Connected."
+msgstr "接続済み。"
+
+msgid "Connected, with the address %1."
+msgstr "接続済み（アドレス %1）。"
+
+msgid "Connected to “%1”."
+msgstr "“%1” に接続済み。"
+
+msgid "Connected to “%1”, with the address %2."
+msgstr "“%1” に接続済み（アドレス %2）。"
+
+msgid "Interface Volume:"
+msgstr "操作音の音量:"
+
+msgid "Add sets to Appearance > Sound Sets"
+msgstr "サウンドセットは「アピアランス」▸「サウンドセット」フォルダに入れると追加できます"
+
+msgid "Add photos to Appearance > Wallpaper."
+msgstr "写真は「アピアランス」▸「デスクトップピクチャ」フォルダに入れると追加できます。"

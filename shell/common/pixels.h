@@ -16,6 +16,7 @@
 #include <utility>
 
 #include "draw.h"
+#include "i18n.h"
 #include "icons.h"
 #include "text.h"
 
@@ -92,7 +93,7 @@ struct Text {
 	plat_text *t = nullptr;
 	Text() = default;
 	Text(const QString &s, int max_width, pl_font font) {
-		t = text_render_font(s.toUtf8().constData(), max_width, font);
+		t = text_render_font(zacos9_label(s.toUtf8().constData()), max_width, font);
 	}
 	Text(const Text &) = delete;
 	Text &operator=(const Text &) = delete;
@@ -109,7 +110,9 @@ struct Text {
  * breaks in English, but Japanese has none: without this a paragraph is
  * one unbreakable word. A run wider than the line (a long URL, say) is cut
  * between characters rather than allowed to overflow. */
-inline QStringList wrapText(const QString &s, int width, pl_font font) {
+inline QStringList wrapText(const QString &in, int width, pl_font font) {
+	/* Translated whole, before it is cut into lines (zacos9_label). */
+	const QString s = QString::fromUtf8(zacos9_label(in.toUtf8().constData()));
 	/* A newline is a hard break, never a break opportunity to wrap across:
 	 * the bitmap fonts have no glyph for it, so one left inside a line
 	 * would draw as a missing-glyph box. A blank line stays as an empty

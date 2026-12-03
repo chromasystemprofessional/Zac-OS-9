@@ -17,6 +17,18 @@ void zacos9_i18n_init(void);
 const char *zacos9_tr(const char *msgid);
 const char *zacos9_trn(const char *singular, const char *plural, unsigned long n);
 
+/*
+ * Most control panels draw their labels, buttons, pop-ups and hints from
+ * plain literals, never marked with _(). A panel program turns this on once
+ * in main(), and every string it draws (Text, wrapText in pixels.h) is then
+ * looked up in the catalog as a whole: a literal with a translation shows
+ * translated, anything else (a user's name, a network) is drawn as it is.
+ * Off by default, so the Sniffer and the accessories never translate a
+ * file's name or what someone typed.
+ */
+void zacos9_i18n_labels(int on);
+const char *zacos9_label(const char *s);
+
 #ifndef _
 #define _(s) zacos9_tr(s)
 #endif

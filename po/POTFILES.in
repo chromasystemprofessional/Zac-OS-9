@@ -71,6 +71,7 @@ shell/panels/sound.cpp
 shell/panels/speech.cpp
 shell/panels/startupdisk.cpp
 shell/panels/tablet.cpp
+shell/panels/tcpip.cpp
 shell/panels/trackpad.cpp
 shell/panels/users.cpp
 shell/panels/zacmenu.cpp

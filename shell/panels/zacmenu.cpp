@@ -68,9 +68,11 @@ protected:
 	}
 
 private:
-	static constexpr int G = 26, ROW = PL_POPUP_H + 8, LABEL_W = 96;
+	static constexpr int G = 26, ROW = PL_POPUP_H + 8, LABEL_W = 120; /* room for アプリケーション: */
 	static constexpr int GROUP_H = 1 + PL_GROUP_MARGIN_TOP + 3 * ROW - 8 + PL_GROUP_MARGIN;
-	static constexpr int PANEL_H = G + GROUP_H + 12 + 2 * 12 + 8;
+	/* 10 px more than the bitmap letters needed: outline letters stand
+	 * taller, and the notes' first line ran into the checkbox. */
+	static constexpr int PANEL_H = G + GROUP_H + 12 + 2 * 12 + 8 + 10;
 	PanelPopup m_counts[3];
 	PanelCheckbox m_submenus;
 };

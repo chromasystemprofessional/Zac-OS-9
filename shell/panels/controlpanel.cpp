@@ -14,6 +14,7 @@ int main(int argc, char *argv[]) {
 	const QString which = argc > 1 ? QString::fromUtf8(argv[1]) : QString("mouse");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	zacos9_i18n_labels(1);
 	QApplication::setDoubleClickInterval(pl_double_click_ms());
 	/* Each panel is its own app to the menu bar (zacos9-mouse...). */
 	QGuiApplication::setDesktopFileName("zacos9-" + which);

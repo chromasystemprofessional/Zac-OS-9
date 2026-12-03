@@ -17,6 +17,7 @@ int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName(tr9("Appearance"));
 	QGuiApplication::setDesktopFileName("zacos9-appearance"); /* Wayland app_id */
 
