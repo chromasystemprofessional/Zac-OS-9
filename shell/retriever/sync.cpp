@@ -7,6 +7,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <memory>
+#include "tr.h"
 
 static QString confPath() {
 	return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/zacos9/retriever.conf";
@@ -53,7 +54,7 @@ static void copyNewer(const QString &from, const QString &to, std::function<void
 		const QString err = QString::fromUtf8(p->readAllStandardError()).trimmed().section('\n', -1);
 		p->deleteLater();
 		done(status == QProcess::NormalExit && code == 0 ? QString()
-			: err.isEmpty() ? QString("rsync stopped with status %1.").arg(code) : err);
+			: err.isEmpty() ? tr9("rsync stopped with status %1.").arg(code) : err);
 	});
 	QObject::connect(p, &QProcess::errorOccurred, [p, done](QProcess::ProcessError e) {
 		if (e == QProcess::FailedToStart) {
@@ -69,7 +70,7 @@ static void copyNewer(const QString &from, const QString &to, std::function<void
 void syncPair(const FolderPair &pair, std::function<void(const QString &)> done) {
 	for (const QString &dir : { pair.left, pair.right }) {
 		if (!QFileInfo(dir).isDir()) {
-			done(QString("“%1” can't be found.").arg(dir));
+			done(tr9("“%1” can't be found.").arg(dir));
 			return;
 		}
 	}

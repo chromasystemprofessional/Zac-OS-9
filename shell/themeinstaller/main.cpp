@@ -127,7 +127,7 @@ static bool runTool(const QString &program, const QStringList &arguments,
 	QObject::connect(&process, &QProcess::finished, &loop, &QEventLoop::quit);
 	QObject::connect(&process, &QProcess::errorOccurred, [&](QProcess::ProcessError e) {
 		if (e == QProcess::FailedToStart) {
-			*error = "Couldn't start " + QFileInfo(program).fileName() + ".";
+			*error = tr9("Couldn't start %1.").arg(QFileInfo(program).fileName());
 			loop.quit();
 		}
 	});
@@ -138,7 +138,7 @@ static bool runTool(const QString &program, const QStringList &arguments,
 	if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
 		const QString why = QString::fromUtf8(process.readAllStandardError()).trimmed();
 		if (error->isEmpty()) {
-			*error = why.isEmpty() ? "The Mac disk tool failed." : why;
+			*error = why.isEmpty() ? tr9("The Mac disk tool failed.") : why;
 		}
 		return false;
 	}
@@ -194,7 +194,7 @@ static QString oldDogImage() {
  * a file's fork at NAME/rsrc; a SheepShaver extfs copy keeps .rsrc/. */
 static bool copyMacTree(const QString &source, const QString &destination, QString *error) {
 	if (!QDir().mkpath(destination)) {
-		*error = "Couldn't create " + destination + ".";
+		*error = tr9("Couldn't create %1.").arg(destination);
 		return false;
 	}
 	const QFileInfoList entries = QDir(source).entryInfoList(
@@ -214,7 +214,7 @@ static bool copyMacTree(const QString &source, const QString &destination, QStri
 		}
 		QFile::remove(target);
 		if (!QFile::copy(entry.filePath(), target)) {
-			*error = "Couldn't copy " + name + " out of the Mac disk.";
+			*error = tr9("Couldn't copy %1 out of the Mac disk.").arg(name);
 			return false;
 		}
 	}
@@ -230,7 +230,7 @@ static bool copyMacTree(const QString &source, const QString &destination, QStri
 		const QString target = destination + "/.rsrc/" + file.fileName();
 		QFile::remove(target);
 		if (!QFile::copy(fork, target)) {
-			*error = "Couldn't copy " + file.fileName() + "'s resource fork.";
+			*error = tr9("Couldn't copy %1's resource fork.").arg(file.fileName());
 			return false;
 		}
 	}
@@ -242,7 +242,7 @@ static bool copyMacTree(const QString &source, const QString &destination, QStri
 			const QString target = destination + "/.rsrc/" + fork.fileName();
 			QFile::remove(target);
 			if (!QFile::copy(fork.filePath(), target)) {
-				*error = "Couldn't copy " + fork.fileName() + "'s resource fork.";
+				*error = tr9("Couldn't copy %1's resource fork.").arg(fork.fileName());
 				return false;
 			}
 		}
@@ -259,8 +259,8 @@ static bool importSystemFolder(QString *copiedTo, QString *error, bool replaceEx
 	const QString destination = QDir::homePath() + "/Classic/System Folder";
 	const QString image = oldDogImage();
 	if (image.isEmpty()) {
-		*error = "Old Dog's startup disk wasn't found. Choose it in the "
-			"Startup Disk control panel first.";
+		*error = tr9("Old Dog's startup disk wasn't found. Choose it in the "
+			"Startup Disk control panel first.");
 		return false;
 	}
 	QByteArray ignored;
@@ -275,8 +275,7 @@ static bool importSystemFolder(QString *copiedTo, QString *error, bool replaceEx
 			return true;
 		}
 		if (!replaceExisting) {
-			*error = destination + " already exists but has no readable System file; "
-				"leaving it alone.";
+			*error = tr9("%1 already exists but has no readable System file; leaving it alone.").arg(destination);
 			return false;
 		}
 	}
@@ -293,7 +292,7 @@ static bool importSystemFolder(QString *copiedTo, QString *error, bool replaceEx
 			*copiedTo = destination;
 			return true;
 		}
-		*error = "Couldn't move the copied System Folder into place.";
+		*error = tr9("Couldn't move the copied System Folder into place.");
 		QDir(staging).removeRecursively();
 		return false;
 	}
@@ -301,7 +300,7 @@ static bool importSystemFolder(QString *copiedTo, QString *error, bool replaceEx
 
 	const QString tool = macDisksTool();
 	if (tool.isEmpty()) {
-		*error = "The Mac disk tool (zacos9-mac-disks) isn't installed.";
+		*error = tr9("The Mac disk tool (zacos9-mac-disks) isn't installed.");
 		return false;
 	}
 	QByteArray output;
@@ -333,7 +332,7 @@ static bool importSystemFolder(QString *copiedTo, QString *error, bool replaceEx
 		}
 	}
 	if (folder.isEmpty()) {
-		*error = "The Mac disk has no System Folder on it.";
+		*error = tr9("The Mac disk has no System Folder on it.");
 		release();
 		return false;
 	}
@@ -342,7 +341,7 @@ static bool importSystemFolder(QString *copiedTo, QString *error, bool replaceEx
 		QDir(destination).removeRecursively();
 		ok = QDir().rename(staging, destination);
 		if (!ok) {
-			*error = "Couldn't move the copied System Folder into place.";
+			*error = tr9("Couldn't move the copied System Folder into place.");
 		}
 	}
 	if (!ok) {
@@ -360,7 +359,7 @@ static bool runExtractor(const QString &file, const QString &name, const QString
 		const QString &systemFolder, QString *error) {
 	const QString tool = extractorPath();
 	if (!QFileInfo(tool).isFile()) {
-		*error = "The theme extractor couldn't be found.";
+		*error = tr9("The theme extractor couldn't be found.");
 		return false;
 	}
 	QProcess process;
@@ -390,7 +389,7 @@ static bool runExtractor(const QString &file, const QString &name, const QString
 	QObject::connect(&process, &QProcess::finished, &loop, &QEventLoop::quit);
 	QObject::connect(&process, &QProcess::errorOccurred, [&](QProcess::ProcessError e) {
 		if (e == QProcess::FailedToStart) {
-			*error = "Couldn't start python3.";
+			*error = tr9("Couldn't start python3.");
 			loop.quit();
 		}
 	});
@@ -398,7 +397,7 @@ static bool runExtractor(const QString &file, const QString &name, const QString
 	if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
 		*error = QString::fromUtf8(process.readAllStandardError()).trimmed();
 		if (error->isEmpty()) {
-			*error = "The theme extractor failed.";
+			*error = tr9("The theme extractor failed.");
 		}
 		return false;
 	}
@@ -484,7 +483,7 @@ static QString writeAppearancePreset(const QString &file, const QString &name, c
 		folder = appearanceThemesFolder();
 	}
 	if (!QDir().mkpath(folder)) {
-		*error = "Couldn't create the appearance Theme Files folder.";
+		*error = tr9("Couldn't create the appearance Theme Files folder.");
 		return QString();
 	}
 	const QString filename = QString::fromLatin1(QCryptographicHash::hash(
@@ -915,6 +914,8 @@ int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	/* Its window is interface: labels are translated as they are drawn. */
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName(tr9("Theme Installer"));
 	QGuiApplication::setDesktopFileName("zacos9-themeinstaller");
 
@@ -943,11 +944,11 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (file.isEmpty()) {
-		QMessageBox::information(nullptr, "Theme Installer",
-			"Choose the Mac OS 9 theme file you copied out of Mac OS 9.\n\n"
+		QMessageBox::information(nullptr, tr9("Theme Installer"),
+			tr9("Choose the Mac OS 9 theme file you copied out of Mac OS 9.\n\n"
 			"In Old Dog, copy the theme from Appearance ▸ Theme Files to your\n"
-			"home folder, then pick it here. The theme's name comes from the file.");
-		file = QFileDialog::getOpenFileName(nullptr, "Choose the Mac OS 9 theme file",
+			"home folder, then pick it here. The theme's name comes from the file."));
+		file = QFileDialog::getOpenFileName(nullptr, tr9("Choose the Mac OS 9 theme file"),
 			QDir::homePath());
 		if (file.isEmpty()) {
 			return 0;
@@ -958,8 +959,8 @@ int main(int argc, char *argv[]) {
 			fprintf(stderr, "zacos9-themeinstaller: no such theme file: %s\n", qPrintable(file));
 			return 2;
 		}
-		QMessageBox::critical(nullptr, "Theme Installer",
-			"That file doesn't exist. Copy the theme out of Mac OS 9 first.");
+		QMessageBox::critical(nullptr, tr9("Theme Installer"),
+			tr9("That file doesn't exist. Copy the theme out of Mac OS 9 first."));
 		return 1;
 	}
 
@@ -985,12 +986,12 @@ int main(int argc, char *argv[]) {
 			 * the same as the interactive installer. */
 			bool want = copyFolder || batch;
 			if (!batch) {
-				want = QMessageBox::question(nullptr, "Theme Installer",
-					"Old Dog's Mac OS 9 System Folder wasn't found.\n\n"
+				want = QMessageBox::question(nullptr, tr9("Theme Installer"),
+					tr9("Old Dog's Mac OS 9 System Folder wasn't found.\n\n"
 					"Copy it from Old Dog's disk into your Classic folder? The theme\n"
 					"uses its Apple menu icon, desktop pictures, sounds and fonts.\n"
 					"The disk is mounted read-only; you may be asked for an\n"
-					"administrator's password.",
+					"administrator's password."),
 					QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) ==
 					QMessageBox::Yes;
 			}
@@ -1004,10 +1005,9 @@ int main(int argc, char *argv[]) {
 				} else if (batch) {
 					fprintf(stderr, "zacos9-themeinstaller: %s\n", qPrintable(why));
 				} else {
-					QMessageBox::warning(nullptr, "Theme Installer",
-						"The System Folder couldn't be copied:\n\n" + why +
-						"\n\nThe theme installs without its Apple menu icon, "
-						"pictures, sounds and fonts.");
+					QMessageBox::warning(nullptr, tr9("Theme Installer"),
+						tr9("The System Folder couldn't be copied:\n\n%1\n\nThe theme installs without its "
+							"Apple menu icon, pictures, sounds and fonts.").arg(why));
 				}
 			}
 		}
@@ -1031,23 +1031,23 @@ int main(int argc, char *argv[]) {
 			fprintf(stderr, "zacos9-themeinstaller: %s\n", qPrintable(error));
 			return 2;
 		}
-		QMessageBox::critical(nullptr, "Theme Installer", error);
+		QMessageBox::critical(nullptr, tr9("Theme Installer"), error);
 		return 2;
 	}
 	if (!bundleHasTheme(name)) {
 		/* The file held no resource fork — it was the empty data fork. Tell
 		 * the user to copy the theme out of Mac OS 9 properly. */
 		const QString message =
-			"ZacOS found no Mac OS 9 artwork in that file.\n\n"
+			tr9("ZacOS found no Mac OS 9 artwork in that file.\n\n"
 			"The file must be the theme's resource fork. Copy the theme from\n"
 			"Appearance ▸ Theme Files in Mac OS 9 (Old Dog) to your home folder,\n"
 			"which materialises its resource fork as a .rsrc/.finf companion.\n"
-			"Then choose the file again.";
+			"Then choose the file again.");
 		if (batch) {
 			fprintf(stderr, "zacos9-themeinstaller: no Mac OS 9 artwork in %s\n", qPrintable(file));
 			return 2;
 		}
-		QMessageBox::warning(nullptr, "Theme Installer", message);
+		QMessageBox::warning(nullptr, tr9("Theme Installer"), message);
 		return 1;
 	}
 	QString wallpaper, pattern, alert;
@@ -1074,7 +1074,7 @@ int main(int argc, char *argv[]) {
 			fprintf(stderr, "zacos9-themeinstaller: %s\n", qPrintable(error));
 			return 2;
 		}
-		QMessageBox::critical(nullptr, "Theme Installer", error);
+		QMessageBox::critical(nullptr, tr9("Theme Installer"), error);
 		return 2;
 	}
 	// The preset named the desktop art; apply it now, not just when the user
@@ -1113,10 +1113,10 @@ int main(int argc, char *argv[]) {
 	 * supply, so a partial import says so instead of looking broken. */
 	QStringList missing;
 	if (!QFileInfo::exists(outputDir(name) + "/apple-menu.png")) {
-		missing << "Apple menu icon";
+		missing << tr9("Apple menu icon");
 	}
 	if (wallpaper.isEmpty()) {
-		missing << "desktop picture";
+		missing << tr9("desktop picture");
 	}
 	if (!QFileInfo::exists(outputDir(name) + "/icons/disk-32.png")) {
 		missing << "hard disk icon";
@@ -1133,11 +1133,11 @@ int main(int argc, char *argv[]) {
 		printf(")\n");
 		return 0;
 	}
-	QString message = "Theme \"" + name + "\" was installed from your Mac OS 9 folder.";
+	QString message = tr9("Theme “%1” was installed from your Mac OS 9 folder.").arg(name);
 	if (!missing.isEmpty()) {
-		message += "\n\nYour Mac OS 9 System Folder did not supply its " +
-			missing.join(", ") + "; the theme keeps ZacOS's own.";
+		message += tr9("\n\nYour Mac OS 9 System Folder did not supply its %1; the theme keeps ZacOS's own.")
+			.arg(missing.join(tr9(", ")));
 	}
-	QMessageBox::information(nullptr, "Theme Installer", message);
+	QMessageBox::information(nullptr, tr9("Theme Installer"), message);
 	return 0;
 }

@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include "sharingclient.h"
+#include "tr.h"
 
 namespace screenshare {
 
@@ -78,7 +79,7 @@ QString computerName() {
 	const passwd *pw = getpwnam(owner.toLocal8Bit().constData());
 	const QString full = pw && pw->pw_gecos ? QString::fromLocal8Bit(pw->pw_gecos).section(',', 0, 0)
 	                                        : QString();
-	return QString("%1’s Computer").arg(full.isEmpty() ? owner : full);
+	return tr9("%1’s Computer").arg(full.isEmpty() ? owner : full);
 }
 
 QString certFingerprint(const QString &pemFile) {

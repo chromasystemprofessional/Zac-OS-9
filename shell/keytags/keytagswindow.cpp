@@ -153,26 +153,26 @@ KeyTagsWindow::KeyTagsWindow() {
 	column->addWidget(m_line);
 	m_view = new KeyboardView(this);
 	column->addWidget(m_view);
-	auto *hint = new QLabel("Hold Shift or Option (Alt Gr) to see their characters. "
-		"Outlined keys add an accent to the next letter.", central);
+	auto *hint = new QLabel(tr9("Hold Shift or Option (Alt Gr) to see their characters. "
+		"Outlined keys add an accent to the next letter."), central);
 	hint->setWordWrap(true);
 	column->addWidget(hint);
 	setCentralWidget(central);
 
-	QMenu *file = menuBar()->addMenu("File");
-	file->addAction("Close", QKeySequence::Close, this, &QWidget::close);
+	QMenu *file = menuBar()->addMenu(tr9("File"));
+	file->addAction(tr9("Close"), QKeySequence::Close, this, &QWidget::close);
 	file->addSeparator();
-	file->addAction("Quit", QKeySequence::Quit, qApp, &QApplication::quit)
+	file->addAction(tr9("Quit"), QKeySequence::Quit, qApp, &QApplication::quit)
 		->setMenuRole(QAction::NoRole);
-	QMenu *edit = menuBar()->addMenu("Edit");
-	edit->addAction("Undo", QKeySequence::Undo, m_line, &QLineEdit::undo);
+	QMenu *edit = menuBar()->addMenu(tr9("Edit"));
+	edit->addAction(tr9("Undo"), QKeySequence::Undo, m_line, &QLineEdit::undo);
 	edit->addSeparator();
-	edit->addAction("Cut", QKeySequence::Cut, m_line, &QLineEdit::cut);
-	edit->addAction("Copy", QKeySequence::Copy, m_line, &QLineEdit::copy);
-	edit->addAction("Paste", QKeySequence::Paste, m_line, &QLineEdit::paste);
-	edit->addAction("Clear", m_line, &QLineEdit::clear);
-	edit->addAction("Select All", QKeySequence::SelectAll, m_line, &QLineEdit::selectAll);
-	m_layoutMenu = menuBar()->addMenu("Layout");
+	edit->addAction(tr9("Cut"), QKeySequence::Cut, m_line, &QLineEdit::cut);
+	edit->addAction(tr9("Copy"), QKeySequence::Copy, m_line, &QLineEdit::copy);
+	edit->addAction(tr9("Paste"), QKeySequence::Paste, m_line, &QLineEdit::paste);
+	edit->addAction(tr9("Clear"), m_line, &QLineEdit::clear);
+	edit->addAction(tr9("Select All"), QKeySequence::SelectAll, m_line, &QLineEdit::selectAll);
+	m_layoutMenu = menuBar()->addMenu(tr9("Layout"));
 	m_layoutGroup = new QActionGroup(this);
 	fillLayoutMenu();
 	m_line->setFocus();

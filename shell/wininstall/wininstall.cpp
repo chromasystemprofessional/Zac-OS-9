@@ -310,7 +310,7 @@ void WinInstallWindow::finished(int exitCode) {
 	m_added.removeDuplicates();
 	m_added.sort(Qt::CaseInsensitive);
 	if (m_added.isEmpty() && exitCode != 0) {
-		m_message = QString("The installer stopped before finishing (code %1).").arg(exitCode);
+		m_message = tr9("The installer stopped before finishing (code %1).").arg(exitCode);
 	}
 	setState(State::Done);
 }
@@ -385,7 +385,7 @@ void WinInstallWindow::paintEvent(QPaintEvent *) {
 		break;
 	case State::Done:
 		if (!m_added.isEmpty()) {
-			para("Installed: " + m_added.join(", ") + ".");
+			para(tr9("Installed: %1.").arg(m_added.join(tr9(", "))));
 			para(m_added.size() == 1 ? "You'll find it in the Applications folder."
 			                          : "You'll find them in the Applications folder.",
 				PL_FONT_VIEWS, GRAY(0x4));

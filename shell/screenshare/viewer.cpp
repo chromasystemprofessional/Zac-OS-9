@@ -406,7 +406,7 @@ private:
 	void showNote() {
 		const QString who = !m_name.isEmpty() ? m_name : !m_serverName.isEmpty() ? m_serverName : m_host;
 		/* Why not is the Sound box's hint: too long for here. */
-		m_bar->setNote(m_soundWhy.isEmpty() ? who : who + " · no sound");
+		m_bar->setNote(m_soundWhy.isEmpty() ? who : tr9("%1 · no sound").arg(who));
 	}
 
 	void openSound() {
@@ -514,6 +514,8 @@ int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	/* Its window is interface: labels are translated as they are drawn. */
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName(tr9("Screen Sharing"));
 	QGuiApplication::setDesktopFileName("zacos9-screenshare-viewer");
 	platinumShellInit();
