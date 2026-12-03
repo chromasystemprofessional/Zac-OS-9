@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QSaveFile>
 #include <QStringDecoder>
+#include "tr.h"
 
 static constexpr qint64 MAX_SIZE = 16 * 1024 * 1024;
 
@@ -13,12 +14,12 @@ bool readTextFile(const QString &path, TextFile *file, QString *error) {
 		return false;
 	}
 	if (f.size() > MAX_SIZE) {
-		*error = QStringLiteral("It is too large for Scribble.");
+		*error = tr9("It is too large for Scribble.");
 		return false;
 	}
 	const QByteArray bytes = f.readAll();
 	if (bytes.contains('\0')) {
-		*error = QStringLiteral("It isn't a text document.");
+		*error = tr9("It isn't a text document.");
 		return false;
 	}
 	QStringDecoder utf8(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);

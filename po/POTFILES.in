@@ -20,6 +20,7 @@ shell/disksetup/inuse.cpp
 shell/disksetup/main.cpp
 shell/disksetup/plan.cpp
 shell/disksetup/udisks.cpp
+shell/dogears/main.cpp
 shell/files/findcriteria.cpp
 shell/files/printers.cpp
 shell/files/searchsites.cpp
@@ -94,6 +95,8 @@ shell/pedigree/profile.cpp
 shell/photobooth/photoboothwindow.cpp
 shell/picture/main.cpp
 shell/picture/picturewindow.cpp
+shell/plotter/expr.cpp
+shell/plotter/main.cpp
 shell/print/picker_main.cpp
 shell/print/pickerwindow.cpp
 shell/print/queue_main.cpp
@@ -104,9 +107,12 @@ shell/screenshare/common.cpp
 shell/screenshare/host.cpp
 shell/screenshare/rfb.cpp
 shell/screenshare/viewer.cpp
+shell/scribble/scribblewindow.cpp
+shell/scribble/textfile.cpp
 shell/setup/main.cpp
 shell/setup/setup.cpp
 shell/snapshot/capture.cpp
+shell/stash/stashwindow.cpp
 shell/store/main.cpp
 shell/store/store.cpp
 shell/store/storeclient.cpp

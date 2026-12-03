@@ -3,6 +3,7 @@
 #include <cmath>
 #include <QList>
 #include <functional>
+#include "tr.h"
 
 struct ExprNode {
 	std::function<double(double)> eval;
@@ -26,7 +27,7 @@ public:
 	Node parse() {
 		Node n = sum();
 		if (n && i < s.size() && error.isEmpty()) {
-			error = QString("“%1” isn't understood there.").arg(s.mid(i, 1));
+			error = QString(tr9("“%1” isn't understood there.")).arg(s.mid(i, 1));
 		}
 		return error.isEmpty() ? n : nullptr;
 	}
@@ -101,13 +102,13 @@ private:
 
 	Node atom() {
 		if (i >= s.size()) {
-			error = "Something is missing at the end.";
+			error = tr9("Something is missing at the end.");
 			return nullptr;
 		}
 		if (eat('(')) {
 			Node a = sum();
 			if (a && !eat(')')) {
-				error = "A “)” is missing.";
+				error = tr9("A “)” is missing.");
 				return nullptr;
 			}
 			return a;
@@ -118,7 +119,7 @@ private:
 			bool ok = false;
 			const double v = s.mid(start, i - start).toDouble(&ok);
 			if (!ok) {
-				error = QString("“%1” isn't a number.").arg(s.mid(start, i - start));
+				error = QString(tr9("“%1” isn't a number.")).arg(s.mid(start, i - start));
 				return nullptr;
 			}
 			return leaf([v](double) { return v; });
@@ -139,7 +140,7 @@ private:
 					if (eat('(')) {
 						a = sum();
 						if (a && !eat(')')) {
-							error = "A “)” is missing.";
+							error = tr9("A “)” is missing.");
 							return nullptr;
 						}
 					} else {
@@ -157,7 +158,7 @@ private:
 			if (eat('x')) return leaf([](double x) { return x; });
 			if (eat('e')) return leaf([](double) { return M_E; });
 		}
-		error = QString("“%1” isn't understood.").arg(s.mid(i, 1));
+		error = QString(tr9("“%1” isn't understood.")).arg(s.mid(i, 1));
 		return nullptr;
 	}
 };

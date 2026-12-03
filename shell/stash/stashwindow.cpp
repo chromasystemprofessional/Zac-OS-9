@@ -12,6 +12,7 @@
 #include <QPainter>
 #include <QScrollBar>
 #include <QVBoxLayout>
+#include "tr.h"
 
 /* The page in view; drag from it to take a copy, drop on it to add. */
 class ClipView : public QWidget {
@@ -120,7 +121,7 @@ QString kilobytes(qint64 bytes) {
 
 StashWindow::StashWindow(const QString &dir) : m_stash(dir) {
 	setAttribute(Qt::WA_DeleteOnClose);
-	setWindowTitle("Stash");
+	setWindowTitle(tr9("Stash"));
 	auto *central = new QWidget(this);
 	auto *column = new QVBoxLayout(central);
 	column->setContentsMargins(8, 8, 8, 6);
@@ -144,18 +145,18 @@ StashWindow::StashWindow(const QString &dir) : m_stash(dir) {
 		}
 	});
 
-	QMenu *file = menuBar()->addMenu("File");
-	file->addAction("Close", QKeySequence::Close, this, &QWidget::close);
+	QMenu *file = menuBar()->addMenu(tr9("File"));
+	file->addAction(tr9("Close"), QKeySequence::Close, this, &QWidget::close);
 	file->addSeparator();
-	file->addAction("Quit", QKeySequence::Quit, qApp, &QApplication::quit)
+	file->addAction(tr9("Quit"), QKeySequence::Quit, qApp, &QApplication::quit)
 		->setMenuRole(QAction::NoRole);
-	QMenu *edit = menuBar()->addMenu("Edit");
-	QAction *undoAction = edit->addAction("Undo", QKeySequence::Undo, this, &StashWindow::undo);
+	QMenu *edit = menuBar()->addMenu(tr9("Edit"));
+	QAction *undoAction = edit->addAction(tr9("Undo"), QKeySequence::Undo, this, &StashWindow::undo);
 	edit->addSeparator();
-	QAction *cutAction = edit->addAction("Cut", QKeySequence::Cut, this, &StashWindow::cut);
-	QAction *copyAction = edit->addAction("Copy", QKeySequence::Copy, this, &StashWindow::copy);
-	edit->addAction("Paste", QKeySequence::Paste, this, &StashWindow::paste);
-	QAction *clearAction = edit->addAction("Clear", this, &StashWindow::clear);
+	QAction *cutAction = edit->addAction(tr9("Cut"), QKeySequence::Cut, this, &StashWindow::cut);
+	QAction *copyAction = edit->addAction(tr9("Copy"), QKeySequence::Copy, this, &StashWindow::copy);
+	edit->addAction(tr9("Paste"), QKeySequence::Paste, this, &StashWindow::paste);
+	QAction *clearAction = edit->addAction(tr9("Clear"), this, &StashWindow::clear);
 	clearAction->setShortcut(QKeySequence::Delete);
 	connect(edit, &QMenu::aboutToShow, this, [=] {
 		const bool any = m_stash.count() > 0;
@@ -182,7 +183,7 @@ void StashWindow::refresh() {
 	m_scroll->setValue(m_page);
 	m_scroll->setEnabled(count > 1);
 	m_scroll->blockSignals(false);
-	m_number->setText(count ? QString("%1 of %2").arg(m_page + 1).arg(count) : QString());
+	m_number->setText(count ? QString(tr9("%1 of %2")).arg(m_page + 1).arg(count) : QString());
 	m_info->setText(infoText());
 	m_view->update();
 }
@@ -193,12 +194,11 @@ QString StashWindow::infoText() const {
 	}
 	const Clip &clip = m_stash.clip(m_page);
 	if (clip.kind == Clip::Picture) {
-		return QString("Picture, %1, %2 × %3 pixels").arg(kilobytes(clip.bytes))
+		return QString(tr9("Picture, %1, %2 × %3 pixels")).arg(kilobytes(clip.bytes))
 			.arg(clip.image.width()).arg(clip.image.height());
 	}
 	const int chars = clip.text.size();
-	return QString("Text, %1, %2 character%3").arg(kilobytes(clip.bytes)).arg(chars)
-		.arg(chars == 1 ? "" : "s");
+	return tr9("Text, %1, %2 character", "Text, %1, %2 characters", chars).arg(kilobytes(clip.bytes)).arg(chars);
 }
 
 bool StashWindow::add(const QMimeData *data) {

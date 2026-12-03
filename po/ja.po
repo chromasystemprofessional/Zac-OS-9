@@ -10235,3 +10235,192 @@ msgstr "“%1”を同期できませんでした。%2"
 
 msgid "h:mm AP"
 msgstr "AP h:mm"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Bold"
+msgstr "ボールド"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Close Note"
+msgstr "メモを閉じる"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Color"
+msgstr "カラー"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Export Text..."
+msgstr "テキストを書き出す..."
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Find Again"
+msgstr "次を検索"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Find..."
+msgstr "検索..."
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Font"
+msgstr "フォント"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Import Text..."
+msgstr "テキストを読み込む..."
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Italic"
+msgstr "イタリック"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "New Note"
+msgstr "新規メモ"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Next Page"
+msgstr "次のページ"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Page"
+msgstr "ページ"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Plain Text"
+msgstr "標準テキスト"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Previous Page"
+msgstr "前のページ"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Redo"
+msgstr "やり直し"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Save As..."
+msgstr "別名で保存..."
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Speak Selection"
+msgstr "選択部分を読み上げる"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Stop Speaking"
+msgstr "読み上げを停止"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Style"
+msgstr "スタイル"
+
+#. Menu of ZacOS's own programs: translated by the menu bar (appmenu.c)
+msgid "Underline"
+msgstr "アンダーライン"
+
+msgid "“%1” could not be opened. %2"
+msgstr "“%1”を開けませんでした。%2"
+
+msgid "%1 Point"
+msgstr "%1 ポイント"
+
+msgid "%1 of %2"
+msgstr "%1 / %2"
+
+msgid "A function of x, such as sin(x), x^2 - 3x or 2sqrt(abs x). Press Return to draw it."
+msgstr "x の関数（sin(x)、x^2 - 3x、2sqrt(abs x) など）。Return キーを押すと描きます。"
+
+msgid "A “)” is missing."
+msgstr "“)” が足りません。"
+
+msgid "Closing this note throws it away. Save its text in a file first?"
+msgstr "このメモを閉じると削除されます。先にテキストをファイルに保存しますか？"
+
+msgid "Export Text"
+msgstr "テキストを書き出す"
+
+msgid "Import Text"
+msgstr "テキストを読み込む"
+
+msgid "Find what:"
+msgstr "検索する文字列："
+
+msgid "Graph"
+msgstr "グラフ"
+
+msgid "It is too large for Scribble."
+msgstr "Scribble で開くには大きすぎます。"
+
+msgid "It isn't a text document."
+msgstr "テキストの書類ではありません。"
+
+msgid "Picture, %1, %2 × %3 pixels"
+msgstr "ピクチャ、%1、%2 × %3 ピクセル"
+
+msgid "Save As"
+msgstr "別名で保存"
+
+msgid "Save Styled"
+msgstr "スタイル付きで保存"
+
+msgid "Save changes to the document “%1” before closing?"
+msgstr "閉じる前に、書類“%1”の変更を保存しますか？"
+
+msgid "Save…"
+msgstr "保存…"
+
+msgid "Select some text to speak."
+msgstr "読み上げるテキストを選択してください。"
+
+msgid "Something is missing at the end."
+msgstr "最後に何かが足りません。"
+
+msgid "Speech could not start. Install and configure speech-dispatcher."
+msgstr "読み上げを開始できませんでした。speech-dispatcher をインストールして設定してください。"
+
+msgid "Speech failed: "
+msgstr "読み上げに失敗しました："
+
+msgid "Speech is already in progress. Choose Stop Speaking first."
+msgstr "すでに読み上げ中です。先に「読み上げを停止」を選んでください。"
+
+msgid "Text, %1, %2 character"
+msgid_plural "Text, %1, %2 characters"
+msgstr[0] "テキスト、%1、%2 文字"
+
+msgid "That file could not be read. "
+msgstr "そのファイルを読み込めませんでした。"
+
+msgid "The Stash is empty.\nPaste or drag text and pictures here."
+msgstr "Stash は空です。\nテキストやピクチャをペーストするか、ここにドラッグしてください。"
+
+msgid "The note's text could not be saved. "
+msgstr "メモのテキストを保存できませんでした。"
+
+msgid "The selection is too long to speak at once."
+msgstr "選択した部分が長すぎて、一度に読み上げられません。"
+
+msgid "Welcome to Dog Ears.\n\nType a note here. Notes keep themselves, and come back the next time you open Dog Ears.\n\nFile > New Note makes another; the Color menu changes this one's colour."
+msgstr "Dog Ears へようこそ。\n\nここにメモを入力してください。メモは自動的に保存され、次に Dog Ears を開いたときにまた表示されます。\n\n「ファイル」>「新規メモ」でメモを増やせます。「カラー」メニューでこのメモの色を変えられます。"
+
+msgid "x from %1 to %2"
+msgstr "x：%1 〜 %2"
+
+msgid "“%1” could not be saved. %2"
+msgstr "“%1”を保存できませんでした。%2"
+
+msgid "“%1” has styled text, which a plain text file can't keep. Save it as a styled document, “%2”?"
+msgstr "“%1”にはスタイル付きのテキストがあり、プレーンテキストのファイルには保存できません。スタイル付きの書類“%2”として保存しますか？"
+
+msgid "“%1” isn't a number."
+msgstr "“%1”は数ではありません。"
+
+msgid "“%1” isn't understood there."
+msgstr "その位置の“%1”は理解できません。"
+
+msgid "“%1” isn't understood."
+msgstr "“%1”は理解できません。"
+
+msgid "untitled"
+msgstr "名称未設定"
+
+msgid "Scribble"
+msgstr "スクリブル"
