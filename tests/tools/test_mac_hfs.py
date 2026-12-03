@@ -1,10 +1,11 @@
+import importlib.util
 import os
 import subprocess
 import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from hfs_fixture import make_hfs_image, make_hfs_overflow_image
+from hfs_fixture import leaf_node, make_hfs_image, make_hfs_overflow_image
 
 tool = sys.argv[1]
 
@@ -56,6 +57,20 @@ def main():
     with open(os.path.join(out, ".rsrc", "System"), "rb") as stream:
         assert stream.read() == b"r" * 512 + b"s" * 512 + b"t" * 512 + \
             b"u" * 512, "overflow extents follow the resource fork"
+
+    # A catalog leaf whose forward link is stale must not hide the other
+    # leaves; an emulator can leave the link pointing at an old node.
+    spec = importlib.util.spec_from_file_location("mac_hfs", tool)
+    mac_hfs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mac_hfs)
+    tree = bytearray(1024)
+    tree[0:512] = leaf_node([(b"", b"")])
+    tree[512:1024] = leaf_node([(b"", b"")])
+    tree[0:4] = b"\x00\x00\x00\x00"
+    records = list(mac_hfs._Volume._btree_records(
+        None, bytes(tree), 512, 1))
+    assert len(records) == 2, "the unlinked catalog leaf was not read"
+
     print("ok    HFS data and resource forks copy out of an image")
 
 

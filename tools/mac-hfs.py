@@ -121,6 +121,26 @@ class _Volume:
 				yield node, offset
 			node_number = _u32(node, 0)
 
+		# A catalog last written by the emulator can have a stale forward
+		# leaf link, hiding whole folders even though their records are in
+		# the tree.  Visit the remaining leaf nodes directly so a folder
+		# whose link was lost still lists its children.
+		for node_number in range(len(tree) // node_size):
+			if node_number in seen:
+				continue
+			node = tree[node_number * node_size:(node_number + 1) * node_size]
+			if len(node) != node_size or node[8] != 0xFF:
+				continue
+			count = _u16(node, 10)
+			if count > (node_size - 14) // 2:
+				continue
+			table = node_size - 2 * count
+			for index in range(count):
+				offset = _u16(node, node_size - 2 * (index + 1))
+				if offset < 14 or offset >= table:
+					continue
+				yield node, offset
+
 	def _folder(self, parent, name):
 		for entry in self.children.get(parent, []):
 			if entry["name"].casefold() == name.casefold() and entry["folder"]:
