@@ -7,6 +7,7 @@
 #include <QTimer>
 #include <algorithm>
 #include <memory>
+#include "tr.h"
 
 static const QString Path = "/org/mpris/MediaPlayer2";
 static const QString RootInterface = "org.mpris.MediaPlayer2";
@@ -174,17 +175,17 @@ void MediaPlayers::command(const QString &service, const QString &interface, con
 }
 
 void MediaPlayers::playPause(const QString &service) {
-	command(service, PlayerInterface, "PlayPause", "Couldn't play or pause.");
+	command(service, PlayerInterface, "PlayPause", tr9("Couldn't play or pause."));
 }
 
 void MediaPlayers::next(const QString &service) {
-	command(service, PlayerInterface, "Next", "Couldn't go to the next track.");
+	command(service, PlayerInterface, "Next", tr9("Couldn't go to the next track."));
 }
 
 void MediaPlayers::previous(const QString &service) {
-	command(service, PlayerInterface, "Previous", "Couldn't go to the previous track.");
+	command(service, PlayerInterface, "Previous", tr9("Couldn't go to the previous track."));
 }
 
 void MediaPlayers::raise(const QString &service) {
-	command(service, RootInterface, "Raise", "Couldn't bring the player forward.");
+	command(service, RootInterface, "Raise", tr9("Couldn't bring the player forward."));
 }

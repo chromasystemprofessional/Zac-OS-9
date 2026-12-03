@@ -7,6 +7,7 @@
 #include "collar.h"
 #include "platinumshell.h"
 #include "settings.h"
+#include "tr.h"
 
 static const char *const Service = "org.zacos9.Collar";
 static const char *const Path = "/org/zacos9/Collar";
@@ -44,6 +45,9 @@ int main(int argc, char **argv) {
 	}
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
+	/* Its words are translated where they are made (tr9): its menus also show
+	 * track, network and printer names, which must stay as they are. */
+	zacos9_i18n_init();
 	app.setApplicationName("zacos9-collar");
 	app.setDesktopFileName("zacos9-collar");
 	app.setDoubleClickInterval(pl_double_click_ms());

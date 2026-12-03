@@ -1,6 +1,7 @@
 #include "afpclient.h"
 #include "process.h"
 #include "programs.h"
+#include "tr.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -30,14 +31,14 @@ AfpServerInfo afpServerInfo(const QString &address) {
 	QProcess p;
 	p.start(afpClientPath(), { "info", address });
 	if (!waitForProcess(&p, 8000)) {
-		info.error = "The server didn’t answer.";
+		info.error = tr9("The server didn’t answer.");
 		return info;
 	}
 	const QString out = QString::fromUtf8(p.readAllStandardOutput());
 	if (p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
 		info.error = QString::fromUtf8(p.readAllStandardError()).trimmed();
 		if (info.error.isEmpty()) {
-			info.error = "The server could not be reached.";
+			info.error = tr9("The server could not be reached.");
 		}
 		return info;
 	}
@@ -66,7 +67,7 @@ AfpServerInfo afpServerInfo(const QString &address) {
 	info.cleartextOnly = hasCleartextUam && !hasSecureUam;
 	info.ok = !info.name.isEmpty();
 	if (!info.ok) {
-		info.error = "“" + address + "” isn’t a file server.";
+		info.error = tr9("“%1” isn’t a file server.").arg(address);
 	}
 	return info;
 }
@@ -91,15 +92,15 @@ std::vector<AfpVolume> afpListVolumes(const QString &address, const QString &use
 	}
 	p.closeWriteChannel();
 	if (!waitForProcess(&p, 15000)) {
-		*error = "The server didn’t answer.";
+		*error = tr9("The server didn’t answer.");
 		return out;
 	}
 	if (p.exitStatus() != QProcess::NormalExit || p.exitCode() != 0) {
 		*wrongPassword = p.exitCode() == 2;
 		*error = QString::fromUtf8(p.readAllStandardError()).trimmed();
 		if (error->isEmpty()) {
-			*error = *wrongPassword ? "The name or password wasn’t correct."
-				: "The server’s volumes could not be listed.";
+			*error = *wrongPassword ? tr9("The name or password wasn’t correct.")
+				: tr9("The server’s volumes could not be listed.");
 		}
 		return out;
 	}
@@ -129,7 +130,7 @@ static QString shellQuote(const QString &s) {
 bool afpMount(const QString &address, const QString &volume, const QString &mountPoint,
 		const QString &user, const QString &password, bool cleartext, QString *error) {
 	if (!QDir().mkpath(mountPoint)) {
-		*error = "The mount point couldn’t be created.";
+		*error = tr9("The mount point couldn’t be created.");
 		return false;
 	}
 	QString command = shellQuote(afpClientPath()) + " mount";
@@ -156,14 +157,14 @@ bool afpMount(const QString &address, const QString &volume, const QString &moun
 
 	int pipefd[2];
 	if (pipe(pipefd) != 0) {
-		*error = "Couldn’t start the mount.";
+		*error = tr9("Couldn’t start the mount.");
 		return false;
 	}
 	const pid_t pid = fork();
 	if (pid < 0) {
 		close(pipefd[0]);
 		close(pipefd[1]);
-		*error = "Couldn’t start the mount.";
+		*error = tr9("Couldn’t start the mount.");
 		return false;
 	}
 	if (pid == 0) {

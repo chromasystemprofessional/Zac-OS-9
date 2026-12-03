@@ -28,6 +28,7 @@
 #include "pixels.h"
 #include "platinumshell.h"
 #include "settings.h"
+#include "tr.h"
 
 using namespace collarart;
 
@@ -50,7 +51,7 @@ Collar::Collar(bool monitor)
 	  m_settings(configPath(), QSettings::IniFormat) {
 	setWindowTitle("The Collar");
 	setAccessibleName("The Collar");
-	setAccessibleDescription("Quick sound, network, Bluetooth, phone, display and power controls.");
+	setAccessibleDescription(tr9("Quick sound, network, Bluetooth, phone, display and power controls."));
 	setAttribute(Qt::WA_TranslucentBackground);
 	setWindowFlags(Qt::FramelessWindowHint | Qt::Tool);
 	setFocusPolicy(Qt::StrongFocus);
@@ -285,7 +286,7 @@ void Collar::save() {
 	m_settings.sync();
 	if (m_settings.status() != QSettings::NoError) {
 		qWarning("The Collar couldn't save its position and size.");
-		Alert::ask("The Collar couldn't save its position and size.", "OK", {});
+		Alert::ask(tr9("The Collar couldn't save its position and size."), "OK", {});
 	}
 }
 
@@ -407,26 +408,26 @@ void Collar::paintEvent(QPaintEvent *) {
 QString Collar::menuLabel(int index) const {
 	const Module &m = m_modules.value(index, { Volume, {} });
 	switch (m.kind) {
-	case Volume: return "Sound";
-	case SoundSet: return "Sound Set";
-	case Network: return "Network";
+	case Volume: return tr9("Sound");
+	case SoundSet: return tr9("Sound Set");
+	case Network: return tr9("Network");
 	case Bluetooth: return "Bluetooth";
 	case Resolution:
-	case Brightness: return m.device.isEmpty() ? QString("Display") : m_displays.label(m.device);
-	case Power: return "Power";
+	case Brightness: return m.device.isEmpty() ? QString(tr9("Display")) : m_displays.label(m.device);
+	case Power: return tr9("Power");
 	case Phone:
 		if (const PhoneDevice *phone = m_kdeConnect.device(m.device)) {
 			return phone->name;
 		}
 		return "KDE Connect";
-	case Keychain: return "Keychain";
+	case Keychain: return tr9("Keychain");
 	case Media:
 		if (const MediaPlayer *p = m_media.current()) {
 			return p->identity;
 		}
-		return "Media";
-	case FileSharing: return "File Sharing";
-	case Printer: return "Printer";
+		return tr9("Media");
+	case FileSharing: return tr9("File Sharing");
+	case Printer: return tr9("Printer");
 	case Extension:
 		if (const ExtensionModule *e = m_extensions.module(m.device)) {
 			return e->label;
@@ -452,86 +453,86 @@ QString Collar::description(int index) const {
 	case Volume:
 		for (const auto &o : m_sound.outputs) {
 			if (o.current) {
-				return QString("Volume: %1%2").arg(o.volume).arg(o.muted ? "% (muted)" : "%");
+				return QString(tr9("Volume: %1%2")).arg(o.volume).arg(o.muted ? tr9("% (muted)") : "%");
 			}
 		}
-		return m_soundError.isEmpty() ? "No sound output available" : m_soundError;
+		return m_soundError.isEmpty() ? tr9("No sound output available") : m_soundError;
 	case SoundSet:
 		for (int i = 0; i < soundThemeCount(); ++i) {
 			if (soundThemeId(i) == currentSoundSet()) {
-				return "Sound set: " + soundThemeName(i);
+				return tr9("Sound set: ") + soundThemeName(i);
 			}
 		}
-		return "Sound set: None";
+		return tr9("Sound set: None");
 	case Network:
 		if (!s.networkAvailable) {
 			return s.networkError;
 		}
 		switch (s.networkState) {
-		case 10: return "Networking asleep";
-		case 20: return "Networking disabled";
-		case 30: return "Network disconnected";
-		case 40: return "Connecting...";
-		case 50: return "Local network connected";
-		case 60: return "Network connected (local/site only)";
-		case 70: return "Network connected";
-		default: return "Network status unknown";
+		case 10: return tr9("Networking asleep");
+		case 20: return tr9("Networking disabled");
+		case 30: return tr9("Network disconnected");
+		case 40: return tr9("Connecting...");
+		case 50: return tr9("Local network connected");
+		case 60: return tr9("Network connected (local/site only)");
+		case 70: return tr9("Network connected");
+		default: return tr9("Network status unknown");
 		}
 	case Bluetooth:
-		return s.adapter.isEmpty() ? s.bluetoothError : s.bluetooth ? "Bluetooth on" : "Bluetooth off";
+		return s.adapter.isEmpty() ? s.bluetoothError : s.bluetooth ? tr9("Bluetooth on") : tr9("Bluetooth off");
 	case Resolution:
 		return d ? QString("%1: %2 × %3").arg(menuLabel(index)).arg(d->size.width()).arg(d->size.height())
-			: QString("No display information is available.");
+			: QString(tr9("No display information is available."));
 	case Brightness:
 		if (!d) {
-			return "No display information is available.";
+			return tr9("No display information is available.");
 		}
 		return menuLabel(index) + ": " +
-			(d->brightness < 0 ? d->brightnessError : QString("Brightness %1%").arg(d->brightness));
+			(d->brightness < 0 ? d->brightnessError : QString(tr9("Brightness %1%")).arg(d->brightness));
 	case Power:
 		if (!s.powerError.isEmpty()) {
 			return s.powerError;
 		}
-		return s.batteryPresent ? QString("Battery: %1%").arg(qRound(s.batteryPercent)) : "AC power (no battery)";
+		return s.batteryPresent ? QString(tr9("Battery: %1%")).arg(qRound(s.batteryPercent)) : tr9("AC power (no battery)");
 	case Phone: {
 		const PhoneDevice *phone = m_kdeConnect.device(m.device);
 		if (!m_kdeConnect.requests.isEmpty() && !phone) {
-			return QString("KDE Connect: %1 wants to pair").arg(m_kdeConnect.requests.first().name);
+			return QString(tr9("KDE Connect: %1 wants to pair")).arg(m_kdeConnect.requests.first().name);
 		}
 		if (!phone) {
-			return "KDE Connect: no devices connected";
+			return tr9("KDE Connect: no devices connected");
 		}
 		if (phone->charge < 0) {
-			return phone->name + ": connected";
+			return tr9("%1: connected").arg(phone->name);
 		}
-		return QString("%1: battery %2%%3").arg(phone->name).arg(phone->charge).arg(phone->charging ? " (charging)" : "");
+		return QString(tr9("%1: battery %2%%3")).arg(phone->name).arg(phone->charge).arg(phone->charging ? tr9(" (charging)") : "");
 	}
 	case Keychain:
 		if (const KeychainInfo *k = m_keychains.defaultKeychain()) {
-			return QString("Keychain “%1” is %2").arg(k->name, k->locked ? "locked" : "unlocked");
+			return QString(tr9("Keychain “%1” is %2")).arg(k->name, k->locked ? tr9("locked") : tr9("unlocked"));
 		}
-		return m_keychains.keychains.isEmpty() ? "No keychains" : "No default keychain";
+		return m_keychains.keychains.isEmpty() ? tr9("No keychains") : tr9("No default keychain");
 	case Media: {
 		const MediaPlayer *p = m_media.current();
 		if (!p) {
-			return "Nothing playing";
+			return tr9("Nothing playing");
 		}
 		const QString what = p->title.isEmpty() ? QString() :
 			p->artist.isEmpty() ? p->title : QString("%1 — %2").arg(p->title, p->artist);
-		const QString state = p->playing() ? "Playing" : p->status == "Paused" ? "Paused" : "Stopped";
+		const QString state = p->playing() ? tr9("Playing") : p->status == "Paused" ? tr9("Paused") : tr9("Stopped");
 		return what.isEmpty() ? QString("%1: %2").arg(p->identity, state) : QString("%1: %2").arg(state, what);
 	}
 	case FileSharing: {
 		if (!m_sharing.on()) {
-			return "File Sharing off";
+			return tr9("File Sharing off");
 		}
 		const int n = m_sharing.visitors.size();
-		return n == 0 ? QString("File Sharing on, no one connected")
-			: QString("File Sharing on, %1 connected").arg(n);
+		return n == 0 ? QString(tr9("File Sharing on, no one connected"))
+			: QString(tr9("File Sharing on, %1 connected")).arg(n);
 	}
 	case Printer:
-		return m_printers.current.isEmpty() ? QString("No printer chosen")
-			: "Printing on " + PrinterChoice::shownName(m_printers.current);
+		return m_printers.current.isEmpty() ? QString(tr9("No printer chosen"))
+			: tr9("Printing on %1").arg(PrinterChoice::shownName(m_printers.current));
 	case Extension:
 		if (const ExtensionModule *e = m_extensions.module(m.device)) {
 			return e->description.isEmpty() ? e->label : e->description;
@@ -543,7 +544,7 @@ QString Collar::description(int index) const {
 
 void Collar::launch(const QString &program, const QStringList &args) {
 	if (!platinumStartApplication(siblingProgram(program), args)) {
-		Alert::ask("Couldn't open " + program + ".", "OK", {});
+		Alert::ask(tr9("Couldn't open %1.").arg(program), tr9("OK"), {});
 	}
 }
 
@@ -606,27 +607,27 @@ void Collar::addPhoneItems(const QString &id, std::vector<PopupItem> &items,
 	if (const PhoneDevice *phone = m_kdeConnect.device(id)) {
 		const PhoneDevice d = *phone;
 		if (d.charge >= 0) {
-			add(QString("Battery: %1%%2").arg(d.charge).arg(d.charging ? " (charging)" : ""), false);
+			add(QString(tr9("Battery: %1%%2")).arg(d.charge).arg(d.charging ? tr9(" (charging)") : ""), false);
 		}
 		if (d.signal >= 0) {
-			add(QString("Signal: %1 of 4 bars%2").arg(d.signal).arg(d.network.isEmpty() ? QString() : " (" + d.network + ")"),
+			add(QString(tr9("Signal: %1 of 4 bars%2")).arg(d.signal).arg(d.network.isEmpty() ? QString() : " (" + d.network + ")"),
 				false);
 		}
 		if (d.charge >= 0 || d.signal >= 0) {
 			separator();
 		}
 		if (d.has("sftp")) {
-			add("Browse Device", true, [this, id] { m_kdeConnect.browse(id); });
+			add(tr9("Browse Device"), true, [this, id] { m_kdeConnect.browse(id); });
 		}
 		if (d.has("clipboard")) {
-			add("Send Clipboard", true, [this, id] { m_kdeConnect.sendClipboard(id); });
+			add(tr9("Send Clipboard"), true, [this, id] { m_kdeConnect.sendClipboard(id); });
 		}
 		if (d.has("findmyphone")) {
-			add("Ring Device", true, [this, id] { m_kdeConnect.ring(id); });
+			add(tr9("Ring Device"), true, [this, id] { m_kdeConnect.ring(id); });
 		}
 		if (d.has("share")) {
-			add("Send Files...", true, [this, id, name = d.name] {
-				const QList<QUrl> urls = QFileDialog::getOpenFileUrls(nullptr, "Send Files to " + name);
+			add(tr9("Send Files..."), true, [this, id, name = d.name] {
+				const QList<QUrl> urls = QFileDialog::getOpenFileUrls(nullptr, tr9("Send Files to %1").arg(name));
 				QStringList list;
 				for (const QUrl &url : urls) {
 					list << url.toString();
@@ -638,29 +639,29 @@ void Collar::addPhoneItems(const QString &id, std::vector<PopupItem> &items,
 		}
 		const QString sms = kdeConnectProgram("kdeconnect-sms");
 		if (d.has("sms") && !sms.isEmpty()) {
-			add("SMS Messages...", true, [this, sms, id] { launch(sms, { "--device", id }); });
+			add(tr9("SMS Messages..."), true, [this, sms, id] { launch(sms, { "--device", id }); });
 		}
 		if (d.has("ping")) {
-			add("Send Ping", true, [this, id] { m_kdeConnect.ping(id); });
+			add(tr9("Send Ping"), true, [this, id] { m_kdeConnect.ping(id); });
 		}
 		if (d.has("remotecommands")) {
 			separator();
-			add("Run Command", false);
+			add(tr9("Run Command"), false);
 			for (const auto &[key, name] : d.commands) {
 				add("  " + name, true, [this, id, key = key] { m_kdeConnect.runCommand(id, key); });
 			}
-			add("Add Commands...", true, [this, id] { m_kdeConnect.editCommands(id); });
+			add(tr9("Add Commands..."), true, [this, id] { m_kdeConnect.editCommands(id); });
 		}
 	} else {
-		add("No devices connected", false);
+		add(tr9("No devices connected"), false);
 	}
 	if (!m_kdeConnect.requests.isEmpty()) {
 		separator();
 		for (const PhoneDevice &request : m_kdeConnect.requests) {
 			const QString requestId = request.id;
-			add(request.name + " wants to pair", false);
-			add("Pair with " + request.name, true, [this, requestId] { m_kdeConnect.acceptPairing(requestId); });
-			add("Reject " + request.name, true, [this, requestId] { m_kdeConnect.rejectPairing(requestId); });
+			add(tr9("%1 wants to pair").arg(request.name), false);
+			add(tr9("Pair with %1").arg(request.name), true, [this, requestId] { m_kdeConnect.acceptPairing(requestId); });
+			add(tr9("Reject %1").arg(request.name), true, [this, requestId] { m_kdeConnect.rejectPairing(requestId); });
 		}
 	}
 	separator();
@@ -668,7 +669,7 @@ void Collar::addPhoneItems(const QString &id, std::vector<PopupItem> &items,
 	if (settings.isEmpty()) {
 		settings = kdeConnectProgram("kdeconnect-app");
 	}
-	add("KDE Connect Settings...", !settings.isEmpty(), [this, settings] { launch(settings); });
+	add(tr9("KDE Connect Settings..."), !settings.isEmpty(), [this, settings] { launch(settings); });
 }
 
 void Collar::addMediaItems(std::vector<PopupItem> &items, std::vector<std::function<void()>> &actions,
@@ -680,7 +681,7 @@ void Collar::addMediaItems(std::vector<PopupItem> &items, std::vector<std::funct
 	auto separator = [&] { items.emplace_back(QString(), false, true); actions.emplace_back(); };
 	const MediaPlayer *current = m_media.current();
 	if (!current) {
-		add("Nothing playing", false);
+		add(tr9("Nothing playing"), false);
 		return;
 	}
 	const MediaPlayer p = *current;
@@ -692,10 +693,10 @@ void Collar::addMediaItems(std::vector<PopupItem> &items, std::vector<std::funct
 		separator();
 	}
 	const QString service = p.service;
-	add(p.playing() ? "Pause" : "Play", p.playing() ? p.canPause : p.canPlay,
+	add(p.playing() ? tr9("Pause") : tr9("Play"), p.playing() ? p.canPause : p.canPlay,
 		[this, service] { m_media.playPause(service); });
-	add("Next Track", p.canNext, [this, service] { m_media.next(service); });
-	add("Previous Track", p.canPrevious, [this, service] { m_media.previous(service); });
+	add(tr9("Next Track"), p.canNext, [this, service] { m_media.next(service); });
+	add(tr9("Previous Track"), p.canPrevious, [this, service] { m_media.previous(service); });
 	// With several players, the menu picks which one it works.
 	if (m_media.players.size() > 1) {
 		separator();
@@ -704,12 +705,12 @@ void Collar::addMediaItems(std::vector<PopupItem> &items, std::vector<std::funct
 				checked = static_cast<int>(items.size());
 			}
 			const QString s = other.service;
-			add(other.playing() ? other.identity + " (playing)" : other.identity, true,
+			add(other.playing() ? tr9("%1 (playing)").arg(other.identity) : other.identity, true,
 				[this, s] { m_media.choose(s); });
 		}
 	}
 	separator();
-	add("Show " + p.identity, p.canRaise, [this, service] { m_media.raise(service); });
+	add(tr9("Show %1").arg(p.identity), p.canRaise, [this, service] { m_media.raise(service); });
 }
 
 void Collar::addSharingItems(std::vector<PopupItem> &items, std::vector<std::function<void()>> &actions) {
@@ -721,13 +722,13 @@ void Collar::addSharingItems(std::vector<PopupItem> &items, std::vector<std::fun
 	const bool on = m_sharing.on();
 	QStringList kinds;
 	if (m_sharing.afp) {
-		kinds << "Mac";
+		kinds << tr9("Mac");
 	}
 	if (m_sharing.smb) {
-		kinds << "Windows";
+		kinds << tr9("Windows");
 	}
-	add(on ? QString("File Sharing on (%1)").arg(kinds.join(", ")) : QString("File Sharing off"), false);
-	add(on ? "Turn File Sharing Off" : "Turn File Sharing On", !m_sharing.busy, [this, on] {
+	add(on ? QString(tr9("File Sharing on (%1)")).arg(kinds.join(", ")) : QString(tr9("File Sharing off")), false);
+	add(on ? tr9("Turn File Sharing Off") : tr9("Turn File Sharing On"), !m_sharing.busy, [this, on] {
 		if (on) {
 			// Remembered, so turning it on again brings back the same servers.
 			m_settings.setValue("sharing-afp", m_sharing.afp);
@@ -740,14 +741,14 @@ void Collar::addSharingItems(std::vector<PopupItem> &items, std::vector<std::fun
 	if (on) {
 		separator();
 		if (m_sharing.visitors.isEmpty()) {
-			add("No one is connected", false);
+			add(tr9("No one is connected"), false);
 		}
 		for (const SharingVisitor &v : m_sharing.visitors) {
 			add(QString("%1 (%2)").arg(v.address, v.kind), false);
 		}
 	}
 	separator();
-	add("Open File Sharing Control Panel", true, [this] { launch("zacos9-filesharing"); });
+	add(tr9("Open File Sharing Control Panel"), true, [this] { launch("zacos9-filesharing"); });
 }
 
 void Collar::addPrinterItems(std::vector<PopupItem> &items, std::vector<std::function<void()>> &actions,
@@ -757,7 +758,7 @@ void Collar::addPrinterItems(std::vector<PopupItem> &items, std::vector<std::fun
 		actions.push_back(std::move(action));
 	};
 	auto separator = [&] { items.emplace_back(QString(), false, true); actions.emplace_back(); };
-	add("Printer", false);
+	add(tr9("Printer"), false);
 	for (const QString &queue : m_printers.printers) {
 		if (queue == m_printers.current) {
 			checked = static_cast<int>(items.size());
@@ -769,9 +770,9 @@ void Collar::addPrinterItems(std::vector<PopupItem> &items, std::vector<std::fun
 		});
 	}
 	separator();
-	add("Open Print Queue", !m_printers.current.isEmpty(),
+	add(tr9("Open Print Queue"), !m_printers.current.isEmpty(),
 		[this] { launch("zacos9-printqueue", { m_printers.current }); });
-	add("Open Printer Picker", true, [this] { launch("zacos9-printerpicker"); });
+	add(tr9("Open Printer Picker"), true, [this] { launch("zacos9-printerpicker"); });
 }
 
 void Collar::addKeychainItems(std::vector<PopupItem> &items, std::vector<std::function<void()>> &actions,
@@ -782,7 +783,7 @@ void Collar::addKeychainItems(std::vector<PopupItem> &items, std::vector<std::fu
 	};
 	auto separator = [&] { items.emplace_back(QString(), false, true); actions.emplace_back(); };
 	if (m_keychains.keychains.isEmpty()) {
-		add("No keychains", false);
+		add(tr9("No keychains"), false);
 	}
 	// Picking a keychain makes it the default, where apps keep new passwords.
 	for (const KeychainInfo &k : m_keychains.keychains) {
@@ -790,7 +791,7 @@ void Collar::addKeychainItems(std::vector<PopupItem> &items, std::vector<std::fu
 		if (path == m_keychains.defaultPath) {
 			checked = static_cast<int>(items.size());
 		}
-		add(k.locked ? k.name + " (locked)" : k.name, true,
+		add(k.locked ? tr9("%1 (locked)").arg(k.name) : k.name, true,
 			[this, path] { m_keychains.setDefault(path); });
 	}
 	if (!m_keychains.keychains.isEmpty()) {
@@ -798,14 +799,14 @@ void Collar::addKeychainItems(std::vector<PopupItem> &items, std::vector<std::fu
 		for (const KeychainInfo &k : m_keychains.keychains) {
 			const QString path = k.path;
 			if (k.locked) {
-				add(QString("Unlock “%1”...").arg(k.name), true, [this, path] { m_keychains.unlock(path); });
+				add(QString(tr9("Unlock “%1”...")).arg(k.name), true, [this, path] { m_keychains.unlock(path); });
 			} else {
-				add(QString("Lock “%1”").arg(k.name), true, [this, path] { m_keychains.lock(path); });
+				add(QString(tr9("Lock “%1”")).arg(k.name), true, [this, path] { m_keychains.lock(path); });
 			}
 		}
 		const bool anyUnlocked = std::any_of(m_keychains.keychains.cbegin(), m_keychains.keychains.cend(),
 			[](const KeychainInfo &k) { return !k.locked; });
-		add("Lock All Keychains", anyUnlocked, [this] { m_keychains.lockAll(); });
+		add(tr9("Lock All Keychains"), anyUnlocked, [this] { m_keychains.lockAll(); });
 	}
 	/* Our Keychain Access panel, else GNOME's. */
 	QString access = QStandardPaths::findExecutable("zacos9-keychain");
@@ -814,7 +815,7 @@ void Collar::addKeychainItems(std::vector<PopupItem> &items, std::vector<std::fu
 	}
 	if (!access.isEmpty()) {
 		separator();
-		add("Keychain Access...", true, [this, access] { launch(access); });
+		add(tr9("Keychain Access..."), true, [this, access] { launch(access); });
 	}
 }
 
@@ -822,7 +823,7 @@ void Collar::addExtensionItems(const QString &key, std::vector<PopupItem> &items
 		std::vector<std::function<void()>> &actions, int &checked) {
 	const ExtensionModule *e = m_extensions.module(key);
 	if (!e || e->menu.isEmpty()) {
-		items.emplace_back(e ? e->description : QString("Not responding"), false);
+		items.emplace_back(e ? e->description : QString(tr9("Not responding")), false);
 		actions.emplace_back();
 		return;
 	}
@@ -877,7 +878,7 @@ void Collar::openModule(int index) {
 		if (it != m_sound.outputs.cend()) {
 			const SoundOutput output = *it;
 			add(output.label, false);
-			add(output.muted ? "Unmute" : "Mute", !m_sound.switching, [this, output] {
+			add(output.muted ? tr9("Unmute") : tr9("Mute"), !m_sound.switching, [this, output] {
 				m_sound.setMuted(output.sink, !output.muted);
 			});
 			separator();
@@ -890,7 +891,7 @@ void Collar::openModule(int index) {
 			}
 			separator();
 			for (const SoundOutput &target : m_sound.outputs) {
-				add("Play on " + target.label, !m_sound.switching,
+				add(tr9("Play on %1").arg(target.label), !m_sound.switching,
 					[this, target] { m_sound.selectOutput(target); });
 			}
 			/* Mac OS 9's Sound Source strip: where recordings come from. The
@@ -898,7 +899,7 @@ void Collar::openModule(int index) {
 			if (!m_sound.inputs.isEmpty()) {
 				separator();
 				for (const SoundInput &input : m_sound.inputs) {
-					add((input.current ? "Recording from " : "Record from ") + input.label,
+					add((input.current ? tr9("Recording from %1") : tr9("Record from %1")).arg(input.label),
 						!input.current && !m_sound.switching, [this, input] { m_sound.selectInput(input); });
 				}
 			}
@@ -906,7 +907,7 @@ void Collar::openModule(int index) {
 			add(description(index), false);
 		}
 		separator();
-		add("Open Sound Control Panel", true, [this] { launch("zacos9-controlpanel", { "sound" }); });
+		add(tr9("Open Sound Control Panel"), true, [this] { launch("zacos9-controlpanel", { "sound" }); });
 	} else if (module.kind == SoundSet) {
 		const QString current = currentSoundSet();
 		listStart = static_cast<int>(items.size());
@@ -923,23 +924,23 @@ void Collar::openModule(int index) {
 			});
 		}
 		listEnd = static_cast<int>(items.size());
-		more = "More Sound Sets...";
+		more = tr9("More Sound Sets...");
 		moreAction = [this] { launch("zacos9-appearance", { "sound" }); };
 		separator();
-		add("Open Appearance Control Panel", true, moreAction);
+		add(tr9("Open Appearance Control Panel"), true, moreAction);
 	} else if (module.kind == Network) {
 		add(description(index), false);
-		add(s.wifi ? "Turn Wi-Fi Off" : "Turn Wi-Fi On", enabled && s.networkAvailable,
+		add(s.wifi ? tr9("Turn Wi-Fi Off") : tr9("Turn Wi-Fi On"), enabled && s.networkAvailable,
 			[this, s] { m_controls.setWifi(!s.wifi); });
-		add("Neighbourhood...", true, [this] { launch("zacos9-netbrowser"); });
+		add(tr9("Neighbourhood..."), true, [this] { launch("zacos9-netbrowser"); });
 		separator();
-		add("Open TCP/IP Control Panel", true, [this] { launch("zacos9-tcpip"); });
+		add(tr9("Open TCP/IP Control Panel"), true, [this] { launch("zacos9-tcpip"); });
 	} else if (module.kind == Bluetooth) {
 		add(description(index), false);
-		add(s.bluetooth ? "Turn Bluetooth Off" : "Turn Bluetooth On", enabled && !s.adapter.isEmpty(),
+		add(s.bluetooth ? tr9("Turn Bluetooth Off") : tr9("Turn Bluetooth On"), enabled && !s.adapter.isEmpty(),
 			[this, s] { m_controls.setBluetooth(!s.bluetooth); });
 		separator();
-		add("Open Bluetooth Control Panel", true, [this] { launch("zacos9-bluetooth"); });
+		add(tr9("Open Bluetooth Control Panel"), true, [this] { launch("zacos9-bluetooth"); });
 	} else if (module.kind == Resolution) {
 		if (display) {
 			const QString name = display->name;
@@ -956,16 +957,16 @@ void Collar::openModule(int index) {
 				});
 			}
 			listEnd = static_cast<int>(items.size());
-			more = "More Resolutions...";
+			more = tr9("More Resolutions...");
 			moreAction = [this] { launch("zacos9-controlpanel", { "monitors" }); };
 		} else {
 			add(description(index), false);
 		}
 		separator();
-		add("Open Monitors Control Panel", true, [this] { launch("zacos9-controlpanel", { "monitors" }); });
+		add(tr9("Open Monitors Control Panel"), true, [this] { launch("zacos9-controlpanel", { "monitors" }); });
 	} else if (module.kind == Brightness) {
 		const bool ready = display && display->brightness >= 0 && !m_displays.busy(display->name);
-		add(display && display->brightness >= 0 ? QString("Brightness: %1%").arg(display->brightness)
+		add(display && display->brightness >= 0 ? QString(tr9("Brightness: %1%")).arg(display->brightness)
 			: display ? display->brightnessError : description(index), false);
 		const QString name = module.device;
 		for (int percent : { 10, 25, 50, 75, 100 }) {
@@ -975,20 +976,20 @@ void Collar::openModule(int index) {
 			add(QString("%1%").arg(percent), ready, [this, name, percent] { m_displays.setBrightness(name, percent); });
 		}
 		separator();
-		add("Open Monitors Control Panel", true, [this] { launch("zacos9-controlpanel", { "monitors" }); });
+		add(tr9("Open Monitors Control Panel"), true, [this] { launch("zacos9-controlpanel", { "monitors" }); });
 	} else if (module.kind == Power) {
 		add(description(index), false);
 		if (s.batteryPresent) {
-			const QStringList states = { "Battery status unknown", "Charging", "On battery", "Battery empty",
-				"Fully charged", "Waiting to charge", "Waiting to discharge" };
+			const QStringList states = { tr9("Battery status unknown"), tr9("Charging"), tr9("On battery"), tr9("Battery empty"),
+				tr9("Fully charged"), tr9("Waiting to charge"), tr9("Waiting to discharge") };
 			add(states.at(s.batteryState), false);
 		}
 		separator();
 		if (!s.sleepError.isEmpty()) {
 			add(s.sleepError, false);
 		}
-		add("Sleep", enabled && (s.canSuspend == "yes" || s.canSuspend == "challenge"), [this] {
-			if (Alert::ask("Put this computer to sleep?", "Sleep", "Cancel")) {
+		add(tr9("Sleep"), enabled && (s.canSuspend == "yes" || s.canSuspend == "challenge"), [this] {
+			if (Alert::ask(tr9("Put this computer to sleep?"), tr9("Sleep"), tr9("Cancel"))) {
 				m_controls.suspend();
 			}
 		});
@@ -1127,9 +1128,9 @@ void Collar::mouseMoveEvent(QMouseEvent *event) {
 	const QPoint point = event->position().toPoint();
 	const Part part = partAt(point);
 	setToolTip(part == ModulePart ? description(moduleAt(point))
-		: part == GripPart ? (m_collapsed ? "Click to open The Collar. ⌘-drag to move it up or down."
-			: "Click to close The Collar; drag to show more or fewer modules. ⌘-drag to move it.")
-		: part == CloseBox ? "Close The Collar"
+		: part == GripPart ? (m_collapsed ? tr9("Click to open The Collar. ⌘-drag to move it up or down.")
+			: tr9("Click to close The Collar; drag to show more or fewer modules. ⌘-drag to move it."))
+		: part == CloseBox ? tr9("Close The Collar")
 		: QString());
 }
 

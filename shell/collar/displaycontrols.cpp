@@ -17,6 +17,7 @@
 #include <unistd.h>
 
 #include "settings.h"
+#include "tr.h"
 
 static const QString LOGIN = QStringLiteral("org.freedesktop.login1");
 
@@ -98,7 +99,7 @@ void DisplayControls::readOutputs() {
 void DisplayControls::readBacklight(CollarDisplay &d) {
 	d.backend = CollarDisplay::NoBrightness;
 	d.brightness = -1;
-	d.brightnessError = "This built-in display has no adjustable backlight.";
+	d.brightnessError = tr9("This built-in display has no adjustable backlight.");
 	QStringList candidates;
 	const QDir drm(m_drmRoot);
 	for (const QString &connector : drm.entryList({ "card*-" + d.name }, QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -126,7 +127,7 @@ void DisplayControls::readBacklight(CollarDisplay &d) {
 		const QString path = m_backlightRoot + "/" + name;
 		if (!readNumber(path + "/max_brightness", maximum) || maximum <= 0 ||
 				!readNumber(path + "/brightness", value) || value < 0 || value > maximum) {
-			d.brightnessError = "Couldn't read display backlight " + name + ".";
+			d.brightnessError = tr9("Couldn't read display backlight %1.").arg(name);
 			continue;
 		}
 		d.backend = CollarDisplay::Backlight;
@@ -143,7 +144,7 @@ void DisplayControls::applyDdc(CollarDisplay &d) {
 	d.bus = m_buses.value(d.name, -1);
 	d.brightness = -1;
 	if (d.bus < 0) {
-		d.brightnessError = m_detecting || !m_detected ? "Looking for DDC/CI brightness control..."
+		d.brightnessError = m_detecting || !m_detected ? tr9("Looking for DDC/CI brightness control...")
 			: m_ddcErrors.value(QString(), "This display doesn't offer brightness control over DDC/CI.");
 		return;
 	}
@@ -171,7 +172,7 @@ void DisplayControls::refresh(bool hardware) {
 		} else if (!d.nested && !drm.entryList({ "card*-" + d.name }, QDir::Dirs).isEmpty()) {
 			ddc << d.name;
 		} else {
-			d.brightnessError = "This display has no hardware brightness control.";
+			d.brightnessError = tr9("This display has no hardware brightness control.");
 		}
 	}
 	if (ddc != m_ddcOutputs) {
@@ -211,9 +212,9 @@ QString DisplayControls::label(const QString &name) const {
 	for (int i = 0; i < displays.size(); ++i) {
 		const CollarDisplay &d = displays[i];
 		if (d.name == name) {
-			const QString device = d.internal() ? "Built-in Display (" + d.name + ")" : d.name;
-			return displays.size() == 1 ? "Display: " + device
-				: QString("Display %1: %2%3").arg(i + 1).arg(device, d.main ? " (Main)" : "");
+			const QString device = d.internal() ? tr9("Built-in Display (%1)").arg(d.name) : d.name;
+			return displays.size() == 1 ? tr9("Display: %1").arg(device)
+				: QString(tr9("Display %1: %2%3")).arg(i + 1).arg(device, d.main ? tr9(" (Main)") : QString());
 		}
 	}
 	return "Display";
@@ -265,12 +266,12 @@ void DisplayControls::next() {
 		if (e == QProcess::FailedToStart) {
 			finish("ddcutil isn't installed, so external display brightness is unavailable.");
 		} else if (e == QProcess::Crashed && process->property("timedOut").toBool()) {
-			finish("The display didn't answer its DDC/CI brightness request in time.");
+			finish(tr9("The display didn't answer its DDC/CI brightness request in time."));
 		}
 	});
 	connect(process, &QProcess::finished, this, [process, finish](int code, QProcess::ExitStatus status) {
 		if (process->property("timedOut").toBool()) {
-			finish("The display didn't answer its DDC/CI brightness request in time.");
+			finish(tr9("The display didn't answer its DDC/CI brightness request in time."));
 		} else if (status != QProcess::NormalExit || code != 0) {
 			QString detail = QString::fromUtf8(process->readAllStandardError()).trimmed();
 			finish(detail.isEmpty() ? QString("ddcutil failed with status %1.").arg(code) : detail);
@@ -372,11 +373,11 @@ void DisplayControls::setBrightness(const QString &name, int percent) {
 	const CollarDisplay *d = display(name);
 	QString error;
 	if (!d) {
-		error = "That display is no longer connected.";
+		error = tr9("That display is no longer connected.");
 	} else if (m_busy.contains(name)) {
-		error = "The display is still applying a brightness change. Please try again.";
+		error = tr9("The display is still applying a brightness change. Please try again.");
 	} else if (percent < 0 || percent > 100 || d->brightness < 0 || d->maxBrightness <= 0) {
-		error = "Brightness can't be changed on this display. " + d->brightnessError;
+		error = tr9("Brightness can't be changed on this display. ") + d->brightnessError;
 	}
 	if (!error.isEmpty()) {
 		if (failed) {
@@ -391,7 +392,7 @@ void DisplayControls::setBrightness(const QString &name, int percent) {
 		run({ "--bus", QString::number(d->bus), "setvcp", "10", QString::number(value) },
 			[this, name](const QString &, const QString &error) {
 				if (!error.isEmpty()) {
-					finished(name, "Couldn't set the display's brightness over DDC/CI. " + error);
+					finished(name, tr9("Couldn't set the display's brightness over DDC/CI. ") + error);
 					return;
 				}
 				readDdc(name);
@@ -420,7 +421,7 @@ void DisplayControls::setBrightness(const QString &name, int percent) {
 		[this, call, failure, name, device, value](const QDBusMessage &reply) {
 			const QString path = qdbus_cast<QDBusObjectPath>(reply.arguments().value(0)).path();
 			if (!failure(reply).isEmpty() || path.isEmpty()) {
-				finished(name, "Couldn't find the active login session. " + failure(reply));
+				finished(name, tr9("Couldn't find the active login session. ") + failure(reply));
 				return;
 			}
 			call(path, "org.freedesktop.login1.Session", "SetBrightness",

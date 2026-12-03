@@ -5,6 +5,7 @@
 #include <climits>
 
 #include "panelkit.h"
+#include "tr.h"
 
 static constexpr int LEAST = 16; /* the smallest block: one line of text, or a grip */
 static constexpr int GRAB = 3;   /* how near a line counts as on it */
@@ -209,7 +210,7 @@ void DiskMap::paint(pl_canvas *c) const {
 		if (p) {
 			first = blockName(*p);
 			second = formatName(p->type) + "  " + sizeText(p->size) + (p->block.isEmpty() ? "  (new)" : "")
-				+ (p->inUse() ? "  in use" : "");
+				+ (p->inUse() ? tr9("  in use") : QString());
 		} else {
 			first = "Free space";
 			second = sizeText(gaps[r.gap].size);

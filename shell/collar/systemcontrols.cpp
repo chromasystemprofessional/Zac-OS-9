@@ -10,6 +10,7 @@
 #include <QDebug>
 #include <algorithm>
 #include <cmath>
+#include "tr.h"
 
 static const QString NM = QStringLiteral("org.freedesktop.NetworkManager");
 static const QString NM_PATH = QStringLiteral("/org/freedesktop/NetworkManager");
@@ -68,7 +69,7 @@ void SystemControls::refresh() {
 		const uint networkState = p.value("State").toUInt(&ok);
 		if (problem.isEmpty() && (!ok || networkState > 70 || networkState % 10 != 0 ||
 				p.value("WirelessEnabled").metaType().id() != QMetaType::Bool)) {
-			problem = "NetworkManager returned incomplete status.";
+			problem = tr9("NetworkManager returned incomplete status.");
 		}
 		if (problem != state.networkError && !problem.isEmpty()) {
 			qWarning().noquote() << "The Collar:" << problem;
@@ -95,7 +96,7 @@ void SystemControls::refresh() {
 					}
 				}
 				if (state.adapter.isEmpty()) {
-					problem = "No Bluetooth adapter is available.";
+					problem = tr9("No Bluetooth adapter is available.");
 				}
 			}
 			if (problem != state.bluetoothError && !problem.isEmpty()) {
@@ -112,7 +113,7 @@ void SystemControls::refresh() {
 			state.batteryState = 0;
 			if (problem.isEmpty()) {
 				if (p.value("IsPresent").metaType().id() != QMetaType::Bool) {
-					problem = "UPower returned incomplete battery status.";
+					problem = tr9("UPower returned incomplete battery status.");
 				} else if (p.value("IsPresent").toBool()) {
 					bool ok = false;
 					const double percent = p.value("Percentage").toDouble(&ok);
@@ -120,7 +121,7 @@ void SystemControls::refresh() {
 					const uint batteryState = p.value("State").toUInt(&stateOk);
 					if (!ok || !std::isfinite(percent) || percent < 0 || percent > 100 ||
 							!stateOk || batteryState > 6) {
-						problem = "UPower returned invalid battery status.";
+						problem = tr9("UPower returned invalid battery status.");
 					} else {
 						state.batteryPresent = true;
 						state.batteryPercent = percent;
@@ -140,7 +141,7 @@ void SystemControls::refresh() {
 			QString problem = error;
 			if (problem.isEmpty() && state.canSuspend != "yes" && state.canSuspend != "no" &&
 					state.canSuspend != "na" && state.canSuspend != "challenge") {
-				problem = "The login service returned invalid sleep capability.";
+				problem = tr9("The login service returned invalid sleep capability.");
 				state.canSuspend.clear();
 			}
 			if (problem != state.sleepError && !problem.isEmpty()) {
@@ -153,7 +154,7 @@ void SystemControls::refresh() {
 
 bool SystemControls::beginAction() {
 	if (busy || m_refreshing) {
-		const QString error = "The Collar is refreshing or applying a setting. Please try again.";
+		const QString error = tr9("The Collar is refreshing or applying a setting. Please try again.");
 		qWarning().noquote() << error;
 		if (failed) {
 			failed(error);
@@ -183,7 +184,7 @@ void SystemControls::setWifi(bool on) {
 		return;
 	}
 	if (!state.networkAvailable) {
-		finishAction("Network controls are unavailable. " + state.networkError);
+		finishAction(tr9("Network controls are unavailable. ") + state.networkError);
 		return;
 	}
 	call(NM, NM_PATH, "org.freedesktop.DBus.Properties", "Set",
@@ -196,7 +197,7 @@ void SystemControls::setBluetooth(bool on) {
 		return;
 	}
 	if (state.adapter.isEmpty()) {
-		finishAction("Bluetooth controls are unavailable. " + state.bluetoothError);
+		finishAction(tr9("Bluetooth controls are unavailable. ") + state.bluetoothError);
 		return;
 	}
 	call(BLUEZ, state.adapter, "org.freedesktop.DBus.Properties", "Set",
@@ -209,7 +210,7 @@ void SystemControls::suspend() {
 		return;
 	}
 	if (state.canSuspend != "yes" && state.canSuspend != "challenge") {
-		finishAction("Sleep is not available for this session.");
+		finishAction(tr9("Sleep is not available for this session."));
 		return;
 	}
 	call(LOGIN, LOGIN_PATH, MANAGER, "Suspend", { true },

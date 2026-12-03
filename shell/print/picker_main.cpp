@@ -14,6 +14,9 @@ int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
 	zacos9_i18n_init();
+	/* Its words are labels, translated as drawn; printer names have no
+	 * translation and stay as they are. */
+	zacos9_i18n_labels(1);
 	QApplication::setApplicationName(tr9("Printer Picker"));
 	QApplication::setDoubleClickInterval(pl_double_click_ms());
 	QGuiApplication::setDesktopFileName("zacos9-printerpicker"); /* Wayland app_id */

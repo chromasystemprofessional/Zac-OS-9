@@ -11,6 +11,7 @@
 #include <QTimer>
 #include <algorithm>
 #include <memory>
+#include "tr.h"
 
 static const QString Root = "/org/freedesktop/secrets";
 static const QString ServiceInterface = "org.freedesktop.Secret.Service";
@@ -183,14 +184,14 @@ void Keychains::prompt(const QDBusMessage &reply, const QString &what) {
 
 void Keychains::unlock(const QString &path) {
 	const KeychainInfo *k = keychain(path);
-	const QString what = QString("Couldn't unlock the keychain “%1”.").arg(k ? k->name : path);
+	const QString what = QString(tr9("Couldn't unlock the keychain “%1”.")).arg(k ? k->name : path);
 	call(Root, ServiceInterface, "Unlock", { QVariant::fromValue(QList<QDBusObjectPath>{ QDBusObjectPath(path) }) },
 		[this, what](const QDBusMessage &reply) { prompt(reply, what); });
 }
 
 void Keychains::lock(const QString &path) {
 	const KeychainInfo *k = keychain(path);
-	const QString what = QString("Couldn't lock the keychain “%1”.").arg(k ? k->name : path);
+	const QString what = QString(tr9("Couldn't lock the keychain “%1”.")).arg(k ? k->name : path);
 	call(Root, ServiceInterface, "Lock", { QVariant::fromValue(QList<QDBusObjectPath>{ QDBusObjectPath(path) }) },
 		[this, what](const QDBusMessage &reply) { prompt(reply, what); });
 }
@@ -206,12 +207,12 @@ void Keychains::lockAll() {
 		return;
 	}
 	call(Root, ServiceInterface, "Lock", { QVariant::fromValue(paths) },
-		[this](const QDBusMessage &reply) { prompt(reply, "Couldn't lock the keychains."); });
+		[this](const QDBusMessage &reply) { prompt(reply, tr9("Couldn't lock the keychains.")); });
 }
 
 void Keychains::setDefault(const QString &path) {
 	const KeychainInfo *k = keychain(path);
-	const QString what = QString("Couldn't make “%1” the default keychain.").arg(k ? k->name : path);
+	const QString what = QString(tr9("Couldn't make “%1” the default keychain.")).arg(k ? k->name : path);
 	call(Root, ServiceInterface, "SetAlias", { QString("default"), QVariant::fromValue(QDBusObjectPath(path)) },
 		[this, what](const QDBusMessage &reply) {
 			if (reply.type() != QDBusMessage::ReplyMessage) {
@@ -249,7 +250,7 @@ void Keychains::items(const QString &path, std::function<void(const QList<Keycha
 }
 
 void Keychains::removeItem(const KeychainItem &item) {
-	const QString what = QString("Couldn't remove “%1” from the keychain.").arg(item.label);
+	const QString what = QString(tr9("Couldn't remove “%1” from the keychain.")).arg(item.label);
 	call(item.path, "org.freedesktop.Secret.Item", "Delete", {}, [this, what](const QDBusMessage &reply) {
 		if (reply.type() != QDBusMessage::ReplyMessage) {
 			fail(reply, what);
