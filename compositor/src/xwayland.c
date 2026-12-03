@@ -1,5 +1,6 @@
 #include <limits.h>
 #include <stdlib.h>
+#include <sys/wait.h>
 #include <stdio.h>
 #include <string.h>
 #include <xcb/xcb_icccm.h>
@@ -710,6 +711,17 @@ static void xwayland_ready(struct wl_listener *listener, void *data) {
 			img->width, img->height, img->hotspot_x, img->hotspot_y);
 	}
 	xwayland_started = true;
+
+	/* Fcitx starts without DISPLAY, so that its XIM doesn't
+	 * start Xwayland and keep it running all session; ask it to connect
+	 * now (zacos9-xim-connect). In the background, the shell reaped here:
+	 * one-off children are not reaped otherwise. */
+	char args[128];
+	snprintf(args, sizeof(args), " '%s' >/dev/null 2>&1 &", server->xwayland->display_name);
+	const pid_t pid = spawn_component("ZACOS9_XIM_CONNECT", "zacos9-xim-connect", args);
+	if (pid > 0) {
+		waitpid(pid, NULL, 0);
+	}
 }
 
 void xwayland_init(struct plat_server *server) {

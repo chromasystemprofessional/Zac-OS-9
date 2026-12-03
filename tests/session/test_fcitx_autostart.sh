@@ -10,6 +10,7 @@ mkdir "$tmp/bin"
 cat >"$tmp/bin/fcitx5" <<'EOF'
 #!/bin/sh
 echo "started XDG_CONFIG_DIRS=${XDG_CONFIG_DIRS:-}" >>"$FCITX_LOG"
+echo "DISPLAY=${DISPLAY:-unset}" >>"$FCITX_LOG.display"
 EOF
 chmod +x "$tmp/bin/fcitx5"
 export PATH="$tmp/bin:$PATH" FCITX_LOG="$tmp/log" XDG_CONFIG_DIRS=/etc/xdg
@@ -31,6 +32,9 @@ LANG=ja_JP.UTF-8 LC_ALL= LC_CTYPE= "${script}"
 check "$(cat "$FCITX_LOG" 2>/dev/null)" \
 	"started XDG_CONFIG_DIRS=/usr/share/zacos9/japanese/xdg:/etc/xdg" \
 	"a Japanese session starts Fcitx with the Japanese config directory"
+LANG=ja_JP.UTF-8 LC_ALL= LC_CTYPE= DISPLAY=:0 "${script}"
+check "$(tail -n 1 "$FCITX_LOG.display")" "DISPLAY=unset" \
+	"Fcitx starts without DISPLAY (so it doesn't start Xwayland; zacos9-xim-connect)"
 
 rm -f "$FCITX_LOG"
 LANG=ja_JP.UTF-8 LC_ALL=C "${script}"

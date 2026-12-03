@@ -1,0 +1,20 @@
+#!/bin/sh
+# zacos9-xim-connect DISPLAY: ask Fcitx 5 to connect to that X11 display,
+# for its XIM. The compositor runs it each time Xwayland has started (it
+# starts with the first X11 program, and stops 10 s after the last one):
+# Fcitx starts without DISPLAY (zacos9-fcitx-autostart), so that it alone
+# doesn't keep Xwayland running. An X11 program already open by then gets
+# the input method when it appears (XRegisterIMInstantiateCallback, as Wine
+# and xterm do).
+#
+# At login Xwayland can be ready before Fcitx (with ~/.Xresources it starts
+# at once): wait up to 15 s for Fcitx on the session bus. Not a Japanese
+# session, or no Fcitx: nothing to do.
+set -u
+display=${1:?usage: zacos9-xim-connect DISPLAY}
+command -v fcitx5 >/dev/null 2>&1 || exit 0
+command -v gdbus >/dev/null 2>&1 || exit 0
+gdbus wait --session --timeout 15 org.fcitx.Fcitx5 >/dev/null 2>&1 || exit 0
+gdbus call --session --dest org.fcitx.Fcitx5 --object-path /controller \
+	--method org.fcitx.Fcitx.Controller1.OpenX11Connection "$display" >/dev/null 2>&1
+exit 0

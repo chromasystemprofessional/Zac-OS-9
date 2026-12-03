@@ -23,4 +23,9 @@ command -v fcitx5 >/dev/null 2>&1 || exit 0
 # directory of their own, so Fcitx in another language is left untouched.
 XDG_CONFIG_DIRS="/usr/share/zacos9/japanese/xdg:${XDG_CONFIG_DIRS:-/etc/xdg}"
 export XDG_CONFIG_DIRS
-exec fcitx5
+# Without DISPLAY. Fcitx would connect to X11 at once for its
+# XIM, and so start Xwayland (lazy otherwise) and keep it running all
+# session: some 12 MB of memory, and 55 with its files, with no X11
+# program open. The compositor asks it to connect when Xwayland starts
+# (zacos9-xim-connect): XIM programs (Wine, xterm) still get it.
+exec env -u DISPLAY fcitx5
