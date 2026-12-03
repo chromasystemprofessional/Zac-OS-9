@@ -26,69 +26,55 @@ works for it:
   and zooms in fixed steps from 1/16 to 16× with the bar's
   − / + buttons, ⌘+ / ⌘−, ⌘0, ⌘9 or ⌘-scroll. Drag to pan.
 - **Standard application file chooser**: the session selects the ZacOS
-  `FileChooser` portal for GTK and Qt standard dialogs. Its first screen lists
-  Zacintosh HD, mounted data volumes and Desktop folder aliases, without a
-  places sidebar; the subsequent file browser also has no sidebar. The
-  Zacintosh HD shows the Finder's Macintosh view, not the Unix root: System
-  Folder, Applications, Home and the user's own top-level folders. The backend
-  builds this as a read-only tree under `$XDG_RUNTIME_DIR/zacos9-file-chooser`
-  for each request. Real folders behind the view (Home, Appearance, Fonts,
-  Preferences, user folders) are links to those folders, and each installed
-  application appears by name as a link to its `.desktop` launcher. Generated
-  listings (Control Panels, Extensions, Unix) are omitted. Items can only be
-  chosen or saved inside the real folders; the view's own folders are browse
-  only. Applications receive real paths, never the chooser's links. Building
-  the view requires the Finder's application scan (about 5 seconds the first
-  time), so the backend warms up at start and the session starts the backend at
-  login. Requests arriving during the scan wait for it; closing one cancels it
-  immediately. Every request starts
-  at the location list, ignoring app-suggested Home/current folders; a
-  suggested folder outside the Macintosh view (Claws Mail's plugin folder,
-  say) opens as a location of its own, so a program can reach files the
-  view leaves out. Desktop
-  folder aliases appear under their Desktop names with italic labels and
-  Platinum folder icons. They may point to any directory, including mounted
-  AFP or Windows/SMB shares and their subfolders; document aliases are omitted.
-  Choosing one opens its resolved folder, and open, folder and save requests
-  return real target paths. Desktop folder aliases can also be followed from
+  `FileChooser` portal for GTK and Qt standard dialogs. It is Mac OS 9's
+  Standard File dialog, not a Qt file dialog: one window with the current
+  folder in a location pop-up, a one-column list of folders and files, a
+  Preview pane toggled by **Show Preview** (Open), **Desktop**, **Eject**,
+  **Cancel** and **Open**/**Save**. Save adds the "Save this document as:"
+  field, **New Folder**, and a format pop-up when the application supplies
+  more than one filter.
+  It opens in the folder the application asks for, otherwise the folder last
+  used in that application or General Controls' Documents folder, and
+  otherwise Home. It does not open on a list of disks; **Desktop** shows
+  Zacintosh HD, mounted data volumes, network volumes, Desktop folder aliases
+  and ordinary desktop documents. The location pop-up follows the current
+  path (Desktop at the bottom); the disk name above the buttons goes up one
+  folder; ⌘-↑, ⌘-D, ⌘-O, ⌘-S, ⌘-N, ⌘-←/→ and Esc work as on the Mac, and
+  typing selects in the list. Nothing outside the chosen disk or alias target
+  can be reached: Unix ancestors are not offered, and typed paths or symlinks
+  outside it are refused. This is a navigation restriction, not an application
+  sandbox. Applications with custom pickers are not rewritten.
+  The Zacintosh HD row shows the Finder's Macintosh view, not the Unix root:
+  System Folder, Applications, Home and the user's own top-level folders. The
+  backend builds this as a read-only tree under
+  `$XDG_RUNTIME_DIR/zacos9-file-chooser` for each request. Real folders behind
+  the view (Home, Appearance, Fonts, Preferences, user folders) are links to
+  those folders, and each installed application appears by name as a link to
+  its `.desktop` launcher. Generated listings (Control Panels, Extensions,
+  Unix) are omitted. Items can only be chosen or saved inside the real
+  folders; the view's own folders are browse-only. Applications receive real
+  paths, never the chooser's links. Building the view needs the Finder's
+  application scan (about 5 seconds the first time), so the backend warms up
+  at start and the session starts it at login; requests arriving during the
+  scan wait, and closing one cancels it.
+  Desktop folder aliases appear under their Desktop names with italic labels
+  and Platinum folder icons. They may point to any directory, including
+  mounted AFP or Windows/SMB shares and their subfolders; document aliases are
+  omitted. Choosing one opens its resolved folder, and open, folder and save
+  requests return real target paths. They can also be followed from
   Home/Desktop inside Zacintosh HD. Missing or changed aliases report an error
-  rather than falling back to Home; repair them using Finder's Fix Alias.
-  This refinement was installed in the live session on 2026-10-08 and is
-  included in 0.1.38. The restarted backend responds on D-Bus;
-  the user confirmed the live AFP disk works after remounting. Live SMB
-  selection still needs confirmation.
-  The browser stays within the selected drive or alias target: Unix ancestors
-  are not offered, and typed paths or symlinks outside that location cannot be
-  selected. Cancel and reopen to choose another location. This is a navigation
-  restriction, not an application sandbox. App-specific custom pickers are not rewritten.
+  in the dialog rather than falling back to Home; repair them with Finder's
+  Fix Alias. A folder the Macintosh view cannot reach (Claws Mail's plugin
+  folder, say) opens as a location of its own, so a program can still reach
+  its files.
   Read-only drives remain available for opening files. Mac/APFS drives are
   discovered from active mount records with their Desktop names, even when
   GIO or Qt storage enumeration omits their FUSE mounts. AFP and kernel SMB
   disks are also discovered from active mount records, preserving spaces in
   their names and listing them even when an I/O error prevents Qt from
   recognizing them as ready. GVFS Windows shares use their local GVFS paths
-  and share names, since GIO normally reports their roots as SMB URLs.
-  The correction was installed live on 2026-10-08; the live location screen
-  was visually verified to include the mounted AFP disk `adam's home`.
-  An unavailable drive
-  reports an error instead of falling back to Home. Drive icons are rendered by
-  the same Platinum painter as the Finder Desktop: the 32-pixel disk icon,
-  nearest-neighbour scaled for HiDPI, with the Desktop's USB badge on USB
-  volumes. A rejected outside item is cleared from the selection so a later
-  valid choice is accepted. The Macintosh view and the login warm-up have
-  offscreen regressions but have not yet been confirmed in the live session.
-  The 0.1.36 backend incorrectly rejected real D-Bus option dictionaries,
-  including VS Code's requests. The correction decodes those dictionaries and
-  nested arrays, supports request cancellation, and keeps the backend alive
-  between dialogs. Regression tests exercise real D-Bus file/folder/save
-  requests, multi-file save names, cancellation, and repeated backend use.
-  Automated tests use an offscreen Qt display; they do not establish visual
-  behavior across all GTK/Qt/Electron applications.
-  After installing the correction, the user confirmed live VS Code file/folder
-  selection works, Home files are accessible through Zacintosh HD, and both
-  mounted ChromaSystem Professional drives appear. Other applications and
-  saving to read-only drives have not been live-tested.
-  See [Desktop files and aliases](vfs.md#desktop-files-and-aliases).
+  and share names, since GIO normally reports their roots as SMB URLs. Drive
+  icons are rendered by the same Platinum painter as the Finder Desktop.
 - **Session defaults** (`session/zacos9-session`): `GTK_CSD=0`,
   `QT_WAYLAND_DISABLE_WINDOWDECORATION=1`, `GTK_THEME=ZacOS9`,
   `QT_STYLE_OVERRIDE=zacos9`, and GTK/Qt portal selection. GTK 3 already took

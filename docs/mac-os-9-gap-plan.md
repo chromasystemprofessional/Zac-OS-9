@@ -279,11 +279,13 @@ for), and **About This Computer** keeps showing honest memory use. The
 
 | Feature | Status | Notes |
 |---|---|---|
-| Open/Save through the ZacOS file-chooser portal | ✅ | `shell/finder/filechooserportal.cpp` |
-| Keyboard navigation (type-select, arrows, ⌘-↑, ⌘-D desktop, ⌘-N new folder) | ◐ | `filechooser-locations` verifies type-to-select and arrow navigation in the Open dialog. The remaining shortcuts still need targeted verification against p. 127. |
-| Shortcuts, **Favorites** and **Recent** pop-ups (Navigation Services) | ✅ | Favorite folders are offered as locations (0.1.54); Recent Folders lists the ten latest usable folders scoped to the active disk. Dropping a folder onto a dialog navigates there only if it belongs to the selected location. |
-| Drag a folder onto the dialog to jump there | ✅ | Accepts a single local folder only when it is inside the chooser's selected disk/location. |
-| General Controls ▸ Documents: default save folder | ✅ | Folder set by the application (the list of disks, as before; a folder outside the Macintosh view opens as a location of its own), last folder used in the program, or Documents; the latter two open straight in the folder, with Other Locations… |
+| Standard File Open and Save dialogs | ✅ | `shell/fileportal/standardfiledialog.cpp`: one window with a location pop-up, one-column list, Preview pane (Open), Desktop/Eject, Cancel/Open or Cancel/Save, filename field, New Folder and format pop-up. |
+| Open/Save through the ZacOS file-chooser portal | ✅ | `shell/fileportal/filechooserportal.cpp` serves GTK and Qt standard dialogs with the Standard File window. |
+| Keyboard navigation (type-select, arrows, ⌘-↑, ⌘-D desktop, ⌘-N new folder) | ◐ | `standard-file-dialog` verifies type-select, arrows, ⌘D/⌘↑, multiple selection, folder entry, Save's Open/Save button and the drop target; the full shortcut set still needs a live pass against p. 127. |
+| Favorites | ✅ | Favorite folder aliases are Desktop rows, as OS 9's Standard File reached them through the Desktop; there is no Navigation Services Favorites pop-up. |
+| Recent items (Navigation Services) | — | Standard File has no Recent pop-up; the Zac menu's Recent Documents still opens files. |
+| Drag a folder onto the dialog to jump there | ✅ | Accepts a single local folder only when it is inside the chosen disk/location. |
+| General Controls ▸ Documents: default save folder | ✅ | The app's folder, last folder used in the program, or Documents; with no choice the dialog starts in Home. A folder outside the Macintosh view opens as a location of its own. |
 
 ### §3.9 Moving data (ch. 9)
 
@@ -534,7 +536,7 @@ Small gaps left in features that already ship.
 | 3.3 ✅ | **Trash: Warn before emptying** in the Trash's Get Info; locked items stay unless Option-Empty Trash | Sniffer, menu bar | S |
 | 3.4 ✅ | **Option-choosing a program** in the Application menu hides the one you leave | `shell/menubar/` | S |
 | 3.5 ✅ | **Option-double-click** closes the window an icon was in; the **ribbed handle** switches the Application menu between the program's name and its own icon (dragged or clicked) | Sniffer, menu bar, `lib/menudraw`, `appicon.c` | S |
-| 3.6 ✅ | Open/Save: **Recent** button; a **folder dropped** on the dialog opens there | `shell/finder/filechooserportal.cpp` | S |
+| 3.6 ✅ | Open/Save: a **folder dropped** on the Standard File dialog opens there | `shell/fileportal/standardfiledialog.cpp` | S |
 | 3.7 ✅ | Appearance ▸ **Options** tab: double-click title bar to collapse, and **Smart Scrolling** (arrows together, proportional thumb) in ZacOS's own windows, Qt and GTK 3 programs | `shell/panels/appearance.cpp`, `lib/widgets.c`, Qt style, GTK 3 theme, compositor | S + L |
 | 3.8 ✅ | Reset Column Positions (was already done with 2.17) | `shell/finder/folderwindow.cpp` | — |
 | 3.9 ✅ | **Login window** shows the chosen person's picture | `shell/greeter/`, panelkit | S |

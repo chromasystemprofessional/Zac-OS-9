@@ -1,6 +1,7 @@
 #include <gio/gio.h>
 
 #include "filechooserportal.h"
+#include "standardfiledialog.h"
 #include "items.h"
 #include "alias.h"
 #include "localvolumes.h"
@@ -10,30 +11,15 @@
 #include "settings.h"
 
 #include <QDialog>
-#include <QAbstractItemView>
-#include <QDragEnterEvent>
-#include <QDialogButtonBox>
-#include <QDropEvent>
-#include <QItemSelectionModel>
-#include <QLineEdit>
-#include <QIcon>
-#include <QPixmap>
 #include <QDir>
-#include <QFileDialog>
 #include <QFileInfo>
-#include <QLabel>
-#include <QListView>
-#include <QListWidget>
 #include <QMimeData>
 #include <QMimeDatabase>
-#include <QPushButton>
 #include <QRegularExpression>
 #include <QSet>
 #include <QStorageInfo>
 #include <QStandardPaths>
-#include <QStyle>
 #include <QUrl>
-#include <QVBoxLayout>
 #include <QVariantMap>
 #include <QDBusConnection>
 #include <QDBusError>
@@ -45,12 +31,6 @@
 #include <QSaveFile>
 #include <QSharedPointer>
 #include <QTimer>
-#include <QComboBox>
-#include <QDragEnterEvent>
-#include <QDropEvent>
-#include <QMenu>
-#include <QMimeData>
-#include <QToolButton>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -58,7 +38,6 @@
 #include <unistd.h>
 #include <algorithm>
 #include <functional>
-#include <QDebug>
 
 namespace {
 
@@ -90,213 +69,6 @@ bool hiddenSystemMount(const QString &path) {
 	}
 	return false;
 }
-
-/* A Recent button: its menu lists fileChooserRecentItems(); choosing one
- * calls `chosen` with its path. */
-QPushButton *recentButton(QWidget *parent, std::function<void(const QString &)> chosen) {
-	auto *button = new QPushButton("Recent", parent);
-	button->setObjectName("recentButton");
-	button->setAutoDefault(false);
-	auto *menu = new QMenu(button);
-	QObject::connect(menu, &QMenu::aboutToShow, menu, [menu, chosen] {
-		menu->clear();
-		const QStringList items = fileChooserRecentItems();
-		for (const QString &path : items) {
-			menu->addAction(QFileInfo(path).fileName(), menu, [chosen, path] { chosen(path); });
-		}
-		if (items.isEmpty()) {
-			menu->addAction("No recent items")->setEnabled(false);
-		}
-	});
-	button->setMenu(menu);
-	return button;
-}
-
-/* The local folder or file a drag carries, if just one. */
-QString droppedPath(const QMimeData *mime) {
-	const QList<QUrl> urls = mime ? mime->urls() : QList<QUrl>{};
-	return urls.size() == 1 && urls[0].isLocalFile() && QFileInfo::exists(urls[0].toLocalFile()) ?
-		QDir::cleanPath(urls[0].toLocalFile()) : QString();
-}
-
-static bool fileChooserPathHasIntermediateSymlink(const QString &path) {
-	QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
-	QString current;
-	for (int i = 0; i + 1 < parts.size(); ++i) {
-		current += QLatin1Char('/') + parts.at(i);
-		if (QFileInfo(current).isSymLink()) {
-			return true;
-		}
-	}
-	return false;
-}
-
-class DriveFileDialog : public QFileDialog {
-public:
-	/* What exec() returns for Other Locations..., and for a Recent item or
-	 * a dropped folder (see jumpTo()). */
-	static constexpr int OtherLocations = 2;
-	static constexpr int JumpElsewhere = 3;
-
-	/* `otherLocations`: it opened straight in a folder (General Controls'
-	 * Documents), so it offers the list of disks, too. */
-	DriveFileDialog(QWidget *parent, const QString &title, const FileChooserLocation &drive,
-			bool otherLocations = false)
-		: QFileDialog(parent, title, drive.path), m_root(QFileInfo(drive.path).canonicalFilePath()),
-		  m_realRoots(drive.realRoots) {
-		prepareFileChooserDialog(*this);
-		setAcceptDrops(true);
-		if (auto *locations = findChild<QComboBox *>("lookInCombo")) {
-			locations->hide();
-		}
-		m_location = new QLabel(this);
-		m_error = new QLabel(this);
-		m_error->setWordWrap(true);
-		layout()->addWidget(m_location);
-		m_recent = new QComboBox(this);
-		m_recent->addItem("Recent Folders", QString());
-		const FileChooserLocation recentLocation{ {}, m_root, false, m_realRoots };
-		for (const QString &path : fileChooserRecentFolders(recentLocation)) {
-			m_recent->addItem(QDir::home().relativeFilePath(path), path);
-		}
-		m_recent->setEnabled(m_recent->count() > 1);
-		layout()->addWidget(m_recent);
-		layout()->addWidget(m_error);
-		connect(m_recent, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
-			const QString path = m_recent->itemData(index).toString();
-			if (path.isEmpty()) {
-				return;
-			}
-			if (!QFileInfo(path).isDir() ||
-					!fileChooserPathWithinDisk(path, m_root, m_realRoots, true)) {
-				m_error->setText("That recent folder is no longer available in this location.");
-			} else {
-				setDirectory(path);
-				m_error->clear();
-				updateLocation();
-			}
-			m_recent->setCurrentIndex(0);
-		});
-		if (otherLocations) {
-			auto *other = new QPushButton("Other Locations...", this);
-			other->setObjectName("otherLocationsButton");
-			other->setAutoDefault(false);
-			layout()->addWidget(other);
-			connect(other, &QPushButton::clicked, this, [this] { done(OtherLocations); });
-		}
-		layout()->addWidget(recentButton(this, [this](const QString &path) { jump(path); }));
-		/* A folder dragged onto the dialog opens there (Navigation Services). */
-		setAcceptDrops(true);
-		for (const char *name : { "backButton", "forwardButton" }) {
-			if (auto *button = findChild<QToolButton *>(name)) {
-				button->hide();
-			}
-		}
-		connect(this, &QFileDialog::directoryEntered, this, [this](const QString &path) {
-			QString targetPath = path;
-			if (fileChooserPathHasIntermediateSymlink(path)) {
-				const QString real = fileChooserRealPath(path);
-				if (!real.isEmpty() && real != path &&
-						fileChooserPathWithinDisk(real, m_root, m_realRoots, true)) {
-					targetPath = real;
-				}
-			}
-			if (!fileChooserPathWithinDisk(targetPath, m_root, m_realRoots, true)) {
-				setDirectory(m_root);
-				m_error->setText("Choose a folder inside this location. Cancel to choose another location.");
-				updateLocation();
-				return;
-			}
-			if (targetPath != path) {
-				setDirectory(targetPath);
-				return;
-			}
-			updateLocation();
-		});
-		updateLocation();
-	}
-
-	/* The Recent item or dropped folder to go to, once exec() has returned
-	 * JumpElsewhere. */
-	QString jumpTo() const { return m_jumpTo; }
-
-	/* Go to `path` (a folder, or a file to select in its folder): the
-	 * dialog ends with JumpElsewhere and opens again in the location that
-	 * holds it, through the startup disk's links if that's where it is
-	 * (finding them rebuilds the tree this dialog is showing). */
-	void jump(const QString &path) {
-		m_jumpTo = path;
-		done(JumpElsewhere);
-	}
-
-protected:
-	void dragEnterEvent(QDragEnterEvent *e) override {
-		if (!droppedPath(e->mimeData()).isEmpty()) {
-			e->acceptProposedAction();
-		}
-	}
-	void dragMoveEvent(QDragMoveEvent *e) override {
-		if (!droppedPath(e->mimeData()).isEmpty()) {
-			e->acceptProposedAction();
-		}
-	}
-	void dropEvent(QDropEvent *e) override {
-		const QString path = droppedPath(e->mimeData());
-		if (!path.isEmpty()) {
-			e->acceptProposedAction();
-			jump(path);
-		}
-	}
-
-	void accept() override {
-		for (const QString &path : selectedFiles()) {
-			if (!fileChooserPathWithinDisk(path, m_root, m_realRoots, false)) {
-				m_error->setText(fileChooserPathWithinDisk(path, m_root, m_realRoots, true) ?
-					QStringLiteral("Choose an item inside a folder such as Home.") :
-					QStringLiteral("This item is outside the selected location. Choose an item inside it."));
-				/* A stale selection would keep rejecting later valid choices. */
-				for (QAbstractItemView *view : findChildren<QAbstractItemView *>()) {
-					if (view->selectionModel()) {
-						view->selectionModel()->clearSelection();
-					}
-				}
-				if (auto *name = findChild<QLineEdit *>("fileNameEdit")) {
-					name->clear();
-				}
-				setDirectory(m_root);
-				updateLocation();
-				return;
-			}
-		}
-		QFileDialog::accept();
-	}
-
-public:
-	/* What the application receives: real files, not the chooser's links. */
-	QStringList chosenFiles() const {
-		QStringList files;
-		for (const QString &path : selectedFiles()) {
-			files << fileChooserRealPath(path);
-		}
-		return files;
-	}
-
-private:
-	void updateLocation() {
-		const QString current = QDir::cleanPath(directory().absolutePath());
-		m_location->setText(QDir(m_root).relativeFilePath(current));
-		if (auto *up = findChild<QToolButton *>("toParentButton")) {
-			up->setEnabled(current != m_root);
-		}
-	}
-
-	QString m_root;
-	QStringList m_realRoots;
-	QString m_jumpTo;
-	QLabel *m_location = nullptr;
-	QComboBox *m_recent = nullptr;
-	QLabel *m_error = nullptr;
-};
 
 class ChooserRequest : public QDBusVirtualObject {
 public:
@@ -352,129 +124,6 @@ QImage fileChooserDriveIcon(bool usb, bool selected) {
 
 namespace {
 
-/* Pixel art is scaled whole-number with nearest-neighbour, as on the desktop. */
-QIcon driveIcon(bool usb, bool folderAlias, bool file = false) {
-	QIcon icon;
-	for (int scale = 1; scale <= 3; scale++) {
-		for (bool selected : { false, true }) {
-			QImage image;
-			if (file) {
-				Pixels document(PL_ICON_LARGE, PL_ICON_LARGE);
-				pl_icon_paint_label(&document.c, 0, 0, PL_ICON_DOCUMENT, PL_ICON_LARGE,
-					selected, pl_labels[0].color);
-				image = document.img;
-			} else if (folderAlias) {
-				Pixels folder(PL_ICON_LARGE, PL_ICON_LARGE);
-				pl_icon_paint_label(&folder.c, 0, 0, PL_ICON_FOLDER, PL_ICON_LARGE,
-					selected, pl_labels[0].color);
-				image = folder.img;
-			} else {
-				image = fileChooserDriveIcon(usb, selected);
-			}
-			icon.addPixmap(QPixmap::fromImage(image.scaled(image.size() * scale,
-				Qt::IgnoreAspectRatio, Qt::FastTransformation)),
-				selected ? QIcon::Selected : QIcon::Normal);
-		}
-	}
-	return icon;
-}
-
-class LocationDialog : public QDialog {
-public:
-	explicit LocationDialog(const QString &title, const FileChooserLocation &extra = {}) {
-		setWindowTitle(title.isEmpty() ? QStringLiteral("Choose a Location") : title);
-		setModal(true);
-		resize(520, 350);
-		auto *layout = new QVBoxLayout(this);
-		auto *heading = new QLabel("Choose a disk or desktop folder alias", this);
-		layout->addWidget(heading);
-		m_error = new QLabel(this);
-		m_error->setWordWrap(true);
-		layout->addWidget(m_error);
-
-		m_locations = new QListWidget(this);
-		prepareLocationList(m_locations);
-		m_drives = fileChooserLocations();
-		if (!extra.path.isEmpty()) {
-			m_drives.prepend(extra);
-		}
-		for (int i = 0; i < m_drives.size(); i++) {
-			auto *item = new QListWidgetItem(
-				driveIcon(m_drives[i].usb, m_drives[i].folderAlias, m_drives[i].file), m_drives[i].name, m_locations);
-			if (m_drives[i].folderAlias) {
-				QFont font = item->font();
-				font.setItalic(true);
-				item->setFont(font);
-			}
-			item->setData(Qt::UserRole, i);
-		}
-		m_locations->setCurrentRow(0);
-		layout->addWidget(m_locations, 1);
-
-		auto *buttons = new QDialogButtonBox(QDialogButtonBox::Open |
-			QDialogButtonBox::Cancel, this);
-		buttons->addButton(recentButton(this, [this](const QString &path) {
-			m_recent = path;
-			done(DriveFileDialog::JumpElsewhere);
-		}), QDialogButtonBox::ActionRole);
-		m_open = buttons->button(QDialogButtonBox::Open);
-		m_open->setEnabled(m_locations->count() > 0);
-		layout->addWidget(buttons);
-		connect(m_locations, &QListWidget::itemDoubleClicked, this,
-			[this](QListWidgetItem *) { accept(); });
-		connect(m_locations, &QListWidget::currentRowChanged, this,
-			[this](int row) { m_open->setEnabled(row >= 0); });
-		connect(m_open, &QPushButton::clicked, this, &QDialog::accept);
-		connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-	}
-
-	FileChooserLocation selectedDrive() const {
-		const QListWidgetItem *item = m_locations->currentItem();
-		return item ? m_drives.value(item->data(Qt::UserRole).toInt()) : FileChooserLocation{};
-	}
-	/* The Recent item chosen instead, after exec() returned JumpElsewhere. */
-	QString recent() const { return m_recent; }
-
-protected:
-	void accept() override {
-		FileChooserLocation location = selectedDrive();
-		if (location.file) {
-			m_drives[m_locations->currentItem()->data(Qt::UserRole).toInt()] = location;
-			QDialog::accept();
-			return;
-		}
-		if (location.folderAlias) {
-			const AliasResolution resolved = aliasResolve(location.path);
-			if (!resolved.error.isEmpty() ||
-					(resolved.state != AliasState::Ok && resolved.state != AliasState::Reconnected)) {
-				QString problem = aliasProblemText(resolved.state);
-				if (problem.isEmpty()) {
-					problem = "This desktop item is no longer an alias.";
-				}
-				m_error->setText(resolved.error.isEmpty() ? problem +
-					" Reconnect the server or use Finder's Fix Alias." : resolved.error);
-				return;
-			}
-			location.path = QFileInfo(resolved.target).canonicalFilePath();
-		}
-		const QFileInfo root(location.path);
-		if (!root.isDir() || !root.isReadable() || root.canonicalFilePath().isEmpty() ||
-				(!location.folderAlias && root.canonicalFilePath() == "/")) {
-			m_error->setText("This location is not accessible. Reconnect it or choose another location.");
-			return;
-		}
-		m_drives[m_locations->currentItem()->data(Qt::UserRole).toInt()] = location;
-		QDialog::accept();
-	}
-
-private:
-	QString m_recent;
-	QList<FileChooserLocation> m_drives;
-	QListWidget *m_locations = nullptr;
-	QPushButton *m_open = nullptr;
-	QLabel *m_error = nullptr;
-};
-
 static QStringList decodeFiles(const QVariant &value) {
 	if (!value.canConvert<QDBusArgument>()) {
 		return {};
@@ -521,172 +170,35 @@ public:
 			const QVariantMap &options, ChooserRequest &request) {
 		const bool directory = options.value("directory").toBool();
 		const bool multiple = options.value("multiple").toBool();
-		return run(parent, title, appId, options, request, [&](DriveFileDialog &dialog) {
-			dialog.setWindowTitle(title.isEmpty() ? "Open" : title);
-			dialog.setAcceptMode(QFileDialog::AcceptOpen);
-			dialog.setFileMode(directory ? QFileDialog::Directory :
-				(multiple ? QFileDialog::ExistingFiles : QFileDialog::ExistingFile));
-			dialog.setOption(QFileDialog::ShowDirsOnly, directory);
-			applyFilters(dialog, options);
-			const QString acceptLabel = options.value("accept_label").toString();
-			dialog.setLabelText(QFileDialog::Accept,
-				acceptLabel.isEmpty() ? "Open" : acceptLabel);
-		});
+		const StandardFileDialog::Mode mode = directory ? StandardFileDialog::Mode::OpenDirectory :
+			(multiple ? StandardFileDialog::Mode::OpenFiles : StandardFileDialog::Mode::OpenFile);
+		return run(parent, title, appId, options, request, mode);
 	}
 
 	static QString saveFile(QWidget *parent, const QString &title, const QString &appId,
 			const QVariantMap &options, ChooserRequest &request) {
-		return run(parent, title, appId, options, request, [&](DriveFileDialog &dialog) {
-			dialog.setWindowTitle(title.isEmpty() ? "Save" : title);
-			dialog.setAcceptMode(QFileDialog::AcceptSave);
-			dialog.setFileMode(QFileDialog::AnyFile);
-			const QString currentName = options.value("current_name").toString();
-			if (!currentName.isEmpty() && currentName != "." && currentName != ".." &&
-					QFileInfo(currentName).fileName() == currentName) {
-				dialog.selectFile(currentName);
-			}
-			applyFilters(dialog, options);
-			dialog.setLabelText(QFileDialog::Accept,
-				options.value("accept_label").toString().isEmpty() ? "Save" :
-				options.value("accept_label").toString());
-		}).value(0);
+		return run(parent, title, appId, options, request,
+			StandardFileDialog::Mode::SaveFile).value(0);
 	}
 
 private:
-	/* The dialog opens in General Controls' Documents choice when there
-	 * is one, in a folder outside the Macintosh view that the application
-	 * asks for (its plugin folder, say), or else on the disk chosen from
-	 * the list; Other Locations... goes back to the list. */
-	static QStringList run(QWidget *parent, const QString &title, const QString &appId,
-			const QVariantMap &options, ChooserRequest &request,
-			const std::function<void(DriveFileDialog &)> &setUp) {
-		QString folder, select;
-		FileChooserLocation start, suggestedLocation;
-		/* "Folder that is set by the application" (or the last one used):
-		 * a folder the Macintosh view can reach still starts at the list
-		 * of disks, as before. One it cannot (Claws Mail's /usr/lib plugin
-		 * folder, say) opens as a location of its own, or the program
-		 * could not reach its own files at all (issue #242). */
-		auto openOutside = [&](const QString &path, const QString &file) {
-			if (path.isEmpty() || !QFileInfo(path).isAbsolute()) {
-				return;
-			}
-			QString browse;
-			if (!fileChooserLocationFor(fileChooserLocations(), path, &browse).path.isEmpty()) {
-				return;
-			}
-			const QFileInfo info(path);
-			const QString real = info.canonicalFilePath();
-			if (!info.isDir() || !info.isReadable() || real == "/" ||
-					hiddenSystemMount(real)) {
-				return;
-			}
-			suggestedLocation = FileChooserLocation{
-				QFileInfo(real).fileName(), real, false, {} };
-			start = suggestedLocation;
-			folder = real;
-			if (!file.isEmpty() && QFileInfo(file).absolutePath() == real) {
-				select = QFileInfo(file).fileName();
-			}
-		};
-		const QString startFolder = fileChooserStartFolder(appId);
-		if (!startFolder.isEmpty()) {
-			start = fileChooserLocationFor(fileChooserLocations(), startFolder, &folder);
-			if (start.path.isEmpty()) {
-				openOutside(startFolder, {});
-			}
-		} else {
-			const QString currentFile = pathOption(options, "current_file");
-			const QString suggested = currentFile.isEmpty()
-				? pathOption(options, "current_folder")
-				: QFileInfo(currentFile).absolutePath();
-			openOutside(suggested, currentFile);
-		}
-		/* A Recent item or dropped folder: the location holding it, opened
-		 * there (a document selected). Somewhere we can't go: the list. */
-		auto jump = [&](const QString &path) {
-			const QFileInfo info(path);
-			select = info.isDir() ? QString() : info.fileName();
-			start = fileChooserLocationFor(fileChooserLocations(),
-				info.isDir() ? path : info.absolutePath(), &folder);
-		};
-		for (;;) {
-			if (start.path.isEmpty()) {
-				folder.clear();
-				select.clear();
-				QString recent;
-				start = chooseLocation(parent, title, request, &recent, suggestedLocation);
-				if (!recent.isEmpty()) {
-					jump(recent);
-					if (start.path.isEmpty()) {
-						continue;
-					}
-				}
-				if (start.path.isEmpty()) {
-					return {};
-				}
-				if (start.file) {
-					fileChooserRememberFolder(appId, fileChooserRealPath(start.path));
-					fileChooserRememberRecentFolder(fileChooserRealPath(start.path));
-					return { start.path };
-				}
-			}
-			DriveFileDialog dialog(parent, title, start, !folder.isEmpty());
-			setUp(dialog);
-			if (!folder.isEmpty()) {
-				dialog.setDirectory(folder);
-			}
-			if (!select.isEmpty()) {
-				dialog.selectFile(select);
-			}
-			const int result = request.run(dialog);
-			if (result == DriveFileDialog::OtherLocations && !request.cancelled) {
-				start = {};
-				continue;
-			}
-			if (result == DriveFileDialog::JumpElsewhere && !request.cancelled) {
-				jump(dialog.jumpTo());
-				continue;
-			}
-			if (result != QDialog::Accepted) {
-				return {};
-			}
-			fileChooserRememberFolder(appId, fileChooserRealPath(dialog.directory().absolutePath()));
-			fileChooserRememberRecentFolder(fileChooserRealPath(dialog.directory().absolutePath()));
-			return dialog.chosenFiles();
-		}
-	}
-
-	static FileChooserLocation chooseLocation(QWidget *parent, const QString &title,
-			ChooserRequest &request, QString *recent,
-			const FileChooserLocation &suggested = {}) {
-		LocationDialog locations(title, suggested);
-		if (parent) {
-			locations.setParent(parent, Qt::Dialog);
-		}
-		const int result = request.run(locations);
-		if (result == DriveFileDialog::JumpElsewhere && !request.cancelled) {
-			*recent = locations.recent();
-		}
-		return result == QDialog::Accepted ? locations.selectedDrive() : FileChooserLocation{};
-	}
-
-	static void applyFilters(QFileDialog &dialog, const QVariantMap &options) {
+	static QList<StandardFileDialog::Filter> nameFilters(const QVariantMap &options,
+			int *current) {
+		QList<StandardFileDialog::Filter> filters;
+		*current = 0;
 		const QVariant value = options.value("filters");
 		if (!value.canConvert<QDBusArgument>()) {
-			return;
+			return filters;
 		}
 		const QDBusArgument array = qvariant_cast<QDBusArgument>(value);
 		if (array.currentSignature() != QStringLiteral("a(sa(us))")) {
-			return;
+			return filters;
 		}
-		QStringList filters;
 		array.beginArray();
 		while (!array.atEnd()) {
-			QString name;
-			QStringList patterns;
+			StandardFileDialog::Filter filter;
 			array.beginStructure();
-			array >> name;
+			array >> filter.label;
 			array.beginArray();
 			while (!array.atEnd()) {
 				uint kind = 0;
@@ -695,30 +207,29 @@ private:
 				array >> kind >> pattern;
 				array.endStructure();
 				if (kind == 0) {
-					patterns << pattern;
+					filter.patterns << pattern;
 				} else if (kind == 1) {
 					const QMimeType mime = QMimeDatabase().mimeTypeForName(pattern);
 					if (mime.isValid()) {
-						patterns << mime.globPatterns();
+						filter.patterns << mime.globPatterns();
 					}
 				}
 			}
 			array.endArray();
 			array.endStructure();
-			patterns.removeDuplicates();
-			if (!patterns.isEmpty()) {
-				filters << QStringLiteral("%1 (%2)").arg(name, patterns.join(' '));
+			filter.patterns.removeDuplicates();
+			if (!filter.patterns.isEmpty()) {
+				if (filter.label.isEmpty()) {
+					filter.label = QStringLiteral("Files");
+				}
+				filters << filter;
 			}
 		}
 		array.endArray();
-		if (!filters.isEmpty()) {
-			dialog.setNameFilters(filters);
-			const QVariant requested = options.value("current_filter");
-			if (requested.canConvert<QDBusArgument>()) {
-				const QDBusArgument filter = qvariant_cast<QDBusArgument>(requested);
-				if (filter.currentSignature() != QStringLiteral("(sa(us))")) {
-					return;
-				}
+		const QVariant requested = options.value("current_filter");
+		if (requested.canConvert<QDBusArgument>()) {
+			const QDBusArgument filter = qvariant_cast<QDBusArgument>(requested);
+			if (filter.currentSignature() == QStringLiteral("(sa(us))")) {
 				QString name;
 				filter.beginStructure();
 				filter >> name;
@@ -732,14 +243,89 @@ private:
 				}
 				filter.endArray();
 				filter.endStructure();
-				for (const QString &candidate : filters) {
-					if (candidate.startsWith(name + " (")) {
-						dialog.selectNameFilter(candidate);
+				for (int i = 0; i < filters.size(); ++i) {
+					if (filters.at(i).label == name) {
+						*current = i;
 						break;
 					}
 				}
 			}
 		}
+		return filters;
+	}
+
+	/* The Standard File dialog opens in the folder General Controls names
+	 * (last used, or Documents), then in the folder the application asks
+	 * for, and otherwise in Home. A folder the Macintosh view cannot reach
+	 * opens as its own location (Claws Mail's plugin folder, say). */
+	static QStringList run(QWidget *parent, const QString &title, const QString &appId,
+			const QVariantMap &options, ChooserRequest &request,
+			StandardFileDialog::Mode mode) {
+		QList<FileChooserLocation> locations = fileChooserLocations();
+		if (locations.isEmpty()) {
+			return {};
+		}
+		const QString currentFile = pathOption(options, "current_file");
+		const QString currentFolder = pathOption(options, "current_folder");
+		const QString setting = fileChooserStartFolder(appId);
+		QString wanted = setting;
+		if (wanted.isEmpty()) {
+			wanted = currentFile.isEmpty() ? currentFolder :
+				QFileInfo(currentFile).absolutePath();
+		}
+		FileChooserLocation start;
+		QString startFolder;
+		if (!wanted.isEmpty() && QFileInfo(wanted).isDir()) {
+			start = fileChooserLocationFor(locations, wanted, &startFolder);
+			if (start.path.isEmpty()) {
+				const QFileInfo info(wanted);
+				const QString real = info.canonicalFilePath();
+				if (!real.isEmpty() && real != QLatin1String("/") &&
+						info.isReadable() && !hiddenSystemMount(real)) {
+					FileChooserLocation outside;
+					outside.name = QFileInfo(real).fileName();
+					if (outside.name.isEmpty()) {
+						outside.name = real;
+					}
+					outside.path = real;
+					locations.prepend(outside);
+					start = outside;
+					startFolder = real;
+				}
+			}
+		}
+		if (start.path.isEmpty()) {
+			start = fileChooserLocationFor(locations, QDir::homePath(), &startFolder);
+			if (start.path.isEmpty()) {
+				start = locations.front();
+				startFolder = start.path;
+			}
+		}
+
+		QString suggestedName;
+		if (mode == StandardFileDialog::Mode::SaveFile) {
+			suggestedName = options.value("current_name").toString();
+			if (suggestedName.isEmpty() && !currentFile.isEmpty()) {
+				suggestedName = QFileInfo(currentFile).fileName();
+			}
+			if (!suggestedName.isEmpty() &&
+					(suggestedName == QLatin1String(".") ||
+					 suggestedName == QLatin1String("..") ||
+					 QFileInfo(suggestedName).fileName() != suggestedName)) {
+				suggestedName.clear();
+			}
+		} else if (!currentFile.isEmpty()) {
+			suggestedName = QFileInfo(currentFile).fileName();
+		}
+
+		int currentFilter = 0;
+		const QList<StandardFileDialog::Filter> filters = nameFilters(options, &currentFilter);
+		StandardFileDialog dialog(mode, title, appId, locations, start, startFolder,
+			suggestedName, filters, currentFilter, parent);
+		if (request.run(dialog) != QDialog::Accepted || request.cancelled) {
+			return {};
+		}
+		return dialog.selectedFiles();
 	}
 };
 
@@ -1206,42 +792,6 @@ FileChooserLocation fileChooserLocationFor(const QList<FileChooserLocation> &loc
 	return {};
 }
 
-QStringList fileChooserRecentItems() {
-	char v[16];
-	const int max = pl_setting("recent-documents", v, sizeof(v)) ? std::clamp(atoi(v), 0, 50) : 10;
-	struct Recent {
-		QString path;
-		qint64 when;
-	};
-	QList<Recent> recent;
-	char *xbel = g_build_filename(g_get_user_data_dir(), "recently-used.xbel", nullptr);
-	GBookmarkFile *bookmarks = g_bookmark_file_new();
-	if (g_bookmark_file_load_from_file(bookmarks, xbel, nullptr)) {
-		gsize n = 0;
-		char **uris = g_bookmark_file_get_uris(bookmarks, &n);
-		for (gsize i = 0; i < n; i++) {
-			char *file = g_filename_from_uri(uris[i], nullptr, nullptr);
-			if (file && g_file_test(file, G_FILE_TEST_EXISTS)) {
-				GDateTime *modified = g_bookmark_file_get_modified_date_time(bookmarks, uris[i], nullptr);
-				recent << Recent{ QFile::decodeName(file), modified ? g_date_time_to_unix(modified) : 0 };
-			}
-			g_free(file);
-		}
-		g_strfreev(uris);
-	}
-	g_bookmark_file_free(bookmarks);
-	g_free(xbel);
-	std::stable_sort(recent.begin(), recent.end(),
-		[](const Recent &a, const Recent &b) { return a.when > b.when; });
-	QStringList paths;
-	for (const Recent &r : recent) {
-		if (paths.size() < max) {
-			paths << r.path;
-		}
-	}
-	return paths;
-}
-
 /* Removes a chooser tree without following its links into real folders. */
 static void removeChooserTree(const QString &path) {
 	const QFileInfo info(path);
@@ -1337,29 +887,6 @@ FileChooserLocation fileChooserStartupDisk(const QString &parent) {
 	disk.realRoots.removeDuplicates();
 	disk.path = QFileInfo(root).canonicalFilePath();
 	return disk;
-}
-
-void prepareLocationList(QListWidget *list) {
-	list->setViewMode(QListView::IconMode);
-	list->setMovement(QListView::Static);
-	list->setResizeMode(QListView::Adjust);
-	list->setIconSize(QSize(PL_ICON_LARGE, PL_ICON_LARGE));
-	list->setGridSize(QSize(132, 108));
-	list->setSpacing(8);
-	/* A name wider than its cell goes on as many lines as the cell holds
-	 * (three), rather than "Archive and …": two aliases named alike were
-	 * both "ChromaSyste…". */
-	list->setWordWrap(true);
-}
-
-void prepareFileChooserDialog(QFileDialog &dialog) {
-	dialog.setOption(QFileDialog::DontUseNativeDialog);
-	dialog.setSidebarUrls({});
-	dialog.setViewMode(QFileDialog::Detail);
-	dialog.setProperty("zacos9-file-portal-dialog", true);
-	if (QWidget *sidebar = dialog.findChild<QWidget *>(QStringLiteral("sidebar"))) {
-		sidebar->hide();
-	}
 }
 
 QList<FileChooserLocation> fileChooserNetworkLocations(
@@ -1536,8 +1063,19 @@ QList<FileChooserLocation> fileChooserLocations() {
 			locations << alias;
 		}
 	}
-	/* Regular files on the desktop. */
-	for (const QFileInfo &entry : QDir(QStandardPaths::writableLocation(QStandardPaths::DesktopLocation)).entryInfoList(
+	/* Real folders on the desktop, then its regular files. */
+	const QString desktopFolder = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
+	for (const QFileInfo &entry : QDir(desktopFolder).entryInfoList(
+			QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase)) {
+		if (entry.isSymLink()) {
+			continue;
+		}
+		FileChooserLocation folder;
+		folder.name = entry.fileName();
+		folder.path = entry.absoluteFilePath();
+		locations << folder;
+	}
+	for (const QFileInfo &entry : QDir(desktopFolder).entryInfoList(
 			QDir::Files | QDir::NoDotAndDotDot, QDir::Name | QDir::IgnoreCase)) {
 		if (entry.isSymLink()) {
 			continue;
