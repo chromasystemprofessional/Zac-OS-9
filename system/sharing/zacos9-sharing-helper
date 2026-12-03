@@ -51,6 +51,43 @@ die() {
 	exit 1
 }
 
+usage() {
+	die "usage: zacos9-sharing-helper apply | password | macpassword | status | disconnect PID | share FOLDER | unshare FOLDER | privileges FOLDER OWNER GROUP MODE [all]"
+}
+
+# Reject a malformed command line before the root check: a typo should say
+# what the helper takes, not ask for a password. The checks are pure shell and
+# touch nothing.
+check_arguments() {
+	case ${1:-} in
+	apply | password | macpassword)
+		[ $# -eq 1 ] || die "usage: zacos9-sharing-helper $1"
+		;;
+	status)
+		[ $# -le 2 ] || die "usage: zacos9-sharing-helper status [USER]"
+		;;
+	disconnect)
+		[ $# -eq 2 ] || die "usage: zacos9-sharing-helper disconnect PID"
+		case ${2:-} in
+		*[!0-9]* | "") die "Not a process number: ${2:-}" ;;
+		esac
+		;;
+	share | unshare)
+		[ $# -eq 2 ] || die "usage: zacos9-sharing-helper $1 FOLDER"
+		;;
+	privileges)
+		[ $# -eq 5 ] || [ $# -eq 6 ] ||
+			die "usage: zacos9-sharing-helper privileges FOLDER OWNER GROUP MODE [all]"
+		case ${5:-} in
+		[0-7][0-7][0-7]) ;;
+		*) die "Not a permission: ${5:-}" ;;
+		esac
+		;;
+	*) usage ;;
+	esac
+}
+
+check_arguments "$@"
 [ "$(id -u)" = 0 ] || die "zacos9-sharing-helper must run as root (through pkexec)."
 
 # The user who asked: pkexec says, sudo says, or root itself.
@@ -527,8 +564,7 @@ disconnect) disconnect "${2:-}" ;;
 share) share "${2:-}" ;;
 unshare) unshare "${2:-}" ;;
 privileges)
-	[ $# -ge 5 ] || die "usage: zacos9-sharing-helper privileges FOLDER OWNER GROUP MODE [all]"
 	privileges "$2" "$3" "$4" "$5" "${6:-}"
 	;;
-*) die "usage: zacos9-sharing-helper apply | password | macpassword | status | disconnect PID | share FOLDER | unshare FOLDER | privileges FOLDER OWNER GROUP MODE [all]" ;;
+*) usage ;;
 esac

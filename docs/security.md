@@ -74,7 +74,9 @@ meson test -C build system-shellcheck --print-errorlogs
 ```
 
 The Python helpers (disks, APFS, modules) are out of scope for ShellCheck.
-Argument-level tests for each helper are still to come.
+The sharing helper checks its command and argument counts before the root
+check; `sharing-arguments` tests that boundary as a normal user. Argument-level
+tests for the setup and appstore helpers are still to come.
 
 ## Disk image readers
 
@@ -194,5 +196,5 @@ when it lands.
 - The HFS/HFS+ reader has the malformed-image tests above; a longer fuzzing
   corpus remains. The APFS reader runs in the bounded child above.
 - Wayland protocol parsing is wlroots' code; report those issues upstream.
-- The root helpers pass ShellCheck, but argument-level tests for each
-  helper are still to come.
+- The sharing helper has argument tests; the setup and appstore helpers
+  still need them.
