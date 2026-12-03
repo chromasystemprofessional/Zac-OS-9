@@ -20,3 +20,6 @@ install_data('50-zacos9-appstore.rules',
   install_dir: get_option('datadir') / 'polkit-1' / 'rules.d')
 test('appstore-authorization', find_program('python3'),
   args: [files('../../tests/store/test_appstore_rule.py'), files('50-zacos9-appstore.rules')])
+test('appstore-arguments', find_program('sh'),
+  args: [files('../../tests/store/test_appstore_arguments.sh'),
+    files('zacos9-appstore-helper')])
