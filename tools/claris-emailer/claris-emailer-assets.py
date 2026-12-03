@@ -31,13 +31,13 @@ except Exception as exc:  # noqa: BLE001
 # is enlarged.  Names are the ones in Claws' src/stock_pixmap.c, so the
 # toolbar and the folder tree pick them up.
 STOCK_ICONS = {
-    "address_book": (204, 204),
-    "mail_compose": (34, 131),
+    "address_book": (404, 404),
+    "mail_compose": (411, 411),
     "mail_receive": (402, 152),
     "mail_receive_all": (401, 401),
     "mail_send": (411, 154),
     "mail_send_queue": (411, 154),
-    "mail_reply": (408, 408),
+    "mail_reply": (405, 405),
     "mail_reply_to_author": (405, 405),
     "mail_reply_to_all": (405, 406),
     "mail_reply_to_list": (405, 408),
@@ -50,14 +50,17 @@ STOCK_ICONS = {
     "deleted": (403, 163),
     "trash_open": (403, 163),
     "trash_close": (403, 163),
-    "go_folders": (404, 64),
-    "dir_open": (404, 64),
-    "dir_close": (404, 64),
+    "go_folders": (402, 402),
+    "dir_open": (None, 152),
+    "dir_close": (None, 152),
     "printer_btn": (410, 401),
     "printer": (410, 401),
     "preferences": (None, 128),
     "quicksearch": (407, 300),
     "search": (407, 300),
+    "find": (407, 407),
+    "connection_log": (414, 414),
+    "file_message": (408, 408),
     "check_spelling": (None, 132),
     "close": (None, 147),
     "notice_warn": (202, 133),
@@ -93,19 +96,30 @@ for _suffix in ("open", "close", "open_hrm", "close_hrm",
     STOCK_ICONS[f"dir_{_suffix}"] = (404, 152)
 
 # Claws action index -> (stock pixmap, default label, STR# 522 label index).
-# Claws emits the action name, and its stock pixmap name, from these actions.
+# The manual's large toolbar has three groups: connect/folders/log,
+# compose/reply/forward/file, the Address Book, then print/find/delete.
 MAIN_TOOLBAR = (
-    ("A_ADDRBOOK", "address_book", "Address Book", 0),
-    ("SEPARATOR", None, None, None),
-    ("A_COMPOSE_EMAIL", "mail_compose", "New Message", 1),
     ("A_RECEIVE_ALL", "mail_receive_all", "Connect Now", 2),
     ("A_GO_FOLDERS", "go_folders", "Folders with Unprocessed Mail", 3),
+    ("A_CONNECTION_LOG", "connection_log", "Connection Log", 5),
     ("SEPARATOR", None, None, None),
+    ("A_COMPOSE_EMAIL", "mail_compose", "New Message", 1),
     ("A_REPLY_MESSAGE", "mail_reply", "Reply", 6),
     ("A_FORWARD", "mail_forward", "Forward", 7),
+    ("A_FILE_MESSAGE", "file_message", "File Message", 8),
+    ("SEPARATOR", None, None, None),
+    ("A_ADDRBOOK", "address_book", "Address Book", 0),
     ("SEPARATOR", None, None, None),
     ("A_PRINT", "printer_btn", "Print", 9),
+    ("A_FIND", "find", "Find", 4),
     ("A_TRASH", "trash_btn", "Delete", 10),
+)
+
+# A profile made before the edition had Find, Connection Log and File Message
+# kept exactly these actions; rewrite only that old generated toolbar.
+OLD_MAIN_TOOLBAR_ACTIONS = (
+    "A_ADDRBOOK", "A_COMPOSE_EMAIL", "A_RECEIVE_ALL", "A_GO_FOLDERS",
+    "A_REPLY_MESSAGE", "A_FORWARD", "A_PRINT", "A_TRASH",
 )
 
 # Claws' compose toolbar, with Emailer's words from STR# 1025 ("Send Now",
@@ -410,6 +424,10 @@ def write_toolbar(profile, resource_data):
                      f'action="{action}"/>')
     lines.append("</toolbar>")
     path = profile / "toolbar_main.xml"
+    if path.exists():
+        actions = tuple(re.findall(r'action="([^"]+)"', path.read_text()))
+        if actions == OLD_MAIN_TOOLBAR_ACTIONS:
+            path.unlink()
     if not path.exists():
         path.write_text("\n".join(lines) + "\n")
 

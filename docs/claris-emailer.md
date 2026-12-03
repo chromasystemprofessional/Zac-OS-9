@@ -66,12 +66,12 @@ the user's Claws Mail profile.
 
 - Application icon: the 32 px `icl8` colour icon and its `ICN#` mask, enlarged
   with nearest-neighbour pixels for the desktop icon.
-- Toolbar: Claris Emailer's own button order and words from `STR# 522`:
-  **Address Book**, **New Message**, **Connect Now**, **Folders with
-  Unprocessed Mail**, **Reply**, **Forward**, **Print**, **Delete**.  Buttons
-  with no Claws Mail action (Find, Connection Log, File Message) are left out
-  rather than pointed at something else, and the remaining actions are
-  separated where Emailer separates them.
+- Toolbar: Emailer's own 11 buttons in its order: **Connect Now**, **Folders
+  with Unprocessed Mail**, **Connection Log**, **New Message**, **Reply**,
+  **Forward**, **File Message**, **Address Book**, **Print**, **Find**,
+  **Delete**, with Emailer's words from `STR# 522` and its three groups.
+  Connection Log opens Claws Mail's network log, Find opens its search
+  window, and File Message moves the selected messages to a folder.
 - Toolbar icons: the user's 32 px `icl8` colour icons cut out with their
   `ICN#` masks, at Emailer's large toolbar size, so the buttons are square
   and the icons fill them.  The folder tree uses Emailer's folder and trash
@@ -199,6 +199,13 @@ The seventeenth adds **Run Script...** to the top of **SCRIPTS**.  It opens
 a file chooser, checks that the chosen file is executable, and runs it in its
 own folder; Claws Mail's tools remain below the separator.  This gives the
 SCRIPTS menu a real scripting action instead of only Claws Mail's tools.
+
+The eighteenth adds the three Emailer toolbar buttons Claws Mail had no
+action for: **Find** opens Claws Mail's search window, **Connection Log**
+opens its network log, and **File Message** opens the Move to Folder dialog
+for the selected messages.  It also gives them their own pixmap names, so
+the profile can supply Emailer's magnifier, log document and filing artwork
+without borrowing another Claws Mail icon.
 
 Build it once on the machine:
 
