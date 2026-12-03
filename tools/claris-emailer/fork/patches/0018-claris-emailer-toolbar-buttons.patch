@@ -1,0 +1,153 @@
+diff --git a/src/stock_pixmap.c b/src/stock_pixmap.c
+index 2834b4f..fae9f86 100644
+--- a/src/stock_pixmap.c
++++ b/src/stock_pixmap.c
+@@ -483,6 +483,9 @@ static StockPixmapData pixmaps[] =
+     {mark_allunread_xpm               , NULL, NULL, "mark_allunread", NULL, NULL},
+     {mark_read_xpm                    , NULL, NULL, "mark_read", NULL, NULL},
+     {mark_unread_xpm                  , NULL, NULL, "mark_unread", NULL, NULL},
++    {quicksearch_xpm                  , NULL, NULL, "find", NULL, NULL},
++    {notice_note_xpm                  , NULL, NULL, "connection_log", NULL, NULL},
++    {mail_draft_xpm                   , NULL, NULL, "file_message", NULL, NULL},
+     {empty_xpm                        , NULL, NULL, "empty", NULL, NULL}
+ };
+ 
+diff --git a/src/stock_pixmap.h b/src/stock_pixmap.h
+index 2d93e40..9104a40 100644
+--- a/src/stock_pixmap.h
++++ b/src/stock_pixmap.h
+@@ -224,6 +224,9 @@ typedef enum
+ 	STOCK_PIXMAP_MARK_ALLUNREAD,
+ 	STOCK_PIXMAP_MARK_READ,
+ 	STOCK_PIXMAP_MARK_UNREAD,
++	STOCK_PIXMAP_CLARIS_FIND,
++	STOCK_PIXMAP_CLARIS_CONNECTION_LOG,
++	STOCK_PIXMAP_CLARIS_FILE_MESSAGE,
+ 	STOCK_PIXMAP_EMPTY,              /* last entry */
+ 	N_STOCK_PIXMAPS
+ } StockPixmap;
+diff --git a/src/toolbar.c b/src/toolbar.c
+index 061c1c4..c172df0 100644
+--- a/src/toolbar.c
++++ b/src/toolbar.c
+@@ -34,6 +34,7 @@
+ #include "main.h"
+ #include "mainwindow.h"
+ #include "summaryview.h"
++#include "summary_search.h"
+ #include "compose.h"
+ #include "utils.h"
+ #include "xml.h"
+@@ -173,6 +174,15 @@ static void toolbar_unread_cb	   	(GtkWidget	*widget,
+ static void toolbar_run_processing_cb	   	(GtkWidget	*widget,
+ 					    	 gpointer 	 data);
+ 
++static void toolbar_find_cb			(GtkWidget	*widget,
++					    	 gpointer 	 data);
++
++static void toolbar_connection_log_cb		(GtkWidget	*widget,
++					    	 gpointer 	 data);
++
++static void toolbar_file_message_cb		(GtkWidget	*widget,
++					    	 gpointer 	 data);
++
+ static void toolbar_print_cb			(GtkWidget	*widget,
+ 					    	 gpointer 	 data);
+ 
+@@ -253,6 +263,10 @@ struct {
+ 	{ "A_UNREAD", 			N_("Mark Message as unread")               },
+ 	{ "A_RUN_PROCESSING",	N_("Run folder processing rules")          },
+ 
++	{ "A_FIND",          	N_("Find Messages")                        },
++	{ "A_CONNECTION_LOG",	N_("Connection Log")                       },
++	{ "A_FILE_MESSAGE",  	N_("File Message")                         },
++
+ 	{ "A_PRINT",	     	N_("Print")                                },
+ 	{ "A_LEARN_SPAM",       N_("Learn Spam or Ham")                    },
+ 	{ "A_GO_FOLDERS",   	N_("Open folder/Go to folder list")        },
+@@ -383,6 +397,7 @@ GList *toolbar_get_action_items(ToolbarType source)
+ 					A_MARK,          A_UNMARK,        A_LOCK,          A_UNLOCK,
+ 					A_ALL_READ,      A_ALL_UNREAD,    A_READ,          A_UNREAD,
+ 					A_RUN_PROCESSING,
++					A_FIND,          A_CONNECTION_LOG, A_FILE_MESSAGE,
+ 					A_PRINT,         A_ADDRBOOK,      A_LEARN_SPAM,    A_GO_FOLDERS,
+ 					A_CANCEL_INC,    A_CANCEL_SEND,   A_CANCEL_ALL,    A_PREFERENCES };
+ 
+@@ -521,6 +536,10 @@ const gchar *toolbar_get_short_text(int action) {
+ 	case A_UNREAD: 			return _("Unread");
+ 	case A_RUN_PROCESSING:	return _("Run proc. rules");
+ 
++	case A_FIND:			return _("Find");
++	case A_CONNECTION_LOG:	return _("Log");
++	case A_FILE_MESSAGE:	return _("File");
++
+ 	case A_PRINT:	 		return _("Print");
+ 	case A_LEARN_SPAM: 		return _("Spam");
+ 	case A_GO_FOLDERS: 		return _("Folders");
+@@ -583,6 +602,10 @@ gint toolbar_get_icon(int action) {
+ 	case A_UNREAD:   		return STOCK_PIXMAP_MARK_UNREAD;
+ 	case A_RUN_PROCESSING:	return STOCK_PIXMAP_DIR_OPEN;
+ 
++	case A_FIND:			return STOCK_PIXMAP_CLARIS_FIND;
++	case A_CONNECTION_LOG:	return STOCK_PIXMAP_CLARIS_CONNECTION_LOG;
++	case A_FILE_MESSAGE:	return STOCK_PIXMAP_CLARIS_FILE_MESSAGE;
++
+ 	case A_PRINT:	 		return STOCK_PIXMAP_PRINTER_BTN;
+ 	case A_LEARN_SPAM: 		return STOCK_PIXMAP_SPAM_BTN;
+ 	case A_GO_FOLDERS: 		return STOCK_PIXMAP_GO_FOLDERS;
+@@ -2041,6 +2064,30 @@ static MainWindow *get_mainwin(gpointer data)
+ 	return mainwin;
+ }
+ 
++static void toolbar_find_cb(GtkWidget *widget, gpointer data)
++{
++	MainWindow *mainwin = get_mainwin(data);
++
++	cm_return_if_fail(mainwin != NULL);
++	summary_search(mainwin->summaryview);
++}
++
++static void toolbar_connection_log_cb(GtkWidget *widget, gpointer data)
++{
++	MainWindow *mainwin = get_mainwin(data);
++
++	cm_return_if_fail(mainwin != NULL);
++	log_window_show(mainwin->logwin);
++}
++
++static void toolbar_file_message_cb(GtkWidget *widget, gpointer data)
++{
++	MainWindow *mainwin = get_mainwin(data);
++
++	cm_return_if_fail(mainwin != NULL);
++	summary_move_to(mainwin->summaryview);
++}
++
+ static void toolbar_go_folders_cb(GtkWidget *widget, gpointer data)
+ {
+ 	ToolbarItem *toolbar_item = (ToolbarItem*)data;
+@@ -2100,6 +2147,9 @@ static void toolbar_buttons_cb(GtkWidget   *widget,
+ 		{ A_READ,				toolbar_read_cb				},
+ 		{ A_UNREAD,				toolbar_unread_cb			},
+ 		{ A_RUN_PROCESSING,		toolbar_run_processing_cb	},
++		{ A_FIND,				toolbar_find_cb				},
++		{ A_CONNECTION_LOG,		toolbar_connection_log_cb	},
++		{ A_FILE_MESSAGE,		toolbar_file_message_cb		},
+ 		{ A_PRINT,				toolbar_print_cb			},
+ 		{ A_LEARN_SPAM,			toolbar_learn_cb			},
+ 		{ A_DELETE_DUP,			toolbar_delete_dup_cb		},
+diff --git a/src/toolbar.h b/src/toolbar.h
+index 6597b55..029616b 100644
+--- a/src/toolbar.h
++++ b/src/toolbar.h
+@@ -184,6 +184,10 @@ enum {
+ 	A_UNREAD,
+ 	A_RUN_PROCESSING,
+ 
++	A_FIND,
++	A_CONNECTION_LOG,
++	A_FILE_MESSAGE,
++
+ 	A_PRINT,
+ 	A_LEARN_SPAM,
+ 	A_GO_FOLDERS,

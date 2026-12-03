@@ -25,19 +25,19 @@ try:
 except Exception as exc:  # noqa: BLE001
     sys.exit(f"claris-emailer-assets: cannot import the Mac decoders: {exc}")
 
-# Claws Mail stock pixmap (24x24 in its own themes) -> (32 px color resource,
-# 16 px resource).  The 32 px Emailer resources carry the colour artwork; the
-# ICN# mask of the same id cuts its QuickDraw background out.  Where only a
-# 16 px resource exists it is enlarged.  Names are the ones in Claws'
-# src/stock_pixmap.c, so the toolbar and the folder tree pick them up.
+# Claws Mail stock pixmap -> (32 px color resource, 16 px resource).  The
+# 32 px Emailer resources carry the colour artwork; the ICN# mask of the same
+# id cuts its QuickDraw background out.  Where only a 16 px resource exists it
+# is enlarged.  Names are the ones in Claws' src/stock_pixmap.c, so the
+# toolbar and the folder tree pick them up.
 STOCK_ICONS = {
-    "address_book": (204, 204),
-    "mail_compose": (34, 131),
+    "address_book": (404, 404),
+    "mail_compose": (411, 411),
     "mail_receive": (402, 152),
     "mail_receive_all": (401, 401),
     "mail_send": (411, 154),
     "mail_send_queue": (411, 154),
-    "mail_reply": (408, 408),
+    "mail_reply": (405, 405),
     "mail_reply_to_author": (405, 405),
     "mail_reply_to_all": (405, 406),
     "mail_reply_to_list": (405, 408),
@@ -50,14 +50,17 @@ STOCK_ICONS = {
     "deleted": (403, 163),
     "trash_open": (403, 163),
     "trash_close": (403, 163),
-    "go_folders": (404, 64),
-    "dir_open": (404, 64),
-    "dir_close": (404, 64),
+    "go_folders": (402, 402),
+    "dir_open": (None, 152),
+    "dir_close": (None, 152),
     "printer_btn": (410, 401),
     "printer": (410, 401),
     "preferences": (None, 128),
     "quicksearch": (407, 300),
     "search": (407, 300),
+    "find": (407, 407),
+    "connection_log": (414, 414),
+    "file_message": (408, 408),
     "check_spelling": (None, 132),
     "close": (None, 147),
     "notice_warn": (202, 133),
@@ -93,19 +96,30 @@ for _suffix in ("open", "close", "open_hrm", "close_hrm",
     STOCK_ICONS[f"dir_{_suffix}"] = (404, 152)
 
 # Claws action index -> (stock pixmap, default label, STR# 522 label index).
-# Claws emits the action name, and its stock pixmap name, from these actions.
+# The manual's large toolbar has three groups: connect/folders/log,
+# compose/reply/forward/file, the Address Book, then print/find/delete.
 MAIN_TOOLBAR = (
-    ("A_ADDRBOOK", "address_book", "Address Book", 0),
-    ("SEPARATOR", None, None, None),
-    ("A_COMPOSE_EMAIL", "mail_compose", "New Message", 1),
     ("A_RECEIVE_ALL", "mail_receive_all", "Connect Now", 2),
     ("A_GO_FOLDERS", "go_folders", "Folders with Unprocessed Mail", 3),
+    ("A_CONNECTION_LOG", "connection_log", "Connection Log", 5),
     ("SEPARATOR", None, None, None),
+    ("A_COMPOSE_EMAIL", "mail_compose", "New Message", 1),
     ("A_REPLY_MESSAGE", "mail_reply", "Reply", 6),
     ("A_FORWARD", "mail_forward", "Forward", 7),
+    ("A_FILE_MESSAGE", "file_message", "File Message", 8),
+    ("SEPARATOR", None, None, None),
+    ("A_ADDRBOOK", "address_book", "Address Book", 0),
     ("SEPARATOR", None, None, None),
     ("A_PRINT", "printer_btn", "Print", 9),
+    ("A_FIND", "find", "Find", 4),
     ("A_TRASH", "trash_btn", "Delete", 10),
+)
+
+# A profile made before the edition had Find, Connection Log and File Message
+# kept exactly these actions; rewrite only that old generated toolbar.
+OLD_MAIN_TOOLBAR_ACTIONS = (
+    "A_ADDRBOOK", "A_COMPOSE_EMAIL", "A_RECEIVE_ALL", "A_GO_FOLDERS",
+    "A_REPLY_MESSAGE", "A_FORWARD", "A_PRINT", "A_TRASH",
 )
 
 # Claws' compose toolbar, with Emailer's words from STR# 1025 ("Send Now",
@@ -121,6 +135,19 @@ COMPOSE_TOOLBAR = (
     ("SEPARATOR", None, None),
     ("A_CLOSE", "close", "Close"),
 )
+
+# Claws Mail draws a theme pixmap at its native size.  Emailer's toolbars use
+# its 32 px icons, and the buttons are the size of the icon; the folder tree
+# and the other widgets keep Claws' 24 px size so they do not grow.
+TOOLBAR_ICON_SIZE = 32
+STOCK_ICON_SIZE = 24
+TOOLBAR_STYLE_ICONS = 1
+TOOLBAR_STYLE_TEXT_BELOW = 3
+TOOLBAR_ICONS = {
+    stock for _action, stock, _label, _index in MAIN_TOOLBAR if stock
+} | {
+    stock for _action, stock, _label in COMPOSE_TOOLBAR if stock
+}
 
 DEFAULT_COLOURS = {"blue": (0, 0, 204), "orange": (204, 102, 0), "teal": (0, 128, 128)}
 
@@ -253,16 +280,16 @@ def icon_at(resource_data, rid, size):
     return None
 
 
-def stock_icon(resource_data, ids):
-    """The first available ID, at 24 px for Claws' stock pixmap size."""
+def stock_icon(resource_data, ids, size=STOCK_ICON_SIZE):
+    """The first available ID, rendered at size px."""
     from PIL import Image
 
     first, second = ids
-    for rid, size in ((first, 32), (second, 16)):
-        image = icon_at(resource_data, rid, size)
+    for rid, resource_size in ((first, 32), (second, 16)):
+        image = icon_at(resource_data, rid, resource_size)
         if image is not None:
-            if image.width != 24 or image.height != 24:
-                image = image.resize((24, 24), Image.Resampling.NEAREST)
+            if image.width != size or image.height != size:
+                image = image.resize((size, size), Image.Resampling.NEAREST)
             return image
     return None
 
@@ -274,7 +301,8 @@ def write_icon_theme(profile, resource_data):
         stale.unlink()
     made = 0
     for name, ids in STOCK_ICONS.items():
-        image = stock_icon(resource_data, ids)
+        size = TOOLBAR_ICON_SIZE if name in TOOLBAR_ICONS else STOCK_ICON_SIZE
+        image = stock_icon(resource_data, ids, size)
         if image is None:
             continue
         image.save(theme / f"{name}.png")
@@ -396,6 +424,10 @@ def write_toolbar(profile, resource_data):
                      f'action="{action}"/>')
     lines.append("</toolbar>")
     path = profile / "toolbar_main.xml"
+    if path.exists():
+        actions = tuple(re.findall(r'action="([^"]+)"', path.read_text()))
+        if actions == OLD_MAIN_TOOLBAR_ACTIONS:
+            path.unlink()
     if not path.exists():
         path.write_text("\n".join(lines) + "\n")
 
@@ -415,11 +447,20 @@ def write_toolbar(profile, resource_data):
 def write_clawsrc(profile, theme):
     path = profile / "clawsrc"
     if path.exists():
+        # Older profiles generated by this tool used Claws' text-below
+        # toolbar.  Emailer's large toolbar is icons only, so upgrade that old
+        # default; other styles are a choice the person made and stay.
+        text = path.read_text()
+        if (f"pixmap_theme_path={theme}" in text
+                and f"toolbar_style={TOOLBAR_STYLE_TEXT_BELOW}\n" in text):
+            path.write_text(text.replace(
+                f"toolbar_style={TOOLBAR_STYLE_TEXT_BELOW}\n",
+                f"toolbar_style={TOOLBAR_STYLE_ICONS}\n"))
         return
     path.write_text(
         "[Common]\n"
         f"pixmap_theme_path={theme}\n"
-        "toolbar_style=3\n"
+        f"toolbar_style={TOOLBAR_STYLE_ICONS}\n"
         "layout_mode=0\n")
 
 

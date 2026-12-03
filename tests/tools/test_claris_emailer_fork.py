@@ -199,6 +199,17 @@ for expected in ("run_script_cb", "Run _Script", "g_spawn_async",
 assert "0017-claris-emailer-run-script.patch" in series.read_text(), \
     "the Run Script patch is not in the series"
 
+toolbar_buttons = fork / "patches" / "0018-claris-emailer-toolbar-buttons.patch"
+assert toolbar_buttons.is_file(), "the toolbar buttons patch is missing"
+toolbar_text = toolbar_buttons.read_text()
+for expected in ("A_FIND", "A_CONNECTION_LOG", "A_FILE_MESSAGE",
+                 "summary_search", "log_window_show", "summary_move_to",
+                 '"connection_log"', '"file_message"'):
+    assert expected in toolbar_text, \
+        f"the toolbar buttons patch is missing {expected}"
+assert "0018-claris-emailer-toolbar-buttons.patch" in series.read_text(), \
+    "the toolbar buttons patch is not in the series"
+
 build = fork / "build-claris-emailer.sh"
 assert build.is_file(), "the fork has no build script"
 assert "patch -p1" in build.read_text(), "the build script does not apply the series"
