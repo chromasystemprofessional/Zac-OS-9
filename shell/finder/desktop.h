@@ -93,6 +93,7 @@ private:
 
 	/* Icons the user placed on the desktop, remembered (spatial). */
 	FolderState m_state;
+	void followScreenSize();
 
 	/* Renaming items from ~/Desktop (the disk and Trash keep their names). */
 	LabelEditor m_editor{ [this] { update(); } };

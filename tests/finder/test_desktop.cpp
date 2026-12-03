@@ -796,6 +796,34 @@ int main(int argc, char **argv) {
 			"and keeps its saved place for a bigger screen");
 		desktop.m_state.icons.remove("External file");
 		desktop.placeIcons();
+		{
+			/* Places made on a smaller screen (another resolution, or a
+			 * virtual machine's screen growing after login) keep their
+			 * distance from the nearer edge: right-half icons follow the
+			 * right edge, bottom-half ones the bottom; the others stay. */
+			const QHash<QString, QPoint> savedIcons = desktop.m_state.icons;
+			const QSize now = desktop.size();
+			const QSize was(now.width() - 200, now.height() - 100);
+			desktop.m_state.icons.clear();
+			desktop.m_state.icons.insert("::disk", QPoint(was.width() - 60, 10));
+			desktop.m_state.icons.insert("::trash", QPoint(was.width() - 60, was.height() - 60));
+			desktop.m_state.icons.insert("External file", QPoint(20, 20));
+			desktop.m_state.iconsLayout = was;
+			desktop.placeIcons();
+			check(desktop.m_state.icons.value("::disk") == QPoint(now.width() - 60, 10) &&
+					desktop.m_state.icons.value("::trash") == QPoint(now.width() - 60, now.height() - 60) &&
+					desktop.m_state.icons.value("External file") == QPoint(20, 20),
+				"a bigger screen keeps icons by the nearer edge");
+			check(desktop.m_state.iconsLayout == now &&
+					FolderState::load(desktop.folderPath()).iconsLayout == now,
+				"and remembers the size they are placed on");
+			desktop.placeIcons();
+			check(desktop.m_state.icons.value("::disk") == QPoint(now.width() - 60, 10),
+				"placing again on the same screen moves nothing");
+			desktop.m_state.icons = savedIcons;
+			desktop.m_state.iconsLayout = now;
+			desktop.placeIcons();
+		}
 		/* Moving one icon no longer reflows the others: the desktop is
 		 * spatial, not an auto-arranged list. */
 		Item *externalFile = nullptr, *externalFolder = nullptr;
