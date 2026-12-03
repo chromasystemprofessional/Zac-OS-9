@@ -11305,3 +11305,34 @@ msgstr "直接入力"
 #: shell/menubar/imemenu.c:505
 msgid "Input Method Settings…"
 msgstr "入力メソッドの設定…"
+
+#: shell/panels/appearance.cpp:1708 shell/panels/appearance.cpp:1717
+#: shell/panels/appearance.cpp:1752 shell/panels/appearance.cpp:1761
+msgid "Add Installed Fonts"
+msgstr "インストール済みのフォントを追加"
+
+#: shell/panels/appearance.cpp:1709
+msgid "All the fonts installed with apt can already be used."
+msgstr "apt でインストールしたフォントは、すべて使えるようになっています。"
+
+#: shell/panels/appearance.cpp:1719
+msgid "Let programs and the system font use these fonts installed with apt?"
+msgstr ""
+"apt でインストールした次のフォントを、プログラムとシステムフォントで使えるよ"
+"うにしますか？"
+
+#: shell/panels/appearance.cpp:1732
+msgid "Add"
+msgstr "追加"
+
+#: shell/panels/appearance.cpp:1753
+msgid "The fonts couldn’t be added: %1"
+msgstr "フォントを追加できませんでした：%1"
+
+#: shell/panels/appearance.cpp:1762
+msgid ""
+"The fonts were added. They are in the font menus here now, and programs "
+"opened from now on can use them."
+msgstr ""
+"フォントを追加しました。このパネルのフォントのメニューに表示され、これから開"
+"くプログラムで使えます。"
