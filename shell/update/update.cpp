@@ -27,7 +27,7 @@
 
 static constexpr int W = 420, H = 150;
 static constexpr int TEXT_X = 60, TEXT_W = W - TEXT_X - 14;
-static constexpr int BUTTON_W = 80;
+static constexpr int BUTTON_W = 96; /* room for longer words, such as Japanese, inside the default ring */
 static constexpr uint32_t FACE = GRAY(0xD);
 static const QString PACKAGE = QStringLiteral("zacos9");
 
@@ -41,7 +41,7 @@ public:
 		setWindowTitle(title);
 		setFixedSize(NW, NH);
 		m_list.frame = QRect(14, 36, NW - 28, 13 * PL_LIST_ROW_H + 2);
-		m_host.hintAreas.push_back({ &m_list.frame, "What changed in this version. Arrow keys scroll." });
+		m_host.hintAreas.push_back({ &m_list.frame, tr9("What changed in this version. Arrow keys scroll.") });
 		/* The notes are prose, not a menu: draw and measure them in the
 		 * views font. A blank line between paragraphs stays a blank row. */
 		m_list.font = PL_FONT_VIEWS;
@@ -49,21 +49,21 @@ public:
 		m_list.state.selected = -1;
 		const int by = NH - 14 - PL_BUTTON_H;
 		m_ok = PanelButton("OK", QRect(NW - 14 - BUTTON_W, by, BUTTON_W, PL_BUTTON_H), true);
-		m_ok.hint = "Closes this window.";
+		m_ok.hint = tr9("Closes this window.");
 		m_ok.clicked = [this] { accept(); };
 		m_host.buttons.push_back(&m_ok);
 		m_host.defaultButton = &m_ok;
 		m_host.cancelButton = &m_ok;
 		if (actions) {
-			m_files = PanelButton("Open Theme Files",
+			m_files = PanelButton(tr9("Open Theme Files"),
 				QRect(NW - 14 - BUTTON_W - 12 - 130, by, 130, PL_BUTTON_H));
-			m_files.hint = "Opens Appearance's Theme Files folder in the Sniffer.";
+			m_files.hint = tr9("Opens Appearance's Theme Files folder in the Sniffer.");
 			m_files.clicked = [] {
 				QProcess::startDetached("zacos9-finder", { "--open", appearanceThemesDir() });
 			};
-			m_appearance = PanelButton("Appearance…",
+			m_appearance = PanelButton(tr9("Appearance…"),
 				QRect(NW - 14 - BUTTON_W - 12 - 130 - 12 - 110, by, 110, PL_BUTTON_H));
-			m_appearance.hint = "Opens the Appearance control panel on its Themes tab.";
+			m_appearance.hint = tr9("Opens the Appearance control panel on its Themes tab.");
 			m_appearance.clicked = [] {
 				QProcess::startDetached("zacos9-appearance", { "themes" });
 			};
@@ -134,7 +134,7 @@ public:
 };
 
 void showWhatsNew(QWidget *parent, const QString &version, const QString &notes) {
-	NotesDialog::show(parent, "What's New in ZacOS 9 " + version, notes, true);
+	NotesDialog::show(parent, tr9("What's New in ZacOS 9 %1").arg(version), notes, true);
 }
 
 /* zacos9-update --whatsnew: the post-restart window, once per version.
@@ -176,10 +176,10 @@ int whatsnewRun() {
 UpdateWindow::UpdateWindow() {
 	setWindowTitle(_("Software Update"));
 	setFixedSize(W, H);
-	m_daily = PanelCheckbox("Check daily", QPoint(14, H - 14 - PL_BUTTON_H + 4));
+	m_daily = PanelCheckbox(tr9("Check daily"), QPoint(14, H - 14 - PL_BUTTON_H + 4));
 	char v[16];
 	m_daily.on = !(pl_setting("update-check", v, sizeof(v)) && strcmp(v, "never") == 0);
-	m_daily.hint = "Looks for updates every day, and shows this window only if there are some.";
+	m_daily.hint = tr9("Looks for updates every day, and shows this window only if there are some.");
 	m_daily.toggled = [](bool on) { pl_setting_set("update-check", on ? nullptr : "never"); };
 	m_host.checks = { &m_daily };
 	m_sweep.setInterval(30);
@@ -207,13 +207,13 @@ void UpdateWindow::setButtons(const QString &primary, const QString &secondary) 
 	m_host.buttons.clear();
 	m_host.defaultButton = m_host.cancelButton = nullptr;
 	if (!primary.isEmpty()) {
-		m_primary = PanelButton(primary, right, true);
+		m_primary = PanelButton(tr9(primary.toUtf8().constData()), right, true);
 		m_primary.clicked = [this] { primaryClicked(); };
 		m_host.buttons.push_back(&m_primary);
 		m_host.defaultButton = &m_primary;
 	}
 	if (!secondary.isEmpty()) {
-		m_secondary = PanelButton(secondary, primary.isEmpty() ? right : left);
+		m_secondary = PanelButton(tr9(secondary.toUtf8().constData()), primary.isEmpty() ? right : left);
 		m_secondary.clicked = [this] { secondaryClicked(); };
 		m_host.buttons.push_back(&m_secondary);
 		m_host.cancelButton = &m_secondary;
@@ -225,7 +225,7 @@ void UpdateWindow::showNotes() {
 	if (!m_release.valid || m_release.notes.trimmed().isEmpty()) {
 		return;
 	}
-	NotesDialog::show(this, "What's New in ZacOS 9 " + m_release.version, m_release.notes, false);
+	NotesDialog::show(this, tr9("What's New in ZacOS 9 %1").arg(m_release.version), m_release.notes, false);
 }
 
 /* ---- running the helper and dpkg ----------------------------------------------------- */
@@ -323,11 +323,11 @@ void UpdateWindow::check() {
 	m_extrasError.clear();
 	m_current = installedVersion(PACKAGE);
 	const QStringList repos = extraReleaseRepos();
-	QString looking = "Looking for a new version of ZacOS 9 and for updates to the Debian software it runs on.";
+	QString looking = tr9("Looking for a new version of ZacOS 9 and for updates to the Debian software it runs on.");
 	if (!repos.isEmpty()) {
-		looking += " It also looks for new versions of your ZacOS Extras.";
+		looking += tr9(" It also looks for new versions of your ZacOS Extras.");
 	}
-	setText("Checking for updates…", looking);
+	setText(tr9("Checking for updates…"), looking);
 	setButtons(QString(), "Cancel");
 	/* One reply for ZacOS, one for Debian, one per extras repository. */
 	m_pendingChecks = 2 + static_cast<int>(repos.size());
@@ -506,8 +506,8 @@ void UpdateWindow::showResults() {
 	const int n = static_cast<int>(m_debian.size());
 	QString detail;
 	if (zacos) {
-		detail += "ZacOS 9 " + m_release.version + " is available (this computer has " +
-			(m_current.isEmpty() ? QString("an unknown version") : m_current) + "). ";
+		detail += tr9("ZacOS 9 %1 is available (this computer has %2). ").arg(m_release.version,
+			m_current.isEmpty() ? tr9("an unknown version") : m_current);
 	}
 	if (extras) {
 		QStringList names;
@@ -515,7 +515,7 @@ void UpdateWindow::showResults() {
 		for (int i = 0; i < count && i < 4; i++) {
 			names << m_extras[i].name + " " + m_extras[i].to;
 		}
-		detail += QString("%1 ZacOS Extra update%2: %3%4. ").arg(count).arg(count == 1 ? "" : "s")
+		detail += tr9("%1 ZacOS Extra update: %2%3. ", "%1 ZacOS Extra updates: %2%3. ", count).arg(count)
 			.arg(names.join(", ")).arg(count > 4 ? ", …" : "");
 	}
 	if (n > 0) {
@@ -523,26 +523,26 @@ void UpdateWindow::showResults() {
 		for (int i = 0; i < n && i < 4; i++) {
 			names << m_debian[i].package;
 		}
-		detail += QString("%1 Debian update%2: %3%4. ").arg(n).arg(n == 1 ? "" : "s")
+		detail += tr9("%1 Debian update: %2%3. ", "%1 Debian updates: %2%3. ", n).arg(n)
 			.arg(names.join(", ")).arg(n > 4 ? ", …" : "");
 	}
 	if (!m_releaseError.isEmpty()) {
-		detail += "Couldn’t look for a new ZacOS 9: " + m_releaseError + ". ";
+		detail += tr9("Couldn’t look for a new ZacOS 9: %1. ").arg(m_releaseError);
 	}
 	if (!m_extrasError.isEmpty()) {
-		detail += "Couldn’t look for ZacOS Extras updates: " + m_extrasError + ". ";
+		detail += tr9("Couldn’t look for ZacOS Extras updates: %1. ").arg(m_extrasError);
 	}
 	if (!m_debianProblem.isEmpty()) {
 		detail += m_debianProblem;
 	}
 	if (zacos || extras || n > 0) {
 		m_state = State::Available;
-		setText("Updates are available for this computer.", detail.trimmed());
+		setText(tr9("Updates are available for this computer."), detail.trimmed());
 		setButtons("Update", "Later");
 		if (zacos && !m_release.notes.trimmed().isEmpty()) {
 			const int y = H - 14 - PL_BUTTON_H;
-			m_notes = PanelButton("What's New…", QRect(14, y, 110, PL_BUTTON_H));
-			m_notes.hint = "Shows what changed in ZacOS 9 " + m_release.version + ".";
+			m_notes = PanelButton(tr9("What's New…"), QRect(14, y, 110, PL_BUTTON_H));
+			m_notes.hint = tr9("Shows what changed in ZacOS 9 %1.").arg(m_release.version);
 			m_notes.clicked = [this] { showNotes(); };
 			m_host.buttons.push_back(&m_notes);
 			update();
@@ -558,12 +558,12 @@ void UpdateWindow::showResults() {
 		}
 		/* Up to date only if every check really worked. */
 		const bool sure = m_releaseError.isEmpty() && m_extrasError.isEmpty() && m_debianProblem.isEmpty();
-		QString upToDate = "ZacOS 9 " + m_current + " is the newest version, and Debian has no updates for it.";
+		QString upToDate = tr9("ZacOS 9 %1 is the newest version, and Debian has no updates for it.").arg(m_current);
 		if (!m_installedExtras.empty()) {
-			upToDate += " Your ZacOS Extras are up to date.";
+			upToDate += tr9(" Your ZacOS Extras are up to date.");
 		}
 		m_state = State::UpToDate;
-		setText(sure ? "Your software is up to date." : "No updates were found.",
+		setText(sure ? tr9("Your software is up to date.") : tr9("No updates were found."),
 			sure ? upToDate : detail.trimmed());
 		setButtons("OK", QString());
 	}
@@ -577,7 +577,7 @@ void UpdateWindow::install() {
 	m_zacosUpdated = false;
 	m_debPaths.clear();
 	m_debIndex = 0;
-	setText("Installing updates…", QString());
+	setText(tr9("Installing updates…"), QString());
 	setButtons(QString(), QString());
 	/* Each part gets an equal share of the bar: the new ZacOS 9, the
 	 * extras, then Debian's updates. */
@@ -622,7 +622,7 @@ void UpdateWindow::downloadDeb() {
 		QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/zacos9/updates";
 	QDir().mkpath(dir);
 	m_debPath = dir + "/" + QFileInfo(QUrl(package.url).path()).fileName();
-	m_doing = QString("Downloading ZacOS 9 %1 (%2 of %3)")
+	m_doing = tr9("Downloading ZacOS 9 %1 (%2 of %3)")
 		.arg(m_release.version).arg(m_debIndex + 1).arg(m_release.packages.size());
 	QNetworkRequest req{ QUrl(package.url) };
 	req.setRawHeader("User-Agent", "zacos9-update");
@@ -642,18 +642,18 @@ void UpdateWindow::downloadDeb() {
 		}
 		m_reply = nullptr;
 		if (reply->error() != QNetworkReply::NoError) {
-			failed("ZacOS 9 " + m_release.version + " couldn’t be downloaded: " + reply->errorString() + ".");
+			failed(tr9("ZacOS 9 %1 couldn’t be downloaded: %2.").arg(m_release.version, reply->errorString()));
 			return;
 		}
 		const QByteArray data = reply->readAll();
 		if (!package.sha256.isEmpty() &&
 				QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex() != package.sha256.toLatin1()) {
-			failed("The downloaded ZacOS 9 package is damaged (its checksum doesn’t match). Nothing was installed.");
+			failed(tr9("The downloaded ZacOS 9 package is damaged (its checksum doesn’t match). Nothing was installed."));
 			return;
 		}
 		QFile f(m_debPath);
 		if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(data) != data.size()) {
-			failed("The downloaded package couldn’t be saved in " + QFileInfo(m_debPath).path() + ".");
+			failed(tr9("The downloaded package couldn’t be saved in %1.").arg(QFileInfo(m_debPath).path()));
 			return;
 		}
 		f.close();
@@ -665,7 +665,7 @@ void UpdateWindow::downloadDeb() {
 
 void UpdateWindow::installDeb() {
 	if (m_debPaths.isEmpty()) {
-		failed("The ZacOS 9 packages couldn’t be downloaded. Nothing was installed.");
+		failed(tr9("The ZacOS 9 packages couldn’t be downloaded. Nothing was installed."));
 		return;
 	}
 	/* It must really be the release we offered, not some other package.
@@ -682,16 +682,16 @@ void UpdateWindow::installDeb() {
 			}
 		}
 		if (code != 0 || pkg != PACKAGE || version != m_release.version) {
-			failed("The downloaded file isn’t ZacOS 9 " + m_release.version + ". Nothing was installed.");
+			failed(tr9("The downloaded file isn’t ZacOS 9 %1. Nothing was installed.").arg(m_release.version));
 			return;
 		}
-		m_doing = "Installing ZacOS 9 " + m_release.version;
+		m_doing = tr9("Installing ZacOS 9 %1").arg(m_release.version);
 		update();
 		QStringList args{ "install-deb" };
 		args << m_debPaths;
 		run(QString(), args, [this](int code) {
 			if (code != 0) {
-				failed("ZacOS 9 " + m_release.version + " couldn’t be installed" +
+				failed(tr9("ZacOS 9 %1 couldn’t be installed").arg(m_release.version) +
 					(m_procErr.isEmpty() ? QString(".") : ": " + m_procErr));
 				return;
 			}
@@ -728,7 +728,7 @@ void UpdateWindow::installNextExtra() {
 		"/zacos9/updates";
 	QDir().mkpath(dir);
 	m_extraPath = dir + "/" + QFileInfo(u.debName).fileName();
-	m_doing = "Downloading " + u.name + " " + u.to;
+	m_doing = tr9("Downloading %1 %2").arg(u.name, u.to);
 	update();
 	QNetworkRequest req{ QUrl(u.debUrl) };
 	req.setRawHeader("User-Agent", "zacos9-update");
@@ -748,20 +748,20 @@ void UpdateWindow::installNextExtra() {
 		}
 		m_reply = nullptr;
 		if (reply->error() != QNetworkReply::NoError) {
-			failed("“" + u.name + "” " + u.to + " couldn’t be downloaded: " + reply->errorString() + ".");
+			failed(tr9("“%1” %2 couldn’t be downloaded: %3.").arg(u.name, u.to, reply->errorString()));
 			return;
 		}
 		const QByteArray data = reply->readAll();
 		if (!u.sha256.isEmpty() &&
 				QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex() != u.sha256.toLatin1()) {
-			failed("The download of “" + u.name + "” is damaged (its checksum doesn’t match). "
-				"Nothing was installed.");
+			failed(tr9("The download of “%1” is damaged (its checksum doesn’t match). "
+				"Nothing was installed.").arg(u.name));
 			return;
 		}
 		QFile f(m_extraPath);
 		if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate) || f.write(data) != data.size()) {
-			failed("The download of “" + u.name + "” couldn’t be saved in " +
-				QFileInfo(m_extraPath).path() + ".");
+			failed(tr9("The download of “%1” couldn’t be saved in %2.").arg(u.name,
+				QFileInfo(m_extraPath).path()));
 			return;
 		}
 		f.close();
@@ -776,14 +776,14 @@ void UpdateWindow::installNextExtra() {
 				}
 			}
 			if (code != 0 || pkg != u.package || version != u.to) {
-				failed("The downloaded file isn’t “" + u.name + "” " + u.to + ". Nothing was installed.");
+				failed(tr9("The downloaded file isn’t “%1” %2. Nothing was installed.").arg(u.name, u.to));
 				return;
 			}
-			m_doing = "Installing " + u.name + " " + u.to;
+			m_doing = tr9("Installing %1 %2").arg(u.name, u.to);
 			update();
 			run(QString(), { "install-deb", m_extraPath }, [this, u](int code) {
 				if (code != 0) {
-					failed("“" + u.name + "” " + u.to + " couldn’t be installed" +
+					failed(tr9("“%1” %2 couldn’t be installed").arg(u.name, u.to) +
 						(m_procErr.isEmpty() ? QString(".") : ": " + m_procErr));
 					return;
 				}
@@ -845,12 +845,12 @@ void UpdateWindow::restartExtras(std::function<void()> done) {
 }
 
 void UpdateWindow::upgradeDebian() {
-	m_doing = "Installing Debian updates";
+	m_doing = tr9("Installing Debian updates");
 	update();
 	run(QString(), { "upgrade" }, [this](int code) {
 		if (code != 0) {
-			failed(QString(m_zacosUpdated ? "ZacOS 9 was updated, but the" : "The") +
-				" Debian updates couldn’t be installed" +
+			failed((m_zacosUpdated ? tr9("ZacOS 9 was updated, but the Debian updates couldn’t be installed")
+					: tr9("The Debian updates couldn’t be installed")) +
 				(m_procErr.isEmpty() ? QString(".") : ": " + m_procErr));
 			return;
 		}
@@ -862,21 +862,21 @@ void UpdateWindow::finished() {
 	m_state = State::Done;
 	m_progress = 1;
 	if (m_zacosUpdated) {
-		setText("ZacOS 9 " + m_release.version + " is installed.",
-			"Restart the computer to start using it. Programs that are open keep running the "
-			"old version until then.");
+		setText(tr9("ZacOS 9 %1 is installed.").arg(m_release.version),
+			tr9("Restart the computer to start using it. Programs that are open keep running the "
+			"old version until then."));
 		setButtons("Restart", "Later");
 	} else {
-		QString detail = "Some programs may need to be quit and opened again before they use "
-			"the new versions.";
+		QString detail = tr9("Some programs may need to be quit and opened again before they use "
+			"the new versions.");
 		bool restarted = false;
 		for (const ExtraUpdate &u : m_extras) {
 			restarted = restarted || !u.start.isEmpty();
 		}
 		if (restarted) {
-			detail = "Your ZacOS Extras were restarted so they use their new versions. " + detail;
+			detail = tr9("Your ZacOS Extras were restarted so they use their new versions. ") + detail;
 		}
-		setText("The updates are installed.", detail);
+		setText(tr9("The updates are installed."), detail);
 		setButtons("OK", QString());
 	}
 }
@@ -884,7 +884,7 @@ void UpdateWindow::finished() {
 void UpdateWindow::failed(const QString &why) {
 	m_state = State::Failed;
 	m_sweep.stop();
-	setText("The update didn’t finish.", why);
+	setText(tr9("The update didn’t finish."), why);
 	setButtons("OK", QString());
 }
 

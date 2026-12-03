@@ -9,6 +9,7 @@ i18n.gettext('zacos9',
     '--keyword=_',
     '--keyword=N_',
     '--keyword=tr9',
+    '--keyword=tr9:1,2,3t',
     '--msgid-bugs-address=https://github.com/chromasystemprofessional/Zac-OS-9/issues',
     '--copyright-holder=ZacOS 9 contributors',
   ])
