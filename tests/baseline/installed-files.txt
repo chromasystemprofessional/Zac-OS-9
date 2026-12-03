@@ -183,6 +183,7 @@
 {prefix}/share/applications/zacos9-walkies.desktop
 {prefix}/share/applications/zacos9-wininstall.desktop
 {prefix}/share/applications/zacos9-zacmenu.desktop
+{prefix}/share/cups/mime/60-zacos9.convs
 {prefix}/share/dbus-1/services/org.freedesktop.impl.portal.desktop.zacos9.service
 {prefix}/share/fonts/truetype/zacos9/ZacOS9System-Regular.ttf
 {prefix}/share/fonts/truetype/zacos9/ZacOS9Views-Italic.ttf

@@ -24,6 +24,13 @@ install_data('../assets/fonts/ZacOS9System-Regular.ttf', '../assets/fonts/ZacOS9
   install_dir: get_option('datadir') / 'fonts' / 'truetype' / 'zacos9')
 # The fonts programs see in a ZacOS session (zacos9-session sets FONTCONFIG_FILE).
 install_data('fontconfig/zacos9-fonts.conf', install_dir: get_option('datadir') / 'zacos9' / 'fontconfig')
+# CUPS: convert Adobe Reader/Acrobat PostScript to PDF, the format a
+# driverless IPP printer can actually consume; see the file.
+install_data('cups/mime/60-zacos9.convs',
+  install_dir: get_option('datadir') / 'cups' / 'mime')
+test('printing-postscript', find_program('python3'),
+  args: [files('../tests/print/test_mime_convs.py'),
+    files('cups/mime/60-zacos9.convs')])
 test('fonts-for-programs', find_program('python3'),
   args: [files('../tests/fonts/test_fonts_for_programs.py'), files('fontconfig/zacos9-fonts.conf'),
     files('../shell/files/fonts.cpp')],
