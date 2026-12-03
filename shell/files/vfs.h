@@ -100,6 +100,7 @@ std::vector<std::unique_ptr<Item>> vfsList(const QString &path);
 QString vfsOpensAs(const QString &path);
 /* The name the Finder shows for a virtual path. */
 QString vfsName(const QString &path);
+QString vfsShownName(const QString &path);
 /* Starts the application or control panel a Launcher node names. */
 bool vfsLaunch(const QString &path);
 /* The real file or directory this item stands for, for Get Info: a

@@ -38,6 +38,7 @@
 #include <QDBusObjectPath>
 #include <QDBusPendingCallWatcher>
 #include <QDBusReply>
+#include "tr.h"
 
 /* Where the Memory control panel's RAM Disk is mounted (a tmpfs:
  * system/memory/zacos9-memory-helper). */
@@ -553,7 +554,7 @@ static void macTool(const QStringList &arguments,
 	QObject::connect(process, &QProcess::errorOccurred, process,
 		[process, completed](QProcess::ProcessError error) {
 			if (error == QProcess::FailedToStart) {
-				completed({}, "The Mac disk helper could not start: " + process->errorString());
+				completed({}, tr9("The Mac disk helper could not start: %1").arg(process->errorString()));
 				process->deleteLater();
 			}
 		});
@@ -567,7 +568,7 @@ static void macTool(const QStringList &arguments,
 			const QString error = QString::fromUtf8(process->readAllStandardError()).trimmed();
 			completed(process->readAllStandardOutput(),
 				status == QProcess::NormalExit && code == 0 ? QString()
-					: error.isEmpty() ? "The Mac disk helper stopped." : error);
+					: error.isEmpty() ? tr9("The Mac disk helper stopped.") : error);
 			process->deleteLater();
 		});
 	process->start(siblingProgram("zacos9-mac-disks"), arguments);
@@ -588,7 +589,7 @@ void localVolumeMountMacImage(const QString &path,
 				}
 			}
 			if (!mountedPath.startsWith("/run/media/zacos9-mac/") || !QFileInfo(mountedPath).isDir()) {
-				error = "The Mac disk helper returned an invalid mount point.";
+				error = tr9("The Mac disk helper returned an invalid mount point.");
 				mountedPath.clear();
 			}
 		}
@@ -710,8 +711,7 @@ void localVolumeMountCueImage(const QString &path,
 		return;
 	}
 	if (cue.tracks > 1) {
-		completed({}, QStringLiteral(
-			"Only single-track data CUE/BIN images are supported."));
+		completed({}, tr9("Only single-track data CUE/BIN images are supported."));
 		return;
 	}
 	if (!cue.data || cue.audio) {
@@ -788,7 +788,7 @@ static void mountMacDevice(const QString &device) {
 	localVolumeMountMacImage(device, [device](const QString &, const QString &error) {
 		g_mounting.remove(device);
 		if (!error.isEmpty()) {
-			reportMacError(device + " could not be mounted read-only. " + error);
+			reportMacError(tr9("%1 could not be mounted read-only. %2").arg(device, error));
 		}
 	});
 }
@@ -1310,8 +1310,8 @@ static void onOpenMounted(GObject *source, GAsyncResult *result, gpointer data) 
 	auto *context = static_cast<OpenContext *>(data);
 	GError *error = nullptr;
 	if (!g_volume_mount_finish(G_VOLUME(source), result, &error)) {
-		context->completed({}, QString::fromUtf8(error ? error->message
-			: "The disc could not be mounted."));
+		context->completed({}, error ? QString::fromUtf8(error->message)
+			: tr9("The disc could not be mounted."));
 		g_clear_error(&error);
 		delete context;
 		return;
@@ -1460,8 +1460,7 @@ static void onUnmountForEject(GObject *source, GAsyncResult *result, gpointer da
 	auto *context = static_cast<EjectContext *>(data);
 	GError *error = nullptr;
 	if (!g_mount_unmount_with_operation_finish(G_MOUNT(source), result, &error)) {
-		reportMacError(QStringLiteral("The disk could not be unmounted. ") +
-			QString::fromUtf8(error ? error->message : "Unknown error."));
+		reportMacError(tr9("The disk could not be unmounted. %1").arg(error ? QString::fromUtf8(error->message) : tr9("Unknown error.")));
 		g_clear_error(&error);
 	} else if (context->drive && g_drive_can_eject(context->drive)) {
 		g_drive_eject_with_operation(context->drive, G_MOUNT_UNMOUNT_NONE, nullptr,
@@ -1482,7 +1481,7 @@ bool localVolumeEject(const LocalVolume &v) {
 	if (!v.macDevice.isEmpty()) {
 		macTool({ "unmount", v.macDevice }, [](const QByteArray &, const QString &error) {
 			if (!error.isEmpty()) {
-				reportMacError("The Mac disk could not be ejected. " + error);
+				reportMacError(tr9("The Mac disk could not be ejected. %1").arg(error));
 			}
 			for (auto &callback : g_cbs) {
 				callback();

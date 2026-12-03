@@ -29,6 +29,7 @@
 #include "autostart.h"
 #include "resources.h"
 #include "fonts.h"
+#include "tr.h"
 
 /*
  * The default mapping. Written to the registry the first time the Finder
@@ -1138,6 +1139,18 @@ QString vfsName(const QString &path) {
 	return node ? node->name : QString();
 }
 
+static bool localizedFolder(const QString &id);
+
+/* What a window title or a message calls it: the registry's own folders
+ * in the reader's language, the rest as named. */
+QString vfsShownName(const QString &path) {
+	const VNode *node = vfsNode(path);
+	if (!node) {
+		return QString();
+	}
+	return localizedFolder(node->id) ? tr9(node->name.toUtf8().constData()) : node->name;
+}
+
 QString vfsVolumeName() {
 	ensureVolumeSettings();
 	return g_volumeName;
@@ -1230,6 +1243,33 @@ static void refreshResourceChildren(const VNode &parent) {
 	}
 }
 
+/* The registry's own folders and items, whose names have a translation. */
+static bool localizedFolder(const QString &id) {
+	static const QSet<QString> ids = {
+		"system-folder", "system-folder/appearance", "system-folder/appearance/desktop-patterns",
+		"system-folder/appearance/wallpaper", "system-folder/appearance/theme-files",
+		"system-folder/appearance/sound-themes", "system-folder/control-panels",
+		"system-folder/control-panels-disabled", "system-folder/collar-modules",
+		"system-folder/collar-modules-disabled", "system-folder/help", "system-folder/internet-search-sites",
+		"system-folder/voices", "system-folder/keyboard-layouts", "system-folder/keychains",
+		"system-folder/extensions", "system-folder/extensions-disabled", "system-folder/sounds",
+		"system-folder/startup-items", "system-folder/shutdown-items", "system-folder/application-support",
+		"system-folder/device-drivers", "system-folder/network", "system-folder/system-logs",
+		"system-folder/software-components", "system-folder/system-information",
+		"system-folder/extensions-manager", "system-folder/fonts", "system-folder/fonts/language-kits",
+		"system-folder/favorites", "system-folder/toy-box-items", "system-folder/system",
+		"system-folder/clipboard", "system-folder/notepad", "system-folder/folder-tricks",
+		"system-folder/contextual-menu-items", "system-folder/zac-menu-items",
+		"system-folder/zac-menu-items-disabled", "system-folder/preferences",
+		"applications", "applications/utilities", "home", "shared-documents",
+	};
+	return ids.contains(id);
+}
+
+static QString shownNodeName(const VNode &node) {
+	return localizedFolder(node.id) ? tr9(node.name.toUtf8().constData()) : node.name;
+}
+
 /* ---- listing ------------------------------------------------------------ */
 
 std::vector<std::unique_ptr<Item>> vfsList(const QString &path) {
@@ -1282,11 +1322,22 @@ std::vector<std::unique_ptr<Item>> vfsList(const QString &path) {
 		if (a->order != b->order) {
 			return a->order < b->order;
 		}
-		return a->name.compare(b->name, Qt::CaseInsensitive) < 0;
+		/* By the name the reader sees, in their language's order. */
+		return QString::localeAwareCompare(shownNodeName(*a), shownNodeName(*b)) < 0;
 	});
 	for (const VNode *node : children) {
 		auto item = std::make_unique<Item>();
 		item->name = node->name;
+		/* The folders ZacOS makes show in the reader's language (System
+		 * Folder, Control Panels...). Only what is shown changes: the
+		 * name underneath, which paths and positions use, stays English,
+		 * and a folder the user renamed keeps the name it was given. */
+		if (localizedFolder(node->id)) {
+			const QString shown = tr9(node->name.toUtf8().constData());
+			if (shown != node->name) {
+				item->shownName = shown;
+			}
+		}
 		item->path = vfsPathFor(node->id);
 		/* Positions are remembered by id, so a rename keeps the icon
 		 * where the user put it. */
@@ -1301,22 +1352,22 @@ std::vector<std::unique_ptr<Item>> vfsList(const QString &path) {
 		if (node->kind == VKind::Font) {
 			item->fontFile = node->backing;
 			item->fontFaceIndex = node->fontFaceIndex;
-			item->kindText = fontCanRemove(node->backing) ? "user font" : "system font (read-only)";
+			item->kindText = fontCanRemove(node->backing) ? tr9("user font") : tr9("system font (read-only)");
 			const QFileInfo source(node->backing);
 			item->size = source.size();
 			item->modified = source.lastModified();
 		} else if (node->kind == VKind::Launcher) {
 			item->kindText = node->actionId.isEmpty()
-				? QStringLiteral("application program")
-				: QStringLiteral("application command");
+				? tr9("application program")
+				: tr9("application command");
 		} else if (node->kind == VKind::Resource && node->resourceProvider == "startup-items") {
 			item->kindText = node->resourceKey.isEmpty() ?
-				QStringLiteral("folder") : QStringLiteral("startup item");
+				tr9("folder") : tr9("startup item");
 		} else if (node->kind == VKind::Resource) {
 			item->kindText = node->resourceDirectory ?
-				QStringLiteral("read-only folder") : QStringLiteral("system information");
+				tr9("read-only folder") : tr9("system information");
 		} else {
-			item->kindText = QStringLiteral("folder");
+			item->kindText = tr9("folder");
 		}
 		if (node->kind == VKind::Launcher && node->actionId.isEmpty() && !node->appId.isEmpty()) {
 			/* The application itself, not one of its Desktop Actions:
@@ -1499,11 +1550,11 @@ bool vfsResourceDetails(const QString &path, QStringList *details, QString *kind
 		info.location = "System Folder / Fonts";
 		info.sources = node->backing;
 		info.access = fontCanRemove(node->backing) ?
-			"Move out to uninstall; Option-drag exports a copy without uninstalling." :
-			"System font: may be copied, but not removed through Finder.";
-		info.metadata = { "Face index: " + QString::number(node->fontFaceIndex),
-			"Removing a collection file removes every face in that file.",
-			"Applications already using this font may need to be restarted after removal." };
+			tr9("Move out to uninstall; Option-drag exports a copy without uninstalling.") :
+			tr9("System font: may be copied, but not removed through Finder.");
+		info.metadata = { tr9("Face index: %1").arg(node->fontFaceIndex),
+			tr9("Removing a collection file removes every face in that file."),
+			tr9("Applications already using this font may need to be restarted after removal.") };
 	} else if (node->kind == VKind::Resource) {
 		info = resourceDetails(node->resourceProvider, node->resourceKey);
 		QString parentKey;
@@ -1521,22 +1572,22 @@ bool vfsResourceDetails(const QString &path, QStringList *details, QString *kind
 					info.sources = child.source;
 				}
 				if (child.type == ResourceType::Information) {
-					info.access = "Informational only; no source files are changed.";
+					info.access = tr9("Informational only; no source files are changed.");
 				}
 				break;
 			}
 		}
 	} else {
-		info.name = node->name;
-		info.kind = node->kind == VKind::Launcher ? "application launcher" :
-			node->kind == VKind::Apps ? "virtual application collection" :
-			node->kind == VKind::Panels ? "virtual control-panel collection" :
-			node->kind == VKind::PanelsDisabled ? "virtual control-panel collection" :
-			node->kind == VKind::Volume ? "startup disk" :
-			node->kind == VKind::ExternalVolume ? "disk" :
-			node->kind == VKind::Backed ? "folder" : "curated folder";
+		info.name = localizedFolder(node->id) ? tr9(node->name.toUtf8().constData()) : node->name;
+		info.kind = node->kind == VKind::Launcher ? tr9("application launcher") :
+			node->kind == VKind::Apps ? tr9("virtual application collection") :
+			node->kind == VKind::Panels ? tr9("virtual control-panel collection") :
+			node->kind == VKind::PanelsDisabled ? tr9("virtual control-panel collection") :
+			node->kind == VKind::Volume ? tr9("startup disk") :
+			node->kind == VKind::ExternalVolume ? tr9("disk") :
+			node->kind == VKind::Backed ? tr9("folder") : tr9("curated folder");
 		if (node->kind == VKind::Volume || node->kind == VKind::ExternalVolume) {
-			info.location = "Desktop";
+			info.location = tr9("Desktop");
 		} else {
 			QStringList parents;
 			QString parentId = node->parentId();
@@ -1546,7 +1597,8 @@ bool vfsResourceDetails(const QString &path, QStringList *details, QString *kind
 						parent->kind == VKind::ExternalVolume) {
 					break;
 				}
-				parents.prepend(parent->name);
+				parents.prepend(localizedFolder(parent->id) ?
+					tr9(parent->name.toUtf8().constData()) : parent->name);
 				parentId = parent->parentId();
 			}
 			const QString volumeName = node->externalVolumeName.isEmpty() ?
@@ -1561,56 +1613,56 @@ bool vfsResourceDetails(const QString &path, QStringList *details, QString *kind
 				info.version = app->version;
 				info.ownership = app->origin;
 			}
-			info.access = "Application is not modified by Finder Get Info.";
-			info.kind = "application program";
+			info.access = tr9("Application is not modified by Finder Get Info.");
+			info.kind = tr9("application program");
 		} else if (node->kind == VKind::ExternalVolume) {
 			info.version = node->externalVersion;
 			info.ownership = "ZacOS 9";
 			info.sources = node->externalMount;
-			info.description = "A ZacOS 9 disk mounted from outside this computer. Its "
+			info.description = tr9("A ZacOS 9 disk mounted from outside this computer. Its "
 				"Applications, System Folder and Home are shown here; Debian's Unix "
-				"folders stay out of the disk's root.";
-			info.access = "Read-only presentation; nothing on the mounted disk is changed.";
+				"folders stay out of the disk's root.");
+			info.access = tr9("Read-only presentation; nothing on the mounted disk is changed.");
 		} else if (node->kind == VKind::Backed) {
 			const QFileInfo backing(node->backing);
 			info.access = node->readOnly || !backing.isWritable() ?
-				"Read-only under the current user's ordinary filesystem permissions." :
-				"Ordinary filesystem permissions apply; writes are allowed by the source folder.";
+				tr9("Read-only under the current user's ordinary filesystem permissions.") :
+				tr9("Ordinary filesystem permissions apply; writes are allowed by the source folder.");
 			info.description = node->readOnly ?
-				"A real folder on a mounted ZacOS 9 disk, shown through the Macintosh view." :
-				"A real folder shown in the Macintosh view.";
+				tr9("A real folder on a mounted ZacOS 9 disk, shown through the Macintosh view.") :
+				tr9("A real folder shown in the Macintosh view.");
 		} else if (node->id == "system-folder") {
-			info.kind = "system folder";
+			info.kind = tr9("system folder");
 			info.version = installedZacOSVersion();
 			info.ownership = "ZacOS 9";
-			info.description = "The System Folder collects ZacOS 9's extensions, control panels, "
+			info.description = tr9("The System Folder collects ZacOS 9's extensions, control panels, "
 				"fonts and startup items. It is built from several places and has no single "
-				"directory on disk; to keep a file, save it in Home or Documents.";
-			info.access = "Virtual Finder metadata only; this item has no single file source.";
+				"directory on disk; to keep a file, save it in Home or Documents.");
+			info.access = tr9("Virtual Finder metadata only; this item has no single file source.");
 		} else {
-			info.access = "Virtual Finder metadata only; this item has no single file source.";
-			info.description = "A virtual item with no physical equivalent on disk; Finder "
-				"builds it from several places.";
+			info.access = tr9("Virtual Finder metadata only; this item has no single file source.");
+			info.description = tr9("A virtual item with no physical equivalent on disk; Finder "
+				"builds it from several places.");
 		}
 	}
 	if (details) {
 		*details = info.metadata;
 		if (!info.description.isEmpty()) {
-			details->prepend("Description: " + info.description);
+			details->prepend(tr9("Description: %1").arg(info.description));
 		}
 		if (!info.version.isEmpty()) {
-			details->append("Version: " + info.version);
+			details->append(tr9("Version: %1").arg(info.version));
 		}
 		if (!info.ownership.isEmpty()) {
-			details->append("Package ownership: " + info.ownership);
+			details->append(tr9("Package ownership: %1").arg(info.ownership));
 		}
 		if (!info.status.isEmpty()) {
-			details->append("Status: " + info.status);
+			details->append(tr9("Status: %1").arg(info.status));
 		}
 		if (!info.startup.isEmpty()) {
-			details->append("Startup: " + info.startup);
+			details->append(tr9("Startup: %1").arg(info.startup));
 		}
-		details->append("Access: " + info.access);
+		details->append(tr9("Access: %1").arg(info.access));
 	}
 	if (kind) {
 		*kind = info.kind;
@@ -1658,9 +1710,9 @@ QString vfsNewFolder() {
 			taken << it->name.toLower();
 		}
 	}
-	QString name = "untitled folder";
+	QString name = tr9("untitled folder");
 	for (int i = 2; taken.contains(name.toLower()); i++) {
-		name = "untitled folder " + QString::number(i);
+		name = tr9("untitled folder %1").arg(i);
 	}
 	int n = 1;
 	while (g_nodes.contains("folder-" + QString::number(n)) ||

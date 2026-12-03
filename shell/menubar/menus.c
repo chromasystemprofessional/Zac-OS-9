@@ -420,9 +420,30 @@ static void clock_text(char *buf, size_t size) {
 		snprintf(buf, size, "%s%d:%02d", day, tm.tm_hour, tm.tm_min);
 		return;
 	}
-	/* Mac OS 8 default: 12-hour clock, "9:41 AM". */
+	/* Mac OS 8 default: 12-hour clock, "9:41 AM". The words and their
+	 * order are the catalog's: "{time} {ampm}" is "{ampm} {time}" in
+	 * Japanese, "午後 9:41". */
 	int hour = tm.tm_hour % 12 ? tm.tm_hour % 12 : 12;
-	snprintf(buf, size, "%s%d:%02d %s", day, hour, tm.tm_min, tm.tm_hour < 12 ? "AM" : "PM");
+	char hm[16];
+	snprintf(hm, sizeof(hm), "%d:%02d", hour, tm.tm_min);
+	const char *ampm = tm.tm_hour < 12 ? _("AM") : _("PM");
+	const char *pattern = _("{time} {ampm}");
+	size_t n = (size_t)snprintf(buf, size, "%s", day);
+	for (const char *p = pattern; *p && n + 1 < size; ) {
+		if (strncmp(p, "{time}", 6) == 0) {
+			n += (size_t)snprintf(buf + n, size - n, "%s", hm);
+			p += 6;
+		} else if (strncmp(p, "{ampm}", 6) == 0) {
+			n += (size_t)snprintf(buf + n, size - n, "%s", ampm);
+			p += 6;
+		} else {
+			buf[n++] = *p++;
+			buf[n] = 0;
+		}
+		if (n >= size) {
+			n = size - 1;
+		}
+	}
 }
 
 static void render_menu_text(struct mb_menu *m) {

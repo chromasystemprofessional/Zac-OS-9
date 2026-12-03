@@ -10424,3 +10424,860 @@ msgstr "名称未設定"
 
 msgid "Scribble"
 msgstr "スクリブル"
+
+#: shell/menubar/imemenu.c
+msgid "Roman"
+msgstr "半角英字"
+
+msgid "New Window"
+msgstr "新規ウインドウ"
+
+msgid "\nThe application remains queued in Trash; Put Away cancels removal."
+msgstr "\nアプリケーションはゴミ箱に入ったまま、削除を待っています。「元に戻す」で削除を取り消せます。"
+
+msgid " Choose a new original for “%1”?"
+msgstr "“%1”の新しいオリジナルを選びますか？"
+
+msgid "%1 copy"
+msgstr "%1 のコピー"
+
+msgid "%1 could not be mounted read-only. %2"
+msgstr "%1 を読み出し専用でマウントできませんでした。%2"
+
+msgid "%1 could not be opened."
+msgstr "%1 を開けませんでした。"
+
+msgid "%1 could not be opened. Game Player may not be installed."
+msgstr "%1 を開けませんでした。Game Player がインストールされていない可能性があります。"
+
+msgid "%1 could not be opened. It holds no address."
+msgstr "%1 を開けませんでした。アドレスが入っていません。"
+
+msgid "%1 could not be opened. Its application may have been removed."
+msgstr "%1 を開けませんでした。そのアプリケーションが削除された可能性があります。"
+
+msgid "%1 isn't installed."
+msgstr "%1 がインストールされていません。"
+
+msgid "%1 item"
+msgid_plural "%1 items"
+msgstr[0] "%1 項目"
+
+msgid "%1, %2 available"
+msgstr "%1、空き %2"
+
+msgid "A disk check or operation is already in progress. Please try again."
+msgstr "ディスクの検査か操作がすでに実行中です。もう一度試してください。"
+
+msgid "A real folder on a mounted ZacOS 9 disk, shown through the Macintosh view."
+msgstr "マウントした ZacOS 9 のディスクにある実際のフォルダを、Macintosh の表示で見ています。"
+
+msgid "A real folder shown in the Macintosh view."
+msgstr "Macintosh の表示で見ている実際のフォルダ。"
+
+msgid "A temporary output file could not be created."
+msgstr "一時的な出力ファイルを作れませんでした。"
+
+msgid "Access: %1"
+msgstr "アクセス: %1"
+
+msgid "Addresses: %1"
+msgstr "アドレス：%1"
+
+msgid "All files (*)"
+msgstr "すべてのファイル (*)"
+
+msgid "An alias cannot point to itself."
+msgstr "エイリアスは自分自身を指すことはできません。"
+
+msgid "An incomplete copy could not be removed: %1. The source is unchanged."
+msgstr "途中までのコピーを削除できませんでした：%1。元の項目は変わっていません。"
+
+msgid "Application is not modified by Finder Get Info."
+msgstr "「情報を見る」ではアプリケーションは変更されません。"
+
+msgid "Applications already using this font may need to be restarted after removal."
+msgstr "このフォントを使っているアプリケーションは、削除後に再起動が必要な場合があります。"
+
+msgid "Audio: %1"
+msgstr "オーディオ：%1"
+
+msgid "Choose File…"
+msgstr "ファイルを選択…"
+
+msgid "Choose Folder…"
+msgstr "フォルダを選択…"
+
+msgid "Choose a readable file and a different destination."
+msgstr "読み込めるファイルと、別の保存先を選んでください。"
+
+msgid "Clipboard contents: none"
+msgstr "クリップボードの内容：なし"
+
+msgid "Clipboard contents: picture"
+msgstr "クリップボードの内容：ピクチャ"
+
+msgid "Clipboard contents: text"
+msgstr "クリップボードの内容：テキスト"
+
+msgid "Component: %1"
+msgstr "コンポーネント：%1"
+
+msgid "Could not start disk operation: %1"
+msgstr "ディスクの操作を開始できませんでした：%1"
+
+msgid "Disk Initialization"
+msgstr "ディスクの初期化"
+
+msgid "Distribution: %1"
+msgstr "ディストリビューション：%1"
+
+msgid "Drag icons here to add them"
+msgstr "ここにアイコンをドラッグして追加します"
+
+msgid "Enter a name for the new FAT32 disk:"
+msgstr "新しい FAT32 ディスクの名前を入力してください："
+
+msgid "Erase ALL files and partitions on %1 (%2 GB, %3)? This cannot be undone. Every volume on this USB disk will be erased, not just the selected volume. The disk will become %4 (FAT32). Close files on it before continuing."
+msgstr "%1（%2 GB、%3）のすべてのファイルとパーティションを消去しますか？元に戻すことはできません。選んだボリュームだけでなく、この USB ディスクのすべてのボリュームが消去されます。ディスクは %4（FAT32）になります。続ける前に、ディスク上のファイルを閉じてください。"
+
+msgid "Expanding"
+msgstr "展開中"
+
+msgid "Expanding “%1”…"
+msgstr "“%1”を展開しています…"
+
+msgid "Face index: %1"
+msgstr "フェイス番号：%1"
+
+msgid "Fix Alias"
+msgstr "エイリアスを修正"
+
+msgid "GPG could not be started."
+msgstr "GPG を起動できませんでした。"
+
+msgid "GPG could not decrypt this file. Check the passphrase and file."
+msgstr "GPG でこのファイルを復号できませんでした。パスフレーズとファイルを確認してください。"
+
+msgid "GPG could not encrypt this file."
+msgstr "GPG でこのファイルを暗号化できませんでした。"
+
+msgid "GPG encrypted files (*.gpg);;All files (*)"
+msgstr "GPG で暗号化したファイル (*.gpg);;すべてのファイル (*)"
+
+msgid "GPG is not installed."
+msgstr "GPG がインストールされていません。"
+
+msgid "Game Boy game"
+msgstr "ゲームボーイのゲーム"
+
+msgid "Graphics: %1"
+msgstr "グラフィックス：%1"
+
+msgid "Ignore"
+msgstr "無視"
+
+msgid "Initialize"
+msgstr "初期化"
+
+msgid "Informational only; no source files are changed."
+msgstr "情報のみです。元のファイルは変更されません。"
+
+msgid "Invalid disk name. Use 1-11 ASCII letters, numbers, spaces, hyphens or underscores, without surrounding spaces. NO NAME is reserved."
+msgstr "ディスク名が正しくありません。半角英数字・スペース・ハイフン・アンダースコアの 1〜11 文字で、前後にスペースを入れないでください。NO NAME は使えません。"
+
+msgid "Invalid startup item."
+msgstr "ログイン項目が正しくありません。"
+
+msgid "Kernel modules: %1"
+msgstr "カーネルモジュール：%1"
+
+msgid "Kernel: %1"
+msgstr "カーネル：%1"
+
+msgid "Large Buttons"
+msgstr "大きなボタン"
+
+msgid "Loaded hardware drivers: %1"
+msgstr "読み込み済みのハードウェアドライバ：%1"
+
+msgid "Macintosh disk image"
+msgstr "Macintosh のディスクイメージ"
+
+msgid "Memory: %1"
+msgstr "メモリ：%1"
+
+msgid "Mounting %1 read-only..."
+msgstr "%1 を読み出し専用でマウントしています..."
+
+msgid "Mounting Disk"
+msgstr "ディスクをマウント中"
+
+msgid "Move out to uninstall; Option-drag exports a copy without uninstalling."
+msgstr "外に移動するとアンインストールします。Option キーを押しながらドラッグすると、アンインストールせずにコピーを書き出します。"
+
+msgid "NES game"
+msgstr "ファミコンのゲーム"
+
+msgid "Super NES game"
+msgstr "スーパーファミコンのゲーム"
+
+msgid "Nintendo 64 game"
+msgstr "NINTENDO64 のゲーム"
+
+msgid "Sega game"
+msgstr "セガのゲーム"
+
+msgid "PlayStation disc"
+msgstr "PlayStation のディスク"
+
+msgid "PlayStation 2 disc"
+msgstr "PlayStation 2 のディスク"
+
+msgid "Windows application"
+msgstr "Windows のアプリケーション"
+
+msgid "Name the Disk"
+msgstr "ディスクに名前を付ける"
+
+msgid "New Page…"
+msgstr "新規ページ…"
+
+msgid "No surrounding spaces. NO NAME is reserved."
+msgstr "前後にスペースを入れないでください。NO NAME は使えません。"
+
+msgid "Not everything could be printed. %1"
+msgstr "一部をプリントできませんでした。%1"
+
+msgid "Old Dog's startup check timed out."
+msgstr "Old Dog の起動の確認が時間切れになりました。"
+
+msgid "Only TrueType/OpenType font files and collections (.ttf, .otf, .ttc, .otc) can be installed: %1"
+msgstr "インストールできるのは TrueType／OpenType のフォントファイルとコレクション（.ttf、.otf、.ttc、.otc）だけです：%1"
+
+msgid "Only applications can be startup items."
+msgstr "ログイン項目にできるのはアプリケーションだけです。"
+
+msgid "Only single-track data CUE/BIN images are supported."
+msgstr "対応しているのは、データトラックが 1 つの CUE／BIN イメージだけです。"
+
+msgid "Ordinary filesystem permissions apply; writes are allowed by the source folder."
+msgstr "通常のファイルシステムのアクセス権が適用されます。書き込みは元のフォルダで許可されています。"
+
+msgid "Package ownership: %1"
+msgstr "パッケージ: %1"
+
+msgid "Page %1"
+msgstr "ページ %1"
+
+msgid "Page %1 of %2"
+msgstr "%1 / %2 ページ"
+
+msgid "Page Setup"
+msgstr "用紙設定"
+
+msgid "Please enter a valid disk name."
+msgstr "正しいディスク名を入力してください。"
+
+msgid "Processor: %1"
+msgstr "プロセッサ：%1"
+
+msgid "Provider-backed information; no file is copied."
+msgstr "提供元から得た情報です。ファイルはコピーされません。"
+
+msgid "Provider: %1"
+msgstr "提供元：%1"
+
+msgid "Read-only presentation; nothing on the mounted disk is changed."
+msgstr "読み出し専用の表示です。マウントしたディスクは変更されません。"
+
+msgid "Read-only under the current user's ordinary filesystem permissions."
+msgstr "現在のユーザの通常のアクセス権では読み出し専用です。"
+
+msgid "Read-only; informational resources cannot be modified."
+msgstr "読み出し専用です。情報の項目は変更できません。"
+
+msgid "Remove From Toy Box"
+msgstr "Toy Box から取り除く"
+
+msgid "Removing a collection file removes every face in that file."
+msgstr "コレクションのファイルを削除すると、そのファイルのすべてのフェイスが削除されます。"
+
+msgid "Searching contents needs the search index (localsearch), and it isn't answering."
+msgstr "内容を検索するには検索インデックス（localsearch）が必要ですが、応答がありません。"
+
+msgid "Starts: %1"
+msgstr "開始：%1"
+
+msgid "Startup: %1"
+msgstr "起動時: %1"
+
+msgid "Still running: %1"
+msgstr "まだ動作中：%1"
+
+msgid "Storage devices: %1"
+msgstr "ストレージ：%1"
+
+msgid "System font: may be copied, but not removed through Finder."
+msgstr "システムフォント：コピーはできますが、Finder から削除することはできません。"
+
+msgid "That control panel could not be turned back on."
+msgstr "そのコントロールパネルを入に戻せませんでした。"
+
+msgid "That control panel could not be turned off."
+msgstr "そのコントロールパネルを切にできませんでした。"
+
+msgid "That extension could not be turned off."
+msgstr "その機能拡張を切にできませんでした。"
+
+msgid "That extension could not be turned on."
+msgstr "その機能拡張を入にできませんでした。"
+
+msgid "That module could not be turned back on."
+msgstr "そのモジュールを入に戻せませんでした。"
+
+msgid "That module could not be turned off."
+msgstr "そのモジュールを切にできませんでした。"
+
+msgid "The %1 folders will be indexed in the background. Find can search their contents once that's done."
+msgstr "%1 個のフォルダをバックグラウンドで索引に登録します。終わると、「検索」でその内容を探せるようになります。"
+
+msgid "“%1” will be indexed in the background. Find can search its contents once that's done."
+msgstr "“%1”をバックグラウンドで索引に登録します。終わると、「検索」でその内容を探せるようになります。"
+
+msgid "The Mac disk could not be ejected. %1"
+msgstr "Mac のディスクを取り出せませんでした。%1"
+
+msgid "The Mac disk helper could not start: %1"
+msgstr "Mac のディスク用ヘルパーを起動できませんでした：%1"
+
+msgid "The Mac disk helper returned an invalid mount point."
+msgstr "Mac のディスク用ヘルパーから正しくないマウントポイントが返されました。"
+
+msgid "The Mac disk helper stopped."
+msgstr "Mac のディスク用ヘルパーが止まりました。"
+
+msgid "The Toy Box holds eight pages at most."
+msgstr "Toy Box のページは最大 8 ページです。"
+
+msgid "The alias could not be updated. Check folder permissions."
+msgstr "エイリアスを更新できませんでした。フォルダのアクセス権を確認してください。"
+
+msgid "The alias identity record could not be saved."
+msgstr "エイリアスの識別情報を保存できませんでした。"
+
+msgid "The alias points to itself through a chain of aliases."
+msgstr "エイリアスが、エイリアスをたどって自分自身を指しています。"
+
+msgid "The alias record could not be saved. The previous target was restored."
+msgstr "エイリアスの情報を保存できませんでした。以前の参照先に戻しました。"
+
+msgid "The autostart folder could not be created."
+msgstr "自動起動のフォルダを作れませんでした。"
+
+msgid "The chosen item does not exist."
+msgstr "選んだ項目がありません。"
+
+msgid "The copy was saved, but its permissions could not be preserved: %1"
+msgstr "コピーは保存しましたが、アクセス権を保てませんでした：%1"
+
+msgid "The destination folder is not writable."
+msgstr "保存先のフォルダに書き込めません。"
+
+msgid "The disabled override could not be removed."
+msgstr "無効化の設定を削除できませんでした。"
+
+msgid "The disc could not be mounted."
+msgstr "ディスクをマウントできませんでした。"
+
+msgid "The disk could not be unmounted. %1"
+msgstr "ディスクの接続を解除できませんでした。%1"
+
+msgid "The disk helper did not confirm successful initialization. Check the disk before using it."
+msgstr "ディスク用ヘルパーから初期化の成功の確認がありませんでした。使う前にディスクを確認してください。"
+
+msgid "The disk operation failed (exit %1)."
+msgstr "ディスクの操作に失敗しました（終了コード %1）。"
+
+msgid "The disk operation timed out. The disk may be partially initialized."
+msgstr "ディスクの操作が時間切れになりました。ディスクが一部だけ初期化されている可能性があります。"
+
+msgid "The disk was removed, changed, or is now in use. Nothing was erased."
+msgstr "ディスクが取り外されたか、変わったか、使用中になりました。何も消去していません。"
+
+msgid "The index was cleared, but its miners couldn't start."
+msgstr "索引は消去しましたが、索引の作成を開始できませんでした。"
+
+msgid "The item was transferred, but its alias identity record could not be preserved: %1"
+msgstr "項目は移しましたが、エイリアスの識別情報を保てませんでした：%1"
+
+msgid "The item “%1” could not be renamed."
+msgstr "項目“%1”の名前を変更できませんでした。"
+
+msgid "The keychain helper couldn’t be run."
+msgstr "キーチェーンのヘルパーを実行できませんでした。"
+
+msgid "The original could not be found. It may have been deleted or its disk disconnected."
+msgstr "オリジナルが見つかりません。削除されたか、そのディスクが取り外された可能性があります。"
+
+msgid "The original has been replaced by a different item."
+msgstr "オリジナルが別の項目に置き換えられています。"
+
+msgid "The original was found, but its alias identity record could not be updated."
+msgstr "オリジナルは見つかりましたが、エイリアスの識別情報を更新できませんでした。"
+
+msgid "The original was found, but the alias link could not be repaired."
+msgstr "オリジナルは見つかりましたが、エイリアスのリンクを修復できませんでした。"
+
+msgid "The password couldn’t be saved in the keychain."
+msgstr "パスワードをキーチェーンに保存できませんでした。"
+
+msgid "The refresh timed out."
+msgstr "表示の更新が時間切れになりました。"
+
+msgid "The resource fork transfer failed and the file could not be restored. Check %1 and %2"
+msgstr "リソースフォークの移動に失敗し、ファイルを元に戻せませんでした。%1 と %2 を確認してください"
+
+msgid "The result could not be copied to the chosen destination."
+msgstr "結果を選んだ保存先にコピーできませんでした。"
+
+msgid "The result could not be saved to the chosen destination."
+msgstr "結果を選んだ保存先に保存できませんでした。"
+
+msgid "The result could not be written to the chosen destination."
+msgstr "結果を選んだ保存先に書き込めませんでした。"
+
+msgid "The search index couldn't be cleared."
+msgstr "検索インデックスを消去できませんでした。"
+
+msgid "The search index couldn't let go of the folder."
+msgstr "検索インデックスからフォルダを外せませんでした。"
+
+msgid "The search index couldn't say what it is doing."
+msgstr "検索インデックスの状態を取得できませんでした。"
+
+msgid "The search index couldn't take in the folder."
+msgstr "検索インデックスにフォルダを登録できませんでした。"
+
+msgid "The session runtime directory could not be created."
+msgstr "セッションの実行用ディレクトリを作れませんでした。"
+
+msgid "The session startup lock could not be opened."
+msgstr "セッションの起動のロックを開けませんでした。"
+
+msgid "The session startup marker could not be written."
+msgstr "セッションの起動の印を書き込めませんでした。"
+
+msgid "The startup item could not be read."
+msgstr "ログイン項目を読み込めませんでした。"
+
+msgid "The startup item could not be removed."
+msgstr "ログイン項目を削除できませんでした。"
+
+msgid "The startup item could not be saved."
+msgstr "ログイン項目を保存できませんでした。"
+
+msgid "The startup item is no longer there."
+msgstr "そのログイン項目はもうありません。"
+
+msgid "The uninstall command finished, but the application is still installed: %1"
+msgstr "アンインストールのコマンドは終了しましたが、アプリケーションはまだインストールされています：%1"
+
+msgid "There is no lower-priority startup entry to restore."
+msgstr "元に戻す優先度の低い起動項目がありません。"
+
+msgid "There isn't enough text in it to find similar items by."
+msgstr "似た項目を探すのに十分なテキストがありません。"
+
+msgid "There's nothing in “%1” to print."
+msgstr "“%1”にはプリントするものがありません。"
+
+msgid "This USB disk cannot be read: %1 (%2, %3). Initialize will erase the entire disk and format it as FAT32."
+msgstr "この USB ディスクは読み込めません：%1（%2、%3）。「初期化」を選ぶと、ディスク全体を消去して FAT32 でフォーマットします。"
+
+msgid "This disk cannot be erased. Select a writable USB disk that is not system, encrypted, or otherwise protected storage."
+msgstr "このディスクは消去できません。システム用・暗号化済み・保護されたストレージではない、書き込み可能な USB ディスクを選んでください。"
+
+msgid "This is not an alias."
+msgstr "これはエイリアスではありません。"
+
+msgid "Uninstalling %1 (%2 of %3). Personal data is kept."
+msgstr "%1 をアンインストールしています（%3 個中 %2 個目）。個人のデータは残ります。"
+
+msgid "Uninstalling Applications"
+msgstr "アプリケーションのアンインストール"
+
+msgid "Uninstalling applications..."
+msgstr "アプリケーションをアンインストールしています..."
+
+msgid "Unknown error."
+msgstr "不明なエラー。"
+
+msgid "Uptime: %1 days, %2 hours, %3 minutes"
+msgstr "稼働時間：%1 日 %2 時間 %3 分"
+
+msgid "Version: %1"
+msgstr "バージョン: %1"
+
+msgid "Virtual Finder metadata only; this item has no single file source."
+msgstr "Finder の仮想的な情報だけです。この項目に対応する 1 つのファイルはありません。"
+
+msgid "Working on the disk. Please do not remove it."
+msgstr "ディスクを処理しています。取り外さないでください。"
+
+msgid "ZacOS version: %1"
+msgstr "ZacOS のバージョン：%1"
+
+msgid "at every startup (modules-load.d)"
+msgstr "毎回の起動時（modules-load.d）"
+
+msgid "automatically when its hardware is found"
+msgstr "ハードウェアが見つかったときに自動で"
+
+msgid "configured in modules-load.d"
+msgstr "modules-load.d で設定済み"
+
+msgid "not configured in modules-load.d"
+msgstr "modules-load.d で未設定"
+
+msgid "no active interfaces"
+msgstr "使用中のインターフェイスなし"
+
+msgid "none loaded"
+msgstr "読み込み済みのものはなし"
+
+msgid "not reported"
+msgstr "報告なし"
+
+msgid "not reported by the installed system"
+msgstr "インストール済みのシステムから報告なし"
+
+msgid "system resource"
+msgstr "システムのリソース"
+
+msgid "untitled folder %1"
+msgstr "名称未設定フォルダ %1"
+
+msgid "yes; it stops at the next restart"
+msgstr "はい（次の再起動で止まります）"
+
+msgid "“%1” can't open at login: its desktop entry is not valid."
+msgstr "“%1”はログイン時に開けません：デスクトップ項目が正しくありません。"
+
+msgid "“%1” can't open at login: its program could not be found."
+msgstr "“%1”はログイン時に開けません：プログラムが見つかりません。"
+
+msgid "“%1” cannot be read or is not an ordinary file or folder."
+msgstr "“%1”を読み込めないか、通常のファイルやフォルダではありません。"
+
+msgid "“%1” could not be added to Startup Items."
+msgstr "“%1”をログイン項目に追加できませんでした。"
+
+msgid "“%1” could not be transferred. Check the source and destination folders."
+msgstr "“%1”を移せませんでした。元のフォルダと移動先のフォルダを確認してください。"
+
+msgid "“%1” couldn't be prepared for printing."
+msgstr "“%1”をプリントの準備ができませんでした。"
+
+msgid "“%1” couldn't be printed. %2"
+msgstr "“%1”をプリントできませんでした。%2"
+
+msgid "A read-only view of allowlisted appearance support files."
+msgstr "許可されたアピアランスのサポートファイルを、読み出し専用で表示しています。"
+
+msgid "Access: drop a WAVE recording here to add it."
+msgstr "アクセス：WAVE の録音をここにドロップすると追加されます。"
+
+msgid "Access: informational only; driver controls are not provided."
+msgstr "アクセス：情報のみ。ドライバの操作はできません。"
+
+msgid "Access: informational only; network settings are unchanged."
+msgstr "アクセス：情報のみ。ネットワークの設定は変わりません。"
+
+msgid "Access: informational only; no install, remove or service controls."
+msgstr "アクセス：情報のみ。インストール・削除・サービスの操作はできません。"
+
+msgid "Access: read-only; files are not copied."
+msgstr "アクセス：読み出し専用。ファイルはコピーされません。"
+
+msgid "Access: read-only; ordinary system permissions still apply."
+msgstr "アクセス：読み出し専用。通常のシステムのアクセス権が適用されます。"
+
+msgid "Access: restricted; no log files or journal contents are opened."
+msgstr "アクセス：制限付き。ログファイルやジャーナルの内容は開きません。"
+
+msgid "Added by: you"
+msgstr "追加した人：あなた"
+
+msgid "Added by: the system"
+msgstr "追加した人：システム"
+
+msgid "Application discovered from an installed desktop entry."
+msgstr "インストール済みのデスクトップ項目から見つかったアプリケーション。"
+
+msgid "Every extension is on; dragging one here would turn it off."
+msgstr "すべての機能拡張が入です。ここにドラッグすると切になります。"
+
+msgid "Loaded kernel module; no public description is available."
+msgstr "読み込み済みのカーネルモジュール。公開されている説明はありません。"
+
+msgid "Log contents are not exposed here because they can contain credentials, personal data and other sensitive information."
+msgstr "ログには認証情報や個人のデータなどの重要な情報が含まれることがあるため、ここでは内容を表示しません。"
+
+msgid "Mounts this network disk when you log in. To stop it, drag it to the Trash."
+msgstr "ログインしたときにこのネットワークディスクをマウントします。やめるには、ゴミ箱にドラッグしてください。"
+
+msgid "Network interface discovered from Qt's interface provider."
+msgstr "Qt のインターフェイス情報から見つかったネットワークインターフェイス。"
+
+msgid "No allowlisted resource directory is currently available."
+msgstr "現在使える許可されたリソースのディレクトリはありません。"
+
+msgid "No disabled extensions found"
+msgstr "切になっている機能拡張はありません"
+
+msgid "No extensions found"
+msgstr "機能拡張はありません"
+
+msgid "No loaded drivers found"
+msgstr "読み込み済みのドライバはありません"
+
+msgid "No sound folders found"
+msgstr "サウンドのフォルダはありません"
+
+msgid "No support folders found"
+msgstr "サポートのフォルダはありません"
+
+msgid "Opens when you log in. To stop it opening, drag it to the Trash; to add an application, drag it into Startup Items."
+msgstr "ログインしたときに開きます。開かないようにするにはゴミ箱にドラッグします。アプリケーションを追加するには「ログイン項目」にドラッグします。"
+
+msgid "Protected system logs"
+msgstr "保護されたシステムのログ"
+
+msgid "Read-only filesystem alias. The source remains in place; writes, moves, copies and aliases are disabled."
+msgstr "読み出し専用のファイルシステムのエイリアス。元の場所はそのままで、書き込み・移動・コピー・エイリアスの作成はできません。"
+
+msgid "Status: loaded"
+msgstr "状態：読み込み済み"
+
+msgid "Status: mounts at login"
+msgstr "状態：ログイン時にマウント"
+
+msgid "Status: not on this computer"
+msgstr "状態：このコンピュータにはない"
+
+msgid "Status: off"
+msgstr "状態：切"
+
+msgid "Status: on"
+msgstr "状態：入"
+
+msgid "Status: opens at login"
+msgstr "状態：ログイン時に開く"
+
+msgid "The Extensions Manager has no extensions to list."
+msgstr "機能拡張マネージャに表示する機能拡張はありません。"
+
+msgid "The alert sounds that came with the system."
+msgstr "システムに付属の警告音。"
+
+msgid "The alert sounds you have added."
+msgstr "追加した警告音。"
+
+msgid "The kernel did not report any loadable modules."
+msgstr "カーネルから読み込み可能なモジュールの報告がありませんでした。"
+
+msgid "disabled system extension"
+msgstr "切になっているシステムの機能拡張"
+
+msgid "installed application"
+msgstr "インストール済みのアプリケーション"
+
+msgid "kernel module"
+msgstr "カーネルモジュール"
+
+msgid "network interface"
+msgstr "ネットワークインターフェイス"
+
+msgid "protected information"
+msgstr "保護された情報"
+
+msgid "startup item"
+msgstr "ログイン項目"
+
+msgid "system extension"
+msgstr "システムの機能拡張"
+
+msgid "information"
+msgstr "情報"
+
+msgid "Could not read the file to show what matched."
+msgstr "一致した箇所を表示するためのファイルを読み込めませんでした。"
+
+msgid "Desktop Patterns"
+msgstr "デスクトップパターン"
+
+msgid "Wallpaper"
+msgstr "デスクトップピクチャ"
+
+msgid "Theme Files"
+msgstr "テーマファイル"
+
+msgid "Sound Sets"
+msgstr "サウンドセット"
+
+msgid "Control Panels (Disabled)"
+msgstr "コントロールパネル（使用停止）"
+
+msgid "Collar Modules"
+msgstr "Collar モジュール"
+
+msgid "Collar Modules (Disabled)"
+msgstr "Collar モジュール（使用停止）"
+
+msgid "Internet Search Sites"
+msgstr "インターネット検索サイト"
+
+msgid "Voices"
+msgstr "音声"
+
+msgid "Keychains"
+msgstr "キーチェーン"
+
+msgid "Extensions (Disabled)"
+msgstr "機能拡張（使用停止）"
+
+msgid "Sounds"
+msgstr "サウンド"
+
+msgid "Startup Items"
+msgstr "ログイン項目"
+
+msgid "Shutdown Items"
+msgstr "システム終了項目"
+
+msgid "Application Support"
+msgstr "アプリケーションサポート"
+
+msgid "Device Drivers"
+msgstr "デバイスドライバ"
+
+msgid "System Logs"
+msgstr "システムログ"
+
+msgid "Software Components"
+msgstr "ソフトウェアコンポーネント"
+
+msgid "Language Kits"
+msgstr "ランゲージキット"
+
+msgid "Toy Box Items"
+msgstr "Toy Box 項目"
+
+msgid "Clipboard"
+msgstr "クリップボード"
+
+msgid "Folder Tricks"
+msgstr "フォルダの小技"
+
+msgid "Contextual Menu Items"
+msgstr "コンテクストメニュー項目"
+
+msgid "Zac Menu Items"
+msgstr "Zac メニュー項目"
+
+msgid "Zac Menu Items (Disabled)"
+msgstr "Zac メニュー項目（使用停止）"
+
+msgid "Shared Documents"
+msgstr "共有書類"
+
+msgid "{time} {ampm}"
+msgstr "{ampm} {time}"
+
+msgid "A ZacOS 9 disk mounted from outside this computer. Its Applications, System Folder and Home are shown here; Debian's Unix folders stay out of the disk's root."
+msgstr "このコンピュータの外からマウントした ZacOS 9 のディスクです。アプリケーション・システムフォルダ・ホームをここに表示します。Debian の Unix のフォルダはディスクのいちばん上には出しません。"
+
+msgid "A virtual item with no physical equivalent on disk; Finder builds it from several places."
+msgstr "ディスク上に対応する実体のない仮想的な項目です。Finder がいくつかの場所から組み立てています。"
+
+msgid "The System Folder collects ZacOS 9's extensions, control panels, fonts and startup items. It is built from several places and has no single directory on disk; to keep a file, save it in Home or Documents."
+msgstr "システムフォルダには、ZacOS 9 の機能拡張・コントロールパネル・フォント・ログイン項目がまとまっています。いくつかの場所から組み立てたもので、ディスク上に 1 つのフォルダとしてはありません。ファイルを残すときは、ホームか書類に保存してください。"
+
+msgid "application command"
+msgstr "アプリケーションのコマンド"
+
+msgid "application launcher"
+msgstr "アプリケーションの起動項目"
+
+msgid "classic application"
+msgstr "クラシックアプリケーション"
+
+msgid "curated folder"
+msgstr "まとめフォルダ"
+
+msgid "desktop printer"
+msgstr "デスクトッププリンタ"
+
+msgid "picture clipping"
+msgstr "ピクチャクリップ"
+
+msgid "read-only folder"
+msgstr "読み出し専用フォルダ"
+
+msgid "system folder"
+msgstr "システムフォルダ"
+
+msgid "system font (read-only)"
+msgstr "システムフォント（読み出し専用）"
+
+msgid "system information"
+msgstr "システム情報"
+
+msgid "text clipping"
+msgstr "テキストクリップ"
+
+msgid "user font"
+msgstr "ユーザフォント"
+
+msgid "virtual application collection"
+msgstr "アプリケーションの仮想的な一覧"
+
+msgid "virtual control-panel collection"
+msgstr "コントロールパネルの仮想的な一覧"
+
+msgid "Moving Files"
+msgstr "ファイルを移動中"
+
+msgid "Copying “%1”"
+msgstr "“%1”をコピー中"
+
+msgid "Moving “%1”"
+msgstr "“%1”を移動中"
+
+msgid "ddd, MMM d, yyyy, h:mm AP"
+msgstr "yyyy年M月d日(ddd) AP h:mm"
+
+msgid "dddd, MMMM d, yyyy, h:mm AP"
+msgstr "yyyy年M月d日 dddd AP h:mm"
+
+msgid "M/d/yy, h:mm AP"
+msgstr "yy/MM/dd AP h:mm"
+
+msgid "M/d/yy"
+msgstr "yy/MM/dd"
+
+msgid "%1, %2"
+msgstr "%1 %2"
+
+msgid "whose %1"
+msgstr "条件：%1"
+
+msgid "Today"
+msgstr "今日"
+
+msgid "Yesterday"
+msgstr "昨日"
+
+msgid "Tomorrow"
+msgstr "明日"

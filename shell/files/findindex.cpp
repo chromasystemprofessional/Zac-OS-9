@@ -120,13 +120,13 @@ static void run(const QString &prog, const QStringList &args,
 	QObject::connect(p, &QProcess::errorOccurred, [p, done, prog](QProcess::ProcessError e) {
 		if (e == QProcess::FailedToStart) {
 			p->deleteLater();
-			done(-1, QString(), prog + " isn't installed.");
+			done(-1, QString(), tr9("%1 isn't installed.").arg(prog));
 		}
 	});
 	p->start(prog, args);
 }
 
-static const QString NoIndex = "Searching contents needs the search index (localsearch), and it isn't answering.";
+static const QString NoIndex = tr9("Searching contents needs the search index (localsearch), and it isn't answering.");
 
 static void query(const QString &sparql, const IndexResults &done) {
 	run(program("ZACOS9_TINYSPARQL", "tinysparql"), { "query", "--dbus-service", service(), sparql },
@@ -147,7 +147,7 @@ void indexSimilar(const QString &path, const IndexResults &done) {
 	auto withText = [path, done](const QString &text) {
 		const QStringList words = indexDistinctiveWords(text, 8);
 		if (words.size() < 2) {
-			done({}, "There isn't enough text in it to find similar items by.");
+			done({}, tr9("There isn't enough text in it to find similar items by."));
 			return;
 		}
 		query(indexQuery(words, "/", true, 200), [path, done](const QStringList &paths, const QString &error) {
@@ -258,7 +258,7 @@ void indexAddFolder(const QString &path, const std::function<void(const QString 
 	run(program("ZACOS9_LOCALSEARCH", "localsearch"), { "index", "--add", "--recursive", path },
 		[done](int code, const QString &, const QString &err) {
 			done(code == 0 ? QString()
-				: "The search index couldn't take in the folder." + (err.isEmpty() ? QString() : " " + err.section('\n', -1)));
+				: tr9("The search index couldn't take in the folder.") + (err.isEmpty() ? QString() : " " + err.section('\n', -1)));
 		});
 }
 
@@ -266,7 +266,7 @@ void indexRemoveFolder(const QString &path, const std::function<void(const QStri
 	run(program("ZACOS9_LOCALSEARCH", "localsearch"), { "index", "--remove", "--recursive", path },
 		[done](int code, const QString &, const QString &err) {
 			done(code == 0 ? QString()
-				: "The search index couldn't let go of the folder." + (err.isEmpty() ? QString() : " " + err.section('\n', -1)));
+				: tr9("The search index couldn't let go of the folder.") + (err.isEmpty() ? QString() : " " + err.section('\n', -1)));
 		});
 }
 
@@ -274,7 +274,7 @@ void indexStatus(const IndexTextResults &done) {
 	run(program("ZACOS9_LOCALSEARCH", "localsearch"), { "status" },
 		[done](int code, const QString &out, const QString &err) {
 			if (code != 0) {
-				done(QString(), "The search index couldn't say what it is doing." +
+				done(QString(), tr9("The search index couldn't say what it is doing.") +
 					(err.isEmpty() ? QString() : " " + err.section('\n', -1)));
 				return;
 			}
@@ -286,14 +286,14 @@ void indexRebuild(const std::function<void(const QString &error)> &done) {
 	run(program("ZACOS9_LOCALSEARCH", "localsearch"), { "reset", "--filesystem" },
 		[done](int code, const QString &, const QString &err) {
 			if (code != 0) {
-				done("The search index couldn't be cleared." +
+				done(tr9("The search index couldn't be cleared.") +
 					(err.isEmpty() ? QString() : " " + err.section('\n', -1)));
 				return;
 			}
 			run(program("ZACOS9_LOCALSEARCH", "localsearch"), { "daemon", "--start" },
 				[done](int code, const QString &, const QString &err) {
 					done(code == 0 ? QString()
-						: "The index was cleared, but its miners couldn't start." +
+						: tr9("The index was cleared, but its miners couldn't start.") +
 							(err.isEmpty() ? QString() : " " + err.section('\n', -1)));
 				});
 		});

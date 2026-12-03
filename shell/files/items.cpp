@@ -33,6 +33,7 @@
 #include "vfs.h"
 #include "settings.h"
 #include "cueimage.h"
+#include "tr.h"
 
 static constexpr int LABEL_MAX_INK = 400;   /* a whole name on one line (list view) */
 static constexpr int LABEL_GAP = 2;      /* icon bottom to label box top */
@@ -202,37 +203,37 @@ Text Item::renderString(const QString &s, int maxWidth) const {
 const QString &Item::kindName() {
 	if (kindText.isEmpty()) {
 		if (kind == PL_ICON_DISK_IMAGE) {
-			kindText = isMacDiskImage(path) ? "Macintosh disk image" : "disk image";
+			kindText = isMacDiskImage(path) ? tr9("Macintosh disk image") : tr9("disk image");
 		} else if (kind == PL_ICON_ROM_PS3) {
-			kindText = "PlayStation 3 game";
+			kindText = tr9("PlayStation 3 game");
 		} else if (isDir) {
-			kindText = "folder";
+			kindText = tr9("folder");
 		} else if (kind == PL_ICON_WINDOWS) {
-			kindText = "Windows application";
+			kindText = tr9("Windows application");
 		} else if (kind == PL_ICON_CLASSIC) {
-			kindText = "classic application";
+			kindText = tr9("classic application");
 		} else if (kind == PL_ICON_APPLICATION) {
-			kindText = "application program";
+			kindText = tr9("application program");
 		} else if (kind == PL_ICON_CLIPPING) {
-			kindText = clippingKind(path) == ClippingKind::Picture ? "picture clipping" : "text clipping";
+			kindText = clippingKind(path) == ClippingKind::Picture ? tr9("picture clipping") : tr9("text clipping");
 		} else if (kind == PL_ICON_INTERNET_LOCATION) {
-			kindText = "Internet location";
+			kindText = tr9("Internet location");
 		} else if (kind == PL_ICON_PRINTER) {
-			kindText = "desktop printer";
+			kindText = tr9("desktop printer");
 		} else if (kind == PL_ICON_ROM_NES) {
-			kindText = "NES game";
+			kindText = tr9("NES game");
 		} else if (kind == PL_ICON_ROM_SNES) {
-			kindText = "Super NES game";
+			kindText = tr9("Super NES game");
 		} else if (kind == PL_ICON_ROM_PS1) {
-			kindText = "PlayStation disc";
+			kindText = tr9("PlayStation disc");
 		} else if (kind == PL_ICON_ROM_PS2) {
-			kindText = "PlayStation 2 disc";
+			kindText = tr9("PlayStation 2 disc");
 		} else if (kind == PL_ICON_ROM_N64) {
-			kindText = "Nintendo 64 game";
+			kindText = tr9("Nintendo 64 game");
 		} else if (kind == PL_ICON_ROM_SEGA) {
-			kindText = "Sega game";
+			kindText = tr9("Sega game");
 		} else if (kind == PL_ICON_ROM_GAMEBOY) {
-			kindText = "Game Boy game";
+			kindText = tr9("Game Boy game");
 		} else {
 			static QMimeDatabase db;
 			kindText = db.mimeTypeForFile(path).comment();
@@ -258,7 +259,7 @@ QString toyBoxPath() {
 
 QString displayName(const QString &path) {
 	if (vfsIsVirtual(path)) {
-		return vfsName(path);
+		return vfsShownName(path);
 	}
 	if (path == "/") {
 		/* Debian's own filesystem; the startup disk is the Macintosh
@@ -1439,7 +1440,7 @@ void paintMarquee(pl_canvas *c, const QRect &r) {
 
 void sortIcons(std::vector<Item *> &items, Arrange by) {
 	const auto byName = [](Item *a, Item *b) {
-		return QString::localeAwareCompare(a->name, b->name) < 0;
+		return QString::localeAwareCompare(a->visibleName(), b->visibleName()) < 0;
 	};
 	/* Newest first; items without a date (virtual ones) after the rest. */
 	const auto newest = [&](const QDateTime &da, const QDateTime &db, Item *a, Item *b) {

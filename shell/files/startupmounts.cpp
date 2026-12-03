@@ -15,6 +15,7 @@
 
 #include "autostart.h"
 #include "process.h"
+#include "tr.h"
 
 static QString configBase() {
 	QString base = qEnvironmentVariable("XDG_CONFIG_HOME");
@@ -255,8 +256,8 @@ static bool storeSecret(const StartupMount &mount, const QString &password, QStr
 	if (!result.ok()) {
 		if (error) {
 			*error = result.started
-				? "The password couldn’t be saved in the keychain."
-				: "The keychain helper couldn’t be run.";
+				? tr9("The password couldn’t be saved in the keychain.")
+				: tr9("The keychain helper couldn’t be run.");
 		}
 		return false;
 	}

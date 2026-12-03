@@ -10,6 +10,7 @@
 #include <QTemporaryFile>
 #include <QStandardPaths>
 #include <utility>
+#include "tr.h"
 
 namespace {
 
@@ -19,18 +20,18 @@ void transformFile(bool encrypt, const QString &source, const QString &destinati
 	const QString sourcePath = QFileInfo(source).canonicalFilePath();
 	const QString destinationPath = QFileInfo(destination).absoluteFilePath();
 	if (gpg.isEmpty()) {
-		completion(false, "GPG is not installed.");
+		completion(false, tr9("GPG is not installed."));
 		return;
 	}
 	if (sourcePath.isEmpty() || !QFileInfo(sourcePath).isFile() ||
 			sourcePath == destinationPath) {
-		completion(false, "Choose a readable file and a different destination.");
+		completion(false, tr9("Choose a readable file and a different destination."));
 		return;
 	}
 	const QFileInfo destinationInfo(destinationPath);
 	if (!destinationInfo.dir().exists() ||
 			!QFileInfo(destinationInfo.dir().absolutePath()).isWritable()) {
-		completion(false, "The destination folder is not writable.");
+		completion(false, tr9("The destination folder is not writable."));
 		return;
 	}
 
@@ -38,7 +39,7 @@ void transformFile(bool encrypt, const QString &source, const QString &destinati
 		destinationInfo.dir().filePath(".zacos9-crypto-XXXXXX"));
 	temporary->setAutoRemove(false);
 	if (!temporary->open()) {
-		completion(false, "A temporary output file could not be created.");
+		completion(false, tr9("A temporary output file could not be created."));
 		return;
 	}
 	temporary->setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
@@ -86,7 +87,7 @@ void transformFile(bool encrypt, const QString &source, const QString &destinati
 				QSaveFile output(destinationPath);
 				if (!input.open(QIODevice::ReadOnly) || !output.open(QIODevice::WriteOnly)) {
 					ok = false;
-					problem = "The result could not be written to the chosen destination.";
+					problem = tr9("The result could not be written to the chosen destination.");
 				} else {
 					output.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
 					QByteArray buffer(1024 * 1024, Qt::Uninitialized);
@@ -94,13 +95,13 @@ void transformFile(bool encrypt, const QString &source, const QString &destinati
 						const qint64 bytes = input.read(buffer.data(), buffer.size());
 						if (bytes <= 0 || output.write(buffer.constData(), bytes) != bytes) {
 							ok = false;
-							problem = "The result could not be copied to the chosen destination.";
+							problem = tr9("The result could not be copied to the chosen destination.");
 							break;
 						}
 					}
 					if (ok && !output.commit()) {
 						ok = false;
-						problem = "The result could not be saved to the chosen destination.";
+						problem = tr9("The result could not be saved to the chosen destination.");
 					}
 					if (!ok) {
 						output.cancelWriting();
@@ -109,8 +110,8 @@ void transformFile(bool encrypt, const QString &source, const QString &destinati
 			} else {
 				problem = QString::fromLocal8Bit(process->readAllStandardError()).trimmed();
 				if (problem.isEmpty()) {
-					problem = encrypt ? "GPG could not encrypt this file."
-						: "GPG could not decrypt this file. Check the passphrase and file.";
+					problem = encrypt ? tr9("GPG could not encrypt this file.")
+						: tr9("GPG could not decrypt this file. Check the passphrase and file.");
 				}
 			}
 			QFile::remove(temporaryPath);
@@ -125,7 +126,7 @@ void transformFile(bool encrypt, const QString &source, const QString &destinati
 			*finished = true;
 			passphrase->fill('\0');
 			QFile::remove(temporaryPath);
-			completion(false, "GPG could not be started.");
+			completion(false, tr9("GPG could not be started."));
 			process->deleteLater();
 		});
 	process->start();

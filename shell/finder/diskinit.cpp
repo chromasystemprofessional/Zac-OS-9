@@ -98,7 +98,7 @@ void DiskInitialization::mountFailed(const QString &device) {
 
 void DiskInitialization::eraseDevice(const QString &device, const QString &volumeName) {
 	if (m_scanning || m_presenting || m_operating) {
-		report("A disk check or operation is already in progress. Please try again.");
+		report(tr9("A disk check or operation is already in progress. Please try again."));
 		return;
 	}
 	m_operating = true;
@@ -116,7 +116,7 @@ void DiskInitialization::eraseDevice(const QString &device, const QString &volum
 				if (!disk.eligible) {
 					break;
 				}
-				disk.name = volumeName.left(80) + " on " + disk.name;
+				disk.name = tr9("%1 on %2").arg(volumeName.left(80), disk.name);
 				m_presenting = true;
 				const bool confirmed = confirmFormat(disk);
 				m_presenting = false;
@@ -128,7 +128,7 @@ void DiskInitialization::eraseDevice(const QString &device, const QString &volum
 				return;
 			}
 			m_operating = false;
-			report(error.isEmpty() ? "This disk cannot be erased. Select a writable USB disk that is not system, encrypted, or otherwise protected storage." : error);
+			report(error.isEmpty() ? tr9("This disk cannot be erased. Select a writable USB disk that is not system, encrypted, or otherwise protected storage.") : error);
 		});
 }
 
@@ -143,7 +143,7 @@ bool DiskInitialization::confirmFormat(InitializationDisk &disk) {
 		return false;
 	}
 	if (!validDiskLabel(*label)) {
-		report("Invalid disk name. Use 1-11 ASCII letters, numbers, spaces, hyphens or underscores, without surrounding spaces. NO NAME is reserved.");
+		report(tr9("Invalid disk name. Use 1-11 ASCII letters, numbers, spaces, hyphens or underscores, without surrounding spaces. NO NAME is reserved."));
 		return false;
 	}
 	disk.label = *label;
@@ -162,7 +162,7 @@ void DiskInitialization::run(const QString &program, const QStringList &args, in
 	connect(process, &QProcess::errorOccurred, this,
 		[process, finished](QProcess::ProcessError error) {
 			if (error == QProcess::FailedToStart) {
-				finished({}, "Could not start disk operation: " + process->errorString());
+				finished({}, tr9("Could not start disk operation: %1").arg(process->errorString()));
 				process->deleteLater();
 			}
 		});
@@ -170,10 +170,10 @@ void DiskInitialization::run(const QString &program, const QStringList &args, in
 		[process, finished](int code, QProcess::ExitStatus status) {
 			QString error = QString::fromUtf8(process->readAllStandardError()).trimmed();
 			if (process->property("timedOut").toBool()) {
-				error = "The disk operation timed out. The disk may be partially initialized.";
+				error = tr9("The disk operation timed out. The disk may be partially initialized.");
 			} else if (status != QProcess::NormalExit || code != 0) {
 				if (error.isEmpty()) {
-					error = "The disk operation failed (exit " + QString::number(code) + ").";
+					error = tr9("The disk operation failed (exit %1).").arg(code);
 				}
 			} else {
 				error.clear();
@@ -288,7 +288,7 @@ void DiskInitialization::revalidate(const InitializationDisk &disk, Choice choic
 				}
 			}
 			m_operating = false;
-			report(error.isEmpty() ? "The disk was removed, changed, or is now in use. Nothing was erased." : error);
+			report(error.isEmpty() ? tr9("The disk was removed, changed, or is now in use. Nothing was erased.") : error);
 		});
 }
 
@@ -316,7 +316,7 @@ void DiskInitialization::operate(const InitializationDisk &disk, Choice choice) 
 				if (!response.isObject() || object.value("version").toInt() != 1 ||
 						object.value("device").toString() != disk.device ||
 						object.value("initialized") != QJsonValue(true)) {
-					error = "The disk helper did not confirm successful initialization. Check the disk before using it.";
+					error = tr9("The disk helper did not confirm successful initialization. Check the disk before using it.");
 				}
 			}
 			if (!error.isEmpty()) {
@@ -334,7 +334,7 @@ DiskInitialization *diskController = nullptr;
 class DiskLabelDialog : public QDialog {
 public:
 	explicit DiskLabelDialog(const InitializationDisk &disk) {
-		setWindowTitle("Name the Disk");
+		setWindowTitle(tr9("Name the Disk"));
 		setFixedSize(420, 178);
 		m_name.rect = QRect(90, 49, 305, PL_EDIT_H);
 		m_name.setText(disk.label);
@@ -366,12 +366,12 @@ protected:
 	void paintEvent(QPaintEvent *) override {
 		Pixels px(width(), height());
 		pl_fill(&px.c, 0, 0, width() - 1, height() - 1, GRAY(0xD));
-		panelText(&px.c, "Enter a name for the new FAT32 disk:", 16, 28);
+		panelText(&px.c, tr9("Enter a name for the new FAT32 disk:"), 16, 28);
 		panelLabel(&px.c, "Name:", 82, 64);
 		panelText(&px.c, "1-11 ASCII letters, numbers, spaces, - or _.", 16, 95, PL_FONT_VIEWS);
-		panelText(&px.c, "No surrounding spaces. NO NAME is reserved.", 16, 111, PL_FONT_VIEWS);
+		panelText(&px.c, tr9("No surrounding spaces. NO NAME is reserved."), 16, 111, PL_FONT_VIEWS);
 		if (!validDiskLabel(m_name.text)) {
-			panelText(&px.c, "Please enter a valid disk name.", 16, 127, PL_FONT_VIEWS, RGB(0x99, 0, 0));
+			panelText(&px.c, tr9("Please enter a valid disk name."), 16, 127, PL_FONT_VIEWS, RGB(0x99, 0, 0));
 		}
 		m_host.paintControls(&px.c, GRAY(0xD));
 		QPainter painter(this);
@@ -395,7 +395,7 @@ private:
 class DiskBusy : public QDialog {
 public:
 	DiskBusy() {
-		setWindowTitle("Disk Initialization");
+		setWindowTitle(tr9("Disk Initialization"));
 		setFixedSize(390, 90);
 		setWindowModality(Qt::ApplicationModal);
 	}
@@ -409,7 +409,7 @@ protected:
 	void paintEvent(QPaintEvent *) override {
 		Pixels pixels(width(), height());
 		pl_fill(&pixels.c, 0, 0, width() - 1, height() - 1, GRAY(0xD));
-		Text message("Working on the disk. Please do not remove it.", 370, PL_FONT_SYSTEM);
+		Text message(tr9("Working on the disk. Please do not remove it."), 370, PL_FONT_SYSTEM);
 		pl_text(&pixels.c, message.t, 10, 35, C_BLACK);
 		QPainter painter(this);
 		pixels.blit(painter);
@@ -442,17 +442,18 @@ void diskInitializationStart(std::function<void()> availabilityChanged) {
 	interface.choose = [](const InitializationDisk &disk) {
 		const QString size = QString::number(disk.size / 1000000000.0, 'f', 1) + " GB";
 		const auto choice = Alert::choose(
-			"This USB disk cannot be read: " + disk.name.left(80) + " (" + size + ", " + disk.device +
-			"). Initialize will erase the entire disk and format it as FAT32.",
-			"Eject", "Ignore", "Initialize");
+			tr9("This USB disk cannot be read: %1 (%2, %3). Initialize will erase the entire disk and "
+				"format it as FAT32.").arg(disk.name.left(80), size, disk.device),
+			tr9("Eject"), tr9("Ignore"), tr9("Initialize"));
 		return choice == Alert::Ok ? DiskInitialization::Eject :
 			choice == Alert::Other ? DiskInitialization::Initialize : DiskInitialization::Ignore;
 	};
 	interface.confirm = [](const InitializationDisk &disk) {
-		return Alert::choose("Erase ALL files and partitions on " + disk.name.left(80) +
-			" (" + QString::number(disk.size / 1000000000.0, 'f', 1) + " GB, " +
-			disk.device + ")? This cannot be undone. Every volume on this USB disk will be erased, not just the selected volume. The disk will become " + disk.label + " (FAT32). Close files on it before continuing.",
-			"Cancel", QString(), "Erase") == Alert::Other;
+		return Alert::choose(tr9("Erase ALL files and partitions on %1 (%2 GB, %3)? This cannot be undone. "
+			"Every volume on this USB disk will be erased, not just the selected volume. The disk will "
+			"become %4 (FAT32). Close files on it before continuing.")
+			.arg(disk.name.left(80), QString::number(disk.size / 1000000000.0, 'f', 1), disk.device, disk.label),
+			tr9("Cancel"), QString(), tr9("Erase")) == Alert::Other;
 	};
 	interface.error = [](const QString &error) { Alert::ask(error, "OK", QString()); };
 	interface.busy = [busy](bool active) { active ? busy->show() : busy->hide(); };

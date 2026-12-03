@@ -17,6 +17,7 @@
 #include "customthemes.h"
 #include "extensioncatalog.h"
 #include "settings.h"
+#include "tr.h"
 
 namespace {
 
@@ -291,11 +292,20 @@ bool resourceProviderKnown(const QString &provider) {
 
 std::vector<SystemResource> resourceChildren(const QString &provider, const QString &key) {
 	std::vector<SystemResource> out;
-	auto add = [&out](QString id, QString name, ResourceType type, QString kind,
+	/* The fixed words given here (names, kinds, descriptions, the lines of
+	 * metadata) are translated as they are stored; names that are data (a
+	 * program, an interface) have no translation and stay as they are. */
+	const auto tl = [](const QString &s) {
+		return s.isEmpty() ? s : QString::fromUtf8(zacos9_tr(s.toUtf8().constData()));
+	};
+	auto add = [&out, tl](QString id, QString name, ResourceType type, QString kind,
 			QString description, QStringList metadata = {}, QString source = {},
 			bool directory = false) {
-		out.push_back({ std::move(id), std::move(name), type, std::move(source),
-			std::move(kind), std::move(description), std::move(metadata), directory });
+		for (QString &line : metadata) {
+			line = tl(line);
+		}
+		out.push_back({ std::move(id), tl(name), type, std::move(source),
+			tl(kind), tl(description), std::move(metadata), directory });
 	};
 
 	if (!resourceProviderKnown(provider)) {
@@ -316,12 +326,11 @@ std::vector<SystemResource> resourceChildren(const QString &provider, const QStr
 					"folder", provider == "sounds" ?
 						(mine ? QStringLiteral("The alert sounds you have added.") :
 							QStringLiteral("The alert sounds that came with the system.")) :
-						QStringLiteral("A read-only view of allowlisted ") +
-							"appearance support files.",
+						QStringLiteral("A read-only view of allowlisted appearance support files."),
 					provider == "sounds" && mine ?
-						QStringList{ "Source: " + QFileInfo(root).canonicalFilePath(),
+						QStringList{ tr9("Source: %1").arg(QFileInfo(root).canonicalFilePath()),
 							"Access: drop a WAVE recording here to add it." } :
-						QStringList{ "Source: " + QFileInfo(root).canonicalFilePath(),
+						QStringList{ tr9("Source: %1").arg(QFileInfo(root).canonicalFilePath()),
 							"Access: read-only; files are not copied." }, root, true);
 			}
 			if (out.empty()) {
@@ -367,7 +376,7 @@ std::vector<SystemResource> resourceChildren(const QString &provider, const QStr
 				ResourceType::FilesystemAlias, isDir ? "folder" : "file",
 				"Read-only filesystem alias. The source remains in place; writes, moves, "
 					"copies and aliases are disabled.",
-				{ "Source: " + checkedInfo.canonicalFilePath(),
+				{ tr9("Source: %1").arg(checkedInfo.canonicalFilePath()),
 					"Access: read-only; ordinary system permissions still apply." },
 				checkedInfo.canonicalFilePath(), isDir);
 		}
@@ -385,7 +394,7 @@ std::vector<SystemResource> resourceChildren(const QString &provider, const QStr
 						"an application, drag it into Startup Items.",
 				{ entry.networkMount ? QStringLiteral("Status: mounts at login") :
 						QStringLiteral("Status: opens at login"),
-					QString("Added by: ") + (entry.userEntry ? "you" : "the system") });
+					entry.userEntry ? tr9("Added by: you") : tr9("Added by: the system") });
 			out.back().icon = entry.networkMount ? PL_ICON_NETWORK_DISK : PL_ICON_APPLICATION;
 		}
 		return out;
@@ -398,9 +407,9 @@ std::vector<SystemResource> resourceChildren(const QString &provider, const QStr
 				entry.description,
 				{ entry.modules.isEmpty() ? QStringLiteral("Status: not on this computer") :
 						QStringLiteral("Status: on"),
-					"Starts: " + QString(entry.startup ? "at every startup (modules-load.d)" :
-						"automatically when its hardware is found"),
-					"Kernel modules: " + (entry.modules.isEmpty() ? QStringLiteral("none loaded") :
+					tr9("Starts: %1").arg(entry.startup ? tr9("at every startup (modules-load.d)") :
+						tr9("automatically when its hardware is found")),
+					tr9("Kernel modules: %1").arg(entry.modules.isEmpty() ? tr9("none loaded") :
 						entry.modules.join(", ")) });
 			out.back().icon = entry.icon;
 		}
@@ -420,9 +429,9 @@ std::vector<SystemResource> resourceChildren(const QString &provider, const QStr
 			add(entry.key, entry.name, ResourceType::Information,
 				"disabled system extension", entry.description,
 				{ "Status: off",
-					"Still running: " + QString(running ?
-						"yes; it stops at the next restart" : "no"),
-					"Kernel modules: " + entry.modules.join(", ") });
+					tr9("Still running: %1").arg(running ?
+						tr9("yes; it stops at the next restart") : tr9("no")),
+					tr9("Kernel modules: %1").arg(entry.modules.join(", ")) });
 			out.back().icon = entry.icon;
 		}
 		if (out.empty()) {
@@ -443,9 +452,9 @@ std::vector<SystemResource> resourceChildren(const QString &provider, const QStr
 				"kernel module", description.isEmpty()
 					? "Loaded kernel module; no public description is available." : description,
 				{ "Status: loaded",
-					"Startup: " + QString(configured ? "configured in modules-load.d" :
-						"not configured in modules-load.d"),
-					"Component: /sys/module/" + module,
+					tr9("Startup: %1").arg(configured ? tr9("configured in modules-load.d") :
+						tr9("not configured in modules-load.d")),
+					tr9("Component: %1").arg("/sys/module/" + module),
 					"Access: informational only; driver controls are not provided." });
 			out.back().icon = extensionModuleIcon(module);
 		}
@@ -470,9 +479,9 @@ std::vector<SystemResource> resourceChildren(const QString &provider, const QStr
 			}
 			addresses.removeDuplicates();
 			QStringList metadata = {
-				"Status: " + QString(iface.flags().testFlag(QNetworkInterface::IsUp) ?
-					"up" : "down"),
-				"Addresses: " + (addresses.isEmpty() ? QStringLiteral("none") :
+				tr9("Status: %1").arg(iface.flags().testFlag(QNetworkInterface::IsUp) ?
+					tr9("up") : tr9("down")),
+				tr9("Addresses: %1").arg(addresses.isEmpty() ? tr9("none") :
 					addresses.join(", ")),
 				"Access: informational only; network settings are unchanged."
 			};
@@ -495,14 +504,14 @@ std::vector<SystemResource> resourceChildren(const QString &provider, const QStr
 	if (provider == "software-components") {
 		for (const AppEntry &app : appList()) {
 			QStringList metadata = {
-				"Component: " + app.id,
+				tr9("Component: %1").arg(app.id),
 				"Access: informational only; no install, remove or service controls."
 			};
 			if (!app.origin.isEmpty()) {
-				metadata << "Package ownership: " + app.origin;
+				metadata << tr9("Package ownership: %1").arg(app.origin);
 			}
 			if (!app.version.isEmpty()) {
-				metadata << "Version: " + app.version;
+				metadata << tr9("Version: %1").arg(app.version);
 			}
 			add("application-" + app.id, app.folderName, ResourceType::Information,
 				"installed application", app.comment.isEmpty()
@@ -529,11 +538,11 @@ bool resourceOpenPath(const QString &provider, const QString &key, QString *path
 ResourceDetails resourceDetails(const QString &provider, const QString &key) {
 	ResourceDetails details;
 	details.name = key.isEmpty() ? provider : safeDisplayName(key.section('/', -1));
-	details.kind = "system resource";
-	details.location = "System Folder";
-	details.sources = "Provider: " + provider;
-	details.description = "Provider-backed information; no file is copied.";
-	details.access = "Read-only; informational resources cannot be modified.";
+	details.kind = tr9("system resource");
+	details.location = tr9("System Folder");
+	details.sources = tr9("Provider: %1").arg(provider);
+	details.description = tr9("Provider-backed information; no file is copied.");
+	details.access = tr9("Read-only; informational resources cannot be modified.");
 	if (provider == "sounds" || provider == "application-support") {
 		QString source;
 		if (resourceOpenPath(provider, key, &source)) {
@@ -630,14 +639,14 @@ QStringList systemInformation() {
 	if (version.isEmpty()) {
 		version = boundedText("/usr/share/zacos9/version", 128).trimmed();
 	}
-	lines << "ZacOS version: " + (version.isEmpty() ?
-		QStringLiteral("not reported by the installed system") : version)
-		<< "Distribution: " + distroName()
-		<< "Kernel: " + QSysInfo::kernelType() + " " + QSysInfo::kernelVersion()
-		<< "Processor: " + cpuName();
+	lines << tr9("ZacOS version: %1").arg(version.isEmpty() ?
+		tr9("not reported by the installed system") : version)
+		<< tr9("Distribution: %1").arg(distroName())
+		<< tr9("Kernel: %1").arg(QSysInfo::kernelType() + " " + QSysInfo::kernelVersion())
+		<< tr9("Processor: %1").arg(cpuName());
 	for (const QString &line : splitLines(boundedText("/proc/meminfo", 1024 * 1024))) {
 		if (line.startsWith("MemTotal:")) {
-			lines << "Memory: " + line.mid(9).trimmed();
+			lines << tr9("Memory: %1").arg(line.mid(9).trimmed());
 			break;
 		}
 	}
@@ -647,8 +656,8 @@ QStringList systemInformation() {
 		const QString device = boundedText(base + "/device", 128).trimmed();
 		const QString driver = QFileInfo(base + "/driver").symLinkTarget();
 		if (!vendor.isEmpty() || !device.isEmpty()) {
-			lines << "Graphics: " + (vendor + " " + device).trimmed() +
-				(driver.isEmpty() ? QString() : " (" + QFileInfo(driver).fileName() + ")");
+			lines << tr9("Graphics: %1").arg((vendor + " " + device).trimmed() +
+				(driver.isEmpty() ? QString() : " (" + QFileInfo(driver).fileName() + ")"));
 			break;
 		}
 	}
@@ -656,7 +665,7 @@ QStringList systemInformation() {
 	disks.removeIf([](const QString &name) {
 		return name.startsWith("loop") || name.startsWith("ram") || name.startsWith("zram");
 	});
-	lines << "Storage devices: " + (disks.isEmpty() ? QStringLiteral("not reported") :
+	lines << tr9("Storage devices: %1").arg(disks.isEmpty() ? tr9("not reported") :
 		disks.join(", "));
 	QStringList interfaces;
 	for (const QNetworkInterface &iface : QNetworkInterface::allInterfaces()) {
@@ -665,7 +674,7 @@ QStringList systemInformation() {
 			interfaces << iface.humanReadableName();
 		}
 	}
-	lines << "Network: " + (interfaces.isEmpty() ? QStringLiteral("no active interfaces") :
+	lines << tr9("Network: %1").arg(interfaces.isEmpty() ? tr9("no active interfaces") :
 		interfaces.join(", "));
 	const QStringList audio = splitLines(boundedText("/proc/asound/cards", 64 * 1024));
 	QStringList audioNames;
@@ -676,7 +685,7 @@ QStringList systemInformation() {
 			audioNames << trimmed;
 		}
 	}
-	lines << "Audio: " + (audioNames.isEmpty() ? QStringLiteral("not reported") :
+	lines << tr9("Audio: %1").arg(audioNames.isEmpty() ? tr9("not reported") :
 		audioNames.join(", "));
 	QStringList drivers;
 	for (const QString &line : loadedModuleLines()) {
@@ -689,14 +698,14 @@ QStringList systemInformation() {
 		}
 	}
 	drivers.removeDuplicates();
-	lines << "Loaded hardware drivers: " + (drivers.isEmpty() ?
-		QStringLiteral("not reported") : drivers.join(", "));
+	lines << tr9("Loaded hardware drivers: %1").arg(drivers.isEmpty() ?
+		tr9("not reported") : drivers.join(", "));
 	const QString uptime = splitLines(boundedText("/proc/uptime", 128)).value(0).section(' ', 0, 0);
 	bool ok = false;
 	const double seconds = uptime.toDouble(&ok);
 	if (ok) {
 		const qint64 totalMinutes = static_cast<qint64>(seconds) / 60;
-		lines << QString("Uptime: %1 days, %2 hours, %3 minutes")
+		lines << tr9("Uptime: %1 days, %2 hours, %3 minutes")
 			.arg(totalMinutes / 1440).arg((totalMinutes / 60) % 24).arg(totalMinutes % 60);
 	}
 	return lines;
