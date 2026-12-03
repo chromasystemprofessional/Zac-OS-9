@@ -17,6 +17,13 @@ install_data('zacos9-fcitx-autostart', install_dir: get_option('bindir'),
 # Xwayland itself.
 install_data('zacos9-xim-connect', install_dir: get_option('bindir'),
   install_mode: 'rwxr-xr-x')
+# xdg-open for the session: opens through GIO and returns at once, instead
+# of waiting for the browser to quit (zacos9-session puts its folder first
+# on PATH).
+install_data('xdg-open', install_dir: get_option('libexecdir') / 'zacos9' / 'bin',
+  install_mode: 'rwxr-xr-x')
+test('xdg-open', find_program('sh'),
+  args: [files('../tests/session/test_xdg_open.sh'), files('xdg-open')])
 # Starts the session's polkit agent only when another one is not running.
 install_data('zacos9-polkit-agent', install_dir: get_option('bindir'),
   install_mode: 'rwxr-xr-x')

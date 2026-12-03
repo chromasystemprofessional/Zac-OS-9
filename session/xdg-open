@@ -1,0 +1,27 @@
+#!/bin/sh
+# xdg-open for the ZacOS 9 session (zacos9-session puts its folder first on
+# PATH). xdg-open doesn't know the ZacOS9 desktop, so it runs in its
+# generic mode, which starts the program found for a URL or file and waits
+# for it to quit: a command that opens a page and then carries on (gh auth
+# login, git credential helpers, OAuth sign-ins) waited for the browser to
+# be closed whenever it wasn't already running. GIO opens the same thing,
+# by the same default applications (mimeapps.list, zacos9-mimeapps.list),
+# and returns as soon as the program has started.
+set -u
+real=${ZACOS9_REAL_XDG_OPEN:-/usr/bin/xdg-open}
+
+# Options (--help, --version, --manual) and anything but one argument are
+# xdg-open's own business.
+if [ "$#" -ne 1 ]; then
+	exec "$real" "$@"
+fi
+case "$1" in
+	-*) exec "$real" "$@" ;;
+esac
+
+if command -v gio >/dev/null 2>&1 && gio open "$1" 2>/dev/null; then
+	exit 0
+fi
+# No GIO, or it couldn't (no handler, a file that isn't there): xdg-open
+# says why, with its own exit status.
+exec "$real" "$1"
