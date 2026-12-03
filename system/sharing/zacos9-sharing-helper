@@ -114,12 +114,11 @@ write_afp_conf() {
 	# on the folder, and a shared folder's (its volume's root) would clash
 	# in the home volume around it. So home volumes hide the shared folders
 	# in them, which Macs mount as volumes of their own.
-	home_veto='/.*/'
-	each_share | while IFS="$tab" read -r sname spath; do
+	# No temporary file: one with a guessable name in /tmp, written as root,
+	# would follow a link someone put there and overwrite its target.
+	home_veto="/.*/$(each_share | while IFS="$tab" read -r sname spath; do
 		case $spath in /home/*/*) printf '%s/' "$(basename "$spath")" ;; esac
-	done >/tmp/zacos9-veto.$$
-	home_veto="$home_veto$(cat /tmp/zacos9-veto.$$)"
-	rm -f /tmp/zacos9-veto.$$
+	done)"
 	keep_original /etc/netatalk/afp.conf
 	cat >/etc/netatalk/afp.conf <<EOF
 ; Written by ZacOS 9's File Sharing control panel from $conf;
