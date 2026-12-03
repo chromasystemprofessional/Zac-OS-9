@@ -79,6 +79,7 @@
 {prefix}/lib/systemd/system/zacos9-boot-handoff.service
 {prefix}/lib/systemd/system/zacos9-gpe-guard.service
 {prefix}/lib/systemd/system/zacos9-gpe-guard.timer
+{prefix}/lib/systemd/system/zacos9-memory-reserve.service
 {prefix}/lib/systemd/system/zacos9-parade.service
 {prefix}/lib/systemd/system/zacos9-ramdisk.service
 {prefix}/lib/systemd/system/zacos9-wakealarm.service
@@ -103,6 +104,7 @@
 {prefix}/libexec/zacos9/zacos9-login
 {prefix}/libexec/zacos9/zacos9-mac-mount
 {prefix}/libexec/zacos9/zacos9-memory-helper
+{prefix}/libexec/zacos9/zacos9-memory-reserve
 {prefix}/libexec/zacos9/zacos9-modules-helper
 {prefix}/libexec/zacos9/zacos9-nouveau-legacy
 {prefix}/libexec/zacos9/zacos9-parade

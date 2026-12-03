@@ -1,0 +1,24 @@
+#!/bin/sh
+# zacos9-memory-reserve: the kernel's reserve of free pages (vm.min_free_kbytes) back to
+# its own size for this much memory. With transparent huge pages on (Debian:
+# always), khugepaged raises it so that huge pages can be found: 66 MB on an
+# 8 GB machine instead of 11 MB. The low and high marks follow it, and
+# MemAvailable leaves out all of that, so "used" (free, top, the Memory
+# control panel) showed some 125 MB more taken, and programs had that much
+# less before the kernel started reclaiming. A desktop gains nothing from
+# the larger reserve but huge pages found sooner; without them programs use
+# ordinary pages.
+#
+# The kernel's own formula (mm/page_alloc.c, calculate_min_free_kbytes):
+# sqrt(memory in KB x 16), between 128 KB and 256 MB. Only ever lowered to
+# that, never raised; an administrator's vm.min_free_kbytes in
+# /etc/sysctl.d is applied after this (systemd-sysctl runs later) and wins.
+set -eu
+kb=$(awk '/^MemTotal:/ { print $2 }' "${ZACOS9_MEMINFO:-/proc/meminfo}")
+want=$(awk -v kb="$kb" 'BEGIN { v = int(sqrt(kb * 16)); if (v < 128) v = 128; if (v > 262144) v = 262144; print v }')
+file=${ZACOS9_MIN_FREE:-/proc/sys/vm/min_free_kbytes}
+now=$(cat "$file")
+if [ "$now" -gt "$want" ]; then
+	echo "$want" > "$file"
+	echo "zacos9-memory-reserve: vm.min_free_kbytes $now -> $want"
+fi

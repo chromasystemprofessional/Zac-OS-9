@@ -74,6 +74,22 @@ saves it again at shut down.
 Virtual memory on (16 GB, or as much as the disk allows), the out-of-memory
 guard on, Compressed Memory off, and no RAM Disk.
 
+## The kernel's free-page reserve
+
+With transparent huge pages on (Debian's default is `always`), khugepaged
+raises `vm.min_free_kbytes` so that huge pages can be found: 66 MB on an
+8 GB machine instead of the 11 MB the kernel would choose. The low and high
+watermarks follow it and MemAvailable leaves all of that out, so "used"
+(free, top, this panel) shows some 125 MB more taken, and programs get that
+much less before the kernel starts reclaiming. A desktop gains nothing from
+it but huge pages found sooner.
+
+`zacos9-memory-reserve.service` runs `/usr/libexec/zacos9/zacos9-memory-reserve`
+early at startup, before `systemd-sysctl`: it lowers the value to the kernel's
+own formula, `sqrt(memory in KB × 16)` between 128 KB and 256 MB, and never
+raises it. An administrator's `vm.min_free_kbytes` in `/etc/sysctl.d` is
+applied afterwards and wins (test `memory-reserve`).
+
 ## The helper
 
 `system/memory/zacos9-memory-helper` does the work. `status` needs no privileges,
