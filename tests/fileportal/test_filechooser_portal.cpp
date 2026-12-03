@@ -4,15 +4,10 @@
 #include "settings.h"
 
 #include <QApplication>
-#include <QAbstractItemView>
 #include <QDir>
-#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QTemporaryDir>
-#include <QFileDialog>
-#include <QKeyEvent>
-#include <QListWidget>
 #include <QStandardPaths>
 #include <QSet>
 #include <QUrl>
@@ -45,7 +40,9 @@ int main(int argc, char **argv) {
 	const QString serverRoot = QFileInfo(server.path()).canonicalFilePath();
 	const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
 	check(QDir().mkpath(desktop) && QDir().mkpath(serverRoot + "/AFP/Projects") &&
-		QDir().mkpath(serverRoot + "/SMB/Shared"), "create desktop and server-folder fixtures");
+		QDir().mkpath(serverRoot + "/SMB/Shared") &&
+		QDir().mkpath(desktop + "/Plain Folder"),
+		"create desktop and server-folder fixtures");
 	check(QFile::link(serverRoot + "/AFP/Projects", desktop + "/AFP Projects") &&
 		QFile::link(serverRoot + "/SMB/Shared", desktop + "/Windows Shared") &&
 		QFile::link(desktop + "/AFP Projects", desktop + "/Second Projects") &&
@@ -127,6 +124,12 @@ int main(int argc, char **argv) {
 	check(aliases == QSet<QString>{ "AFP Projects", "Windows Shared", "Second Projects",
 			"Offline Server", "Moved Folder", "Loop alias", "Fav Folder" },
 		"all desktop folder aliases appear, including duplicate targets and offline servers, but not documents");
+	bool plainDesktopFolder = false;
+	for (const FileChooserLocation &location : locations) {
+		plainDesktopFolder = plainDesktopFolder || (location.name == "Plain Folder" &&
+			!location.folderAlias && !location.file && location.path == desktop + "/Plain Folder");
+	}
+	check(plainDesktopFolder, "a real folder on the Desktop is a location too");
 	check(QFileInfo(desktop + "/Moved Folder").canonicalFilePath() == serverRoot + "/After",
 		"the chooser reuses Finder's identity-based reconnection for renamed originals");
 	check(fileChooserPathWithinDisk(root.filePath("Home/Desktop/AFP Projects/new.txt"),
@@ -156,66 +159,6 @@ int main(int argc, char **argv) {
 	for (const QString hidden : { "/proc", "/sys", "/dev", "/run" }) {
 		check(!paths.contains(hidden), "system pseudo-filesystems are not shown as disks");
 	}
-	QListWidget locationList;
-	prepareLocationList(&locationList);
-	check(locationList.viewMode() == QListView::IconMode && locationList.wordWrap(),
-		"the location list wraps long names under their icons instead of cutting them");
-	check(locationList.gridSize().height() - locationList.iconSize().height() >=
-		3 * locationList.fontMetrics().lineSpacing(),
-		"a location's cell has room for three lines of its name");
-	new QListWidgetItem("HD", &locationList);
-	new QListWidgetItem("ChromaSystem Website alias", &locationList);
-	locationList.resize(520, 300);
-	locationList.show();
-	QApplication::processEvents();
-	const int shortName = locationList.sizeHintForIndex(locationList.model()->index(0, 0)).height();
-	const int longName = locationList.sizeHintForIndex(locationList.model()->index(1, 0)).height();
-	check(longName >= shortName + locationList.fontMetrics().lineSpacing(),
-		"a long location name is laid out on more lines, not cut to one");
-	locationList.close();
-	QFileDialog dialog;
-	dialog.setSidebarUrls({ QUrl::fromLocalFile(QDir::homePath()) });
-	prepareFileChooserDialog(dialog);
-	check(dialog.property("zacos9-file-portal-dialog").toBool(),
-		"portal-owned dialogs are marked for the ZacOS Qt style");
-	check(dialog.sidebarUrls().isEmpty(), "standard file-dialog places are removed");
-	if (QWidget *sidebar = dialog.findChild<QWidget *>("sidebar")) {
-		check(!sidebar->isVisible(), "the built-in places sidebar is hidden");
-	}
-	const QString keyboardFolder = base + "/Keyboard";
-	QDir().mkpath(keyboardFolder);
-	QFile keyboardFirst(keyboardFolder + "/alpha.txt");
-	check(keyboardFirst.open(QIODevice::WriteOnly), "create the first chooser keyboard fixture");
-	keyboardFirst.close();
-	QFile keyboardFixture(keyboardFolder + "/note.txt");
-	check(keyboardFixture.open(QIODevice::WriteOnly), "create a chooser keyboard fixture");
-	keyboardFixture.close();
-	QFileDialog keyboardDialog;
-	keyboardDialog.setOption(QFileDialog::DontUseNativeDialog, true);
-	keyboardDialog.setDirectory(keyboardFolder);
-	keyboardDialog.setFileMode(QFileDialog::ExistingFile);
-	keyboardDialog.setNameFilter("Text files (*.txt)");
-	prepareFileChooserDialog(keyboardDialog);
-	keyboardDialog.show();
-	QApplication::processEvents();
-	if (QAbstractItemView *list = keyboardDialog.findChild<QAbstractItemView *>("listView")) {
-		list->setFocus();
-		QKeyEvent typeName(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier, "a");
-		QApplication::sendEvent(list, &typeName);
-		QApplication::processEvents();
-		check(list->currentIndex().isValid() &&
-			list->currentIndex().data().toString() == "alpha.txt",
-			"Open dialog supports type-to-select in the file list");
-		QKeyEvent moveDown(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
-		QApplication::sendEvent(list, &moveDown);
-		QApplication::processEvents();
-		check(list->currentIndex().isValid() &&
-			list->currentIndex().data().toString() == "note.txt",
-			"Open dialog arrow navigation moves to the next listed file");
-	} else {
-		check(false, "Open dialog exposes its keyboard-navigable file list");
-	}
-	keyboardDialog.close();
 	check(QFile::link("/", desktop + "/Filesystem alias"),
 		"create an explicit alias to the filesystem root");
 	const auto rootLocations = fileChooserLocations();
@@ -255,7 +198,7 @@ int main(int argc, char **argv) {
 
 	/* General Controls' Documents. */
 	check(fileChooserStartFolder("org.example.Writer").isEmpty(),
-		"by default (folder set by the application) dialogs start from the list of disks");
+		"with no Documents choice the dialog uses the application folder or Home");
 	pl_setting_set("documents-folder", "documents");
 	const QString documents = fileChooserStartFolder("org.example.Writer");
 	check(documents == base + "/Documents" && QFileInfo(documents).isDir(),
@@ -277,7 +220,7 @@ int main(int argc, char **argv) {
 			serverRoot + "/AFP", {}).isEmpty(),
 		"dropping a local folder navigates only inside the selected disk");
 	pl_setting_set("documents-folder", "last");
-	check(fileChooserStartFolder("org.example.Writer").isEmpty(), "nothing used yet: the list of disks");
+	check(fileChooserStartFolder("org.example.Writer").isEmpty(), "nothing used yet: the application folder or Home");
 	fileChooserRememberFolder("org.example.Writer", serverRoot + "/AFP/Projects");
 	fileChooserRememberFolder("org.example.Paint", base);
 	fileChooserRememberFolder("org.example.Paint", base + "/gone");

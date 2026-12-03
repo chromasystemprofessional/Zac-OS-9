@@ -106,16 +106,16 @@ and GTK bookmarks, and creates a private **Zacintosh HD** workspace at
 `~/.local/share/zacos9/Zacintosh HD`). Its `System Folder` and `Applications`
 directories are user-owned document storage, not aliases to the real system
 or installed applications; files saved there cannot replace or change them.
-The GTK and Qt 6 standard save dialogs prefer Desktop when they otherwise
-would open at Home/current working directory; application-selected locations
-elsewhere remain unchanged. Their places include Desktop and the private
-Zacintosh HD workspace; Qt also adds currently mounted filesystems, while
-GTK's places list includes GIO-mounted local/network disks. GTK portal-backed
-choosers use the GTK backend and the registered places. The Finder's
-mounted-drive icons remain real mounted drives; its virtual Zacintosh HD view
-described above is distinct from this private save workspace. Ordinary mount
-paths keep their normal filesystem permissions. Applications with custom
-file pickers are outside this integration.
+The GTK and Qt 6 standard Open and Save dialogs go through the ZacOS
+FileChooser portal, which presents Mac OS 9's Standard File window. It starts
+in the application's folder, the folder last used there, General Controls'
+Documents folder, or Home; **Desktop** reaches Zacintosh HD, mounted local and
+network disks, Desktop folder aliases and ordinary desktop documents. The
+private Zacintosh HD workspace remains a document folder inside that view. The
+Finder's mounted-drive icons remain real mounted drives; its virtual Zacintosh
+HD view is distinct from this private save workspace. Ordinary mount paths
+keep their normal filesystem permissions. Applications with custom file
+pickers are outside this integration.
 
 ## Picture previews
 
