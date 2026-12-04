@@ -354,6 +354,11 @@ private:
             if (c.app.source == "host" && c.adapter.id == "photoshop-6") {
                 env.insert("PS6_SOURCE", c.app.path);
             }
+            if (c.adapter.id == "appleworks" &&
+                    (c.app.source == "host" || c.app.source == "installer")) {
+                env.insert("AW_SOURCE", c.app.path);
+                env.insert("AW_VERSION", c.app.version);
+            }
             if (c.adapter.id == "illustrator-9" &&
                 QFileInfo::exists("/usr/lib/zacos9/illustrator9/bin/inkscape")) {
                 env.insert("PREFIX", "/usr/lib/zacos9/illustrator9");
