@@ -26,6 +26,8 @@ with tempfile.TemporaryDirectory(prefix="zacos9-classic-apps-") as temporary:
     application("Claris Emailer Folder", "Claris Emailer")
     application("Claris Emailer 1.0 Folder", "Claris Emailer 1.0")
     application("Adobe Illustrator 9", "Adobe Illustrator 9")
+    application("AppleWorks 5", None)
+    (classic / "AppleWorks_6.sit").write_text("installer")
 
     env = os.environ | {
         "HOME": str(home),
@@ -40,5 +42,8 @@ with tempfile.TemporaryDirectory(prefix="zacos9-classic-apps-") as temporary:
     assert by_name["Claris Emailer Folder"]["version"] == "2.0", by_name
     assert by_name["Claris Emailer 1.0 Folder"]["version"] == "1.0", by_name
     assert by_name["Adobe Illustrator 9"]["version"] == "9", by_name
+    assert by_name["AppleWorks 5"]["source"] == "host", by_name
+    assert by_name["AppleWorks 6"]["source"] == "installer", by_name
+    assert by_name["AppleWorks 6"]["version"] == "6", by_name
 
 print("ok    classic application catalog")

@@ -274,6 +274,13 @@
 {prefix}/share/zacos9/tools/ai9/illustrator9.png
 {prefix}/share/zacos9/tools/ai9/install-illustrator9.sh
 {prefix}/share/zacos9/tools/ai9/preferences-template.xml
+{prefix}/share/zacos9/tools/appleworks/appleworks-starting-points.py
+{prefix}/share/zacos9/tools/appleworks/aw-assets.py
+{prefix}/share/zacos9/tools/appleworks/configure-profile.py
+{prefix}/share/zacos9/tools/appleworks/convert-appleworks.py
+{prefix}/share/zacos9/tools/appleworks/install-appleworks.sh
+{prefix}/share/zacos9/tools/appleworks/make-default-template.py
+{prefix}/share/zacos9/tools/appleworks/make-document-template.py
 {prefix}/share/zacos9/tools/build_cursors.py
 {prefix}/share/zacos9/tools/claris-emailer/claris-emailer-assets.py
 {prefix}/share/zacos9/tools/claris-emailer/fork/README.md

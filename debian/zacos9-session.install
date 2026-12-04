@@ -216,6 +216,13 @@ usr/share/zacos9/tools/macpat.py
 usr/share/zacos9/tools/macpict.py
 usr/share/zacos9/tools/macsnd.py
 usr/share/zacos9/tools/pngwrite.py
+usr/share/zacos9/tools/appleworks/appleworks-starting-points.py
+usr/share/zacos9/tools/appleworks/aw-assets.py
+usr/share/zacos9/tools/appleworks/configure-profile.py
+usr/share/zacos9/tools/appleworks/convert-appleworks.py
+usr/share/zacos9/tools/appleworks/install-appleworks.sh
+usr/share/zacos9/tools/appleworks/make-default-template.py
+usr/share/zacos9/tools/appleworks/make-document-template.py
 usr/share/zacos9/tools/ai9/ai9-assets.py
 usr/share/zacos9/tools/ai9/install-illustrator9.sh
 usr/share/zacos9/tools/ai9/preferences-template.xml
