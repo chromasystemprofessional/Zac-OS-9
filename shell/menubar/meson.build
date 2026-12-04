@@ -11,6 +11,7 @@ test('erase-disk-menu',
 menubar_exe = executable('zacos9-menubar',
   'main.c',
   'menus.c',
+  'order.c',
   'toplevels.c',
   'launch.c',
   'keys.c',
@@ -20,6 +21,7 @@ menubar_exe = executable('zacos9-menubar',
   'recent.c',
   'kbmenu.c',
   'imemenu.c',
+  'gauges.c',
   'appicon.c',
   'hints.c',
   client_protocol_src,
@@ -112,3 +114,19 @@ test('gtk-appmenu', find_program('dbus-run-session'),
     build_by_default: false,
   )],
   env: ['G_DEBUG=fatal-warnings'], timeout: 15)
+
+# The activity gauges (CPU, network): what they read and add.
+test('menubar-gauges',
+  executable('test-menubar-gauges', '../../tests/menubar/test_gauges.c', 'gauges.c',
+    dependencies: [platinum_dep],
+    build_by_default: false,
+  ),
+)
+
+# The right side's order: kept in desktop.conf, put back, moved.
+test('menubar-order',
+  executable('test-menubar-order', '../../tests/menubar/test_order.c', 'order.c',
+    dependencies: [platinum_dep],
+    build_by_default: false,
+  ),
+)
