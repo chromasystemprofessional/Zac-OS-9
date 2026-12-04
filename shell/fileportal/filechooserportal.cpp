@@ -814,7 +814,12 @@ static void addStartupDiskItems(const QString &virtualPath, const QString &folde
 	}
 	for (const auto &item : vfsList(virtualPath)) {
 		const VNode *node = vfsNode(item->path);
-		QString name = item->name;
+		/* The name the Sniffer shows (Home is ホーム in Japanese), for the
+		 * dialog's list and folder pop-up. */
+		QString name = vfsShownName(item->path);
+		if (name.isEmpty()) {
+			name = item->name;
+		}
 		name.replace('/', ':');
 		if (!node || name.isEmpty() || name == "." || name == ".." ||
 				QFileInfo(QDir(folder).filePath(name)).exists() ||

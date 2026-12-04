@@ -8,6 +8,7 @@
 #include "theme.h"
 #include "widgets.h"
 #include "items.h"
+#include "tr.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -415,7 +416,7 @@ protected:
 		bold.setPointSizeF(9);
 		painter.setFont(bold);
 		painter.setPen(Qt::black);
-		painter.drawText(6, 18, tr("Preview"));
+		painter.drawText(6, 18, tr9("Preview"));
 		painter.setFont(oldFont);
 
 		const QRect area(6, 28, width() - 12, height() - 34);
@@ -896,9 +897,9 @@ StandardFileDialog::StandardFileDialog(Mode mode, const QString &title,
 	: QDialog(parent), m_mode(mode), m_appId(appId), m_locations(locations),
 	  m_filters(filters), m_filter(currentFilter) {
 	setWindowTitle(title.isEmpty() ?
-		(mode == Mode::SaveFile ? tr("Save") :
-		 mode == Mode::SaveFolder || mode == Mode::OpenDirectory ? tr("Choose") :
-		 tr("Open")) : title);
+		(mode == Mode::SaveFile ? tr9("Save") :
+		 mode == Mode::SaveFolder || mode == Mode::OpenDirectory ? tr9("Choose") :
+		 tr9("Open")) : title);
 	setModal(true);
 	setWindowFlag(Qt::WindowContextHelpButtonHint, false);
 	setFocusPolicy(Qt::StrongFocus);
@@ -948,7 +949,7 @@ StandardFileDialog::StandardFileDialog(Mode mode, const QString &title,
 	m_name->installEventFilter(this);
 	m_name->setMaxLength(255);
 
-	m_previewBox = new QCheckBox(tr("Show Preview"), this);
+	m_previewBox = new QCheckBox(tr9("Show Preview"), this);
 	m_previewBox->setObjectName("showPreview");
 	m_previewBox->setChecked(true);
 	m_previewBox->setFocusPolicy(Qt::NoFocus);
@@ -959,22 +960,22 @@ StandardFileDialog::StandardFileDialog(Mode mode, const QString &title,
 	m_open->setAutoDefault(false);
 	m_open->setFocusPolicy(Qt::NoFocus);
 
-	m_cancel = new QPushButton(tr("Cancel"), this);
+	m_cancel = new QPushButton(tr9("Cancel"), this);
 	m_cancel->setObjectName("cancelButton");
 	m_cancel->setAutoDefault(false);
 	m_cancel->setFocusPolicy(Qt::NoFocus);
 
-	m_desktopButton = new QPushButton(tr("Desktop"), this);
+	m_desktopButton = new QPushButton(tr9("Desktop"), this);
 	m_desktopButton->setObjectName("desktopButton");
 	m_desktopButton->setAutoDefault(false);
 	m_desktopButton->setFocusPolicy(Qt::NoFocus);
 
-	m_eject = new QPushButton(tr("Eject"), this);
+	m_eject = new QPushButton(tr9("Eject"), this);
 	m_eject->setObjectName("ejectButton");
 	m_eject->setAutoDefault(false);
 	m_eject->setFocusPolicy(Qt::NoFocus);
 
-	m_newFolder = new QPushButton(tr("New Folder"), this);
+	m_newFolder = new QPushButton(tr9("New Folder"), this);
 	m_newFolder->setObjectName("newFolderButton");
 	m_newFolder->setAutoDefault(false);
 	m_newFolder->setFocusPolicy(Qt::NoFocus);
@@ -1271,7 +1272,7 @@ bool StandardFileDialog::enterLocation(const FileChooserLocation &location) {
 	if (location.file) {
 		const QFileInfo info(location.path);
 		if (!info.exists()) {
-			showError(tr("That document is no longer available."));
+			showError(tr9("That document is no longer available."));
 			return false;
 		}
 		if (m_mode == Mode::SaveFile) {
@@ -1295,7 +1296,7 @@ bool StandardFileDialog::enterLocation(const FileChooserLocation &location) {
 	}
 	if (!location.error.isEmpty()) {
 		showError(location.error + QLatin1Char(' ') +
-			tr("Reconnect the server or use Finder's Fix Alias."));
+			tr9("Reconnect the server or use Finder's Fix Alias."));
 		return false;
 	}
 	QString root;
@@ -1309,7 +1310,7 @@ bool StandardFileDialog::enterLocation(const FileChooserLocation &location) {
 	}
 	if (root.isEmpty() || (root == QLatin1String("/") && !location.folderAlias) ||
 			!QFileInfo(root).isDir() || !QFileInfo(root).isReadable()) {
-		showError(tr("This location is not available. Reconnect it or choose another one."));
+		showError(tr9("This location is not available. Reconnect it or choose another one."));
 		return false;
 	}
 	if (!location.folderAlias) {
@@ -1356,7 +1357,7 @@ bool StandardFileDialog::navigateTo(const QString &folder) {
 		return true;
 	}
 	if (!pathWithin(folder, true) || !QFileInfo(folder).isDir()) {
-		showError(tr("Choose a folder inside this location."));
+		showError(tr9("Choose a folder inside this location."));
 		return false;
 	}
 	m_folder = QDir::cleanPath(folder);
@@ -1482,14 +1483,14 @@ void StandardFileDialog::updateLocationButton() {
 
 QString StandardFileDialog::folderName() const {
 	if (m_desktop) {
-		return tr("Desktop");
+		return tr9("Desktop");
 	}
 	const QString name = QFileInfo(m_folder).fileName();
 	return name.isEmpty() ? m_location.name : name;
 }
 
 QString StandardFileDialog::diskName() const {
-	return m_desktop ? tr("Desktop") : m_location.name;
+	return m_desktop ? tr9("Desktop") : m_location.name;
 }
 
 void StandardFileDialog::updateButtons() {
@@ -1524,9 +1525,9 @@ void StandardFileDialog::updateButtons() {
 		can = index >= 0;
 	}
 	m_open->setEnabled(can);
-	m_open->setText(saveFile && !m_name->hasFocus() ? tr("Open") :
-		saveFile ? tr("Save") :
-		saveFolder || openDirectory ? tr("Choose") : tr("Open"));
+	m_open->setText(saveFile && !m_name->hasFocus() ? tr9("Open") :
+		saveFile ? tr9("Save") :
+		saveFolder || openDirectory ? tr9("Choose") : tr9("Open"));
 	m_newFolder->setEnabled(m_mode == Mode::SaveFile ? folderWritable(saveFolderReal()) :
 		(!m_desktop && folderWritable(currentFolderReal())));
 	QString eject;
@@ -1696,7 +1697,7 @@ void StandardFileDialog::openSelection() {
 			rememberFolder();
 			QDialog::accept();
 		} else {
-			showError(tr("Choose a folder to open."));
+			showError(tr9("Choose a folder to open."));
 		}
 		return;
 	}
@@ -1714,7 +1715,7 @@ void StandardFileDialog::openSelection() {
 		return;
 	}
 	if (index < 0) {
-		showError(tr("Select a file to open."));
+		showError(tr9("Select a file to open."));
 		return;
 	}
 	if (m_entries.at(index).dir) {
@@ -1729,21 +1730,21 @@ void StandardFileDialog::accept() {
 		const QString name = m_name->text().trimmed();
 		if (name.isEmpty() || name == "." || name == ".." ||
 				name.contains(QLatin1Char('/'))) {
-			showError(tr("Type a name for the document."));
+			showError(tr9("Type a name for the document."));
 			m_name->setFocus();
 			return;
 		}
 		if (!folderWritable(saveFolderReal())) {
-			showError(tr("Choose a folder this document can be saved in."));
+			showError(tr9("Choose a folder this document can be saved in."));
 			return;
 		}
 		const QString target = QDir(saveFolderReal()).filePath(name);
 		if (QFileInfo::exists(target)) {
-			QMessageBox box(QMessageBox::Warning, tr("Save"),
-				tr("An item named “%1” already exists. Do you want to replace it?").arg(name),
+			QMessageBox box(QMessageBox::Warning, tr9("Save"),
+				tr9("An item named “%1” already exists. Do you want to replace it?").arg(name),
 				QMessageBox::NoButton, this);
-			QPushButton *replace = box.addButton(tr("Replace"), QMessageBox::AcceptRole);
-			QPushButton *cancel = box.addButton(tr("Cancel"), QMessageBox::RejectRole);
+			QPushButton *replace = box.addButton(tr9("Replace"), QMessageBox::AcceptRole);
+			QPushButton *cancel = box.addButton(tr9("Cancel"), QMessageBox::RejectRole);
 			box.setDefaultButton(cancel);
 			box.exec();
 			if (box.clickedButton() != replace) {
@@ -1761,7 +1762,7 @@ void StandardFileDialog::accept() {
 		if (index >= 0 && m_entries.at(index).dir) {
 			if (m_entries.at(index).location &&
 					!m_entries.at(index).place.realRoots.isEmpty()) {
-				showError(tr("Choose a folder inside this disk."));
+				showError(tr9("Choose a folder inside this disk."));
 				return;
 			}
 			folder = m_entries.at(index).realPath;
@@ -1769,7 +1770,7 @@ void StandardFileDialog::accept() {
 			folder = currentFolderReal();
 		}
 		if (folder.isEmpty() || !folderWritable(folder)) {
-			showError(tr("Choose a folder you can write in."));
+			showError(tr9("Choose a folder you can write in."));
 			return;
 		}
 		m_selected = QStringList{ folder };
@@ -1781,13 +1782,13 @@ void StandardFileDialog::accept() {
 		const int index = selectedIndex();
 		if (index >= 0 && m_entries.at(index).dir && m_entries.at(index).location &&
 				!m_entries.at(index).place.realRoots.isEmpty()) {
-			showError(tr("Choose a folder inside this disk."));
+			showError(tr9("Choose a folder inside this disk."));
 			return;
 		}
 		const QString folder = index >= 0 && m_entries.at(index).dir ?
 			m_entries.at(index).realPath : currentFolderReal();
 		if (folder.isEmpty() || !folderSelectable(folder)) {
-			showError(tr("Choose a folder."));
+			showError(tr9("Choose a folder."));
 			return;
 		}
 		m_selected = QStringList{ folder };
@@ -1807,7 +1808,7 @@ void StandardFileDialog::accept() {
 		if (index >= 0 && m_entries.at(index).dir) {
 			chooseEntry(index);
 		} else {
-			showError(tr("Select a file to open."));
+			showError(tr9("Select a file to open."));
 		}
 		return;
 	}
@@ -1824,7 +1825,7 @@ void StandardFileDialog::showLocationMenu() {
 	QList<PlatinumMenu::Item> items;
 	QStringList targets;
 	if (m_desktop) {
-		items << PlatinumMenu::Item{ tr("Desktop"), true, true, false, 0 };
+		items << PlatinumMenu::Item{ tr9("Desktop"), true, true, false, 0 };
 		targets << QString();
 	} else {
 		const QString relative = QDir(m_root).relativeFilePath(m_folder);
@@ -1843,7 +1844,7 @@ void StandardFileDialog::showLocationMenu() {
 			names << m_location.name;
 			paths << m_root;
 		}
-		names << tr("Desktop");
+		names << tr9("Desktop");
 		paths << QString();
 		for (int i = 0; i < names.size(); ++i) {
 			items << PlatinumMenu::Item{ names.at(i), true, i == 0, false, i };
@@ -1893,24 +1894,24 @@ void StandardFileDialog::showFormatMenu() {
 void StandardFileDialog::newFolder() {
 	const QString folder = m_mode == Mode::SaveFile ? saveFolderReal() : currentFolderReal();
 	if (folder.isEmpty() || !folderWritable(folder)) {
-		showError(tr("Choose a folder you can write in first."));
+		showError(tr9("Choose a folder you can write in first."));
 		return;
 	}
 	bool ok = false;
-	const QString name = QInputDialog::getText(this, tr("New Folder"), tr("Name:"),
-		QLineEdit::Normal, tr("untitled folder"), &ok);
+	const QString name = QInputDialog::getText(this, tr9("New Folder"), tr9("Name:"),
+		QLineEdit::Normal, tr9("untitled folder"), &ok);
 	if (!ok) {
 		return;
 	}
 	const QString trimmed = name.trimmed();
 	if (trimmed.isEmpty() || trimmed == "." || trimmed == ".." ||
 			trimmed.contains(QLatin1Char('/'))) {
-		showError(tr("That is not a valid folder name."));
+		showError(tr9("That is not a valid folder name."));
 		return;
 	}
 	const QDir directory(folder);
 	if (!directory.mkdir(trimmed)) {
-		showError(tr("A folder with that name already exists."));
+		showError(tr9("A folder with that name already exists."));
 		return;
 	}
 	if (m_desktop) {
@@ -1951,13 +1952,13 @@ void StandardFileDialog::ejectSelection() {
 		name = m_location.name;
 	}
 	if (path.isEmpty()) {
-		showError(tr("Select an ejectable disk."));
+		showError(tr9("Select an ejectable disk."));
 		return;
 	}
 	for (const LocalVolume &volume : localVolumes()) {
 		if (volume.path == path && volume.ejectable) {
 			if (!localVolumeEject(volume)) {
-				showError(tr("The disk could not be ejected."));
+				showError(tr9("The disk could not be ejected."));
 				return;
 			}
 			for (int i = 0; i < m_locations.size(); ++i) {
@@ -1979,7 +1980,7 @@ void StandardFileDialog::ejectSelection() {
 		if (volume.path == path) {
 			QString error;
 			if (!netVolumeEject(volume, &error)) {
-				showError(error.isEmpty() ? tr("The disk could not be ejected.") : error);
+				showError(error.isEmpty() ? tr9("The disk could not be ejected.") : error);
 				return;
 			}
 			for (int i = 0; i < m_locations.size(); ++i) {
@@ -1997,7 +1998,7 @@ void StandardFileDialog::ejectSelection() {
 			return;
 		}
 	}
-	showError(tr("“%1” is not an ejectable disk.").arg(name));
+	showError(tr9("“%1” is not an ejectable disk.").arg(name));
 }
 
 void StandardFileDialog::cycleLocation(int direction) {
@@ -2073,7 +2074,7 @@ void StandardFileDialog::paintEvent(QPaintEvent *) {
 	} else {
 		pl_icon_paint(&page.c, l.disk.left(), l.disk.top(),
 			PL_ICON_FOLDER, PL_ICON_SMALL, false);
-		Text disk(tr("Desktop"), l.disk.width() - 20, PL_FONT_VIEWS);
+		Text disk(tr9("Desktop"), l.disk.width() - 20, PL_FONT_VIEWS);
 		pl_text(&page.c, disk.t, l.disk.left() + 20, l.disk.top() + 12, C_BLACK);
 	}
 
@@ -2081,10 +2082,10 @@ void StandardFileDialog::paintEvent(QPaintEvent *) {
 	pl_hline(&page.c, l.divider.left(), l.divider.right(), l.divider.top() + 1, GRAY(0xF));
 
 	if (m_mode == Mode::SaveFile) {
-		Text label(tr("Save this document as:"), l.nameLabel.width(), PL_FONT_SYSTEM);
+		Text label(tr9("Save this document as:"), l.nameLabel.width(), PL_FONT_SYSTEM);
 		pl_text(&page.c, label.t, l.nameLabel.left(), l.nameLabel.top() + 11, C_BLACK);
 		if (m_filters.size() > 1) {
-			Text format(tr("Format:"), l.formatLabel.width(), PL_FONT_SYSTEM);
+			Text format(tr9("Format:"), l.formatLabel.width(), PL_FONT_SYSTEM);
 			pl_text(&page.c, format.t, l.formatLabel.left(),
 				l.formatLabel.top() + 11, C_BLACK);
 		}
