@@ -1444,6 +1444,20 @@ def test_frame_pxm_bottom_rail():
     print("ok    a pxm# bottom rail fills the themed window's bottom")
 
 
+def test_small_grow_box():
+    # System 7 does not list its grow box in layo 128/129. Its right-hand
+    # corner art is pxm# 458 "SmallGrowBoxRight", with an active and an
+    # inactive layer. Without it the document window falls back to
+    # Platinum's grey corner, which does not belong to the theme.
+    pxm = {458: [_pxm_layers(14, 14, 2)]}
+    layo = {128: _layo_body([]), 129: _layo_body([])}
+    out = tempfile.mkdtemp() + "/theme"
+    keys = tool.write_theme_chrome("System 7", pxm, [], out, [], layo)
+    assert _png_size(os.path.join(out, "chrome", "grow-box.png")) == (14, 14), keys
+    assert _png_size(os.path.join(out, "chrome", "grow-box-inactive.png")) == (14, 14), keys
+    print("ok    a theme's small right grow box is extracted without a layo item")
+
+
 def test_bar_tiles_fit_window():
     # Paper's middle is a 32-row pattern for a 22-row bar, and Slate
     # Board's caps carry transparent columns: the saved bar must be the
@@ -1758,6 +1772,7 @@ test_bar_tiles_fit_window()
 test_frame_left_rail()
 test_frame_rails_trim_clear_outer_edge()
 test_frame_pxm_bottom_rail()
+test_small_grow_box()
 
 
 def test_theme_chrome_reordered_layout():
