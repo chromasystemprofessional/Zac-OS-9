@@ -105,12 +105,16 @@ static int ink_width(const struct plat_text *t) {
 #define BADGE_MIN_W 16
 #define BADGE_PAD 3
 /* The columns of an icon that show (alpha), for a compact title. */
-static void icon_columns(const uint32_t *icon, int *first, int *last) {
-	*first = MBAR_ICON_W;
+static int icon_width(const struct mbar_title *t) {
+	return t->icon_w > 0 ? t->icon_w : MBAR_ICON_W;
+}
+
+static void icon_columns(const uint32_t *icon, int w, int *first, int *last) {
+	*first = w;
 	*last = -1;
-	for (int x = 0; x < MBAR_ICON_W; x++) {
+	for (int x = 0; x < w; x++) {
 		for (int y = 0; y < MBAR_ICON_H; y++) {
-			if (icon[y * MBAR_ICON_W + x] >> 24) {
+			if (icon[y * w + x] >> 24) {
 				*first = x < *first ? x : *first;
 				*last = x;
 				break;
@@ -119,18 +123,21 @@ static void icon_columns(const uint32_t *icon, int *first, int *last) {
 	}
 	if (*last < 0) {
 		*first = 0;
-		*last = MBAR_ICON_W - 1;
+		*last = w - 1;
 	}
 }
 
 static int title_width(const struct mbar_title *t) {
+	if (t->n_cells > 0) {
+		return t->cells_w;
+	}
 	if (t->icon && t->compact) {
 		int first, last;
-		icon_columns(t->icon, &first, &last);
+		icon_columns(t->icon, icon_width(t), &first, &last);
 		return last - first + 1;
 	}
 	if (t->icon) {
-		return MBAR_ICON_W;
+		return icon_width(t);
 	}
 	const int w = ink_width(t->text);
 	if (t->badge) {
@@ -149,7 +156,7 @@ static void set_extent(struct mbar_title *t, int ink_l) {
 	t->icon_off = 0;
 	if (t->icon && t->compact) {
 		int last;
-		icon_columns(t->icon, &t->icon_off, &last);
+		icon_columns(t->icon, icon_width(t), &t->icon_off, &last);
 	}
 }
 
@@ -270,7 +277,7 @@ void mbar_paint_titles_themed(struct pl_canvas *c, const struct mbar_title *titl
 		}
 		if (t->icon) {
 			/* Blended: the logo's edge is soft. */
-			pl_image_blend(c, t->ink_l - t->icon_off, MBAR_ICON_Y, t->icon, MBAR_ICON_W, MBAR_ICON_H, false);
+			pl_image_blend(c, t->ink_l - t->icon_off, MBAR_ICON_Y, t->icon, icon_width(t), MBAR_ICON_H, false);
 		} else if (t->badge) {
 			/* A rounded square (its corner pixels left out), the text white
 			 * and centred in it. */
@@ -284,6 +291,11 @@ void mbar_paint_titles_themed(struct pl_canvas *c, const struct mbar_title *titl
 			const int w = ink_width(t->text);
 			pl_text(c, t->text, t->ink_l + (t->ink_r - t->ink_l + 1 - w) / 2, MBAR_BASELINE,
 				C_WHITE);
+		} else if (t->n_cells > 0) {
+			for (int k = 0; k < t->n_cells; k++) {
+				pl_text(c, t->cells[k], t->ink_l + t->cell_x[k], MBAR_BASELINE,
+					hi ? selected : t->dimmed ? dimmed : text);
+			}
 		} else {
 			pl_text(c, t->text, t->ink_l, MBAR_BASELINE,
 				hi ? selected : t->dimmed ? dimmed : text);

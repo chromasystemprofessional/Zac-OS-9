@@ -8,7 +8,8 @@ static const int RECENT_COUNTS[] = { 0, 5, 10, 15, 20, 30, 40 };
 class ZacMenuOptionsPanel : public ControlPanel {
 public:
 	ZacMenuOptionsPanel() : ControlPanel(_("Zac Menu Options"), PANEL_H) {
-		m_groups = { { G, G + GROUP_H, "Remember recently used items" } };
+		m_groups = { { G, G + GROUP_H, "Remember recently used items" },
+			{ BAR_G, BAR_G + BAR_H, "Menu Bar" } };
 		const char *const keys[] = { "recent-documents", "recent-applications", "recent-servers" };
 		const char *const labels[] = { "Documents:", "Applications:", "Servers:" };
 		for (int i = 0; i < 3; i++) {
@@ -44,6 +45,19 @@ public:
 			update();
 		};
 		m_checks.push_back(&m_submenus);
+		/* Activity gauges at the left of the menu bar's right side
+		 * (shell/menubar/gauges.c). */
+		const int by = BAR_G + 1 + PL_GROUP_MARGIN_TOP;
+		m_cpu = PanelCheckbox("Show CPU activity", QPoint(M + IN, by));
+		m_cpu.on = settingOn("menubar-cpu", false);
+		m_cpu.hint = "Shows how busy each processor core is, as a bar per core, in the menu bar.";
+		m_cpu.toggled = [](bool on) { setOn("menubar-cpu", on); };
+		m_checks.push_back(&m_cpu);
+		m_net = PanelCheckbox("Show network activity", QPoint(M + IN, by + 20));
+		m_net.on = settingOn("menubar-network", false);
+		m_net.hint = "Shows how much is coming in (↓) and going out (↑) over the network each second, in the menu bar.";
+		m_net.toggled = [](bool on) { setOn("menubar-network", on); };
+		m_checks.push_back(&m_net);
 		m_notes = { "Turn this off to list recent items directly", "in the Zac menu, with their category." };
 		/* Hint Bubbles. */
 		m_submenus.hint = "Shows recent items in submenus of the Zac menu, rather than all in the menu itself.";
@@ -72,9 +86,11 @@ private:
 	static constexpr int GROUP_H = 1 + PL_GROUP_MARGIN_TOP + 3 * ROW - 8 + PL_GROUP_MARGIN;
 	/* 10 px more than the bitmap letters needed: outline letters stand
 	 * taller, and the notes' first line ran into the checkbox. */
-	static constexpr int PANEL_H = G + GROUP_H + 12 + 2 * 12 + 8 + 10;
+	static constexpr int BAR_G = G + GROUP_H + 6 + 20 + 10;
+	static constexpr int BAR_H = 1 + PL_GROUP_MARGIN_TOP + 2 * 20 + PL_GROUP_MARGIN;
+	static constexpr int PANEL_H = BAR_G + BAR_H + 12 + 2 * 12 + 8 + 10;
 	PanelPopup m_counts[3];
-	PanelCheckbox m_submenus;
+	PanelCheckbox m_submenus, m_cpu, m_net;
 };
 
 PANEL("zacmenu", N_("Zac Menu Options"), false, ZacMenuOptionsPanel);

@@ -26,8 +26,10 @@
 #include <QListWidget>
 #include <QMap>
 #include <QMenu>
+#include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QSet>
 #include <QShortcut>
 #include <QStringList>
@@ -504,6 +506,17 @@ private:
 	QLabel *m_image = nullptr;
 };
 
+/* The Classic windows help page explains that the agent is optional and how
+ * to install it. The Help Center is preferred; a build-tree binary is used
+ * when it has not been installed yet. */
+void showClassicWindowsHelp() {
+	QString program = QStandardPaths::findExecutable("zacos9-help");
+	if (program.isEmpty()) {
+		program = QCoreApplication::applicationDirPath() + "/zacos9-help";
+	}
+	QProcess::startDetached(program, { "zacos9/classic-windows.html" });
+}
+
 class Controller : public QWidget {
 public:
 	Controller() {
@@ -516,12 +529,14 @@ public:
 		auto *resize = new QPushButton(tr("Resize"), this);
 		auto *close = new QPushButton(tr("Close in Classic"), this);
 		auto *refresh = new QPushButton(tr("Refresh"), this);
+		auto *help = new QPushButton(tr("Help"), this);
 		auto *buttons = new QHBoxLayout;
 		buttons->addWidget(desktop);
 		buttons->addWidget(windows);
 		buttons->addWidget(resize);
 		buttons->addWidget(close);
 		buttons->addWidget(refresh);
+		buttons->addWidget(help);
 		auto *layout = new QVBoxLayout(this);
 		layout->addWidget(m_status);
 		layout->addWidget(m_list);
@@ -531,14 +546,16 @@ public:
 		connect(resize, &QPushButton::clicked, this, [this] { resizeSelected(); });
 		connect(close, &QPushButton::clicked, this, [this] { closeSelected(); });
 		connect(refresh, &QPushButton::clicked, this, [this] { poll(); });
+		connect(help, &QPushButton::clicked, this, [] { showClassicWindowsHelp(); });
 		setFixedSize(620, 320);
 	}
 
 	void poll() {
 		const QVector<GuestWindow> windows = readInventory();
 		if (windows.isEmpty()) {
-			m_status->setText(tr("No Classic Window Agent inventory. Start Classic with "
-				"ClassicWindowAgent in Startup Items."));
+			m_status->setText(tr("Classic windows are optional, and none are being captured "
+				"yet. ClassicWindowAgent is either not in Old Dog's Startup Items or has not "
+				"drawn a window. Old Dog works normally without it. Choose Help for setup."));
 		} else {
 			m_status->setText(tr("%1 guest window(s)").arg(windows.size()));
 		}
