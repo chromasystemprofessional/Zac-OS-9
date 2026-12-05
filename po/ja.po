@@ -11337,6 +11337,54 @@ msgstr ""
 "フォントを追加しました。このパネルのフォントのメニューに表示され、これから開"
 "くプログラムで使えます。"
 
+#: shell/fontsettings
+msgid "Font Manager"
+msgstr "フォント管理"
+
+#: shell/fontsettings
+msgid "Only the checked fonts are listed in Appearance and in programs. A font installed later is off until you check it here."
+msgstr "チェックしたフォントだけが、アピアランスとアプリケーションのフォントの一覧に出ます。あとからインストールしたフォントは、ここでチェックするまで使われません。"
+
+#: shell/fontsettings
+msgid "Regular Fonts"
+msgstr "通常のフォント"
+
+#: shell/fontsettings
+msgid "Monospaced Fonts"
+msgstr "等幅フォント"
+
+#: shell/fontsettings
+msgid "Note"
+msgstr "備考"
+
+#: shell/fontsettings
+msgid "Help…"
+msgstr "ヘルプ…"
+
+#: shell/fontsettings
+msgid "Needed"
+msgstr "必須"
+
+#: shell/fontsettings
+msgid "Choose a font to see it here."
+msgstr "フォントを選ぶと、ここに見本を表示します。"
+
+#: shell/fontsettings
+msgid "The choice couldn’t be saved: %1"
+msgstr "選択を保存できませんでした：%1"
+
+#: shell/fontsettings
+msgid "%1 of %2 fonts in use. Programs opened from now on see the change."
+msgstr "%2 個のうち %1 個のフォントを使っています。変更は、これから開くアプリケーションに反映されます。"
+
+#: shell/fontsettings
+msgid "Font Manager…"
+msgstr "フォント管理…"
+
+#: shell/fontsettings
+msgid "Chooses which installed fonts programs and these menus may use, style by style (the Font Manager control panel)."
+msgstr "インストールされているフォントのうち、アプリケーションとこのパネルのメニューで使うものを、太さ・スタイルごとに選びます（コントロールパネル「フォント管理」）。"
+
 #: shell/menubar/gauges.c
 msgid "CPU: %d%% (%d cores)"
 msgstr "CPU：%d%%（%d コア）"
