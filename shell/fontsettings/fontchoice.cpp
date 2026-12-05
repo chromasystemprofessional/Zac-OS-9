@@ -8,13 +8,14 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QProcess>
 #include <QRawFont>
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <cmath>
 #include <fontconfig/fontconfig.h>
+
+#include "process.h"
 
 namespace {
 
@@ -190,13 +191,9 @@ QList<FontFace> installedFaces(bool packages) {
 		}
 		QHash<QString, QString> owner;
 		for (int i = 0; i < files.size(); i += 200) {
-			QProcess p;
-			p.start("dpkg-query", QStringList{ "-S" } + files.mid(i, 200));
-			if (!p.waitForFinished(20000)) {
-				p.kill();
-				continue;
-			}
-			for (const QString &line : QString::fromUtf8(p.readAllStandardOutput()).split('\n')) {
+			const ProcessResult result = runProcess("dpkg-query",
+				QStringList{ "-S" } + files.mid(i, 200), { {}, 20000 });
+			for (const QString &line : QString::fromUtf8(result.out).split('\n')) {
 				const int colon = line.indexOf(": /");
 				if (colon > 0) {
 					owner.insert(line.mid(colon + 2).trimmed(),
