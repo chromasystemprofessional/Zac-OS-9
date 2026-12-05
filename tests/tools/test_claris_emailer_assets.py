@@ -1,4 +1,5 @@
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -112,8 +113,26 @@ with tempfile.TemporaryDirectory(prefix="zacos9-claris-emailer-") as temporary:
         (b"ICN#", 204, icon_32()),
         (b"ics#", 204, icon_16()),
         (b"ics8", 204, colour_16()),
+        (b"ICN#", 404, icon_32()),
+        (b"icl8", 404, colour_32()),
+        (b"ICN#", 411, icon_32()),
+        (b"icl8", 411, colour_32()),
+        (b"ICN#", 402, icon_32()),
+        (b"icl8", 402, colour_32()),
+        (b"ICN#", 405, icon_32()),
+        (b"icl8", 405, colour_32()),
+        (b"ICN#", 406, icon_32()),
+        (b"icl8", 406, colour_32()),
+        (b"ICN#", 407, icon_32()),
+        (b"icl8", 407, colour_32()),
+        (b"ICN#", 408, icon_32()),
+        (b"icl8", 408, colour_32()),
+        (b"ICN#", 414, icon_32()),
+        (b"icl8", 414, colour_32()),
         (b"ics#", 131, icon_16()),
         (b"ics#", 401, icon_16()),
+        (b"ics#", 803, icon_16()),
+        (b"ics#", 152, icon_16()),
         (b"STR#", 522, strings(
             "Address Book", "New Message", "Connect Now",
             "Folders with Unprocessed Mail", "Find", "Connection Log",
@@ -142,24 +161,37 @@ with tempfile.TemporaryDirectory(prefix="zacos9-claris-emailer-") as temporary:
     assert result.returncode == 0, result.stderr
 
     theme = profile / "themes" / "ClarisEmailer"
-    for name in ("address_book.png", "mail_compose.png"):
+    # Toolbar buttons use Emailer's large 32 px icons so the icon fills the
+    # button; the folder tree and other widgets keep Claws Mail's 24 px size.
+    for name in ("address_book.png", "mail_compose.png", "mail_attach.png",
+                 "connection_log.png", "file_message.png", "find.png"):
         path = theme / name
         assert path.is_file(), f"missing {name}"
         with Image.open(path) as image:
-            assert image.size == (24, 24), (name, image.size)
+            assert image.size == (32, 32), (name, image.size)
+    with Image.open(theme / "mail_receive.png") as image:
+        assert image.size == (24, 24), image.size
     assert (theme / ".claws_themeinfo").read_text().count("\n") == 3
 
     toolbar = (profile / "toolbar_main.xml").read_text()
+    assert re.findall(r'action="([^"]+)"', toolbar) == [
+        "A_RECEIVE_ALL", "A_GO_FOLDERS", "A_CONNECTION_LOG",
+        "A_COMPOSE_EMAIL", "A_REPLY_MESSAGE", "A_FORWARD", "A_FILE_MESSAGE",
+        "A_ADDRBOOK", "A_PRINT", "A_FIND", "A_TRASH",
+    ], toolbar
     for label, action in (("Address Book", "A_ADDRBOOK"),
                           ("New Message", "A_COMPOSE_EMAIL"),
                           ("Connect Now", "A_RECEIVE_ALL"),
+                          ("Connection Log", "A_CONNECTION_LOG"),
+                          ("File Message", "A_FILE_MESSAGE"),
+                          ("Find", "A_FIND"),
                           ("Delete", "A_TRASH")):
         assert f'text="{label}"' in toolbar, toolbar
         assert f'action="{action}"' in toolbar, toolbar
 
     clawsrc = (profile / "clawsrc").read_text()
     assert f"pixmap_theme_path={theme}" in clawsrc, clawsrc
-    assert "toolbar_style=3" in clawsrc, clawsrc
+    assert "toolbar_style=1" in clawsrc, clawsrc
     assert (profile / "ready").is_file()
     assert (profile / "splash.png").is_file(), "the splash was not written"
     assert (profile / "about.png").is_file(), "the About artwork was not written"
@@ -183,4 +215,44 @@ with tempfile.TemporaryDirectory(prefix="zacos9-claris-emailer-") as temporary:
         capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
 
-print("ok    Claris Emailer artwork, toolbar labels, theme and profile")
+    # A profile from an older install used the text-below toolbar.  Running
+    # the asset setup again upgrades that old default without disturbing the
+    # rest of the file.
+    old_profile = root / "p3"
+    old_profile.mkdir()
+    old_theme = old_profile / "themes" / "ClarisEmailer"
+    (old_profile / "clawsrc").write_text(
+        "[Common]\n"
+        f"pixmap_theme_path={old_theme}\n"
+        "toolbar_style=3\n"
+        "layout_mode=0\n"
+        "mainwin_maximised=1\n")
+    (old_profile / "toolbar_main.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8" ?>\n'
+        "<toolbar>\n"
+        '\t<item file="address_book" text="Address Book" action="A_ADDRBOOK"/>\n'
+        "\t<separator/>\n"
+        '\t<item file="mail_compose" text="New Message" action="A_COMPOSE_EMAIL"/>\n'
+        '\t<item file="mail_receive_all" text="Connect Now" action="A_RECEIVE_ALL"/>\n'
+        '\t<item file="go_folders" text="Folders with Unprocessed Mail" action="A_GO_FOLDERS"/>\n'
+        "\t<separator/>\n"
+        '\t<item file="mail_reply" text="Reply" action="A_REPLY_MESSAGE"/>\n'
+        '\t<item file="mail_forward" text="Forward" action="A_FORWARD"/>\n'
+        "\t<separator/>\n"
+        '\t<item file="printer_btn" text="Print" action="A_PRINT"/>\n'
+        '\t<item file="trash_btn" text="Delete" action="A_TRASH"/>\n'
+        "</toolbar>\n")
+    result = subprocess.run(
+        [sys.executable, str(TOOL), "--source", str(source), "--profile", str(old_profile),
+         "--themes-dir", str(root / "t3"), "--base-theme", str(base),
+         "--icon", str(root / "i3.png")],
+        capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    old_clawsrc = (old_profile / "clawsrc").read_text()
+    assert "toolbar_style=1" in old_clawsrc, old_clawsrc
+    assert "mainwin_maximised=1" in old_clawsrc, "the rest of the file was lost"
+    old_toolbar = (old_profile / "toolbar_main.xml").read_text()
+    assert "A_CONNECTION_LOG" in old_toolbar, old_toolbar
+    assert "A_FILE_MESSAGE" in old_toolbar, old_toolbar
+
+print("ok    Claris Emailer artwork, large toolbar icons, theme and profile")
