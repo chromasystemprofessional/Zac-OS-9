@@ -277,6 +277,23 @@ int main(void) {
 	assert(px[(h - 2) * w + 10] == blue);
 	free(px);
 
+	/* Imported bundles write the active rails only. An inactive window
+	 * still gets the edge instead of losing it and leaving a blank
+	 * margin. */
+	st.active = false;
+	px = render(&st, &w, &h);
+	assert(px[30 * w + 0] == red);
+	assert(px[30 * w + 1] == green);
+	assert(px[30 * w + 2] == blue);
+	assert(px[60 * w + (w - 4)] == red);
+	assert(px[60 * w + (w - 3)] == green);
+	assert(px[60 * w + (w - 2)] == blue);
+	assert(px[(h - 4) * w + 10] == red);
+	assert(px[(h - 3) * w + 10] == green);
+	assert(px[(h - 2) * w + 10] == blue);
+	free(px);
+	st.active = true;
+
 	/* The same clear outer margin can be baked into a bar cap. Old imports
 	 * have it (several themes' bar-right ends with ten clear columns), so
 	 * the cap is trimmed at draw time and its outer pixel lands on the
