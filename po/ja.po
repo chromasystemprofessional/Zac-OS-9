@@ -11337,6 +11337,90 @@ msgstr ""
 "フォントを追加しました。このパネルのフォントのメニューに表示され、これから開"
 "くプログラムで使えます。"
 
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Show Preview"
+msgstr "プレビューを表示"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "That document is no longer available."
+msgstr "その書類はもう使えません。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Reconnect the server or use Finder's Fix Alias."
+msgstr "サーバに接続し直すか、Sniffer の「エイリアスを修正」を使ってください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "This location is not available. Reconnect it or choose another one."
+msgstr "この場所は使えません。接続し直すか、ほかの場所を選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder inside this location."
+msgstr "この場所の中のフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder to open."
+msgstr "開くフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Select a file to open."
+msgstr "開くファイルを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Type a name for the document."
+msgstr "書類の名前を入力してください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder this document can be saved in."
+msgstr "この書類を保存できるフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "An item named “%1” already exists. Do you want to replace it?"
+msgstr "“%1”という名前の項目がすでにあります。置き換えますか？"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Replace"
+msgstr "置き換える"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder inside this disk."
+msgstr "このディスクの中のフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder you can write in."
+msgstr "書き込めるフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder."
+msgstr "フォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder you can write in first."
+msgstr "先に、書き込めるフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "That is not a valid folder name."
+msgstr "フォルダの名前として使えません。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "A folder with that name already exists."
+msgstr "同じ名前のフォルダがすでにあります。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Select an ejectable disk."
+msgstr "取り出せるディスクを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "The disk could not be ejected."
+msgstr "ディスクを取り出せませんでした。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "“%1” is not an ejectable disk."
+msgstr "“%1”は取り出せるディスクではありません。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Save this document as:"
+msgstr "書類の保存名："
+
 #: shell/fontsettings
 msgid "Font Manager"
 msgstr "フォント管理"

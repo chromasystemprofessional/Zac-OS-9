@@ -21,6 +21,7 @@ shell/disksetup/main.cpp
 shell/disksetup/plan.cpp
 shell/disksetup/udisks.cpp
 shell/dogears/main.cpp
+shell/fileportal/standardfiledialog.cpp
 shell/files/alias.cpp
 shell/files/autostart.cpp
 shell/files/clippings.cpp
