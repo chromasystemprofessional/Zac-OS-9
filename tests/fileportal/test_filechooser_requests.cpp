@@ -99,6 +99,7 @@ static QString uri(const QString &path) {
 static void enterAlias(StandardFileDialog *dialog, const QString &name) {
 	dialog->goDesktop();
 	dialog->selectFile(name);
+	dialog->fileList()->setFocus();
 	dialog->openButton()->click();
 }
 
