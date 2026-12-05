@@ -26,6 +26,7 @@
 {prefix}/bin/zacos9-filesharing
 {prefix}/bin/zacos9-finder
 {prefix}/bin/zacos9-finder-ctl
+{prefix}/bin/zacos9-fontsettings
 {prefix}/bin/zacos9-help
 {prefix}/bin/zacos9-inhibit
 {prefix}/bin/zacos9-installer
@@ -133,6 +134,7 @@
 {prefix}/share/applications/zacos9-filesharing-collar.desktop
 {prefix}/share/applications/zacos9-filesharing.desktop
 {prefix}/share/applications/zacos9-finder.desktop
+{prefix}/share/applications/zacos9-fontsettings.desktop
 {prefix}/share/applications/zacos9-general.desktop
 {prefix}/share/applications/zacos9-help.desktop
 {prefix}/share/applications/zacos9-installer.desktop

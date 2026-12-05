@@ -80,6 +80,8 @@ shell/notepad/main.cpp
 shell/notepad/notepadwindow.cpp
 shell/pack/packwindow.cpp
 shell/panels/accessibility.cpp
+shell/fontsettings/fontsettings.cpp
+shell/fontsettings/main.cpp
 shell/panels/appearance.cpp
 shell/panels/collarpanel.cpp
 shell/panels/collarpanel_main.cpp

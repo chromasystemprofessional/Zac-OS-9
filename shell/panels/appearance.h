@@ -77,10 +77,8 @@ private:
 	PanelPopup m_sysFamily, m_sysLatin, m_sysWeight, m_sysSize;
 	QStringList m_sysFamilyIds, m_sysLatinIds;
 	void loadSystemFamilies();
-	/* Fonts > Add Installed Fonts…, for fonts installed with apt. */
-	PanelButton m_addFonts;
-	void checkInstalledFonts();
-	void addInstalledFonts();
+	/* Fonts > Font Manager…: which installed fonts programs may use. */
+	PanelButton m_fontManager;
 
 	int m_tab = 0;
 	std::vector<std::unique_ptr<Text>> m_tabLabels;

@@ -25,6 +25,7 @@ usr/bin/zacos9-fileexchange
 usr/bin/zacos9-filesharing
 usr/bin/zacos9-finder
 usr/bin/zacos9-finder-ctl
+usr/bin/zacos9-fontsettings
 usr/bin/zacos9-help
 usr/bin/zacos9-inhibit
 usr/bin/zacos9-jigsaw
@@ -106,6 +107,7 @@ usr/share/applications/zacos9-fileexchange.desktop
 usr/share/applications/zacos9-filesharing-collar.desktop
 usr/share/applications/zacos9-filesharing.desktop
 usr/share/applications/zacos9-finder.desktop
+usr/share/applications/zacos9-fontsettings.desktop
 usr/share/applications/zacos9-general.desktop
 usr/share/applications/zacos9-help.desktop
 usr/share/applications/zacos9-internet.desktop

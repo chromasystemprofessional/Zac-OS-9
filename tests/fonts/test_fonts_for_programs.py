@@ -1,10 +1,12 @@
 """The fonts programs see in a ZacOS session (share/fontconfig/zacos9-fonts.conf):
-its families are the Fonts folder's (fontMacFamilies() in shell/files/fonts.cpp);
+the few the desktop draws with, then the faces chosen in Font Manager, whose
+first choice is the Fonts folder's families (fontMacFamilies() in
+shell/files/fonts.cpp, SHIPPED in shell/fontsettings/fontchoice.cpp);
 through it fontconfig lists only those and the user's own fonts, which
 zacos9/fonts-own.conf accepts by file; Helvetica, Arial and serif find their
 stand-ins. Runs fc-list and fc-match against this computer's fonts.
 
-usage: test_fonts_for_programs.py CONF FONTS_CPP
+usage: test_fonts_for_programs.py CONF FONTS_CPP FONTCHOICE_CPP
 """
 import os
 import re
@@ -14,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-conf, fonts_cpp = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
+conf, fonts_cpp, fontchoice_cpp = Path(sys.argv[1]).resolve(), Path(sys.argv[2]), Path(sys.argv[3])
 failures = 0
 
 
@@ -28,8 +30,22 @@ source = fonts_cpp.read_text()
 body = source[source.index("const QStringList &fontMacFamilies()"):]
 body = body[:body.index("};")]
 families = re.findall(r'"([^"]+)"', body)
+choice = fontchoice_cpp.read_text()
+shipped_body = choice[choice.index("const char *const SHIPPED[]"):]
+shipped = re.findall(r'"([^"]+)"', shipped_body[:shipped_body.index("};")])
+check(families and shipped == families, "Font Manager's first choice is the Fonts folder's families, the same list")
 accepted = re.findall(r'<patelt name="family"><string>([^<]+)</string>', conf.read_text())
-check(families and accepted == families, "the rule accepts the Fonts folder's families, the same list")
+check(accepted and set(accepted) <= set(families), "the rule itself accepts only the few the desktop needs")
+
+
+def first_choice(home):
+    """What zacos9-fontsettings --update writes the first time: the shipped
+    families (by family here; it lists each face)."""
+    chosen = home / ".config/zacos9/fonts-chosen.conf"
+    chosen.parent.mkdir(parents=True, exist_ok=True)
+    chosen.write_text('<?xml version="1.0"?>\n<fontconfig><selectfont><acceptfont>' +
+                      "".join(f'<pattern><patelt name="family"><string>{f}</string></patelt></pattern>'
+                              for f in families) + '</acceptfont></selectfont></fontconfig>\n')
 
 
 def fc(home, *args):
@@ -47,6 +63,7 @@ def listed(home):
 
 with tempfile.TemporaryDirectory() as d:
     home = Path(d)
+    first_choice(home)
     seen = listed(home)
     check(bool(seen) and seen <= set(families), f"programs see only those families ({len(seen)} installed here)")
 
@@ -84,7 +101,7 @@ with tempfile.TemporaryDirectory() as d:
         name = other[1].split(",")[0]
         check(name not in listed(home), "the user's own font is hidden until the Sniffer accepts it")
         accepts = home / ".config/zacos9/fonts-own.conf"
-        accepts.parent.mkdir(parents=True)
+        accepts.parent.mkdir(parents=True, exist_ok=True)
         accepts.write_text('<?xml version="1.0"?>\n<fontconfig><selectfont><acceptfont><pattern>'
                            f'<patelt name="file"><string>{own}</string></patelt></pattern></acceptfont>'
                            '</selectfont></fontconfig>\n')

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Font Manager
+Name[ja]=フォント管理
+Comment=Which installed fonts programs and Appearance may use, family by family and style by style
+Comment[ja]=インストールされているフォントのうち、アプリケーションとアピアランスで使うものを、太さ・スタイルごとに選びます
+Exec=zacos9-fontsettings
+Icon=preferences-desktop-font
+Categories=Settings;DesktopSettings;X-ZacOS9-ControlPanel;
+OnlyShowIn=ZacOS9;
