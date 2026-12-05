@@ -154,11 +154,19 @@ static struct {
 	/* Option, from the keyboard we have while a menu is open. */
 	uint32_t option_mask, mods;
 
-	int clock_fd, blink_fd;
+	/* A right-side title being moved (menus_move_right): one with a menu
+	 * once Option is down while its menu is held open, one without (the
+	 * clock, Sticky Keys) once dragged 6 px. -1 when none. */
+	int drag_index;
+	bool dragging;
+	double drag_x;
+
+	int clock_fd, blink_fd, gauge_fd;
 	bool running;
 } g = {
 	.scale = 1, .open_index = -1, .selected = -1, .sub_parent = -1, .sub_selected = -1,
-	.clock_fd = -1, .blink_fd = -1,
+	.drag_index = -1,
+	.clock_fd = -1, .blink_fd = -1, .gauge_fd = -1,
 };
 
 struct wl_seat *menubar_seat(void) {
@@ -325,6 +333,9 @@ static void paint_bar(struct bar *b, const struct mb_bar *model) {
 	const bool here = b == g.active;
 	int hl = here && g.open_side == SIDE_LEFT ? g.open_index : -1;
 	int hr = here && g.open_side == SIDE_RIGHT ? g.open_index : -1;
+	if (here && g.dragging && model == &g.model) {
+		hr = g.drag_index; /* the title being moved, highlighted */
+	}
 	mbar_paint_titles_themed(&c, model->left_titles, model->n_left, hl, pl_accent_current(), pal);
 	mbar_paint_titles_themed(&c, model->right_titles, model->n_right, hr, pl_accent_current(), pal);
 	present_at(b->surface, b->viewport, &c, 0, 0, b->scale, b->quarters);
@@ -681,7 +692,7 @@ static void activate(struct bar *b) {
 
 void menubar_apps_changed(void) {
 	/* Never reshuffle menus under the user's pointer. */
-	if (g.open_index >= 0) {
+	if (g.open_index >= 0 || g.drag_index >= 0) {
 		g.rebuild_pending = true;
 	} else if (any_configured()) {
 		rebuild();
@@ -830,7 +841,56 @@ static void blink_tick(void) {
 	g.chosen.arg = NULL;
 }
 
+/* A title being moved: past the middle of the next movable title over,
+ * it takes that one's place. */
+static void drag_moved(void) {
+	if (!g.dragging) {
+		if (g.px - g.drag_x > -6 && g.px - g.drag_x < 6) {
+			return;
+		}
+		g.dragging = true;
+	}
+	for (;;) {
+		const struct mbar_title *t = g.model.right_titles;
+		const int i = g.drag_index;
+		int to = -1;
+		if (i > 0 && menus_movable(&g.model, i - 1) &&
+				g.px < (t[i - 1].hi_l + t[i - 1].hi_r) / 2.0) {
+			to = i - 1;
+		} else if (menus_movable(&g.model, i + 1) &&
+				g.px > (t[i + 1].hi_l + t[i + 1].hi_r) / 2.0) {
+			to = i + 1;
+		}
+		if (to < 0) {
+			break;
+		}
+		menus_move_right(&g.model, i, to, g.width);
+		g.drag_index = to;
+	}
+	draw_bar();
+}
+
+/* Option went down while a right-side menu is held open: move its title
+ * instead (the menu closes; the button is still down). */
+static void maybe_start_drag(void) {
+	if (g.drag_index >= 0 || !g.button_down || g.open_side != SIDE_RIGHT ||
+			!g.option_mask || !(g.mods & g.option_mask) ||
+			!menus_movable(&g.model, g.open_index)) {
+		return;
+	}
+	const int index = g.open_index;
+	close_menu();
+	g.drag_index = index;
+	g.drag_x = g.px;
+	g.dragging = true;
+	draw_bar();
+}
+
 static void pointer_moved(void) {
+	if (g.drag_index >= 0) {
+		drag_moved();
+		return;
+	}
 	if (g.open_index < 0 || g.blinks_left > 0) {
 		return;
 	}
@@ -895,11 +955,14 @@ static void pointer_pressed(void) {
 		g.handle_x = g.px;
 		return;
 	}
-	if (g.open_index < 0 && !on_title && g.py < MBAR_HEIGHT && g.model.has_clock &&
-			mbar_title_at(g.model.right_titles, 1, (int)g.px) == 0) {
-		/* The clock: a click flips between time and date. */
-		menus_toggle_clock();
-		rebuild();
+	const int plain = g.py < MBAR_HEIGHT
+		? mbar_title_at(g.model.right_titles, g.model.n_right, (int)g.px) : -1;
+	if (g.open_index < 0 && !on_title && menus_movable(&g.model, plain)) {
+		/* The clock or Sticky Keys (no menu): dragged, it moves; the
+		 * clock clicked flips between time and date (pointer_released). */
+		g.drag_index = plain;
+		g.drag_x = g.px;
+		g.dragging = false;
 		return;
 	}
 	if (g.open_index < 0) {
@@ -912,6 +975,7 @@ static void pointer_pressed(void) {
 		if (on_title && (side == SIDE_LEFT ? g.model.left[index].n : g.model.right[index].n)) {
 			g.button_down = true;
 			open_menu(side, index);
+			maybe_start_drag(); /* Option already down (a menu was open) */
 		}
 		return;
 	}
@@ -930,6 +994,7 @@ static void pointer_pressed(void) {
 		} else {
 			g.button_down = true;
 			open_menu(side, index);
+			maybe_start_drag(); /* Option already down (a menu was open) */
 		}
 	} else if (item_under_pointer() >= 0 || sub_item_under_pointer() >= 0) {
 		g.button_down = true;
@@ -957,6 +1022,19 @@ static bool tear_off_pack(void) {
 }
 
 static void pointer_released(void) {
+	if (g.drag_index >= 0) {
+		const bool moved = g.dragging;
+		const bool clock = g.drag_index == menus_right_index(&g.model, "clock");
+		g.drag_index = -1;
+		g.dragging = false;
+		if (moved) {
+			menus_save_order(&g.model); /* desktop.conf: rebuilt from there */
+		} else if (clock) {
+			menus_toggle_clock(); /* a click flips between time and date */
+		}
+		rebuild();
+		return;
+	}
 	if (g.handle_down) {
 		/* Dragged left, the name shows; right, it hides; a click switches. */
 		g.handle_down = false;
@@ -1201,6 +1279,7 @@ static void kb_key(void *data, struct wl_keyboard *k, uint32_t serial, uint32_t 
 static void kb_modifiers(void *data, struct wl_keyboard *k, uint32_t serial,
 		uint32_t depressed, uint32_t latched, uint32_t locked, uint32_t group) {
 	g.mods = depressed | latched | locked;
+	maybe_start_drag();
 }
 
 static void kb_repeat_info(void *data, struct wl_keyboard *k, int32_t rate, int32_t delay) {
@@ -1622,6 +1701,39 @@ static void arm_clock(void) {
 	timerfd_settime(g.clock_fd, TFD_TIMER_ABSTIME, &its, NULL);
 }
 
+/* The gauges read once a second, only while one is on (no wakeups otherwise). */
+static void arm_gauges(void) {
+	gauges_reread_settings(); /* at start, and when desktop.conf changed */
+	const bool on = gauges_wanted();
+	struct itimerspec its = { 0 };
+	if (on) {
+		its.it_value.tv_sec = 1;
+		its.it_interval.tv_sec = 1;
+	}
+	timerfd_settime(g.gauge_fd, 0, &its, NULL);
+	if (on) {
+		gauges_tick(0); /* the first reading, so the next one has a difference */
+	}
+}
+
+/* A reading: only the gauges' titles drawn again, unless a menu is open (it
+ * waits) or there are other screens' bars (built again, as for any change). */
+static void gauges_redraw(void) {
+	if (g.open_index >= 0 || !g.active || !gauges_changed()) {
+		return; /* a menu open, or nothing would look different */
+	}
+	int bars = 0;
+	struct bar *b;
+	wl_list_for_each(b, &g.bars, link) {
+		bars += b->configured;
+	}
+	if (bars == 1 && menus_refresh_gauges(&g.model, g.width)) {
+		draw_bar();
+	} else {
+		menubar_apps_changed();
+	}
+}
+
 int main(void) {
 	zacos9_i18n_init();
 	wl_list_init(&g.outputs);
@@ -1666,7 +1778,9 @@ int main(void) {
 
 	g.clock_fd = timerfd_create(CLOCK_REALTIME, TFD_CLOEXEC | TFD_NONBLOCK);
 	g.blink_fd = timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC | TFD_NONBLOCK);
+	g.gauge_fd = timerfd_create(CLOCK_MONOTONIC, TFD_CLOEXEC | TFD_NONBLOCK);
 	arm_clock();
+	arm_gauges();
 
 	/* Watch the settings folder (the panels write desktop.conf there). */
 	int settings_fd = inotify_init1(IN_CLOEXEC | IN_NONBLOCK);
@@ -1688,12 +1802,13 @@ int main(void) {
 			wl_display_dispatch_pending(g.display);
 		}
 		wl_display_flush(g.display);
-		struct pollfd fds[5 + 16] = {
+		struct pollfd fds[6 + 16] = {
 			{ .fd = wl_display_get_fd(g.display), .events = POLLIN },
 			{ .fd = g.clock_fd, .events = POLLIN },
 			{ .fd = g.blink_fd, .events = POLLIN },
 			{ .fd = finder_fd(), .events = POLLIN }, /* -1 is ignored */
 			{ .fd = settings_fd, .events = POLLIN },
+			{ .fd = g.gauge_fd, .events = POLLIN },
 		};
 		/* The Finder may start after us, or restart: while we have no line
 		 * to it, look again every second. */
@@ -1702,8 +1817,8 @@ int main(void) {
 		if (logout >= 0 && (timeout < 0 || logout < timeout)) {
 			timeout = logout;
 		}
-		int n_glib = appmenu_poll_prepare(fds + 5, 16, &timeout);
-		if (poll(fds, 5 + n_glib, timeout) < 0 && errno != EINTR) {
+		int n_glib = appmenu_poll_prepare(fds + 6, 16, &timeout);
+		if (poll(fds, 6 + n_glib, timeout) < 0 && errno != EINTR) {
 			wl_display_cancel_read(g.display);
 			break;
 		}
@@ -1729,6 +1844,11 @@ int main(void) {
 				read(g.blink_fd, &expirations, sizeof(expirations)) > 0) {
 			blink_tick();
 		}
+		if ((fds[5].revents & POLLIN) &&
+				read(g.gauge_fd, &expirations, sizeof(expirations)) > 0) {
+			gauges_tick((double)expirations);
+			gauges_redraw();
+		}
 		if (settings_fd >= 0 && (fds[4].revents & POLLIN)) {
 			/* desktop.conf changed: clock options, accent colour, a bar on
 			 * every screen or not. */
@@ -1738,6 +1858,7 @@ int main(void) {
 			if (every_display_setting() != g.every_display && g.open_index < 0) {
 				sync_bars();
 			}
+			arm_gauges(); /* turned on or off in Zac Menu Options */
 			menubar_apps_changed();
 		}
 		if (fds[3].fd >= 0 && (fds[3].revents & (POLLIN | POLLHUP)) && finder_read()) {
@@ -1745,7 +1866,7 @@ int main(void) {
 		} else if (finder_fd() < 0 && finder_connect()) {
 			menubar_apps_changed(); /* state arrives shortly; rebuild then too */
 		}
-		appmenu_poll_dispatch(fds + 5); /* D-Bus: other programs' menus */
+		appmenu_poll_dispatch(fds + 6); /* D-Bus: other programs' menus */
 		logout_tick();
 	}
 	return 0;
