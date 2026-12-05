@@ -192,6 +192,19 @@ with tempfile.TemporaryDirectory(prefix="zacos9-claris-emailer-") as temporary:
     clawsrc = (profile / "clawsrc").read_text()
     assert f"pixmap_theme_path={theme}" in clawsrc, clawsrc
     assert "toolbar_style=1" in clawsrc, clawsrc
+    for setting in (
+        "mainwin_menubar=0", "show_searchbar=0", "show_statusbar=0",
+        "show_col_headers=0", "messageview_visible=0",
+        "folder_col_show_folder=1", "folder_col_show_new=0",
+        "folder_col_show_unread=0", "folder_col_show_total=0",
+        "summary_col_show_mark=1", "summary_col_show_subject=1",
+        "summary_col_show_from=1", "summary_col_show_to=1",
+        "summary_col_show_date=1", "summary_col_show_tags=1",
+        "summary_col_pos_mark=0", "summary_col_pos_subject=1",
+        "summary_col_pos_from=2", "summary_col_pos_date=3",
+        "summary_col_pos_tags=4", "summary_col_pos_to=5",
+    ):
+        assert setting in clawsrc, (setting, clawsrc)
     assert (profile / "ready").is_file()
     assert (profile / "splash.png").is_file(), "the splash was not written"
     assert (profile / "about.png").is_file(), "the About artwork was not written"
@@ -251,6 +264,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-claris-emailer-") as temporary:
     old_clawsrc = (old_profile / "clawsrc").read_text()
     assert "toolbar_style=1" in old_clawsrc, old_clawsrc
     assert "mainwin_maximised=1" in old_clawsrc, "the rest of the file was lost"
+    assert "mainwin_menubar=0" not in old_clawsrc, "an existing layout was changed"
     old_toolbar = (old_profile / "toolbar_main.xml").read_text()
     assert "A_CONNECTION_LOG" in old_toolbar, old_toolbar
     assert "A_FILE_MESSAGE" in old_toolbar, old_toolbar
