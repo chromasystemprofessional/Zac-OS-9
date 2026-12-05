@@ -1,0 +1,21 @@
+<html><head><meta charset="utf-8"><title>Classic windows in ZacOS</title>
+<meta name="description" content="Show Mac OS 9 document windows as ordinary ZacOS windows with the optional ClassicWindowAgent."></head>
+<body>
+<h1>Classic windows in ZacOS</h1>
+<p>Old Dog runs the whole Mac OS 9 desktop in one window. <b>Classic windows</b> is an optional extra: it shows each document window from a Mac OS 9 program as its own ZacOS window, with a ZacOS title bar.</p>
+<p><b>Old Dog works normally without it.</b> If the Classic Windows window says there is no Classic Window Agent, that is not a damaged installation; it only means the optional agent is not running in the Mac.</p>
+<h2>What the agent does</h2>
+<p>ClassicWindowAgent is a small Mac OS 9 application. It runs from <code>System Folder:Startup Items</code>, watches the drawing that Mac OS 9 programs do, and writes each window's picture to the shared Unix volume. <code>zacos9-classic-windows</code>, which starts with Old Dog, reads those pictures and shows them as ZacOS windows. Clicks and keys are sent back to the Mac.</p>
+<h2>Installing it</h2>
+<p>The agent is not installed by default and there is not yet a prebuilt copy in ZacOS. It is built from the original source with a Retro68 PowerPC toolchain; the steps are in <code>emulation/classic-windows/README.md</code> in the ZacOS source.</p>
+<ol>
+<li>Build <code>ClassicWindowAgent.APPL</code> with Retro68.</li>
+<li>Copy the application, <code>.rsrc/ClassicWindowAgent.APPL</code> and <code>.finf/ClassicWindowAgent.APPL</code> to the Mac through the Unix volume.</li>
+<li>Drag the application into <code>System Folder:Startup Items</code>.</li>
+<li>Restart Mac OS 9. The agent runs in the background; don't force-quit it.</li>
+</ol>
+<p>To stop using Classic windows, remove the agent from Startup Items and restart the Mac; Old Dog keeps running as before.</p>
+<h2>What is not done yet</h2>
+<p>Dialogs stay on the Classic desktop, live resizing is one-shot, and some drawing operations are not captured. Use <b>Show Classic Desktop</b> when a program needs its normal Mac desktop.</p>
+<p><a href="index.html">ZacOS Help</a></p>
+</body></html>
