@@ -457,11 +457,48 @@ def write_clawsrc(profile, theme):
                 f"toolbar_style={TOOLBAR_STYLE_TEXT_BELOW}\n",
                 f"toolbar_style={TOOLBAR_STYLE_ICONS}\n"))
         return
+    # A new profile starts as the reference Claris Emailer 2.0 window:
+    # Emailer's icons-only toolbar (above), the menu bar only at the top of
+    # the screen, the folder tree alone in its pane, and a browser whose
+    # messages open in their own window.  An existing profile is left alone.
     path.write_text(
         "[Common]\n"
         f"pixmap_theme_path={theme}\n"
         f"toolbar_style={TOOLBAR_STYLE_ICONS}\n"
-        "layout_mode=0\n")
+        "layout_mode=0\n"
+        "mainwin_menubar=0\n"
+        "show_searchbar=0\n"
+        "show_statusbar=0\n"
+        "show_col_headers=0\n"
+        "messageview_visible=0\n"
+        "folder_col_show_folder=1\n"
+        "folder_col_show_new=0\n"
+        "folder_col_show_unread=0\n"
+        "folder_col_show_total=0\n"
+        "summary_col_show_mark=1\n"
+        "summary_col_show_unread=0\n"
+        "summary_col_show_mime=0\n"
+        "summary_col_show_subject=1\n"
+        "summary_col_show_from=1\n"
+        "summary_col_show_to=1\n"
+        "summary_col_show_date=1\n"
+        "summary_col_show_size=0\n"
+        "summary_col_show_number=0\n"
+        "summary_col_show_score=0\n"
+        "summary_col_show_locked=0\n"
+        "summary_col_show_tags=1\n"
+        "summary_col_pos_mark=0\n"
+        "summary_col_pos_subject=1\n"
+        "summary_col_pos_from=2\n"
+        "summary_col_pos_date=3\n"
+        "summary_col_pos_tags=4\n"
+        "summary_col_pos_to=5\n"
+        "summary_col_pos_unread=6\n"
+        "summary_col_pos_mime=7\n"
+        "summary_col_pos_size=8\n"
+        "summary_col_pos_number=9\n"
+        "summary_col_pos_score=10\n"
+        "summary_col_pos_locked=11\n")
 
 
 def pict_colour(resource_data, rid, predicate):

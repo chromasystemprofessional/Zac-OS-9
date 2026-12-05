@@ -77,6 +77,13 @@ the user's Claws Mail profile.
   and the icons fill them.  The folder tree uses Emailer's folder and trash
   artwork at Claws Mail's 24 px size.  Icons that only exist at 16 px are
   enlarged for the toolbars.
+- Window layout: a new profile starts with Emailer's browser arrangement.
+  The in-window menu bar is hidden (the desktop's menu bar stays), as are the
+  quick-search bar, the status bar, the column headers and the message view,
+  so a message opens in its own window.  The folder pane shows only the
+  Folder column, and the message list shows Status, Subject, From, Date, Tags
+  and To.  Existing profiles keep the layout the person chose; **View ▸
+  Show/Hide** and **Preferences** bring the other pieces back.
 - Compose window: a Claws Mail compose toolbar with Emailer's words **Send
   Now**, **Queue Message** and **Save As Draft** from `STR# 1025`, plus
   **Attach**, **Address**, **Spelling** and **Close**.
