@@ -193,7 +193,9 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   the bar. A short tiled pattern is repeated to the 22 px row instead of
   stretched, keeping its pinstripe pitch. RTL and tab variants are
   ignored; named left and right frame strips become the document edge
-  skins, and a named bottom-corner group supplies the bottom edge.
+  skins, and a named bottom-corner group supplies the bottom edge. The
+  extractor writes the active rails; an inactive window reuses that art
+  unless the bundle names its own `document-…-inactive` skin.
   Appearance themes also carry control layouts (`layo` 500 push button,
   510 checkbox, 515 radio, 520 progress). Push buttons use the theme's
   `frme` frame when it has one, otherwise its named `pxm#` 9-slice
