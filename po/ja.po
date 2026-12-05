@@ -11420,3 +11420,61 @@ msgstr "“%1”は取り出せるディスクではありません。"
 #: shell/fileportal/standardfiledialog.cpp
 msgid "Save this document as:"
 msgstr "書類の保存名："
+
+#: shell/menubar/gauges.c
+msgid "CPU: %d%% (%d cores)"
+msgstr "CPU：%d%%（%d コア）"
+
+#: shell/menubar/gauges.c
+msgid "Core %d: %d%%"
+msgstr "コア %d：%d%%"
+
+#: shell/menubar/gauges.c
+msgid "Open Pedigree…"
+msgstr "Pedigree を開く…"
+
+#: shell/menubar/gauges.c
+msgid "Receiving: %s"
+msgstr "受信：%s"
+
+#: shell/menubar/gauges.c
+msgid "Sending: %s"
+msgstr "送信：%s"
+
+#: shell/menubar/gauges.c
+msgid "%.0f bytes/s"
+msgstr "%.0f バイト／秒"
+
+#: shell/menubar/gauges.c
+msgid "%.1f KB/s"
+msgstr "%.1f KB／秒"
+
+#: shell/menubar/gauges.c
+msgid "%.1f MB/s"
+msgstr "%.1f MB／秒"
+
+#: shell/menubar/gauges.c
+msgid "Connections Now…"
+msgstr "いまの通信…"
+
+#: shell/panels/zacmenu.cpp
+msgid "Menu Bar"
+msgstr "メニューバー"
+
+#: shell/panels/zacmenu.cpp
+msgid "Show CPU activity"
+msgstr "CPU の使用状況を表示する"
+
+#: shell/panels/zacmenu.cpp
+msgid "Show network activity"
+msgstr "ネットワークの通信量を表示する"
+
+#: shell/panels/zacmenu.cpp
+msgid "Shows how busy each processor core is, as a bar per core, in the menu bar."
+msgstr "プロセッサのコアごとの使用状況を、コアごとの縦の棒でメニューバーに表示します。"
+
+#: shell/panels/zacmenu.cpp
+msgid ""
+"Shows how much is coming in (↓) and going out (↑) over the network each "
+"second, in the menu bar."
+msgstr "ネットワークで 1 秒間に受信（↓）・送信（↑）した量を、メニューバーに表示します。"

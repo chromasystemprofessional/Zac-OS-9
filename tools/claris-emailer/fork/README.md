@@ -54,6 +54,7 @@ see [`packaging/claris-emailer`](../../packaging/claris-emailer/README.md).
 | `0015-claris-emailer-folder-list.patch` | Window > Folder List: a check item that hides or shows the folder pane and keeps its width. |
 | `0016-claris-emailer-browser-menu.patch` | Window > Browser: brings the main message browser to the front. |
 | `0017-claris-emailer-run-script.patch` | SCRIPTS > Run Script...: choose an executable and run it in its folder; Claws Mail's tools stay below. |
+| `0018-claris-emailer-toolbar-buttons.patch` | Emailer's Find, Connection Log and File Message toolbar actions: Claws Mail's search window, network log, and Move to Folder dialog, with their own artwork names. |
 
 ## Roadmap
 

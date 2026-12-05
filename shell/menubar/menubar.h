@@ -104,23 +104,51 @@ struct mb_item {
 struct mb_menu {
 	char *title;            /* NULL for an icon title */
 	const uint32_t *icon;
+	int icon_w;             /* its width if not MBAR_ICON_W (the CPU gauge) */
 	bool handle;            /* the Application menu's ribbed handle */
 	uint32_t badge;         /* title in white on this colour (mbar_title) */
 	struct mb_item items[MAX_ITEMS];
 	int n;
 	struct plat_text *title_text;
+	/* The title in pieces at fixed places instead (mbar_title's cells),
+	 * owned here: the network gauge. */
+	struct plat_text *cells[MBAR_CELLS];
+	int cell_x[MBAR_CELLS];
+	int n_cells, cells_w;
+	/* The right side's titles the user can move (Option-drag, or just a
+	 * drag for those with no menu): "cpu", "network", "clock", "sticky",
+	 * "keyboard", "input". NULL for the rest. */
+	const char *id;
 };
 
 /* The menus currently on the bar, rebuilt when the front app changes. */
 struct mb_bar {
 	struct mb_menu left[MAX_TITLES];   /* logo menu, then app menus */
 	int n_left;
-	/* clock (no menu), Sticky Keys (no menu), keyboard, input method, Application menu */
-	struct mb_menu right[5];
+	/* the gauges (CPU, network), clock (no menu), Sticky Keys (no menu),
+	 * keyboard, input method, Application menu */
+	struct mb_menu right[7];
 	int n_right;
-	bool has_clock;                    /* right[0] is the clock */
-	struct mbar_title left_titles[MAX_TITLES], right_titles[5];
+	int n_gauges;                      /* how many gauges are on the bar */
+	bool has_clock;
+	struct mbar_title left_titles[MAX_TITLES], right_titles[7];
 };
+
+/* The order of the right side's titles, desktop.conf menubar-order (their
+ * ids, comma separated; one not named stays after the one it followed).
+ * The Application menu stays last (order.c). */
+/* The index of the title with that id on the right, or -1. */
+int menus_right_index(const struct mb_bar *bar, const char *id);
+/* Whether right[i] can be moved. */
+bool menus_movable(const struct mb_bar *bar, int i);
+/* Moves right[from] to where right[to] is (both movable), the titles
+ * between shifting over, and lays the right side out again. */
+void menus_move_right(struct mb_bar *bar, int from, int to, int screen_w);
+/* Writes the right side's order now to menubar-order, keeping the places
+ * of titles not on the bar just now. */
+void menus_save_order(const struct mb_bar *bar);
+/* Puts menus[0..n-1] in that order (stable). */
+void menus_order_right(struct mb_menu *menus, int n);
 
 void menus_rebuild(struct mb_bar *bar, int screen_w);
 /* Clicking the clock flips it between the time and the date. */
@@ -298,6 +326,33 @@ const char *imemenu_title(void);
 void imemenu_add(struct mb_menu *menus, int *n);
 /* Clicks Fcitx's item with this label, once the menu has closed. */
 void imemenu_perform(const char *label);
+
+/* ---- Activity gauges (gauges.c) -------------------------------------------- */
+
+/* Zac Menu Options: desktop.conf menubar-cpu and menubar-network ("true"). */
+bool gauges_cpu_shown(void);
+bool gauges_network_shown(void);
+bool gauges_wanted(void);
+/* Reads /proc again; `seconds` since the last reading. */
+void gauges_tick(double seconds);
+int gauges_cores(void);
+/* The CPU gauge's width for n cores, its bars and their width. */
+int gauges_cpu_width(int n, int *columns, int *bar);
+/* Whether the gauges would look different from when this last said so
+ * (the bars' heights and colours, the figures): if not, the bar is not
+ * redrawn that second. */
+bool gauges_changed(void);
+/* desktop.conf changed: whether each is on, read again. */
+void gauges_reread_settings(void);
+/* A CPU bar's colour (ARGB): blue to 50% busy, yellow to 80%, red above. */
+uint32_t gauges_cpu_color(double busy);
+double gauges_core_load(int core);
+void gauges_network_rates(double *in, double *out);
+/* The gauges that are on, as menus at the left of the right side; how many. */
+int gauges_add(struct mb_menu *menus, int *n);
+/* Only the gauges redrawn, from the last reading; false if the bar must be
+ * built again instead (one was turned on or off). */
+bool menus_refresh_gauges(struct mb_bar *bar, int screen_w);
 
 /* hints.c: Hint Bubbles over the menu bar's menus. */
 #define HINT_TAIL_W 12 /* the tail's length */

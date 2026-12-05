@@ -134,8 +134,9 @@ This page is what's true now and what's next. What changed and when is in
   the Classic Applications prompt installs the workspace automatically.
   Claris Emailer also has a Claws Mail fork for its menu bar, Folder menu,
   Setup menu with a Signatures manager, Mail, File, Edit and Window menus,
-  scheduled sending of queued mail, a Connection Status window, Mercury
-  splash, About artwork and Address Book card view with group cards
+  scheduled sending of queued mail, a Connection Status window, Emailer's
+  11-button large icon-only toolbar, Mercury splash, About artwork and
+  Address Book card view with group cards
   (`zacos9-claris-emailer`, built from `tools/claris-emailer/fork`); the
   release workflow publishes it with the tagged release assets, it is part
   of the regular ISO and Software Update package sets, and Classic
