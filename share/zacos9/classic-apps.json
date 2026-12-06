@@ -56,6 +56,23 @@
       },
       "prompt": "Claris Emailer 2.0 is installed in Old Dog. Set up the native Claris Emailer workspace in your Applications folder?",
       "setup": "/usr/share/zacos9/tools/claris-emailer/install-claris-emailer.sh"
+    },
+    {
+      "id": "appleworks",
+      "match": {
+        "name": "AppleWorks"
+      },
+      "native": {
+        "name": "AppleWorks Workspace",
+        "desktop": "appleworks-workspace",
+        "paths": [
+          "~/.local/bin/appleworks",
+          "/usr/lib/zacos9/appleworks/bin/appleworks"
+        ],
+        "package": "zacos9-appleworks"
+      },
+      "prompt": "AppleWorks is installed in Old Dog. Set up the native AppleWorks workspace in your Applications folder?",
+      "setup": "/usr/share/zacos9/tools/appleworks/install-appleworks.sh"
     }
   ]
 }

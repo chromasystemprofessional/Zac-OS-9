@@ -60,7 +60,10 @@ folders are reported as 1.0 and are not offered.  Set Up uses the installed
 `zacos9-claris-emailer` package (the ISO and Software Update carry it) or
 downloads it from the release if it is missing, then builds a Claws Mail
 profile from Emailer's icons, toolbar words and splash colours, described in
-[Claris Emailer 2.0](claris-emailer.md).
+[Claris Emailer 2.0](claris-emailer.md).  The AppleWorks adapter is offered
+for an installed AppleWorks 5 or 6 folder or an `AppleWorks_6.sit` /
+`AppleWorks(5.0.4).sit` installer archive, and builds the LibreOffice
+workspace described in [AppleWorks Workspace](appleworks.md).
 
 `package` names the native replacement's Debian package.  The adapter
 downloads and installs that package when the native application is missing;

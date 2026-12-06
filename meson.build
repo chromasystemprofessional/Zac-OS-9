@@ -102,10 +102,21 @@ test('claris-emailer-fork', find_program('python3'),
   args: [files('tests/tools/test_claris_emailer_fork.py'),
     meson.project_source_root()])
 
-# Classic Applications catalog: Claris Emailer 1.x/2.x version detection.
+# Classic Applications catalog: Claris Emailer 1.x/2.x version detection,
+# plus AppleWorks installed and installer-archive detection.
 test('classic-apps', find_program('python3'),
   args: [files('tests/tools/test_classic_apps.py'),
     meson.project_source_root()])
+
+# The AppleWorks LibreOffice interface settings merge without losing others.
+test('configure-profile', find_program('python3'),
+  args: [files('tests/tools/test_configure_profile.py'),
+    meson.project_source_root() / 'tools' / 'appleworks' / 'configure-profile.py'])
+
+# AppleWorks/ClarisWorks input discovery and target naming.
+test('convert-appleworks', find_program('python3'),
+  args: [files('tests/tools/test_convert_appleworks.py'),
+    meson.project_source_root() / 'tools' / 'appleworks' / 'convert-appleworks.py'])
 
 # The HFS/HFS+ reader behind the Theme Installer's System Folder copy.
 test('mac-hfs', find_program('python3'),
@@ -144,6 +155,17 @@ install_data('share/zacos9/classic-apps.json',
 
 install_data('tools/classic/classic-apps.py',
   install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'classic',
+  install_mode: 'rwxr-xr-x')
+
+install_data(
+  'tools/appleworks/appleworks-starting-points.py',
+  'tools/appleworks/aw-assets.py',
+  'tools/appleworks/configure-profile.py',
+  'tools/appleworks/convert-appleworks.py',
+  'tools/appleworks/install-appleworks.sh',
+  'tools/appleworks/make-default-template.py',
+  'tools/appleworks/make-document-template.py',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'appleworks',
   install_mode: 'rwxr-xr-x')
 
 install_data('tools/ai9/install-illustrator9.sh',
