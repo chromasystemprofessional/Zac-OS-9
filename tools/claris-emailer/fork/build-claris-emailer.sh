@@ -54,6 +54,9 @@ say "Configuring for $PREFIX"
 say "Building"
 make -j"$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 make install
+# .la files are libtool build records, not loadable plugins; Claws' plugin
+# chooser would list them beside the .so files.
+find "$PREFIX" -name '*.la' -delete
 
 BIN=$PREFIX/bin/claws-mail
 [ -x "$BIN" ] || die "the build did not install $BIN"
