@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-01. Latest release: **1.18.45**
+Updated: 2026-12-05. Latest release: **1.18.45**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -123,12 +123,13 @@ This page is what's true now and what's next. What changed and when is in
   rather than a ZacOS release. The Illustrator 9 workspace is no longer an
   Extras item; Classic Applications installs it itself.
 - **Native Classic app workspaces** set up Illustrator 9 in Inkscape-AI9,
-  Photoshop 6 in GIMP 3, and Claris Emailer 2.0 in Claws Mail from the user's
-  own Adobe or Claris installation, through the generic Classic Applications
-  catalog, registry and bridge
+  Photoshop 6 in GIMP 3, Claris Emailer 2.0 in Claws Mail, and AppleWorks 5
+  or 6 in LibreOffice from the user's own installation, through the generic
+  Classic Applications catalog, registry and bridge
   ([Classic applications](docs/classic-apps.md),
   [Illustrator 9](docs/illustrator9.md), [Photoshop 6](docs/photoshop6.md),
-  [Claris Emailer](docs/claris-emailer.md)).
+  [Claris Emailer](docs/claris-emailer.md),
+  [AppleWorks](docs/appleworks.md)).
   The Inkscape-AI9 fork is published with its source and package at
   [inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9);
   the Classic Applications prompt installs the workspace automatically.
@@ -167,6 +168,22 @@ Special ▸ Folders…. Front Desk sessions keep The Collar, and the panel's
 tabs, icons and pages click with ZacOS's original sounds. The save-location
 enforcement through the file chooser portal is still to come
 ([Front Desk](docs/frontdesk.md)).
+
+**AppleWorks Workspace**: a LibreOffice profile and Starting Points shell for
+AppleWorks 5 or 6, using the user's own splash, button bars, icons and
+templates. The installer reads an installed or extracted AppleWorks in Old
+Dog, an `AppleWorks_6.sit` in `~/Classic`, or the Macintosh HD image; the
+workspace opens Writer, Calc, Base, Draw and Impress from an AppleWorks-shaped
+window. `.cwk` documents import through LibreOffice's libmwaw filter and the
+converter writes matching ODF files or PDFs; all 36 AppleWorks 6 Starting
+Points templates convert. The profile uses Single Toolbar mode, light Colibre
+icons, a Letter/one-inch/Helvetica Writer default template and AppleWorks
+menu bars, and New Document opens a Writer page with live Spreadsheet,
+Database (list), Drawing, Painting and Presentation frames. **Tools >
+Frames** inserts or deletes those frames. Database is still a Calc list
+because Base cannot be embedded. `.cwk` round-trip saving remains open; a
+text-only writer was prototyped, but Classic AppleWorks 6 rejects its output
+([AppleWorks](docs/appleworks.md)).
 
 **Themes**: the Appearance panel's Themes tab has **New Theme…** and **Edit
 Theme…**, and the built-in **Silver Coat Dark** alongside Silver Coat. The
@@ -279,10 +296,23 @@ are drafted, to be posted as "good first issue"s:
 
 All of them are [on GitHub](https://github.com/chromasystemprofessional/Zac-OS-9/issues).
 
-- [#136](https://github.com/chromasystemprofessional/Zac-OS-9/issues/136):
-  the remaining language work.
+- [#298](https://github.com/chromasystemprofessional/Zac-OS-9/issues/298):
+  Claris Emailer layout follow-ups: the HTML viewer and the plugin list.
+- [#295](https://github.com/chromasystemprofessional/Zac-OS-9/issues/295):
+  the Platinum theme report needs a reproduction.
+- [#288](https://github.com/chromasystemprofessional/Zac-OS-9/issues/288):
+  the last accepted ZacOS 9 JA feature, the Security panel.
+- [#234](https://github.com/chromasystemprofessional/Zac-OS-9/issues/234):
+  the GeForce 9400M `events_unbound` worker; `zacos9-gpu-report` is in
+  place, waiting for the reporter's hardware.
+- [#173](https://github.com/chromasystemprofessional/Zac-OS-9/issues/173):
+  the remaining theme title-bar and widget drawing.
+- [#171](https://github.com/chromasystemprofessional/Zac-OS-9/issues/171):
+  the remaining theme frame corners; inactive rails and the small grow box
+  are fixed.
 - [#86](https://github.com/chromasystemprofessional/Zac-OS-9/issues/86):
-  video instability with multiple monitors on multiple graphics cards.
+  video instability with multiple monitors on multiple graphics cards;
+  needs hardware to test the fallback.
 
 ## Known gaps
 

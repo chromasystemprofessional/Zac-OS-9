@@ -32,6 +32,25 @@ NON_APPS = {
 # images, archives and logs out of the application catalog.
 NON_APP_SUFFIXES = (".img", ".sit", ".bin", ".pdf", ".rtf", ".txt", ".log")
 
+# A user may have the installer archive in Classic instead of an installed
+# copy.  The AppleWorks adapter can unpack these, so the catalog offers the
+# workspace for them too.
+INSTALLERS = {
+    "AppleWorks_6.sit": ("AppleWorks 6", "6"),
+    "AppleWorks(5.0.4).sit": ("AppleWorks 5", "5"),
+}
+
+
+def installer_for(name):
+    installed = INSTALLERS.get(name)
+    if installed:
+        return installed
+    lower = name.casefold()
+    if lower.endswith(".sit") and lower.startswith("appleworks"):
+        version = "6" if "6" in lower else "5" if "5" in lower else ""
+        return (f"AppleWorks {version}".strip(), version)
+    return None
+
 
 def is_app_name(name):
     if name in NON_APPS:
@@ -72,7 +91,17 @@ def host_apps():
         if not root.is_dir():
             continue
         for entry in sorted(root.iterdir()):
-            if not entry.is_dir() or entry in seen:
+            if entry in seen:
+                continue
+            if entry.is_file():
+                installed = installer_for(entry.name)
+                if installed:
+                    seen.add(entry)
+                    out.append({"name": installed[0], "path": str(entry),
+                                "version": installed[1],
+                                "source": "installer"})
+                continue
+            if not entry.is_dir():
                 continue
             if not (entry / ".rsrc").is_dir():
                 continue
