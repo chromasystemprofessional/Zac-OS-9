@@ -13,6 +13,9 @@ QString desktopPatternName(int index);
 int desktopPatternFind(const QString &id);
 bool desktopPatternAvailable(const QString &id);
 void desktopPatternFill(pl_canvas *canvas, int index, int x0, int y0, int x1, int y1);
+/* A preview of the tile: centred when it is larger than the preview, tiled
+ * when smaller. Used by the Appearance panel's swatch and theme cards. */
+void desktopPatternPreview(pl_canvas *canvas, int index, int x0, int y0, int w, int h);
 QStringList desktopPatternErrors();
 void watchDesktopPatterns(QObject *owner, std::function<void()> changed);
 QString desktopWallpaperFolder();

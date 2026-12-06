@@ -12,7 +12,7 @@ extern "C" {
 #define PL_LOGO_H 15
 const uint32_t *logo_pixels(void);
 /* The menu-bar logo from the active theme's menu-icon.png when it supplies
- * one, else the built-in Happy Zac. Same 20×15 ARGB layout. */
+ * one, else the built-in rainbow paw. Same 20×15 ARGB layout. */
 const uint32_t *logo_pixels_themed(void);
 
 /* High-quality logo: 64×64 ARGB with full per-pixel alpha, for startup/installer. */
