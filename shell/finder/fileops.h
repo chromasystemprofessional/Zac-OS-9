@@ -18,9 +18,10 @@ class QDropEvent;
  * Shows a responsive Platinum progress dialog with Stop for the batch.
  * Stop keeps completed items and rolls back the current incomplete copy.
  * Returns the folders whose contents changed; conflicts are reported and
- * never overwrite existing items. */
+ * never overwrite existing items. `made` receives the names the items
+ * were given at the destination, in the order they were transferred. */
 QStringList transferItems(const QStringList &paths, const QString &destDir, bool forceCopy,
-	bool *finished = nullptr);
+	bool *finished = nullptr, QStringList *made = nullptr);
 /* `suffix` follows the name (Make Alias: " alias"; Favorites: none). */
 QString createAlias(const QString &target, const QString &destDir, const QString &name,
 	const QString &suffix = QStringLiteral(" alias"));
@@ -62,7 +63,7 @@ QStringList draggedPaths(const QMimeData *mime);
 /* Drop onto `target` (a folder, the disk or the Trash item) or, with
  * target == nullptr, into `folder`. Notifies the Finder of changes.
  * `placed` (before the folder is shown again) may say where newly made
- * aliases go. */
+ * aliases and transferred items go. */
 void dropItems(QDropEvent *e, const Item *target, const QString &folder,
 	const std::function<void(const QString &into, const QStringList &made)> &placed = {});
 /* Text, a picture or links dragged in from another program (clippings.h). */

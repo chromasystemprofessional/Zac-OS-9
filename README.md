@@ -50,6 +50,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.47 keeps desktop icons in place and adds Security:** the Sniffer
+  keeps every icon where it was put across restarts, and a file dragged from
+  a folder lands where it is dropped on the desktop. The Security control
+  panel turns on WhiteGate's firewall (with ad and tracker blocking) and
+  ClamAV's virus check, each installed only when it is turned on.
 - **1.18.46 release art and desktop work:** the boot screen is a chrome-and-
   rainbow Happy Zac coin, the Happy Zac outline is the new default desktop
   pattern (Pewter remains available), and the Zac menu uses a horizontal

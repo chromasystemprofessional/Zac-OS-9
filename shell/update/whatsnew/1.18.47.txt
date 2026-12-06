@@ -1,0 +1,16 @@
+What's new in ZacOS 9 1.18.47
+
+- Desktop icons keep the places you put them after a restart. Earlier
+  versions could move saved places off the screen; this one brings those
+  icons back once.
+- A file dragged from a folder onto the desktop lands where you let it go,
+  instead of in the next free spot at the side.
+- Security is a new control panel. Firewall turns WhiteGate on or off,
+  chooses how it protects (ask the first time an app connects, strict, or
+  record only), blocks ads and trackers, and opens the WhiteGate window.
+  Virus Check scans files that arrive in Downloads with ClamAV, scans a
+  folder on demand, keeps a quarantine, and updates the virus database.
+- Neither WhiteGate nor ClamAV is installed with ZacOS. Turning either on
+  installs it: WhiteGate in the version this ZacOS expects, checked
+  against its SHA-256, or ClamAV from Debian's archive. Help > Security and
+  WhiteGate explains both, and the Privacy page lists their connections.

@@ -98,6 +98,21 @@ Desktop::Desktop() {
 	m_renameTimer.setSingleShot(true);
 	m_renameTimer.callOnTimeout([this] { beginRename(m_renameItem); });
 	m_state = FolderState::load(folderPath());
+	/* A place outside the layout it was saved on is no place on any
+	 * screen. Versions that followed a wrong screen size wrote such
+	 * places; let those icons take free cells again, and remember where
+	 * they land once the real size is known. */
+	if (m_state.iconsLayout.isValid()) {
+		for (auto it = m_state.icons.begin(); it != m_state.icons.end();) {
+			const QPoint p = *it;
+			if (p.x() < 0 || p.x() > m_state.iconsLayout.width() - PL_ICON_LARGE ||
+					p.y() < MBAR_HEIGHT || p.y() > m_state.iconsLayout.height() - PL_ICON_LARGE) {
+				it = m_state.icons.erase(it);
+			} else {
+				++it;
+			}
+		}
+	}
 	/* The startup disk shows the Macintosh view of this computer: a
 	 * System Folder, Applications and Documents. Debian's own hierarchy
 	 * is untouched underneath, and appears as a second disk when the
@@ -417,24 +432,17 @@ void Desktop::reload() {
  * where they were put. */
 void Desktop::followScreenSize() {
 	const QSize now = size();
-	if (now.width() <= 0 || now.height() <= 0 || m_state.icons.isEmpty()) {
+	if (now.width() <= 0 || now.height() <= 0) {
 		return;
 	}
-	QSize was = m_state.iconsLayout;
-	if (!was.isValid()) {
-		int w = 0, h = 0;
-		if (m_disk && m_state.icons.contains(m_disk->key())) {
-			w = m_state.icons.value(m_disk->key()).x() + ICON_MARGIN_RIGHT + PL_ICON_LARGE;
-		}
-		if (m_trash && m_state.icons.contains(m_trash->key())) {
-			const QPoint t = m_state.icons.value(m_trash->key());
-			h = t.y() + ICON_MARGIN_BOTTOM + PL_ICON_LARGE + 16;
-			if (w == 0) {
-				w = t.x() + ICON_MARGIN_RIGHT + PL_ICON_LARGE;
-			}
-		}
-		was = QSize(w > 0 ? w : now.width(), h > 0 ? h : now.height());
+	if (!m_state.iconsLayout.isValid()) {
+		/* Places saved before the size was kept stay as they are; this is
+		 * the size the next change is measured from. */
+		m_state.iconsLayout = now;
+		m_state.save(folderPath());
+		return;
 	}
+	const QSize was = m_state.iconsLayout;
 	if (was != now) {
 		const int dx = now.width() - was.width(), dy = now.height() - was.height();
 		for (auto it = m_state.icons.begin(); it != m_state.icons.end(); ++it) {
@@ -447,8 +455,6 @@ void Desktop::followScreenSize() {
 			}
 			*it = p;
 		}
-	}
-	if (m_state.iconsLayout != now) {
 		m_state.iconsLayout = now;
 		m_state.save(folderPath());
 	}
@@ -475,7 +481,9 @@ std::function<QPoint(int)> Desktop::gridSlot(int *slotCount) const {
 void Desktop::placeIcons() {
 	const int right = width() - ICON_MARGIN_RIGHT - PL_ICON_LARGE;
 	const QPoint trashHome(right, height() - ICON_MARGIN_BOTTOM - PL_ICON_LARGE - 16);
-	followScreenSize();
+	if (m_sized) {
+		followScreenSize();
+	}
 	QHash<QString, QPoint> placed = m_state.icons;
 	QSet<QString> offScreen;
 	/* A place that is off the screen now (the screen got smaller: another
@@ -545,7 +553,7 @@ void Desktop::placeIcons() {
 	/* Every icon keeps the place it now has: a refresh, a new file or a
 	 * drag only fills free cells; it never reflows the icons around one
 	 * that moved. Kept arranged, the files stay in that order instead. */
-	if (width() > 0 && height() > 0) {
+	if (m_sized && width() > 0 && height() > 0) {
 		bool changed = false;
 		for (Item *item : items) {
 			if (o.arrangement == IconArrangement::KeepArranged && !isFixed(item)) {
@@ -641,7 +649,17 @@ void Desktop::itemRenamed(const QString &from, const QString &to) {
 	}
 }
 
+void Desktop::showEvent(QShowEvent *) {
+	/* A screen the size of Qt's default widget sends no resize event; the
+	 * desktop is at its screen's size all the same. */
+	if (!m_sized && screen() && size() == screen()->size()) {
+		m_sized = true;
+		placeIcons();
+	}
+}
+
 void Desktop::resizeEvent(QResizeEvent *) {
+	m_sized = true;
 	placeIcons();
 	update();
 }
@@ -1036,21 +1054,22 @@ void Desktop::dropEvent(QDropEvent *e) {
 		return;
 	}
 	dropItems(e, target, folderPath(),
-		[this, drop = e->position().toPoint()](const QString &into, const QStringList &made) {
-			if (QDir(into) != QDir(folderPath())) {
+		[self = QPointer<Desktop>(this), drop = e->position().toPoint()]
+		(const QString &into, const QStringList &made) {
+			if (!self || QDir(into) != QDir(self->folderPath())) {
 				return;
 			}
-			/* An alias dropped on the Desktop stays where it was let go,
-			 * as a Mac's icons did: clear of nothing in particular, and
+			/* A file or alias dropped on the Desktop stays where it was let
+			 * go, as a Mac's icons did: clear of nothing in particular, and
 			 * movable afterwards like any other. */
 			QPoint p = drop - QPoint(PL_ICON_LARGE / 2, PL_ICON_LARGE / 2);
-			p.setX(std::clamp(p.x(), 0, width() - PL_ICON_LARGE));
-			p.setY(std::clamp(p.y(), MBAR_HEIGHT, height() - PL_ICON_LARGE - 16));
+			p.setX(std::clamp(p.x(), 0, self->width() - PL_ICON_LARGE));
+			p.setY(std::clamp(p.y(), MBAR_HEIGHT, self->height() - PL_ICON_LARGE - 16));
 			for (const QString &name : made) {
-				m_state.icons.insert(name, p);
+				self->m_state.icons.insert(QFileInfo(name).fileName(), p);
 				p += QPoint(0, PL_ICON_LARGE + 24);
 			}
-			m_state.save(folderPath());
+			self->m_state.save(self->folderPath());
 		});
 	Finder::instance().dragEnded();
 }
