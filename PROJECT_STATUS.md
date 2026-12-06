@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-01. Latest release: **1.18.45**
+Updated: 2026-12-05. Latest release: **1.18.45**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -296,10 +296,23 @@ are drafted, to be posted as "good first issue"s:
 
 All of them are [on GitHub](https://github.com/chromasystemprofessional/Zac-OS-9/issues).
 
-- [#136](https://github.com/chromasystemprofessional/Zac-OS-9/issues/136):
-  the remaining language work.
+- [#298](https://github.com/chromasystemprofessional/Zac-OS-9/issues/298):
+  Claris Emailer layout follow-ups: the HTML viewer and the plugin list.
+- [#295](https://github.com/chromasystemprofessional/Zac-OS-9/issues/295):
+  the Platinum theme report needs a reproduction.
+- [#288](https://github.com/chromasystemprofessional/Zac-OS-9/issues/288):
+  the last accepted ZacOS 9 JA feature, the Security panel.
+- [#234](https://github.com/chromasystemprofessional/Zac-OS-9/issues/234):
+  the GeForce 9400M `events_unbound` worker; `zacos9-gpu-report` is in
+  place, waiting for the reporter's hardware.
+- [#173](https://github.com/chromasystemprofessional/Zac-OS-9/issues/173):
+  the remaining theme title-bar and widget drawing.
+- [#171](https://github.com/chromasystemprofessional/Zac-OS-9/issues/171):
+  the remaining theme frame corners; inactive rails and the small grow box
+  are fixed.
 - [#86](https://github.com/chromasystemprofessional/Zac-OS-9/issues/86):
-  video instability with multiple monitors on multiple graphics cards.
+  video instability with multiple monitors on multiple graphics cards;
+  needs hardware to test the fallback.
 
 ## Known gaps
 

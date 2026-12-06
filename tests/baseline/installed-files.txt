@@ -27,6 +27,7 @@
 {prefix}/bin/zacos9-finder
 {prefix}/bin/zacos9-finder-ctl
 {prefix}/bin/zacos9-fontsettings
+{prefix}/bin/zacos9-gpu-report
 {prefix}/bin/zacos9-help
 {prefix}/bin/zacos9-inhibit
 {prefix}/bin/zacos9-installer
