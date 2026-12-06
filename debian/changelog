@@ -1,3 +1,12 @@
+zacos9 (1.18.49) trixie; urgency=medium
+
+  * A transition release for computers whose updater is older than 1.18.30:
+    the GitHub release is one package carrying 1.18.48's desktop, so Fetch
+    Updates can install it where the split packages fail with "[no choices]".
+    No other changes; the next release returns to the split layout.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 15:30:00 -0500
+
 zacos9 (1.18.48) trixie; urgency=medium
 
   * Classic Applications can now set up a HyperCard 2.4 workspace from the
