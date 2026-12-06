@@ -1,0 +1,19 @@
+What's new in ZacOS 9 1.18.46
+
+- New Copland release art: a chrome-and-rainbow Happy Zac boot coin, the
+  Happy Zac outline as the default desktop pattern (Pewter is still in
+  Appearance > Desktop), and a horizontal rainbow paw in the Zac menu.
+- The Mac OS 9 Standard File dialog opens in the session's language.
+- Font Manager chooses which installed fonts programs see, style by style;
+  Appearance sets the system and Terminal fonts.
+- The menu bar has CPU and network gauges and a Japanese input-method menu.
+- AppleWorks opens in a native LibreOffice workspace; printing can convert
+  PostScript to PDF.
+- Japanese localisation reaches the control panels, accessories, Sniffer and
+  Software.
+- zacos9-gpu-report gathers graphics and worker diagnostics; the 9400M worker
+  fix is included.
+- Fixes: inactive window rails and grow box, desktop icons keeping their
+  corner when the screen changes, Sniffer Mac-disk refreshes, xdg-open
+  returning after the browser starts, and Fcitx no longer starting Xwayland
+  at login.

@@ -50,6 +50,13 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.46 release art and desktop work:** the boot screen is a chrome-and-
+  rainbow Happy Zac coin, the Happy Zac outline is the new default desktop
+  pattern (Pewter remains available), and the Zac menu uses a horizontal
+  rainbow paw. The same release adds the Mac OS 9 Standard File dialog,
+  Font Manager, menu-bar CPU and network gauges with a Japanese input-method
+  menu, a native AppleWorks workspace, PostScript-to-PDF printing, and a
+  broad Japanese localisation pass.
 - **Claris Emailer 2.0** is a Claws Mail fork with Emailer's menu bar, Folder
   and Setup windows, Mercury splash, card-file Address Book with group cards,
   About artwork, a Signatures manager and scheduled queued-mail sending.  It
