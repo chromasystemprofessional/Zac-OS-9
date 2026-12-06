@@ -1,3 +1,12 @@
+zacos9 (1.18.48) trixie; urgency=medium
+
+  * Classic Applications can now set up a HyperCard 2.4 workspace from the
+    user's own HyperCard 2.4.1 installation or installer image. It copies
+    the Home, Help, Tour and stack folders into ZacCard and puts a
+    HyperCard 2.4 Workspace in Applications. No Apple software is included.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 14:22:27 -0500
+
 zacos9 (1.18.47) trixie; urgency=medium
 
   * Desktop icons keep the places you put them after a restart. Earlier
