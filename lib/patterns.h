@@ -22,6 +22,9 @@ int pl_pattern_find(const char *id);
 /* One tile's size; the pattern repeats from (0, 0). */
 void pl_pattern_size(int index, int *w, int *h);
 void pl_pattern_fill(struct pl_canvas *c, int index, int x0, int y0, int x1, int y1);
+/* A w x h preview of the tile: its centre when the tile is larger, tiled
+ * from (0, 0) when it is smaller. */
+void pl_pattern_preview(struct pl_canvas *c, int index, int x0, int y0, int w, int h);
 
 #ifdef __cplusplus
 }

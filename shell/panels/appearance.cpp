@@ -902,8 +902,7 @@ void AppearancePanel::paintDesktopTab(pl_canvas *c) {
 		pl_vline(c, px0 - 1, py0 - 1, py0 + size, GRAY(0x8));
 		pl_hline(c, px0, px0 + size, py0 + size, C_WHITE);
 		pl_vline(c, px0 + size, py0, py0 + size, C_WHITE);
-		desktopPatternFill(c, std::max(0, m_patterns.state.selected), px0, py0, px0 + size - 1,
-			py0 + size - 1);
+		desktopPatternPreview(c, std::max(0, m_patterns.state.selected), px0, py0, size, size);
 	}
 	const int wx0 = MID + 20 + 158, wy0 = ITEM_TOP + 1;
 	const QStringList modes{ "fit", "fill", "stretch", "center", "tile" };
@@ -1276,7 +1275,7 @@ static void paintThemeCard(pl_canvas *c, int x, int y, int index, bool selected)
 	if (values.value("background") == "wallpaper" && wall >= 0) {
 		desktopWallpaperFill(c, wall, mode, bx0, by0, bx1, by1);
 	} else if (pat >= 0) {
-		desktopPatternFill(c, pat, bx0, by0, bx1, by1);
+		desktopPatternPreview(c, pat, bx0, by0, bx1 - bx0 + 1, by1 - by0 + 1);
 	} else if (wall >= 0) {
 		desktopWallpaperFill(c, wall, mode, bx0, by0, bx1, by1);
 	} else {
