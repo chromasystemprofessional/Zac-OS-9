@@ -34,3 +34,7 @@ if host_machine.cpu_family() == 'x86_64' and import('fs').exists('/usr/lib/crt0-
 endif
 test('intel-graphics', find_program('python3'),
   args: [files('../tests/hardware/test_intel_graphics.py'), files('intel-graphics/zacos9-intel-graphics')])
+install_data('zacos9-gpu-report',
+  install_dir: get_option('bindir'), install_mode: 'rwxr-xr-x')
+test('gpu-report', find_program('python3'),
+  args: [files('../tests/hardware/test_gpu_report.py'), files('zacos9-gpu-report')])

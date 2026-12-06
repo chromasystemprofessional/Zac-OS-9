@@ -1,0 +1,163 @@
+#!/bin/sh
+# zacos9-gpu-report: collect a graphics and CPU-worker report for a bug.
+#
+# The report stays on this computer unless the person sends it. It names
+# the kernel, graphics devices and driver, the session's rendering
+# variables, the events_unbound kworkers and their stacks, the ACPI GPE
+# counters and the recent DRM and session log lines.
+#
+# ZACOS9_PROC and ZACOS9_SYSFS are for tests.
+
+set -u
+
+umask 077
+proc=${ZACOS9_PROC:-/proc}
+sysfs=${ZACOS9_SYSFS:-/sys}
+
+usage() {
+	cat <<'EOF'
+Usage: zacos9-gpu-report [FILE]
+
+Collects a graphics and processor report for a ZacOS 9 problem report.
+With FILE, writes the report there; without it, prints to the screen.
+
+It includes the kernel, graphics devices, session rendering settings,
+events_unbound worker stacks, ACPI GPE counters and recent DRM and
+session log lines. Nothing is sent anywhere. Read it before sharing it.
+EOF
+}
+
+section() {
+	printf '\n===== %s =====\n' "$1"
+}
+
+case ${1:-} in
+-h|--help)
+	usage
+	exit 0
+	;;
+esac
+if [ $# -gt 1 ]; then
+	usage >&2
+	exit 2
+fi
+
+out=${1:-}
+if [ -n "$out" ]; then
+	if ! : >"$out" 2>/dev/null; then
+		printf 'zacos9-gpu-report: cannot write %s\n' "$out" >&2
+		exit 2
+	fi
+	printf 'Writing report to %s\n' "$out" >&2
+	exec >>"$out" 2>&1
+fi
+
+printf 'ZacOS 9 graphics and CPU report\n'
+printf 'Generated: %s\n' "$(date 2>/dev/null || echo unknown)"
+printf 'This report stays on this computer unless you send it. Read it before sharing.\n'
+
+section "System"
+uname -a 2>/dev/null || true
+if [ -r /etc/os-release ]; then
+	# shellcheck disable=SC1091
+	. /etc/os-release
+	printf '%s\n' "${PRETTY_NAME:-ZacOS 9}"
+fi
+if command -v dpkg-query >/dev/null 2>&1; then
+	dpkg-query -W -f='zacos9 ${Version}\n' zacos9 2>/dev/null || true
+fi
+
+section "Session"
+if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ] &&
+		command -v sudo >/dev/null 2>&1; then
+	# The whole report may have been started with sudo to read the
+	# worker stacks; take the session variables from the person, not root.
+	sudo -u "$SUDO_USER" env 2>/dev/null
+else
+	env 2>/dev/null
+fi |
+	grep -E '^(XDG_SESSION_TYPE|WAYLAND_DISPLAY|DISPLAY|DESKTOP_SESSION|XDG_CURRENT_DESKTOP|WLR_[A-Z_]*|ZACOS9_[A-Z_]*)=' |
+	sort || true
+
+section "Processes"
+ps -eLo pid,comm,pcpu --sort=-pcpu 2>/dev/null | head -15 || true
+if command -v pgrep >/dev/null 2>&1; then
+	printf '\nzacos9-wm:\n'
+	pgrep -a zacos9-wm 2>/dev/null || printf 'not running\n'
+fi
+
+section "Graphics devices"
+if command -v lspci >/dev/null 2>&1; then
+	lspci -nnk 2>/dev/null |
+		grep -A3 -E 'VGA compatible|3D controller|Display controller' || true
+else
+	printf 'lspci is not installed.\n'
+fi
+for card in "$sysfs"/class/drm/card[0-9]*; do
+	[ -e "$card" ] || continue
+	printf '\n%s: ' "${card##*/}"
+	if [ -r "$card/status" ]; then
+		cat "$card/status"
+	else
+		printf 'unknown\n'
+	fi
+	if [ -r "$card/device/uevent" ]; then
+		grep -E '^(DRIVER|PCI_ID|PCI_SUBSYS_ID)=' "$card/device/uevent" || true
+	fi
+done
+
+section "ACPI GPE counters"
+if [ -d "$sysfs/firmware/acpi/interrupts" ]; then
+	for f in "$sysfs"/firmware/acpi/interrupts/gpe*; do
+		[ -r "$f" ] || continue
+		count=$(awk 'NR == 1 { print $1 }' "$f" 2>/dev/null)
+		[ -n "$count" ] && printf '%s %s\n' "${f##*/}" "$count"
+	done | sort -k2 -nr | head -10
+else
+	printf 'No ACPI GPE counters.\n'
+fi
+
+section "events_unbound workers"
+workers=
+for dir in "$proc"/[0-9]*; do
+	[ -r "$dir/comm" ] || continue
+	comm=$(cat "$dir/comm" 2>/dev/null) || continue
+	case $comm in
+	*events_unbound*)
+		workers="$workers ${dir##*/}"
+		;;
+	esac
+done
+if [ -z "$workers" ]; then
+	printf 'No events_unbound kworker is running.\n'
+else
+	for pid in $workers; do
+		comm=$(cat "$proc/$pid/comm" 2>/dev/null || printf 'unknown')
+		printf '\n%s (%s)\n' "$pid" "$comm"
+		if [ -r "$proc/$pid/stack" ]; then
+			cat "$proc/$pid/stack" 2>/dev/null || true
+		elif command -v sudo >/dev/null 2>&1; then
+			sudo -n cat "$proc/$pid/stack" 2>/dev/null ||
+				printf 'Run: sudo cat %s/%s/stack\n' "$proc" "$pid"
+		else
+			printf 'Run as root: cat %s/%s/stack\n' "$proc" "$pid"
+		fi
+	done
+fi
+
+section "Recent graphics kernel messages"
+if command -v journalctl >/dev/null 2>&1; then
+	journalctl -b -k --no-pager 2>/dev/null |
+		grep -iE 'nouveau|drm|amdgpu|i915|xe ' | tail -30 || true
+else
+	printf 'journalctl is not installed.\n'
+fi
+
+section "Session log"
+if command -v journalctl >/dev/null 2>&1; then
+	journalctl -b -u zacos9-session --no-pager 2>/dev/null | tail -40 || true
+else
+	printf 'journalctl is not installed.\n'
+fi
+
+printf '\n===== End of report =====\n'
