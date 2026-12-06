@@ -1,0 +1,5 @@
+Classic Applications can now set up a HyperCard 2.4 workspace. It reads
+your own HyperCard 2.4.1 installation, or the HyperCard241.img_.sit
+installer you already have, and copies the Home, Help, Tour and stack folders
+into ZacCard. A HyperCard 2.4 Workspace then appears in Applications. No
+Apple software is included.

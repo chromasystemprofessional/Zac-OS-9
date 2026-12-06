@@ -50,6 +50,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.48 adds the HyperCard 2.4 workspace:** Classic Applications finds
+  HyperCard 2.4.1 in Old Dog or its installer image, extracts the user's own
+  Home, Help, Tour and stack folders, and sets up ZacCard with them in
+  Applications. No Apple software is included. See
+  [HyperCard 2.4](docs/hypercard2.md).
 - **1.18.47 keeps desktop icons in place and adds Security:** the Sniffer
   keeps every icon where it was put across restarts, and a file dragged from
   a folder lands where it is dropped on the desktop. The Security control

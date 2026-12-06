@@ -39,6 +39,25 @@
       "setup": "/usr/share/zacos9/tools/photoshop6/install-photoshop6.sh"
     },
     {
+      "id": "hypercard-2",
+      "match": {
+        "name": "HyperCard",
+        "version": "2.4"
+      },
+      "native": {
+        "name": "HyperCard 2.4 Workspace",
+        "desktop": "hypercard2-workspace",
+        "paths": [
+          "~/.local/bin/hypercard2",
+          "/usr/bin/zacos9-zaccard"
+        ],
+        "package": "zacos9-extra-zaccard",
+        "ready": "~/.local/share/zacos9/hypercard2/ready"
+      },
+      "prompt": "HyperCard 2.4 is installed in Old Dog. Set up the native HyperCard 2.4 workspace in your Applications folder?",
+      "setup": "/usr/share/zacos9/tools/hypercard2/install-hypercard2.sh"
+    },
+    {
       "id": "claris-emailer-2",
       "match": {
         "name": "Claris Emailer",
