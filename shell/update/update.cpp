@@ -24,12 +24,14 @@
 #include "settings.h"
 #include "storeclient.h"
 #include "tr.h"
+#include "whitegate.h"
 
 static constexpr int W = 420, H = 150;
 static constexpr int TEXT_X = 60, TEXT_W = W - TEXT_X - 14;
 static constexpr int BUTTON_W = 96; /* room for longer words, such as Japanese, inside the default ring */
 static constexpr uint32_t FACE = GRAY(0xD);
 static const QString PACKAGE = QStringLiteral("zacos9");
+static const QString WHITEGATE = QStringLiteral("whitegate");
 
 /* What's New: the release notes in a scrolling list, Platinum style.
  * `actions` adds the post-restart buttons that open Theme Files and the
@@ -322,6 +324,15 @@ void UpdateWindow::check() {
 	m_extras.clear();
 	m_extrasError.clear();
 	m_current = installedVersion(PACKAGE);
+	if (whitegateOnly) {
+		m_host.checks.clear(); /* Check daily is about ZacOS updates */
+		setText(tr9("Looking for WhiteGate…"),
+			tr9("Checking WhiteGate %1 on its GitHub page before it is downloaded.").arg(whitegate::VERSION));
+		setButtons(QString(), "Cancel");
+		m_pendingChecks = 1;
+		checkWhiteGate();
+		return;
+	}
 	const QStringList repos = extraReleaseRepos();
 	QString looking = tr9("Looking for a new version of ZacOS 9 and for updates to the Debian software it runs on.");
 	if (!repos.isEmpty()) {
@@ -492,6 +503,52 @@ void UpdateWindow::checkDebian() {
 	});
 }
 
+/* The package must be listed in the release's SHA256SUMS with the very
+ * checksum written in whitegate.cpp; downloadDeb() checks the package
+ * against it. */
+void UpdateWindow::checkWhiteGate() {
+	const QString arch = debArchitecture();
+	const QString name = whitegate::debName(arch);
+	if (name.isEmpty()) {
+		m_releaseError = tr9("WhiteGate %1 has no package for this computer (%2)").arg(whitegate::VERSION, arch);
+		checkDone();
+		return;
+	}
+	const QString base = QString::fromLatin1(whitegate::RELEASE_URL);
+	QNetworkRequest req{ QUrl(base + whitegate::SUMS_NAME) };
+	req.setRawHeader("User-Agent", "zacos9-update");
+	req.setTransferTimeout(20000);
+	m_reply = m_net.get(req);
+	QNetworkReply *reply = m_reply;
+	connect(reply, &QNetworkReply::finished, this, [this, reply, arch, name, base] {
+		reply->deleteLater();
+		if (m_reply != reply) {
+			return; /* cancelled */
+		}
+		m_reply = nullptr;
+		if (reply->error() != QNetworkReply::NoError) {
+			m_releaseError = reply->errorString();
+		} else {
+			const QString sum = whitegate::sumFor(reply->readAll(), name);
+			if (sum.isEmpty()) {
+				m_releaseError = tr9("WhiteGate’s release doesn’t list %1").arg(name);
+			} else if (sum != whitegate::expectedSha256(arch)) {
+				m_releaseError = tr9("WhiteGate’s release lists a different checksum for %1 than this "
+					"version of ZacOS 9 expects").arg(name);
+			} else {
+				ReleasePackage package;
+				package.name = name;
+				package.url = base + name;
+				package.sha256 = sum;
+				m_release.valid = true;
+				m_release.version = whitegate::VERSION;
+				m_release.packages = { package };
+			}
+		}
+		checkDone();
+	});
+}
+
 void UpdateWindow::checkDone() {
 	if (--m_pendingChecks > 0 || m_state != State::Checking) {
 		return;
@@ -501,6 +558,21 @@ void UpdateWindow::checkDone() {
 }
 
 void UpdateWindow::showResults() {
+	if (whitegateOnly) {
+		if (m_release.valid) {
+			m_state = State::Available;
+			setText(tr9("WhiteGate %1 can be installed.").arg(m_release.version),
+				tr9("WhiteGate is a firewall: the first time an app connects, it asks you. It is "
+				"downloaded from github.com/wainohito/whitegate, and installed only if its checksum "
+				"matches."));
+			setButtons("Install", "Cancel");
+		} else {
+			m_state = State::Failed;
+			setText(tr9("WhiteGate can’t be installed."), m_releaseError + ".");
+			setButtons("OK", QString());
+		}
+		return;
+	}
 	const bool zacos = m_release.valid;
 	const bool extras = !m_extras.empty();
 	const int n = static_cast<int>(m_debian.size());
@@ -622,7 +694,8 @@ void UpdateWindow::downloadDeb() {
 		QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/zacos9/updates";
 	QDir().mkpath(dir);
 	m_debPath = dir + "/" + QFileInfo(QUrl(package.url).path()).fileName();
-	m_doing = tr9("Downloading ZacOS 9 %1 (%2 of %3)")
+	m_doing = whitegateOnly ? tr9("Downloading WhiteGate %1").arg(m_release.version)
+		: tr9("Downloading ZacOS 9 %1 (%2 of %3)")
 		.arg(m_release.version).arg(m_debIndex + 1).arg(m_release.packages.size());
 	QNetworkRequest req{ QUrl(package.url) };
 	req.setRawHeader("User-Agent", "zacos9-update");
@@ -642,13 +715,16 @@ void UpdateWindow::downloadDeb() {
 		}
 		m_reply = nullptr;
 		if (reply->error() != QNetworkReply::NoError) {
-			failed(tr9("ZacOS 9 %1 couldn’t be downloaded: %2.").arg(m_release.version, reply->errorString()));
+			failed((whitegateOnly ? tr9("WhiteGate %1 couldn’t be downloaded: %2.")
+				: tr9("ZacOS 9 %1 couldn’t be downloaded: %2.")).arg(m_release.version, reply->errorString()));
 			return;
 		}
 		const QByteArray data = reply->readAll();
-		if (!package.sha256.isEmpty() &&
+		if ((whitegateOnly || !package.sha256.isEmpty()) &&
 				QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex() != package.sha256.toLatin1()) {
-			failed(tr9("The downloaded ZacOS 9 package is damaged (its checksum doesn’t match). Nothing was installed."));
+			failed(whitegateOnly
+				? tr9("The downloaded WhiteGate package doesn’t match its checksum. Nothing was installed.")
+				: tr9("The downloaded ZacOS 9 package is damaged (its checksum doesn’t match). Nothing was installed."));
 			return;
 		}
 		QFile f(m_debPath);
@@ -681,17 +757,21 @@ void UpdateWindow::installDeb() {
 				version = l.section(':', 1).trimmed();
 			}
 		}
-		if (code != 0 || pkg != PACKAGE || version != m_release.version) {
-			failed(tr9("The downloaded file isn’t ZacOS 9 %1. Nothing was installed.").arg(m_release.version));
+		if (code != 0 || pkg != (whitegateOnly ? WHITEGATE : PACKAGE) || version != m_release.version) {
+			failed(whitegateOnly
+				? tr9("The downloaded file isn’t WhiteGate %1. Nothing was installed.").arg(m_release.version)
+				: tr9("The downloaded file isn’t ZacOS 9 %1. Nothing was installed.").arg(m_release.version));
 			return;
 		}
-		m_doing = tr9("Installing ZacOS 9 %1").arg(m_release.version);
+		m_doing = whitegateOnly ? tr9("Installing WhiteGate %1").arg(m_release.version)
+			: tr9("Installing ZacOS 9 %1").arg(m_release.version);
 		update();
 		QStringList args{ "install-deb" };
 		args << m_debPaths;
 		run(QString(), args, [this](int code) {
 			if (code != 0) {
-				failed(tr9("ZacOS 9 %1 couldn’t be installed").arg(m_release.version) +
+				failed((whitegateOnly ? tr9("WhiteGate %1 couldn’t be installed").arg(m_release.version)
+					: tr9("ZacOS 9 %1 couldn’t be installed").arg(m_release.version)) +
 					(m_procErr.isEmpty() ? QString(".") : ": " + m_procErr));
 				return;
 			}
@@ -861,6 +941,18 @@ void UpdateWindow::upgradeDebian() {
 void UpdateWindow::finished() {
 	m_state = State::Done;
 	m_progress = 1;
+	if (whitegateOnly) {
+		/* Its questions come from an agent each login starts; start it
+		 * now, or a new connection would wait unanswered until the next
+		 * login. */
+		QProcess::startDetached("whitegate", { "--agent" });
+		m_zacosUpdated = false;
+		setText(tr9("WhiteGate %1 is installed.").arg(m_release.version),
+			tr9("It is protecting this computer now. Change how it protects in the Security "
+			"control panel."));
+		setButtons("OK", QString());
+		return;
+	}
 	if (m_zacosUpdated) {
 		setText(tr9("ZacOS 9 %1 is installed.").arg(m_release.version),
 			tr9("Restart the computer to start using it. Programs that are open keep running the "
@@ -884,7 +976,7 @@ void UpdateWindow::finished() {
 void UpdateWindow::failed(const QString &why) {
 	m_state = State::Failed;
 	m_sweep.stop();
-	setText(tr9("The update didn’t finish."), why);
+	setText(whitegateOnly ? tr9("WhiteGate wasn’t installed.") : tr9("The update didn’t finish."), why);
 	setButtons("OK", QString());
 }
 

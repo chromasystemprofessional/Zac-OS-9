@@ -61,11 +61,19 @@ TRACKERS = {
     "optimizely.com": "Optimizely profiling",
 }
 
-# The code that makes outbound requests: Software Update, Software and
-# Bloodhound's web search. Hosts here must be in PRIVACY.md and on this list.
+# The code that makes outbound requests: Software Update (and WhiteGate,
+# which it installs for the Security panel), Software, Bloodhound's web
+# search, and the virus check. Hosts here must be in PRIVACY.md and on this
+# list.
 NETWORK_FILES = (
     "shell/update/updatecheck.cpp",
     "shell/update/update.cpp",
+    "shell/update/whitegate.h",
+    "shell/update/whitegate.cpp",
+    "shell/panels/security.cpp",
+    "shell/antivirus/avcore.cpp",
+    "shell/antivirus/avwindows.cpp",
+    "system/antivirus/zacos9-av-helper",
     "shell/store/storeclient.cpp",
     "shell/store/store.cpp",
     "shell/finder/finder.cpp",
@@ -73,7 +81,7 @@ NETWORK_FILES = (
 ALLOWED_HOSTS = {
     "api.github.com": "release metadata for Software Update and Software",
     "raw.githubusercontent.com": "the ZacOS Extras catalog Software reads",
-    "github.com": "release package downloads",
+    "github.com": "release package downloads, and WhiteGate's pinned release",
     "dl.flathub.org": "the Flathub repository Software offers",
     "duckduckgo.com": "Bloodhound's default web search",
     "www.google.com": "Bloodhound's Google search",
@@ -85,6 +93,18 @@ ALLOWED_HOSTS = {
     "en.wikipedia.org": "Bloodhound's Reference channel",
     "en.wiktionary.org": "Bloodhound's Reference channel",
 }
+
+# Hosts that ZacOS's code doesn't name but that a feature it turns on
+# contacts: they must still be in PRIVACY.md.
+OTHER_DOCUMENTED_HOSTS = {
+    "database.clamav.net": "ClamAV's definitions, once the virus check is on",
+}
+
+# WhiteGate comes from one release written in the source, never "latest".
+WHITEGATE = "shell/update/whitegate.h"
+WHITEGATE_RELEASE = re.compile(
+    r'RELEASE_URL\[\] = "https://github\.com/wainohito/whitegate/releases/download/v([0-9][0-9A-Za-z.+~-]*)/"')
+WHITEGATE_VERSION = re.compile(r'VERSION\[\] = "([^"]+)"')
 
 HOST = re.compile(r"https?://([A-Za-z0-9.-]+)")
 SEARCH_SITES = Path("assets") / "Internet Search Sites"
@@ -146,9 +166,16 @@ def main():
     policy = policy_path.read_text(errors="ignore").lower() if policy_path.is_file() else ""
     if not policy:
         failures.append("PRIVACY.md is missing")
-    for host, why in ALLOWED_HOSTS.items():
+    for host, why in {**ALLOWED_HOSTS, **OTHER_DOCUMENTED_HOSTS}.items():
         if host not in policy:
             failures.append(f"PRIVACY.md does not mention {host} ({why})")
+
+    whitegate = (root / WHITEGATE).read_text(errors="ignore")
+    release = WHITEGATE_RELEASE.search(whitegate)
+    version = WHITEGATE_VERSION.search(whitegate)
+    if not release or not version or release.group(1) != version.group(1):
+        failures.append(f"{WHITEGATE}: WhiteGate's download must name one release, "
+                        "the same as its VERSION")
 
     if failures:
         print("ZacOS 9 does not track users; see PRIVACY.md.")

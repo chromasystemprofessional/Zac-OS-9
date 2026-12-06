@@ -3,6 +3,7 @@
 # shell/common/process.h, runHelper()).
 subdir('sharing')
 subdir('appstore')
+subdir('antivirus')
 subdir('accounts')
 subdir('startupdisk')
 subdir('modules')
@@ -15,6 +16,7 @@ subdir('setup')
 test('helpers-temporary-files', find_program('sh'),
   args: [files('../tests/session/test_helpers_tmp.sh'),
     files('sharing/zacos9-sharing-helper', 'appstore/zacos9-appstore-helper',
+      'antivirus/zacos9-av-helper',
       'accounts/zacos9-accounts-helper', 'startupdisk/zacos9-startupdisk-helper',
       'modules/zacos9-modules-helper', 'memory/zacos9-memory-helper',
       'disks/zacos9-disk-helper', 'disks/zacos9-mac-mount',

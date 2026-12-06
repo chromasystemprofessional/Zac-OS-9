@@ -49,6 +49,10 @@ public:
 	/* The daily check (zacos9-update --background, from a user timer): no
 	 * window unless there's something to install. */
 	bool background = false;
+	/* zacos9-update --whitegate: install the WhiteGate firewall, nothing
+	 * else (the Security control panel). The release it comes from is
+	 * pinned in whitegate.h. */
+	bool whitegateOnly = false;
 
 protected:
 	void paintEvent(QPaintEvent *) override;
@@ -101,6 +105,8 @@ private:
 
 	void check();
 	void checkGitHub();
+	/* --whitegate: the pinned release's SHA256SUMS. */
+	void checkWhiteGate();
 	/* The release repositories of installed extras the catalog still
 	 * offers, each once; empty means the official ZacOS Extras one. */
 	QStringList extraReleaseRepos() const;

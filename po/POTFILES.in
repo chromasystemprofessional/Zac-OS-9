@@ -1,3 +1,6 @@
+shell/antivirus/avcore.cpp
+shell/antivirus/avwindows.cpp
+shell/antivirus/main.cpp
 shell/appinstall/appinstall.cpp
 shell/appinstall/main.cpp
 shell/barkrecorder/barkrecorder.cpp
@@ -103,6 +106,7 @@ shell/panels/monitors.cpp
 shell/panels/mouse.cpp
 shell/panels/screensaver.cpp
 shell/panels/screensharing.cpp
+shell/panels/security.cpp
 shell/panels/sound.cpp
 shell/panels/speech.cpp
 shell/panels/startupdisk.cpp

@@ -11526,3 +11526,304 @@ msgid ""
 "Shows how much is coming in (↓) and going out (↑) over the network each "
 "second, in the menu bar."
 msgstr "ネットワークで 1 秒間に受信（↓）・送信（↑）した量を、メニューバーに表示します。"
+
+msgid "Security"
+msgstr "セキュリティ"
+
+msgid "Firewall (WhiteGate)"
+msgstr "ファイアウォール（WhiteGate）"
+
+msgid "Virus Check"
+msgstr "ウイルス対策"
+
+msgid "Protect this computer with WhiteGate"
+msgstr "WhiteGate でこのコンピュータを守る"
+
+msgid "Ask the first time an app connects"
+msgstr "初めて通信するアプリは確認する"
+
+msgid "Strict: only what is allowed, nothing asked"
+msgstr "厳格：許可したものだけ（確認しない）"
+
+msgid "Record only (nothing blocked)"
+msgstr "記録だけ（何も止めない）"
+
+msgid "How WhiteGate protects. Strict never asks: an app not allowed yet can't connect until you allow it in WhiteGate."
+msgstr "WhiteGate の守り方です。厳格モードは確認を出さないので、まだ許可していないアプリは WhiteGate で許可するまで通信できません。"
+
+msgid "Block ads and trackers"
+msgstr "広告・追跡サイトをブロックする"
+
+msgid "Refuses connections to the ad and tracker sites on public filter lists. Choose the lists in WhiteGate."
+msgstr "公開されているフィルタリストに載っている広告・追跡サイトへの接続を拒否します。リストは WhiteGate で選べます。"
+
+msgid "Open WhiteGate…"
+msgstr "WhiteGate を開く…"
+
+msgid "Shows which apps used the network, what was blocked, and every rule."
+msgstr "どのアプリが通信したか、何を止めたか、すべての許可設定を表示します。"
+
+msgid "Scan downloaded files for viruses"
+msgstr "ダウンロードしたファイルをウイルス検査する"
+
+msgid "Turning protection off needs an administrator."
+msgstr "保護をオフにするには管理者の権限が必要です。"
+
+msgid "Over SSH: sudo whitegatectl (allow, pause, answer)."
+msgstr "SSH からは sudo whitegatectl（allow／pause／answer）。"
+
+msgid "Only an administrator can change this."
+msgstr "変更できるのは管理者だけです。"
+
+msgid "WhiteGate isn't running."
+msgstr "WhiteGate が動いていません。"
+
+msgid "Off: every app can connect anywhere."
+msgstr "オフ：どのアプリもどこへでも通信できます。"
+
+msgid "Paused for now: nothing is blocked."
+msgstr "一時停止中：何も止めていません。"
+
+msgid "Recording only: nothing is blocked."
+msgstr "記録だけ：何も止めていません。"
+
+msgid "Protecting this computer."
+msgstr "このコンピュータを保護しています。"
+
+msgid "Downloading WhiteGate %1"
+msgstr "WhiteGate %1 をダウンロード中"
+
+msgid "Installing WhiteGate %1"
+msgstr "WhiteGate %1 をインストール中"
+
+msgid "It is protecting this computer now. Change how it protects in the Security control panel."
+msgstr "このコンピュータを保護しています。守り方は、コントロールパネルの「セキュリティ」で変えられます。"
+
+msgid "Looking for WhiteGate…"
+msgstr "WhiteGate を探しています…"
+
+msgid "The downloaded file isn’t WhiteGate %1. Nothing was installed."
+msgstr "ダウンロードしたファイルは WhiteGate %1 ではありません。何もインストールしていません。"
+
+msgid "WhiteGate %1 can be installed."
+msgstr "WhiteGate %1 をインストールできます。"
+
+msgid "WhiteGate %1 couldn’t be installed"
+msgstr "WhiteGate %1 をインストールできませんでした"
+
+msgid "WhiteGate %1 is installed."
+msgstr "WhiteGate %1 をインストールしました。"
+
+msgid "WhiteGate %1 couldn’t be downloaded: %2."
+msgstr "WhiteGate %1 をダウンロードできませんでした：%2。"
+
+msgid "Opens ZacOS Help at “Security and WhiteGate”."
+msgstr "ZacOS ヘルプの「セキュリティと WhiteGate」を開きます。"
+
+msgid "%1 file was checked."
+msgid_plural "%1 files were checked."
+msgstr[0] "%1 個のファイルを調べました。"
+
+msgid "%1 virus was found and moved to the quarantine. %2"
+msgid_plural "%1 viruses were found and moved to the quarantine. %2"
+msgstr[0] "ウイルスが %1 件見つかり、隔離しました。%2"
+
+msgid "A virus was found in a file you downloaded, and the file was moved to the quarantine: %1. Don’t download it again unless you trust where it came from."
+msgid_plural "Viruses were found in files you downloaded, and the files were moved to the quarantine: %1. Don’t download them again unless you trust where they came from."
+msgstr[0] "ダウンロードしたファイルにウイルスが見つかったため、隔離しました：%1。入手先が信頼できる場合を除き、もう一度ダウンロードしないでください。"
+
+msgid "Choose a folder to scan"
+msgstr "スキャンするフォルダを選んでください"
+
+msgid "ClamAV found a virus (%1) in “%2”. Putting it back lets it be opened again, which can harm this computer. Put it back anyway?"
+msgstr "“%2”にはウイルス（%1）が見つかっています。元に戻すとまた開けるようになり、このコンピュータに害を及ぼすおそれがあります。それでも元に戻しますか？"
+
+msgid "ClamAV isn’t installed. Turn on the virus check in the Security control panel first."
+msgstr "ClamAV がインストールされていません。先にコントロールパネル「セキュリティ」でウイルス検査をオンにしてください。"
+
+msgid "Definitions of %1. Scanning a large folder takes a while."
+msgstr "定義：%1。大きなフォルダのスキャンには時間がかかります。"
+
+msgid "Delete “%1” for good? This can’t be undone."
+msgstr "“%1”を完全に削除しますか？ この操作は取り消せません。"
+
+msgid "Files the virus check moved aside. They can't be opened here; put one back only if you are sure it is safe."
+msgstr "ウイルス検査で隔離したファイルです。ここでは開けません。安全だと確信できるときだけ元に戻してください。"
+
+msgid "Folder to scan:"
+msgstr "スキャンするフォルダ："
+
+msgid "Found:"
+msgstr "見つかったもの："
+
+msgid "Moved to the quarantine"
+msgstr "隔離しました"
+
+msgid "No viruses were found. %1"
+msgstr "ウイルスは見つかりませんでした。%1"
+
+msgid "Nothing is in the quarantine."
+msgstr "隔離したファイルはありません。"
+
+msgid "Put Back"
+msgstr "元に戻す"
+
+msgid "Put Back…"
+msgstr "元に戻す…"
+
+msgid "Quarantine"
+msgstr "隔離したファイル"
+
+msgid "Quarantined"
+msgstr "隔離した日時"
+
+msgid "Scan"
+msgstr "スキャン"
+
+msgid "Scanning “%1”…"
+msgstr "“%1”を調べています…"
+
+msgid "Show Quarantine…"
+msgstr "隔離したファイル…"
+
+msgid "Stopped. %1"
+msgstr "中止しました。%1"
+
+msgid "That file isn’t in the quarantine."
+msgstr "そのファイルは隔離されていません。"
+
+msgid "The quarantine folder couldn’t be made."
+msgstr "隔離フォルダを作れませんでした。"
+
+msgid "The quarantine folder couldn’t be written to."
+msgstr "隔離フォルダに書き込めませんでした。"
+
+msgid "The virus definitions are still being downloaded. Try again in a few minutes."
+msgstr "ウイルスの定義をダウンロードしています。数分後にもう一度お試しください。"
+
+msgid "Virus"
+msgstr "ウイルス"
+
+msgid "Virus Scan"
+msgstr "ウイルススキャン"
+
+msgid "Was in"
+msgstr "元の場所"
+
+msgid "“%1” (%2): %3"
+msgstr "“%1”（%2）：%3"
+
+msgid "“%1” couldn’t be deleted."
+msgstr "“%1”を削除できませんでした。"
+
+msgid "“%1” couldn’t be moved into the quarantine."
+msgstr "“%1”を隔離できませんでした。"
+
+msgid "“%1” couldn’t be put back."
+msgstr "“%1”を元に戻せませんでした。"
+
+msgid "“%1” is no longer there."
+msgstr "“%1”はもうありません。"
+
+msgid "Installing ClamAV… %1%"
+msgstr "ClamAV をインストールしています… %1%"
+
+msgid "Off. Definitions of %1."
+msgstr "オフ。定義：%1"
+
+msgid "no answer"
+msgstr "応答がありません"
+
+msgid "Update Now"
+msgstr "更新を確認"
+
+msgid "Fetches new virus definitions now. They are also kept up to date by themselves."
+msgstr "新しいウイルスの定義を今すぐ取得します。定義はふだんも自動で更新されます。"
+
+msgid "Quarantine…"
+msgstr "隔離ファイル…"
+
+msgid "Scans a folder you choose (your home folder at first) for viruses."
+msgstr "選んだフォルダ（最初はホーム）にウイルスがないか調べます。"
+
+msgid "Scans each file that arrives in Downloads with ClamAV, and moves one with a virus to the quarantine. The first time, ClamAV and its definitions are installed (about 300 MB)."
+msgstr "「ダウンロード」フォルダに入ったファイルを ClamAV で検査し、ウイルスが見つかったものは隔離します。初めてオンにすると、ClamAV と定義（約 300 MB）をインストールします。"
+
+msgid "Scan…"
+msgstr "スキャン…"
+
+msgid "Shows the files the virus check moved aside, to put back or delete."
+msgstr "ウイルス検査で隔離したファイルを表示し、元に戻すか削除できます。"
+
+msgid "Turning the check on installs ClamAV."
+msgstr "オンにすると ClamAV をインストールします。"
+
+msgid "Downloading the definitions… (a few minutes)"
+msgstr "定義をダウンロード中…（数分かかります）"
+
+msgid "Installing ClamAV… (about 300 MB)"
+msgstr "ClamAV をインストール中…（約 300 MB）"
+
+msgid "On. Definitions of %1."
+msgstr "オン。定義：%1"
+
+msgid "Checking for new definitions…"
+msgstr "新しい定義を確認しています…"
+
+msgid "New definitions were downloaded."
+msgstr "新しい定義をダウンロードしました。"
+
+msgid "The definitions are up to date."
+msgstr "定義は最新です。"
+
+msgid "Turning it on needs an administrator."
+msgstr "オンにするには管理者が必要です。"
+
+msgid "Couldn’t turn it on: %1"
+msgstr "オンにできませんでした：%1"
+
+msgid "Couldn’t fetch new definitions: %1"
+msgstr "新しい定義を取得できませんでした：%1"
+
+msgid "Turning it on…"
+msgstr "オンにしています…"
+
+msgid "Action Taken"
+msgstr "処置"
+
+msgid "Checking WhiteGate %1 on its GitHub page before it is downloaded."
+msgstr "ダウンロードする前に、GitHub のページで WhiteGate %1 を確かめています。"
+
+msgid "WhiteGate %1 has no package for this computer (%2)"
+msgstr "WhiteGate %1 には、このコンピュータ用のパッケージがありません（%2）"
+
+msgid "WhiteGate’s release doesn’t list %1"
+msgstr "WhiteGate のリリースに %1 がありません"
+
+msgid ""
+"WhiteGate’s release lists a different checksum for %1 than this version of "
+"ZacOS 9 expects"
+msgstr "WhiteGate のリリースにある %1 のチェックサムが、この版の ZacOS 9 が知っているものと違います"
+
+msgid ""
+"WhiteGate is a firewall: the first time an app connects, it asks you. It is "
+"downloaded from github.com/wainohito/whitegate, and installed only if its "
+"checksum matches."
+msgstr "WhiteGate はファイアウォールです。アプリが初めて通信するときに確認します。github.com/wainohito/whitegate からダウンロードし、チェックサムが一致したときだけインストールします。"
+
+msgid "WhiteGate can’t be installed."
+msgstr "WhiteGate をインストールできません。"
+
+msgid ""
+"The downloaded WhiteGate package doesn’t match its checksum. Nothing was "
+"installed."
+msgstr "ダウンロードした WhiteGate のパッケージがチェックサムと一致しません。何もインストールしていません。"
+
+msgid "WhiteGate wasn’t installed."
+msgstr "WhiteGate はインストールされませんでした。"
+
+msgid "Checks every new connection: only the apps you allowed may use the network, and nothing from outside reaches a service you didn't open. If WhiteGate isn't installed, turning this on installs it (an administrator's password is needed)."
+msgstr "新しい通信をすべて確認します。許可したアプリだけがネットワークを使え、外からは自分で開けたサービスにしか接続できません。WhiteGate が入っていなければ、オンにするとインストールします（管理者のパスワードが必要です）。"
+
+msgid "WhiteGate isn't installed. Turning protection on installs it."
+msgstr "WhiteGate がインストールされていません。オンにするとインストールします。"
