@@ -48,6 +48,10 @@ if [ -n "$out" ]; then
 		printf 'zacos9-gpu-report: cannot write %s\n' "$out" >&2
 		exit 2
 	fi
+	if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+		# A report written through sudo should still belong to the person.
+		chown "$SUDO_USER" "$out" 2>/dev/null || true
+	fi
 	printf 'Writing report to %s\n' "$out" >&2
 	exec >>"$out" 2>&1
 fi
