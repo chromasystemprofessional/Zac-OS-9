@@ -23,6 +23,8 @@ root = Path(tempfile.mkdtemp())
 proc = root / "proc"
 sysfs = root / "sys"
 bin_dir = root / "bin"
+home = root / "home"
+write(home / ".local/state/zacos9/session.log", "FAKE session log line\n")
 
 worker = proc / "123"
 write(worker / "comm", "kworker/u8:13-events_unbound\n")
@@ -45,7 +47,8 @@ executable(bin_dir / "dpkg-query", """#!/bin/sh
 echo 'zacos9 1.18.45'
 """)
 
-env = dict(os.environ, ZACOS9_PROC=str(proc), ZACOS9_SYSFS=str(sysfs),
+env = dict(os.environ, HOME=str(home), ZACOS9_PROC=str(proc),
+           ZACOS9_SYSFS=str(sysfs),
            PATH=str(bin_dir) + ":" + os.environ.get("PATH", ""))
 
 
@@ -65,7 +68,9 @@ assert "DRIVER=nouveau" in out
 assert "gpe06 49000" in out
 assert "gpe17 3" in out
 assert "FAKE journal" in out
-print("ok    the report names the GPU, the worker, its stack and the GPE counts")
+assert "FAKE session log line" in out
+assert "File: " + str(home / ".local/state/zacos9/session.log") in out
+print("ok    the report names the GPU, the worker, its stack, the GPE counts and the session log")
 
 result = run("--help")
 assert result.returncode == 0 and "Usage: zacos9-gpu-report" in result.stdout

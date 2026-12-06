@@ -143,10 +143,16 @@ notification never arrives, so `nv50_dmac_wait` spins and the unbound worker
 burns a CPU. The kernel's `curs507a_prepare` cursor fix (Debian 6.12.69) is
 a different path and does not stop it.
 
-**Fix.** `zacos9-session` and `zacos9-greeter` set `WLR_DRM_NO_ATOMIC=1` for
-the 9400M IDs (`10de:0863`, `10de:0869`) when it is not already set. Legacy
-DRM keeps the same screen, scale and software cursor and never queues the
-atomic commit worker. A `WLR_DRM_NO_ATOMIC` already in the environment wins.
+**Workaround.** `zacos9-session` and `zacos9-greeter` set
+`WLR_DRM_NO_ATOMIC=1` for the 9400M IDs (`10de:0863`, `10de:0869`) when it
+is not already set. Legacy DRM keeps the same screen, scale and software
+cursor. A `WLR_DRM_NO_ATOMIC` already in the environment wins.
+
+This does not always stop the worker: the kernel's legacy page flip still
+goes through the atomic commit path. If the worker still spins and its stack
+shows `base507c_ntfy_wait_begun` and `nv50_disp_atomic_commit_tail`, the
+quirk is active but nouveau's NVAC notifier is still not completing; issue
+#234 remains open for that case.
 
 **Check:**
 
@@ -155,7 +161,7 @@ ps -eLo pid,comm,pcpu --sort=-pcpu | grep 'kworker/.*events_unbound'
 ```
 
 The worker should stay at 0% while the desktop is idle. If it still spins,
-its `/proc/<pid>/stack` names the remaining workqueue.
+`zacos9-gpu-report` records its stack and the session log.
 
 ## Tests
 
