@@ -123,12 +123,13 @@ This page is what's true now and what's next. What changed and when is in
   rather than a ZacOS release. The Illustrator 9 workspace is no longer an
   Extras item; Classic Applications installs it itself.
 - **Native Classic app workspaces** set up Illustrator 9 in Inkscape-AI9,
-  Photoshop 6 in GIMP 3, and Claris Emailer 2.0 in Claws Mail from the user's
-  own Adobe or Claris installation, through the generic Classic Applications
-  catalog, registry and bridge
+  Photoshop 6 in GIMP 3, Claris Emailer 2.0 in Claws Mail, and AppleWorks 5
+  or 6 in LibreOffice from the user's own installation, through the generic
+  Classic Applications catalog, registry and bridge
   ([Classic applications](docs/classic-apps.md),
   [Illustrator 9](docs/illustrator9.md), [Photoshop 6](docs/photoshop6.md),
-  [Claris Emailer](docs/claris-emailer.md)).
+  [Claris Emailer](docs/claris-emailer.md),
+  [AppleWorks](docs/appleworks.md)).
   The Inkscape-AI9 fork is published with its source and package at
   [inkscape-ai9](https://github.com/chromasystemprofessional/inkscape-ai9);
   the Classic Applications prompt installs the workspace automatically.
@@ -167,6 +168,22 @@ Special ▸ Folders…. Front Desk sessions keep The Collar, and the panel's
 tabs, icons and pages click with ZacOS's original sounds. The save-location
 enforcement through the file chooser portal is still to come
 ([Front Desk](docs/frontdesk.md)).
+
+**AppleWorks Workspace**: a LibreOffice profile and Starting Points shell for
+AppleWorks 5 or 6, using the user's own splash, button bars, icons and
+templates. The installer reads an installed or extracted AppleWorks in Old
+Dog, an `AppleWorks_6.sit` in `~/Classic`, or the Macintosh HD image; the
+workspace opens Writer, Calc, Base, Draw and Impress from an AppleWorks-shaped
+window. `.cwk` documents import through LibreOffice's libmwaw filter and the
+converter writes matching ODF files or PDFs; all 36 AppleWorks 6 Starting
+Points templates convert. The profile uses Single Toolbar mode, light Colibre
+icons, a Letter/one-inch/Helvetica Writer default template and AppleWorks
+menu bars, and New Document opens a Writer page with live Spreadsheet,
+Database (list), Drawing, Painting and Presentation frames. **Tools >
+Frames** inserts or deletes those frames. Database is still a Calc list
+because Base cannot be embedded. `.cwk` round-trip saving remains open; a
+text-only writer was prototyped, but Classic AppleWorks 6 rejects its output
+([AppleWorks](docs/appleworks.md)).
 
 **Themes**: the Appearance panel's Themes tab has **New Theme…** and **Edit
 Theme…**, and the built-in **Silver Coat Dark** alongside Silver Coat. The
