@@ -105,6 +105,11 @@ private:
 
 	void check();
 	void checkGitHub();
+	/* github.com's release feed and asset page: the way to the same
+	 * release when the API refuses this computer (its hourly limit, or a
+	 * network that blocks api.github.com). `apiWhy` is what it said. */
+	void checkGitHubPage(const QString &apiWhy);
+	void checkGitHubAssets();
 	/* --whitegate: the pinned release's SHA256SUMS. */
 	void checkWhiteGate();
 	/* The release repositories of installed extras the catalog still
@@ -112,7 +117,9 @@ private:
 	QStringList extraReleaseRepos() const;
 	void checkExtras();
 	void checkExtraRepo(const QString &repo);
+	void checkExtraRepoPage(const QString &repo, const QString &apiWhy);
 	void readExtraReleases(const QString &repo, const QByteArray &json);
+	void readExtraReleasesAtom(const QString &repo, const QByteArray &xml);
 	void addExtrasProblem(const QString &repo, const QString &why);
 	void checkDebian();
 	void checkDone();

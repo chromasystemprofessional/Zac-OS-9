@@ -9,6 +9,8 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QUrl>
+#include <QXmlStreamReader>
 
 #include <cstring>
 
@@ -24,6 +26,18 @@ QString updateReleaseUrl() {
 	return env.isEmpty() ? "https://api.github.com/repos/" + updateRepo() + "/releases/latest" : env;
 }
 
+QString updateAtomUrl() {
+	return "https://github.com/" + updateRepo() + "/releases.atom";
+}
+
+QString updateAssetsUrl(const QString &tag) {
+	return "https://github.com/" + updateRepo() + "/releases/expanded_assets/" + tag;
+}
+
+QString updateSumsUrl(const QString &tag) {
+	return "https://github.com/" + updateRepo() + "/releases/download/" + tag + "/SHA256SUMS";
+}
+
 Release parseRelease(const QByteArray &json, const QString &arch) {
 	Release r;
 	const QJsonObject o = QJsonDocument::fromJson(json).object();
@@ -37,6 +51,7 @@ Release parseRelease(const QByteArray &json, const QString &arch) {
 		return r;
 	}
 	r.version = tag;
+	r.tag = o.value("tag_name").toString();
 	r.name = o.value("name").toString();
 	if (r.name.isEmpty()) {
 		r.name = o.value("tag_name").toString();
@@ -82,6 +97,125 @@ Release parseRelease(const QByteArray &json, const QString &arch) {
 		r.valid = true;
 	}
 	return r;
+}
+
+/* The Atom feed carries a release's notes as HTML; What's New draws plain
+ * text. Only the tags the feed actually uses need handling. */
+static QString htmlToText(QString html) {
+	/* GitHub hard-wraps its notes with <br> and a newline: one line break,
+	 * not two. List items are one per line, as the API's Markdown has them;
+	 * paragraphs keep their blank line. */
+	html.replace(QRegularExpression("<br\\s*/?>\\r?\\n", QRegularExpression::CaseInsensitiveOption), "\n");
+	html.replace(QRegularExpression("</li>\\r?\\n", QRegularExpression::CaseInsensitiveOption), "</li>");
+	html.replace(QRegularExpression("<br\\s*/?>", QRegularExpression::CaseInsensitiveOption), "\n");
+	html.replace(QRegularExpression("</(?:p|div|li|h[1-6])>", QRegularExpression::CaseInsensitiveOption), "\n");
+	html.replace(QRegularExpression("<li[^>]*>", QRegularExpression::CaseInsensitiveOption), "• ");
+	html.remove(QRegularExpression("<[^>]*>"));
+	html.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+		.replace("&#39;", "'").replace("&apos;", "'").replace("&amp;", "&");
+	/* Numeric entities (typographic quotes, say) that XML left alone. */
+	static const QRegularExpression entity("&#(x?)([0-9a-fA-F]+);");
+	QString out;
+	int pos = 0;
+	auto entities = entity.globalMatch(html);
+	while (entities.hasNext()) {
+		const auto m = entities.next();
+		out += html.mid(pos, m.capturedStart() - pos);
+		bool ok = false;
+		char32_t code = m.captured(2).toUInt(&ok, m.captured(1).isEmpty() ? 10 : 16);
+		out += ok && code <= 0x10FFFF ? QString::fromUcs4(&code, 1) : m.captured(0);
+		pos = m.capturedEnd();
+	}
+	out += html.mid(pos);
+	while (out.contains("\n\n\n")) {
+		out.replace("\n\n\n", "\n\n");
+	}
+	return out.trimmed();
+}
+
+Release parseReleaseAtom(const QByteArray &xml) {
+	QXmlStreamReader x(xml);
+	QString link, content, title;
+	bool inEntry = false;
+	while (!x.atEnd()) {
+		const QXmlStreamReader::TokenType token = x.readNext();
+		if (token == QXmlStreamReader::StartElement) {
+			if (x.name() == QLatin1String("entry")) {
+				inEntry = true;
+			} else if (inEntry && x.name() == QLatin1String("link") &&
+					x.attributes().value("rel") == QLatin1String("alternate")) {
+				link = x.attributes().value("href").toString();
+			} else if (inEntry && x.name() == QLatin1String("title") && title.isEmpty()) {
+				title = x.readElementText();
+			} else if (inEntry && x.name() == QLatin1String("content") && content.isEmpty()) {
+				content = x.readElementText();
+			}
+		} else if (token == QXmlStreamReader::EndElement && x.name() == QLatin1String("entry")) {
+			break; /* the feed is newest first: only the first entry matters */
+		}
+	}
+	Release r;
+	const int at = link.indexOf(QLatin1String("/releases/tag/"));
+	if (x.hasError() || at < 0) {
+		return r;
+	}
+	r.tag = link.mid(at + int(sizeof("/releases/tag/") - 1));
+	/* A tag with "+" (a fork's 1.18.46+ja1) is percent-encoded in the
+	 * link; URLs want it that way, dpkg wants the version decoded. */
+	QString version = QUrl::fromPercentEncoding(r.tag.toUtf8());
+	if (version.startsWith('v') || version.startsWith('V')) {
+		version.remove(0, 1);
+	}
+	static const QRegularExpression versionRe("^[0-9][A-Za-z0-9.+~-]*$");
+	if (!versionRe.match(version).hasMatch()) {
+		return r;
+	}
+	r.version = version;
+	r.name = title.isEmpty() ? r.tag : title;
+	r.notes = htmlToText(content);
+	r.valid = true;
+	return r;
+}
+
+std::vector<ReleasePackage> parseReleaseAssets(const QByteArray &html, const QString &arch) {
+	/* The page links every asset as /OWNER/REPO/releases/download/TAG/NAME.
+	 * Turning those into the API's shape lets parseRelease() do the
+	 * filtering and ordering, so both sources agree on a release. */
+	static const QRegularExpression linkRe(
+		"href=\"(/[^\"]*?/releases/download/[^\"/]+/([^\"/]+))\"");
+
+	QJsonArray assets;
+	auto links = linkRe.globalMatch(QString::fromUtf8(html));
+	while (links.hasNext()) {
+		const auto m = links.next();
+		QJsonObject asset;
+		asset.insert("name", m.captured(2));
+		asset.insert("browser_download_url", "https://github.com" + m.captured(1));
+		assets.append(asset);
+	}
+	QJsonObject root;
+	root.insert("tag_name", "v0.0.0"); /* parseRelease checks its shape, not this */
+	root.insert("assets", assets);
+	const Release release = parseRelease(QJsonDocument(root).toJson(), arch);
+	return release.valid ? release.packages : std::vector<ReleasePackage>{};
+}
+
+QString releaseSha256(const QByteArray &sums, const QString &name) {
+	for (const QByteArray &line : sums.split('\n')) {
+		const QString text = QString::fromLatin1(line).trimmed();
+		const int space = text.indexOf(QRegularExpression("\\s"));
+		if (space <= 0) {
+			continue;
+		}
+		QString listed = text.mid(space).trimmed();
+		if (listed.startsWith('*')) {
+			listed.remove(0, 1); /* sha256sum -b marks binary mode */
+		}
+		if (listed == name) {
+			return text.left(space).toLower();
+		}
+	}
+	return QString();
 }
 
 std::vector<DebianUpdate> parseAptSimulation(const QString &out) {

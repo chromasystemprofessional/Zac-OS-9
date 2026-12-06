@@ -48,6 +48,7 @@ int main(int argc, char *argv[]) {
 	Release r = parseRelease(RELEASE, "amd64");
 	check(r.valid, "a release with an amd64 package is valid");
 	check(r.version == "0.2.0", "the version is the tag without its v");
+	check(r.tag == "v0.2.0", "the tag itself is kept for the release page's URLs");
 	check(r.packages.size() == 4,
 		"the release keeps zacos9, session, greeter and the Claris Emailer package for amd64");
 	check(r.packages.size() == 4 &&
@@ -78,6 +79,87 @@ int main(int argc, char *argv[]) {
 	check(!parseRelease(R"({"tag_name":"v1.0","assets":[{"name":"zacos9_1.0_amd64.deb",
 		"browser_download_url":"http://example.com/zacos9_1.0_amd64.deb"}]})", "amd64").valid,
 		"a package that isn't served over https is refused");
+
+	/* ---- the same release through github.com (no API quota) ---- */
+	qunsetenv("ZACOS9_UPDATE_REPO");
+	check(updateAtomUrl() ==
+		"https://github.com/chromasystemprofessional/Zac-OS-9/releases.atom",
+		"the fallback release feed is the repository's on github.com");
+	check(updateAssetsUrl("v1.0.0") ==
+		"https://github.com/chromasystemprofessional/Zac-OS-9/releases/expanded_assets/v1.0.0",
+		"the fallback asset list is the release's own page");
+	check(updateSumsUrl("v1.0.0") ==
+		"https://github.com/chromasystemprofessional/Zac-OS-9/releases/download/v1.0.0/SHA256SUMS",
+		"the fallback checksums are the release's own SHA256SUMS");
+
+	const char ATOM[] = R"XML(<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en-US">
+  <title>Release notes from Zac-OS-9</title>
+  <link type="text/html" rel="alternate" href="https://github.com/o/r/releases"/>
+  <entry>
+    <id>tag:github.com,2008:Repository/1/v0.2.0</id>
+    <link rel="alternate" type="text/html" href="https://github.com/o/r/releases/tag/v0.2.0"/>
+    <title>ZacOS 9 0.2.0</title>
+    <content type="html">&lt;p&gt;Icons stay &amp;amp; windows keep their places&lt;/p&gt;
+&lt;ul&gt;&lt;li&gt;Security is new&lt;/li&gt;&lt;li&gt;Files open &amp;#39;faster&amp;#39;&lt;/li&gt;&lt;/ul&gt;</content>
+  </entry>
+  <entry>
+    <link rel="alternate" href="https://github.com/o/r/releases/tag/v0.1.0"/>
+    <title>ZacOS 9 0.1.0</title>
+  </entry>
+</feed>)XML";
+	const Release atom = parseReleaseAtom(ATOM);
+	check(atom.valid && atom.version == "0.2.0" && atom.tag == "v0.2.0",
+		"the release feed's newest entry gives the version and tag");
+	check(atom.name == "ZacOS 9 0.2.0", "with its title");
+	check(atom.notes.contains("Icons stay & windows keep their places") &&
+		atom.notes.contains("• Security is new") && atom.notes.contains("Files open 'faster'"),
+		"its notes are HTML turned into the plain text What's New draws");
+	check(atom.packages.empty(), "the feed names no packages: the release page does");
+	check(!parseReleaseAtom("<feed></feed>").valid, "an empty feed is no release");
+	check(!parseReleaseAtom(R"(<feed><entry><link rel="alternate"
+		href="https://github.com/o/r/releases/tag/nightly"/></entry></feed>)").valid,
+		"a tag that isn't a Debian version is refused");
+	check(!parseReleaseAtom("not xml").valid, "a broken feed is no release");
+	const Release fork = parseReleaseAtom(R"(<feed><entry><link rel="alternate")"
+		R"( href="https://github.com/o/r/releases/tag/v1.18.46%2Bja1"/></entry></feed>)");
+	check(fork.valid && fork.version == "1.18.46+ja1" && fork.tag == "v1.18.46%2Bja1",
+		"a fork's +tag stays encoded for its URL and decoded for dpkg");
+
+	const char ASSETS[] = R"HTML(<div class="Box">
+<a href="/o/r/releases/download/v0.2.0/SHA256SUMS">SHA256SUMS</a>
+<a href="/o/r/releases/download/v0.2.0/zacos9-dbgsym_0.2.0_amd64.deb">debug symbols</a>
+<a href="/o/r/releases/download/v0.2.0/zacos9_0.2.0_arm64.deb">arm64</a>
+<a href="/o/r/releases/download/v0.2.0/zacos9_0.2.0_amd64.deb">zacos9</a>
+<a href="/o/r/releases/download/v0.2.0/zacos9-session_0.2.0_amd64.deb">session</a>
+<a href="/o/r/releases/download/v0.2.0/zacos9-greeter_0.2.0_amd64.deb">greeter</a>
+<a href="/o/r/releases/download/v0.2.0/zacos9-claris-emailer_0.1.0_amd64.deb">claris</a>
+<a href="/o/r/releases/download/v0.2.0/zacos9-claris-emailer_amd64.deb">stable alias</a>
+</div>)HTML";
+	const auto assets = parseReleaseAssets(ASSETS, "amd64");
+	check(assets.size() == 4, "the release page's assets are filtered like the API's");
+	check(assets.size() == 4 && assets[0].name == "zacos9_0.2.0_amd64.deb" &&
+		assets[1].name == "zacos9-session_0.2.0_amd64.deb" &&
+		assets[2].name == "zacos9-greeter_0.2.0_amd64.deb" &&
+		assets[3].name == "zacos9-claris-emailer_0.1.0_amd64.deb",
+		"the metapackage first, then what it needs, and not the debug symbols or stable alias");
+	check(!assets.empty() && assets[0].url ==
+		"https://github.com/o/r/releases/download/v0.2.0/zacos9_0.2.0_amd64.deb",
+		"each asset keeps its own download URL");
+	check(parseReleaseAssets(ASSETS, "i386").empty(), "no package for this architecture: none");
+	check(parseReleaseAssets(R"(<a href="/o/r/releases/download/v1/zacos9-session_1_amd64.deb">)", "amd64").empty(),
+		"a page without the metapackage is not a release to install");
+
+	const QByteArray sums =
+		"37c19af3b057c627a86e4f70dfeb031d769067cba139c6fa2208f14697cb15cf  zacos9-claris-emailer_0.1.0_amd64.deb\n"
+		"4E9AC7B5D21BC6EF217FF6172A561D35C5BEE839B17A2522C325BBB30C9D2B40  zacos9-greeter_0.2.0_amd64.deb\n";
+	check(releaseSha256(sums, "zacos9-greeter_0.2.0_amd64.deb") ==
+		"4e9ac7b5d21bc6ef217ff6172a561d35c5bee839b17a2522c325bbb30c9d2b40",
+		"the release's SHA256SUMS gives a package's hash, in lower case");
+	check(releaseSha256(sums, "zacos9_0.2.0_amd64.deb").isEmpty(), "an unlisted package has no hash");
+	check(releaseSha256("abc  *zacos9_0.2.0_amd64.deb\n", "zacos9_0.2.0_amd64.deb") == "abc",
+		"sha256sum's binary-mode star is not part of the name");
+	check(releaseSha256("", "zacos9_0.2.0_amd64.deb").isEmpty(), "no SHA256SUMS: no hash");
 
 	/* ---- apt's simulation ---- */
 	const QString sim =

@@ -88,6 +88,12 @@ QString softwareCatalogHelper();
  * repository. ZACOS9_EXTRAS_URL replaces the official URL (tests serve
  * a file) and never a third-party extra's. */
 QString extrasReleasesUrl(const QString &repo = QString());
+/* The same releases without GitHub's API (which limits a whole network's
+ * address to 60 requests an hour, and which some networks refuse):
+ * https://github.com/<repo>/releases.atom. Used when the API answers with
+ * an error; an extra's .deb can be named from its tag, so the feed is
+ * enough to install and update one. */
+QString extrasAtomUrl(const QString &repo = QString());
 struct ExtraRelease {
 	QString version, debUrl, sha256; /* sha256: GitHub's digest, hex; may be empty */
 	bool valid = false;
@@ -99,6 +105,17 @@ struct ExtraRelease {
  * (or file:, if `allowFile`). */
 ExtraRelease parseExtraReleases(const QByteArray &json, const QString &tagPrefix, const QString &package,
 	const QString &arch, bool allowFile = false);
+/* The same from the release Atom feed: it names tags but not assets, so
+ * the package URL is built from the tag (every extra's package is
+ * PACKAGE_VERSION_ARCH.deb). No checksum: the install still checks that
+ * the package is the catalog's and the right version. */
+ExtraRelease parseExtraReleasesAtom(const QByteArray &xml, const QString &repo, const QString &tagPrefix,
+	const QString &package, const QString &arch);
+/* Why a GitHub request failed, in words for the window. Qt's own message
+ * ends at "server replied: " because HTTP/2 has no reason phrase; this
+ * adds the status, and names a rate limit as one. Empty when `status` is
+ * 0 (no HTTP answer: use the reply's own message). */
+QString githubProblem(int status, const QByteArray &reasonPhrase, const QByteArray &rateRemaining);
 /* Finds the extra's newest release, downloads its .deb, checks its digest
  * and that it is the catalog's package, and installs it through the
  * helper's install-deb. Keeps the windows drawn meanwhile. */

@@ -272,7 +272,11 @@ Install:
    replaces the official repository's URL in tests, never a third-party
    extra's) and takes the newest whose tag starts with the item's prefix,
    skipping drafts and pre-releases. Its asset must be named for the item's
-   package and this machine's architecture, and be served over https.
+   package and this machine's architecture, and be served over https. If
+   the API refuses the request, it reads the repository's release feed on
+   `github.com` instead and builds the package's URL from its tag (the
+   package name is fixed by the tag), so a rate limit or a network that
+   blocks `api.github.com` does not stop an install.
 2. Downloads it, checks it against GitHub's SHA-256 digest when there is
    one, and checks that `dpkg-deb -f` names the item's package.
 3. Installs it with the helper's `install-deb`, as the App Installer does,
