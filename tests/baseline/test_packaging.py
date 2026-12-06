@@ -93,14 +93,23 @@ session_depends = field(stanza("zacos9-session"), "Depends")
 if "systemd-timesyncd" not in session_depends:
     print("debian/control does not give zacos9-session systemd-timesyncd (network time)")
     failures += 1
+for package in ("fonts-noto-color-emoji", "fonts-symbola"):
+    if package not in session_depends:
+        print(f"debian/control does not give zacos9-session {package} (emoji and symbols)")
+        failures += 1
 
 iso = (root / "iso/config/package-lists/zacos9.list.chroot").read_text().splitlines()
-if "seatd" not in {line.strip() for line in iso}:
+iso_packages = {line.strip() for line in iso}
+if "seatd" not in iso_packages:
     print("the ISO package list does not include seatd")
     failures += 1
-if "systemd-timesyncd" not in {line.strip() for line in iso}:
+if "systemd-timesyncd" not in iso_packages:
     print("the ISO package list does not include systemd-timesyncd (network time)")
     failures += 1
+for package in ("fonts-noto-color-emoji", "fonts-symbola"):
+    if package not in iso_packages:
+        print(f"the ISO package list does not include {package} (emoji and symbols)")
+        failures += 1
 
 postinst = (root / "debian/zacos9-greeter.postinst").read_text()
 if "_greetd" not in postinst or "video" not in postinst or "render" not in postinst:
@@ -109,4 +118,5 @@ if "_greetd" not in postinst or "video" not in postinst or "render" not in posti
 
 if failures:
     sys.exit(1)
-print(f"ok: the {static} static system unit(s) are excluded, and the login window package has seatd")
+print(f"ok: the {static} static system unit(s) are excluded, the login window package has seatd, "
+      "and the session ships the emoji and symbol fonts")

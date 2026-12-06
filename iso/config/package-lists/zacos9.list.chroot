@@ -37,6 +37,10 @@ systemd-timesyncd
 # Japanese (and Chinese/Korean) UI text: lib/text.c asks Fontconfig for a
 # covering face, and Qt programs use the same font.
 fonts-noto-cjk
+# Emoji and the symbols outside the text faces' coverage: web pages, chat
+# and documents draw them instead of a box.
+fonts-noto-color-emoji
+fonts-symbola
 network-manager
 upower
 gnupg
