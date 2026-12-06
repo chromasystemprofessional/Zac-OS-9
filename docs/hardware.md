@@ -286,3 +286,27 @@ ls -l /dev/fd0
 
 Insert a FAT-formatted floppy: its disk icon should appear. Put Away should
 unmount it before removal.
+
+## Reporting a graphics or CPU-worker problem
+
+`zacos9-gpu-report` collects the details a display or `events_unbound`
+investigation needs in one file: the kernel and ZacOS version, graphics
+devices and drivers, the session's rendering variables, the `zacos9-wm`
+process, the `events_unbound` workers and their stacks, the ACPI GPE
+counters, and the recent DRM and session log lines.
+
+```sh
+zacos9-gpu-report ~/gpu-report.txt
+```
+
+The report stays on the computer; read it before attaching it to an issue.
+Worker stacks need root, so run the whole command with `sudo` if you can:
+
+```sh
+sudo zacos9-gpu-report /tmp/gpu-report.txt
+```
+
+Without root the report prints the exact `sudo cat /proc/PID/stack` commands
+for the workers it found.
+
+Test: `gpu-report`.
