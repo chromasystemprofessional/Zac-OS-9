@@ -2306,11 +2306,15 @@ void FolderWindow::dropEvent(QDropEvent *e) {
 	const bool iconMove = e->mimeData()->hasFormat(ICON_MOVE_MIME);
 	/* A new alias stays where it was dropped, as the item it came from
 	 * would have: another icon may be near it, but nothing moves it. */
-		const auto placeAliases = [this, drop = toContent(e->position().toPoint())]
+		const auto placeAliases = [self = QPointer<FolderWindow>(this),
+			drop = toContent(e->position().toPoint())]
 		(const QString &into, const QStringList &made) {
-			const QString aliases = vfsAliasDirectory(m_path);
-			if (m_mode != ViewMode::Icons ||
-					(QDir(into) != QDir(m_path) &&
+			if (!self) {
+				return;
+			}
+			const QString aliases = vfsAliasDirectory(self->m_path);
+			if (self->m_mode != ViewMode::Icons ||
+					(QDir(into) != QDir(self->m_path) &&
 					 (aliases.isEmpty() || QDir(into) != QDir(aliases)))) {
 				return;
 			}
@@ -2318,10 +2322,10 @@ void FolderWindow::dropEvent(QDropEvent *e) {
 			p.setX(std::max(0, p.x()));
 			p.setY(std::max(0, p.y()));
 			for (const QString &name : made) {
-				m_state.icons.insert(name, p);
+				self->m_state.icons.insert(name, p);
 				p += QPoint(0, PL_ICON_LARGE + 24);
 			}
-			saveStateSoon();
+			self->saveStateSoon();
 		};
 	Item *target = iconMove ? nullptr
 		: dropTargetAt(e->position().toPoint(), draggedPaths(e->mimeData()));

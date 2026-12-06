@@ -50,6 +50,7 @@ public:
 
 protected:
 	void paintEvent(QPaintEvent *) override;
+	void showEvent(QShowEvent *) override;
 	void resizeEvent(QResizeEvent *) override;
 	void mousePressEvent(QMouseEvent *) override;
 	void mouseDoubleClickEvent(QMouseEvent *) override;
@@ -94,6 +95,9 @@ private:
 	/* Icons the user placed on the desktop, remembered (spatial). */
 	FolderState m_state;
 	void followScreenSize();
+	/* The desktop has been resized to its screen. Until then its QWidget
+	 * default size is not the screen's, and places must not move. */
+	bool m_sized = false;
 
 	/* Renaming items from ~/Desktop (the disk and Trash keep their names). */
 	LabelEditor m_editor{ [this] { update(); } };

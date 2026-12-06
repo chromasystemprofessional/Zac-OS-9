@@ -847,6 +847,74 @@ int main(int argc, char **argv) {
 			desktop.m_state.icons.insert(externalFile->key(), fileWas);
 			desktop.placeIcons();
 		}
+		{
+			/* Starting again: the widget begins at Qt's default size,
+			 * which is not the screen's. Nothing may move or be saved
+			 * until it has the screen's size. */
+			desktop.m_state.save(desktop.folderPath());
+			const QHash<QString, QPoint> savedIcons = desktop.m_state.icons;
+			const QSize savedLayout = desktop.m_state.iconsLayout;
+			Desktop restarted;
+			check(!restarted.m_sized && restarted.m_state.icons == savedIcons,
+				"a restart at the widget's default size does not move the saved icons");
+			check(FolderState::load(restarted.folderPath()).icons == savedIcons,
+				"and does not save moved places either");
+			restarted.resize(desktop.size());
+			restarted.show();
+			check(restarted.m_sized && restarted.m_state.icons == savedIcons &&
+					restarted.m_disk->pos == savedIcons.value("::disk") &&
+					restarted.m_trash->pos == savedIcons.value("::trash"),
+				"once at the screen's size, the icons come back where they were put");
+			check(restarted.m_state.iconsLayout == savedLayout,
+				"and the remembered layout is unchanged");
+		}
+		{
+			/* Places written outside the layout they were saved on by the
+			 * version that followed a wrong screen size are forgotten, so
+			 * those icons can be placed again instead of staying hidden. */
+			const FolderState saved = FolderState::load(desktop.folderPath());
+			FolderState corrupt = saved;
+			corrupt.iconsLayout = QSize(1024, 768);
+			corrupt.icons.insert("::trash", QPoint(5000, 5000));
+			corrupt.icons.insert("External file", QPoint(20, 20));
+			corrupt.save(desktop.folderPath());
+			Desktop repaired;
+			check(!repaired.m_state.icons.contains("::trash") &&
+					repaired.m_state.icons.value("External file") == QPoint(20, 20),
+				"a place outside the layout it was saved on is forgotten");
+			saved.save(desktop.folderPath());
+		}
+		{
+			/* A file dragged from a folder lands where it was let go, not
+			 * in the next free cell at the side. */
+			const QString from = home.path() + "/Drag Source";
+			const QString source = from + "/Dropped at point";
+			check(QDir().mkpath(from) && write(source),
+				"create a file to drag from a folder onto the desktop");
+			QMimeData mime;
+			mime.setUrls({ QUrl::fromLocalFile(source) });
+			const QPoint dropAt(240, 180);
+			QDropEvent drop(QPointF(dropAt), Qt::MoveAction, &mime,
+				Qt::LeftButton, Qt::NoModifier);
+			desktop.dropEvent(&drop);
+			check(drop.isAccepted() &&
+					waitFor([&] { return hasFile(desktop, "Dropped at point"); }),
+				"a file dragged from a folder onto the desktop arrives");
+			Item *dropped = nullptr;
+			for (auto &item : desktop.m_files) {
+				if (item->name == "Dropped at point") {
+					dropped = item.get();
+				}
+			}
+			const QPoint landed = dropAt - QPoint(PL_ICON_LARGE / 2, PL_ICON_LARGE / 2);
+			check(dropped && dropped->pos == landed &&
+					desktop.m_state.icons.value("Dropped at point") == landed,
+				"and lands where it was dropped, not in a free cell");
+			QFile::remove(desktop.folderPath() + "/Dropped at point");
+			desktop.m_state.icons.remove("Dropped at point");
+			desktop.m_state.save(desktop.folderPath());
+			desktop.reload();
+		}
 		desktop.m_disk->pos = diskWas;
 		desktop.m_trash->pos = trashWas;
 		desktop.m_state.icons.remove("::disk");

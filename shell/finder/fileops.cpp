@@ -165,7 +165,7 @@ struct TransferState {
 	QString operation = "Copying", file;
 	quint64 completed = 0, total = 0;
 	bool preparing = true;
-	QStringList errors, changed;
+	QStringList errors, changed, made;
 
 	void current(const QString &path, const QString &action) {
 		std::lock_guard<std::mutex> lock(mutex);
@@ -383,7 +383,7 @@ static QString copyName(const QDir &dir, const QString &name, const QSet<QString
 }
 
 QStringList transferItems(const QStringList &paths, const QString &destDir, bool forceCopy,
-		bool *finished) {
+		bool *finished, QStringList *made) {
 	if (finished) {
 		*finished = false;
 	}
@@ -548,6 +548,7 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 			}
 			if (ok) {
 				state.changed << destAbs;
+				state.made << QFileInfo(task.target).fileName();
 				if (!task.copy) {
 					state.advance(task.units);
 					state.changed << QFileInfo(task.src).absolutePath();
@@ -570,6 +571,9 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 	state.changed.removeDuplicates();
 	if (finished) {
 		*finished = !skipped && !state.stopped.load() && state.errors.isEmpty();
+	}
+	if (made) {
+		*made = state.made;
 	}
 	for (const auto &error : state.errors) {
 		Alert::ask(error, "OK", QString());
@@ -1769,11 +1773,15 @@ void dropItems(QDropEvent *e, const Item *target, const QString &folder,
 	if (e->source()) {
 		/* Release Finder's drag grab before opening the modal Stop dialog.
 		 * Our drag source never deletes files based on the returned action. */
-		QTimer::singleShot(0, QCoreApplication::instance(), [paths, dest, option, fontDrag] {
+		QTimer::singleShot(0, QCoreApplication::instance(), [paths, dest, option, fontDrag, placed] {
 			if (fontDrag && !fontTransferAllowed(paths, dest, option)) {
 				return;
 			}
-			const QStringList changed = transferItems(paths, dest, option);
+			QStringList made;
+			const QStringList changed = transferItems(paths, dest, option, nullptr, &made);
+			if (placed && !made.isEmpty()) {
+				placed(dest, made);
+			}
 			for (const auto &folder : changed) {
 				Finder::instance().folderChanged(folder);
 			}
@@ -1783,7 +1791,11 @@ void dropItems(QDropEvent *e, const Item *target, const QString &folder,
 		return;
 	}
 	bool finished = false;
-	const QStringList changed = transferItems(paths, dest, option, &finished);
+	QStringList made;
+	const QStringList changed = transferItems(paths, dest, option, &finished, &made);
+	if (placed && !made.isEmpty()) {
+		placed(dest, made);
+	}
 	for (const QString &d : changed) {
 		finder.folderChanged(d);
 	}
