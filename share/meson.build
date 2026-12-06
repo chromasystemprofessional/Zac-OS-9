@@ -33,5 +33,5 @@ test('printing-postscript', find_program('python3'),
     files('cups/mime/60-zacos9.convs')])
 test('fonts-for-programs', find_program('python3'),
   args: [files('../tests/fonts/test_fonts_for_programs.py'), files('fontconfig/zacos9-fonts.conf'),
-    files('../shell/files/fonts.cpp')],
+    files('../shell/files/fonts.cpp'), files('../shell/fontsettings/fontchoice.cpp')],
   timeout: 180)

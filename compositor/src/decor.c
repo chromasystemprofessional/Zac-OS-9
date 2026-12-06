@@ -345,6 +345,23 @@ static bool doc_rail_load(enum doc_rail_edge edge, bool active, struct doc_rail 
 	}
 	int w, h;
 	const uint32_t *px = chrome_file(path, &w, &h);
+	if ((!px || w < 1 || h < 1) && variant) {
+		/* Imported bundles often have one rail skin for both states:
+		 * the extractor writes the active art only, so an inactive
+		 * window would otherwise lose the edge entirely. Fall back to
+		 * the active skin, as the title-bar parts already do. An
+		 * explicit "off" still means no skin. */
+		if (chrome_skin_keys[slot][0] &&
+				zac_theme_string(chrome_skin_keys[slot][0], rel, sizeof(rel))) {
+			if (strcmp(rel, "off") == 0) {
+				return false;
+			}
+			path = rel;
+		} else {
+			path = chrome_files[slot][0];
+		}
+		px = chrome_file(path, &w, &h);
+	}
 	if (!px || w < 1 || h < 1) {
 		return false;
 	}

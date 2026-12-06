@@ -2634,6 +2634,38 @@ def write_theme_chrome(name, pxm, ppats, out, cluts=(), layo=None, plut=None, px
 		save_grow_box(128, "")
 		save_grow_box(129, "-inactive")
 
+		def save_direct_grow_box():
+			"""Most themes do not list the grow box in layo 128/129.
+			Their right-hand corner art is pxm# 450 ("GrowBoxRight") or,
+			in the small-window themes such as System 7, pxm# 458
+			("SmallGrowBoxRight"). Save its active layer and, when the
+			resource has one, its inactive layer too."""
+			if "grow-box" in keys and "grow-box-inactive" in keys:
+				return
+			for rid in (450, 458):
+				bodies = pxm.get(rid)
+				if not bodies:
+					continue
+				if "grow-box" not in keys:
+					try:
+						rows = decode_pxm(bodies[0], 0, clut_map)
+					except (ValueError, IndexError, struct.error):
+						continue
+					save_tile("grow-box", rows)
+				if "grow-box-inactive" not in keys:
+					try:
+						rows = decode_pxm(bodies[0], 1, clut_map)
+					except (ValueError, IndexError, struct.error):
+						try:
+							rows = decode_pxm(bodies[0], 0, clut_map)
+						except (ValueError, IndexError, struct.error):
+							rows = None
+					if rows:
+						save_tile("grow-box-inactive", rows)
+				return
+
+		save_direct_grow_box()
+
 		# Gizmo's real title bar is a three-layer composition selected by
 		# the has-title-text flag (0x80): red/blue field on the left,
 		# black title placard in the middle, and green field on the right.

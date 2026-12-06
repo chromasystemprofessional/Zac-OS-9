@@ -21,6 +21,7 @@ shell/disksetup/main.cpp
 shell/disksetup/plan.cpp
 shell/disksetup/udisks.cpp
 shell/dogears/main.cpp
+shell/fileportal/standardfiledialog.cpp
 shell/files/alias.cpp
 shell/files/autostart.cpp
 shell/files/clippings.cpp
@@ -61,6 +62,7 @@ shell/keytags/keytagswindow.cpp
 shell/keytags/main.cpp
 shell/menubar/appmenu.c
 shell/menubar/hints.c
+shell/menubar/gauges.c
 shell/menubar/imemenu.c
 shell/menubar/launch.c
 shell/menubar/main.c
@@ -78,6 +80,8 @@ shell/notepad/main.cpp
 shell/notepad/notepadwindow.cpp
 shell/pack/packwindow.cpp
 shell/panels/accessibility.cpp
+shell/fontsettings/fontsettings.cpp
+shell/fontsettings/main.cpp
 shell/panels/appearance.cpp
 shell/panels/collarpanel.cpp
 shell/panels/collarpanel_main.cpp

@@ -11336,3 +11336,193 @@ msgid ""
 msgstr ""
 "フォントを追加しました。このパネルのフォントのメニューに表示され、これから開"
 "くプログラムで使えます。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Show Preview"
+msgstr "プレビューを表示"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "That document is no longer available."
+msgstr "その書類はもう使えません。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Reconnect the server or use Finder's Fix Alias."
+msgstr "サーバに接続し直すか、Sniffer の「エイリアスを修正」を使ってください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "This location is not available. Reconnect it or choose another one."
+msgstr "この場所は使えません。接続し直すか、ほかの場所を選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder inside this location."
+msgstr "この場所の中のフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder to open."
+msgstr "開くフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Select a file to open."
+msgstr "開くファイルを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Type a name for the document."
+msgstr "書類の名前を入力してください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder this document can be saved in."
+msgstr "この書類を保存できるフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "An item named “%1” already exists. Do you want to replace it?"
+msgstr "“%1”という名前の項目がすでにあります。置き換えますか？"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Replace"
+msgstr "置き換える"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder inside this disk."
+msgstr "このディスクの中のフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder you can write in."
+msgstr "書き込めるフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder."
+msgstr "フォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Choose a folder you can write in first."
+msgstr "先に、書き込めるフォルダを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "That is not a valid folder name."
+msgstr "フォルダの名前として使えません。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "A folder with that name already exists."
+msgstr "同じ名前のフォルダがすでにあります。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Select an ejectable disk."
+msgstr "取り出せるディスクを選んでください。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "The disk could not be ejected."
+msgstr "ディスクを取り出せませんでした。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "“%1” is not an ejectable disk."
+msgstr "“%1”は取り出せるディスクではありません。"
+
+#: shell/fileportal/standardfiledialog.cpp
+msgid "Save this document as:"
+msgstr "書類の保存名："
+
+#: shell/fontsettings
+msgid "Font Manager"
+msgstr "フォント管理"
+
+#: shell/fontsettings
+msgid "Only the checked fonts are listed in Appearance and in programs. A font installed later is off until you check it here."
+msgstr "チェックしたフォントだけが、アピアランスとアプリケーションのフォントの一覧に出ます。あとからインストールしたフォントは、ここでチェックするまで使われません。"
+
+#: shell/fontsettings
+msgid "Regular Fonts"
+msgstr "通常のフォント"
+
+#: shell/fontsettings
+msgid "Monospaced Fonts"
+msgstr "等幅フォント"
+
+#: shell/fontsettings
+msgid "Note"
+msgstr "備考"
+
+#: shell/fontsettings
+msgid "Help…"
+msgstr "ヘルプ…"
+
+#: shell/fontsettings
+msgid "Needed"
+msgstr "必須"
+
+#: shell/fontsettings
+msgid "Choose a font to see it here."
+msgstr "フォントを選ぶと、ここに見本を表示します。"
+
+#: shell/fontsettings
+msgid "The choice couldn’t be saved: %1"
+msgstr "選択を保存できませんでした：%1"
+
+#: shell/fontsettings
+msgid "%1 of %2 fonts in use. Programs opened from now on see the change."
+msgstr "%2 個のうち %1 個のフォントを使っています。変更は、これから開くアプリケーションに反映されます。"
+
+#: shell/fontsettings
+msgid "Font Manager…"
+msgstr "フォント管理…"
+
+#: shell/fontsettings
+msgid "Chooses which installed fonts programs and these menus may use, style by style (the Font Manager control panel)."
+msgstr "インストールされているフォントのうち、アプリケーションとこのパネルのメニューで使うものを、太さ・スタイルごとに選びます（コントロールパネル「フォント管理」）。"
+
+#: shell/menubar/gauges.c
+msgid "CPU: %d%% (%d cores)"
+msgstr "CPU：%d%%（%d コア）"
+
+#: shell/menubar/gauges.c
+msgid "Core %d: %d%%"
+msgstr "コア %d：%d%%"
+
+#: shell/menubar/gauges.c
+msgid "Open Pedigree…"
+msgstr "Pedigree を開く…"
+
+#: shell/menubar/gauges.c
+msgid "Receiving: %s"
+msgstr "受信：%s"
+
+#: shell/menubar/gauges.c
+msgid "Sending: %s"
+msgstr "送信：%s"
+
+#: shell/menubar/gauges.c
+msgid "%.0f bytes/s"
+msgstr "%.0f バイト／秒"
+
+#: shell/menubar/gauges.c
+msgid "%.1f KB/s"
+msgstr "%.1f KB／秒"
+
+#: shell/menubar/gauges.c
+msgid "%.1f MB/s"
+msgstr "%.1f MB／秒"
+
+#: shell/menubar/gauges.c
+msgid "Connections Now…"
+msgstr "いまの通信…"
+
+#: shell/panels/zacmenu.cpp
+msgid "Menu Bar"
+msgstr "メニューバー"
+
+#: shell/panels/zacmenu.cpp
+msgid "Show CPU activity"
+msgstr "CPU の使用状況を表示する"
+
+#: shell/panels/zacmenu.cpp
+msgid "Show network activity"
+msgstr "ネットワークの通信量を表示する"
+
+#: shell/panels/zacmenu.cpp
+msgid "Shows how busy each processor core is, as a bar per core, in the menu bar."
+msgstr "プロセッサのコアごとの使用状況を、コアごとの縦の棒でメニューバーに表示します。"
+
+#: shell/panels/zacmenu.cpp
+msgid ""
+"Shows how much is coming in (↓) and going out (↑) over the network each "
+"second, in the menu bar."
+msgstr "ネットワークで 1 秒間に受信（↓）・送信（↑）した量を、メニューバーに表示します。"
