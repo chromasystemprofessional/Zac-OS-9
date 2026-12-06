@@ -88,6 +88,25 @@ Settings for tests and forks:
 - `ZACOS9_WHATSNEW_DIR` sets where `--whatsnew` looks for `<version>.txt`
   notes, for tests.
 
+## Debian backports
+
+A system installed from the ZacOS 9 ISO carries Debian's `trixie-backports`
+source (`/etc/apt/sources.list.d/trixie-backports.list`). Its release marks
+itself `NotAutomatic`, so neither this window's Debian check nor
+`apt upgrade` moves a package to it; a package is taken from backports only
+when it is asked for by name:
+
+```sh
+sudo apt install -t trixie-backports libqt6webenginewidgets6
+```
+
+The backported WebEngine 6.10 is built against trixie's own Qt 6.8 base
+(`qt6-base-private-abi (= 6.8.2)`), so it does not upgrade the Qt the
+desktop runs on: a program that needs the newer engine gets it without
+changing the rest of the system. `trixie-backports` also holds newer
+kernels and other packages; installing one of those is a deliberate
+choice, as it would be on Debian.
+
 ## WhiteGate (`--whitegate`)
 
 The Security control panel (`shell/panels/security.cpp`) runs

@@ -1,0 +1,9 @@
+# Debian's backports: newer versions of a few packages, built against
+# trixie's own libraries (its QtWebEngine 6.10 works with trixie's Qt 6.8).
+# The release marks itself NotAutomatic, so apt upgrade never moves a
+# package to it; take one from it by name:
+#
+#     sudo apt install -t trixie-backports <package>
+#
+# Nothing here is installed unless it is asked for.
+deb http://deb.debian.org/debian/ trixie-backports main contrib non-free non-free-firmware
