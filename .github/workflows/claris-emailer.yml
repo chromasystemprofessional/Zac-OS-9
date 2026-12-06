@@ -53,6 +53,14 @@ jobs:
       - name: Build the Claris Emailer package
         run: packaging/claris-emailer/build-deb.sh
 
+      - name: Check the package ships no libtool archives
+        run: |
+          deb=$(ls packaging/claris-emailer/dist/*.deb)
+          if dpkg-deb -c "$deb" | grep -q '\.la$'; then
+            echo "libtool .la files are packaged" >&2
+            exit 1
+          fi
+
       - name: Upload the package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

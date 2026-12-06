@@ -14,5 +14,8 @@ override_dh_auto_configure:
 
 override_dh_auto_test:
 
+# .la files are libtool build records, not loadable plugins.  The Claws
+# plugin chooser otherwise lists them beside the .so files.
 override_dh_auto_install:
 	$(MAKE) install DESTDIR=$(CURDIR)/debian/tmp
+	find $(CURDIR)/debian/tmp -name '*.la' -delete
