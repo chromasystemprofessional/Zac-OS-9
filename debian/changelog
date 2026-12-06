@@ -1,3 +1,22 @@
+zacos9 (1.18.46) trixie; urgency=medium
+
+  * ZacOS 9 1.18.46 brings the Copland release art: a chrome-and-rainbow
+    Happy Zac boot coin, the Happy Zac outline as the new default desktop
+    pattern (Pewter is still available in Appearance > Desktop), and a
+    horizontal rainbow paw in the Zac menu. It also adds the Mac OS 9
+    Standard File dialog, Font Manager, menu-bar CPU and network gauges
+    with a Japanese input-method menu, a native AppleWorks workspace,
+    PostScript-to-PDF printing, and a broad Japanese localisation pass.
+    zacos9-gpu-report gathers graphics and worker diagnostics, and the
+    release also fixes inactive window rails and the grow box, desktop icon
+    placement after screen changes, Sniffer Mac-disk refreshes, xdg-open
+    startup and Fcitx's Xwayland handling. The GitHub release is a
+    transition monolith built from this
+    release's split packages for computers whose updater is older than
+    1.18.30.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 00:46:18 -0500
+
 zacos9 (1.18.45) trixie; urgency=medium
 
   * Claris Emailer 2.0 edition: Claws Mail with Emailer's menus, Folder and
