@@ -1,3 +1,14 @@
+zacos9 (1.18.47) trixie; urgency=medium
+
+  * Desktop icons keep the places you put them after a restart. Earlier
+    versions could move saved places off the screen; this release brings
+    those icons back once. A file dragged from a folder onto the desktop
+    now lands where it is let go. Security is a new control panel: turn on
+    WhiteGate's firewall (with ad and tracker blocking) or ClamAV's virus
+    check, each installed only when it is turned on.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 11:29:35 -0500
+
 zacos9 (1.18.46) trixie; urgency=medium
 
   * ZacOS 9 1.18.46 brings the Copland release art: a chrome-and-rainbow
