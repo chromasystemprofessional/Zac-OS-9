@@ -137,7 +137,15 @@ if [ -z "$workers" ]; then
 else
 	for pid in $workers; do
 		comm=$(cat "$proc/$pid/comm" 2>/dev/null || printf 'unknown')
-		printf '\n%s (%s)\n' "$pid" "$comm"
+		pcpu=
+		if command -v ps >/dev/null 2>&1; then
+			pcpu=$(ps -o pcpu= -p "$pid" 2>/dev/null | tr -d ' ')
+		fi
+		if [ -n "$pcpu" ]; then
+			printf '\n%s (%s, %s%% CPU)\n' "$pid" "$comm" "$pcpu"
+		else
+			printf '\n%s (%s)\n' "$pid" "$comm"
+		fi
 		if [ -r "$proc/$pid/stack" ]; then
 			cat "$proc/$pid/stack" 2>/dev/null || true
 		elif command -v sudo >/dev/null 2>&1; then
@@ -158,10 +166,24 @@ else
 fi
 
 section "Session log"
-if command -v journalctl >/dev/null 2>&1; then
-	journalctl -b -u zacos9-session --no-pager 2>/dev/null | tail -40 || true
+# zacos9-session is a script the login manager runs, not a systemd unit:
+# its log is a file, and journalctl -u has no entries for it.
+state_log=${ZACOS9_SESSION_LOG:-}
+if [ -z "$state_log" ]; then
+	home=${HOME:-}
+	if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+		home=$(getent passwd "$SUDO_USER" 2>/dev/null | cut -d: -f6)
+	fi
+	state_log=${home:-}/.local/state/zacos9/session.log
+fi
+if [ -r "$state_log" ]; then
+	printf 'File: %s\n' "$state_log"
+	tail -40 "$state_log"
+elif [ -r "$state_log.old" ]; then
+	printf 'File: %s.old\n' "$state_log.old"
+	tail -40 "$state_log.old"
 else
-	printf 'journalctl is not installed.\n'
+	printf 'No session log at %s\n' "$state_log"
 fi
 
 printf '\n===== End of report =====\n'
