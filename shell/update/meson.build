@@ -13,6 +13,18 @@ test('update-check',
   timeout: 60,
 )
 
+# WhiteGate's pinned release (whitegate.cpp): the package for each
+# architecture, its checksum, and reading the release's SHA256SUMS.
+test('whitegate-release',
+  executable('test-whitegate-release',
+    '../../tests/update/test_whitegate.cpp',
+    'whitegate.cpp',
+    include_directories: include_directories('.'),
+    dependencies: [qt6],
+    build_by_default: false,
+  ),
+)
+
 # Software Update's daily check (a user timer; Check daily turns it off).
 install_data('zacos9-update-check.service', 'zacos9-update-check.timer',
   install_dir: get_option('prefix') / 'lib' / 'systemd' / 'user')
@@ -95,6 +107,7 @@ executable('zacos9-update',
   'main.cpp',
   'update.cpp',
   'updatecheck.cpp',
+  'whitegate.cpp',
   link_with: [panelkit, storeclient_lib],
   include_directories: include_directories('../finder', '../print', '../panels', '../store'),
   dependencies: [shell_common_dep, platinum_dep, qt6, wayland_client],

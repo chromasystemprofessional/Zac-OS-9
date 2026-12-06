@@ -1,7 +1,9 @@
 etc/pam.d/zacos9-lock
 etc/pam.d/zacos9-screenshare
+etc/xdg/autostart/zacos9-antivirus-watch.desktop
 usr/bin/zacos9-afp
 usr/bin/zacos9-afterdark
+usr/bin/zacos9-antivirus
 usr/bin/zacos9-appearance
 usr/bin/zacos9-autostart
 usr/bin/zacos9-barkrecorder
@@ -80,6 +82,7 @@ usr/lib/x86_64-linux-gnu/gtk-3.0/modules/libzacos9-appmenu.so
 usr/lib/x86_64-linux-gnu/qt6/plugins/styles/zacos9style.so
 usr/libexec/zacos9/bin/xdg-open
 usr/libexec/zacos9/zacos9-accounts-helper
+usr/libexec/zacos9/zacos9-av-helper
 usr/libexec/zacos9/zacos9-disk-helper
 usr/libexec/zacos9/zacos9-gpe-guard
 usr/libexec/zacos9/zacos9-hda-load
@@ -92,6 +95,7 @@ usr/libexec/zacos9/zacos9-modules-helper
 usr/libexec/zacos9/zacos9-nouveau-legacy
 usr/libexec/zacos9/zacos9-sharing-helper
 usr/share/applications/zacos9-accessibility.desktop
+usr/share/applications/zacos9-antivirus.desktop
 usr/share/applications/zacos9-appearance.desktop
 usr/share/applications/zacos9-barkrecorder.desktop
 usr/share/applications/zacos9-bloodhound.desktop
@@ -140,6 +144,7 @@ usr/share/applications/zacos9-retriever.desktop
 usr/share/applications/zacos9-screensaver.desktop
 usr/share/applications/zacos9-screensharing.desktop
 usr/share/applications/zacos9-scribble.desktop
+usr/share/applications/zacos9-security.desktop
 usr/share/applications/zacos9-sound.desktop
 usr/share/applications/zacos9-soundset-collar.desktop
 usr/share/applications/zacos9-speech.desktop
@@ -169,12 +174,14 @@ usr/share/locale/ja/LC_MESSAGES/zacos9.mo
 usr/share/locale/pt/LC_MESSAGES/zacos9.mo
 usr/share/locale/ru/LC_MESSAGES/zacos9.mo
 usr/share/polkit-1/actions/org.zacos9.accounts.policy
+usr/share/polkit-1/actions/org.zacos9.antivirus.policy
 usr/share/polkit-1/actions/org.zacos9.disks.policy
 usr/share/polkit-1/actions/org.zacos9.mac-mount.policy
 usr/share/polkit-1/actions/org.zacos9.memory.policy
 usr/share/polkit-1/actions/org.zacos9.modules.policy
 usr/share/polkit-1/actions/org.zacos9.sharing.policy
 usr/share/polkit-1/rules.d/50-zacos9-accounts.rules
+usr/share/polkit-1/rules.d/50-zacos9-antivirus.rules
 usr/share/polkit-1/rules.d/50-zacos9-memory.rules
 usr/share/polkit-1/rules.d/50-zacos9-mount.rules
 usr/share/polkit-1/rules.d/50-zacos9-power.rules

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Virus Check of Downloads
+Name[ja]=ダウンロードのウイルス検査
+Comment=Scans what arrives in Downloads, when the Security control panel has the virus check on
+Comment[ja]=コントロールパネル「セキュリティ」でウイルス検査がオンのとき、ダウンロードしたファイルを検査します
+Exec=/usr/bin/zacos9-antivirus --watch
+OnlyShowIn=ZacOS9;
+NoDisplay=true

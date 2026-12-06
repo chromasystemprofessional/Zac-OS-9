@@ -30,6 +30,9 @@ int main(int argc, char *argv[]) {
 		return 0;
 	}
 	UpdateWindow w;
+	/* The Security control panel, when the firewall is turned on and
+	 * WhiteGate isn't installed. */
+	w.whitegateOnly = app.arguments().contains("--whitegate");
 	if (app.arguments().contains("--background")) {
 		char v[16];
 		if (pl_setting("update-check", v, sizeof(v)) && strcmp(v, "never") == 0) {

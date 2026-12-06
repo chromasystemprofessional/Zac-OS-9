@@ -1,0 +1,79 @@
+<html><head><meta charset="utf-8"><title>Security and WhiteGate</title>
+<meta name="description" content="Using the WhiteGate firewall: its questions, how it protects, ad and tracker blocking, allowing sharing and SSH, and turning it off when something goes wrong."></head>
+<body>
+<h1>Security and WhiteGate</h1>
+<p><b>WhiteGate</b> is a firewall. Only the apps you allow may use the network, and nothing outside reaches this computer unless you let it. The first time an app connects, WhiteGate asks you.</p>
+<p>Its settings are in <b>Zac menu ▸ Control Panels ▸ Security</b>; the full record and the rules are in the <b>WhiteGate</b> window (<b>Open WhiteGate…</b> in the panel).</p>
+
+<h2 id="install">Installing WhiteGate</h2>
+<p>WhiteGate doesn't come with ZacOS. Turn on <b>Protect this computer with WhiteGate</b> in the Security control panel, and Software Update offers to install it: click <b>Install</b> and give an administrator's password. WhiteGate is downloaded from its page on GitHub (<code>github.com/wainohito/whitegate</code>), in the version this ZacOS was made for, and installed only if its checksum is the one ZacOS expects. It starts protecting at once.</p>
+
+<h2>The question</h2>
+<p>When an app that isn't allowed yet connects, WhiteGate says "<i>App</i> wants to connect to" and names the place, by its server name (www.example.com) rather than its IP address where it can.</p>
+<ul>
+<li><b>Allow</b>: the app may connect there from now on.</li>
+<li><b>Only this time</b> or <b>Only for an hour</b>: let it through for now; WhiteGate asks again later.</li>
+<li><b>Refuse</b>: don't. If you don't answer, WhiteGate refuses by itself after a while.</li>
+<li><b>What is this? Ask an AI…</b>: shows what would be sent about the app and the place, then asks an AI (ChatGPT, Claude, Copilot or Gemini) in your web browser. Use it when you can't tell what a connection is for.</li>
+</ul>
+<p>A web browser reaches many places from one page. WhiteGate asks once for a whole domain (example.com and its servers), and puts the places that come at the same time in one question.</p>
+<p>When someone outside wants to connect to a service on this computer, WhiteGate asks the same way (when it asks first).</p>
+
+<h2>How it protects</h2>
+<p>Choose in the Security control panel:</p>
+<ul>
+<li><b>Ask the first time an app connects</b> (the default): what you allowed connects; anything not decided yet is asked about.</li>
+<li><b>Strict: only what is allowed, nothing asked</b>: everything not allowed is stopped without a question. Allow a new app in the WhiteGate window before you use it.</li>
+<li><b>Record only (nothing blocked)</b>: nothing is stopped, only recorded. Use the computer as usual for a while, then choose "Start protecting…" to make the rules from the record.</li>
+</ul>
+<p>Before anyone logs in, or on a console without a desktop, there is no one to ask, so only what is allowed connects. The basic connections the system needs (Software Update, apt, DNS, DHCP) are allowed from the start.</p>
+<p>One of them is the <b>connectivity check</b>: when you join a network, and now and then after that, NetworkManager (the system service that sets up the network) sends a small request to <code>network-test.debian.org</code>, a Debian server, to see whether the Internet can really be reached. That way a connection with no way out isn't used for Internet traffic, and the TCP/IP control panel can say when a connection has no Internet or wants you to sign in. Only this request is sent, with nothing about you. If WhiteGate asks about it, it's fine to allow it.</p>
+<p>Turning off <b>Protect this computer with WhiteGate</b> stops it: nothing is checked or recorded. Turning it off needs an administrator's password.</p>
+
+<h2>The WhiteGate window</h2>
+<ul>
+<li><b>Apps</b>: where each app connected, and what it may do (the Internet and the local network, the local network only, nothing). "Ask before each new place" is a choice too.</li>
+<li><b>System</b>: the system's services, such as updates and the clock.</li>
+<li><b>Now</b>: the connections open at the moment.</li>
+<li><b>Open to others</b>: the services waiting for connections from outside (File Sharing, Screen Sharing, SSH…) and who may reach them (anyone, the local network only, ask each time, no one).</li>
+<li><b>Blocked connections</b>: what WhiteGate stopped. "Allow…" lets one through.</li>
+<li><b>Rules</b>: everything allowed or refused. Remove a line and WhiteGate asks again next time.</li>
+<li><b>Ads and trackers</b>: see below.</li>
+</ul>
+<p>Double-click a place for its details (the program's path, its package, the address, the port, how often) and "Ask an AI…".</p>
+
+<h2>Blocking ads and trackers</h2>
+<p><b>Block ads and trackers</b> in the Security control panel refuses connections from any app to the ad and tracker sites on public filter lists (the AdGuard and uBlock kind). It is off at first. Choose the lists, and see what was blocked and how often, in the WhiteGate window's Ads and trackers tab. While it is on, WhiteGate downloads the lists from where they are published.</p>
+
+<h2>File Sharing, Screen Sharing and SSH</h2>
+<p>Nothing that accepts connections from outside is allowed at first. To use one, change it in the WhiteGate window's <b>Open to others</b> tab, to "The local network only" for example, so you decide who can reach this computer and from where.</p>
+<p>Working over SSH, an administrator can allow things for a while:</p>
+<ul>
+<li><code>sudo whitegatectl allow ssh.service 2h</code>: accept SSH for two hours (15 minutes if no time is given).</li>
+<li><code>sudo whitegatectl allow firefox 30m</code>: let an app through for 30 minutes.</li>
+<li><code>whitegatectl pending</code> and <code>sudo whitegatectl answer ID allow</code>: answer a question waiting on the desktop.</li>
+<li><code>whitegatectl status</code>: how WhiteGate is protecting now.</li>
+</ul>
+
+<h2>When something goes wrong</h2>
+<ul>
+<li><b>An app can't reach the network</b>: look in Blocked connections, and choose "Allow…" if it is there. In Strict mode nothing is asked, so allow the app first.</li>
+<li><b>Connections are stopped without a question</b>: log out and in again, or choose Record only for now. The questions come from the desktop you are logged in to.</li>
+<li><b>To stop protecting for a while</b>: <code>sudo whitegatectl pause 15m</code> pauses it for 15 minutes; <code>sudo whitegatectl resume</code> brings it back at once.</li>
+<li><b>WhiteGate isn't installed</b>: turn on <b>Protect this computer with WhiteGate</b> in the Security control panel (see <a href="#install">Installing WhiteGate</a>).</li>
+</ul>
+
+<h2>The virus check (ClamAV)</h2>
+<p>Turn on <b>Scan downloaded files for viruses</b> in the Security control panel, and each file that arrives in Downloads is scanned with <b>ClamAV</b> as soon as it has been written. The first time, ClamAV and its virus definitions (about 300 MB) are installed, which takes a few minutes; no password is needed.</p>
+<p>A file with a virus is moved to the <b>quarantine</b>, where no app can open it, and an alert says so.</p>
+<ul>
+<li><b>Scan…</b>: scans a folder you choose (your home folder at first). A large folder takes a while; Stop ends it.</li>
+<li><b>Quarantine…</b>: the files moved aside. <b>Delete…</b> removes one for good; <b>Put Back…</b> returns it to where it was, which lets it be opened again: only do that if you are sure it is safe.</li>
+<li><b>Update Now</b>: fetches new virus definitions at once. They are also updated by themselves several times a day; the panel shows their date.</li>
+</ul>
+<p>Turning the check off stops the scanning of downloads and the definition updates (ClamAV stays installed). What was scanned is recorded in <code>.local/state/zacos9/antivirus.log</code> in your home folder.</p>
+<p>No virus check catches everything: don't open files from places you don't trust.</p>
+
+<p>WhiteGate is MIT-licensed, by wainohito, the author of ZacOS 9 JA (<a href="https://github.com/wainohito/whitegate">github.com/wainohito/whitegate</a>). It never sends the record of your connections anywhere.</p>
+<p><a href="index.html">Back to ZacOS Help</a></p>
+</body></html>

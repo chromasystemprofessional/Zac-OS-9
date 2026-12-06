@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Security
+Name[ja]=セキュリティ
+Comment=The WhiteGate firewall and the virus check
+Comment[ja]=ファイアウォール WhiteGate とウイルス対策
+Exec=zacos9-controlpanel security
+Categories=Settings;Security;X-ZacOS9-ControlPanel;
+OnlyShowIn=ZacOS9;

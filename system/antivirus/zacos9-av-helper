@@ -1,0 +1,72 @@
+#!/bin/sh
+# zacos9-av-helper: the privileged half of the virus check (the Security
+# control panel, zacos9-antivirus). It runs as root through pkexec;
+# polkit lets administrators at the computer use it without a password
+# (50-zacos9-antivirus.rules), as they install from Debian's archive.
+#
+#   zacos9-av-helper enable
+#       installs ClamAV from Debian's archive the first time (clamav and
+#       clamav-freshclam; apt's progress on stdout as APT::Status-Fd
+#       lines), turns on freshclam's service, which fetches the virus
+#       definitions and keeps them up to date, and lets it through
+#       WhiteGate if that is installed
+#   zacos9-av-helper disable
+#       turns freshclam's service off (ClamAV stays installed)
+#   zacos9-av-helper update
+#       checks for new definitions now; freshclam's output on stdout
+#
+# Nothing else is accepted: no argument reaches apt or systemctl.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export DEBIAN_FRONTEND=noninteractive
+
+die() {
+	echo "$1" >&2
+	exit 1
+}
+
+[ "$#" -eq 1 ] || die "usage: zacos9-av-helper enable|disable|update"
+case "$1" in
+enable|disable|update) ;;
+*) die "usage: zacos9-av-helper enable|disable|update" ;;
+esac
+[ "$(id -u)" = 0 ] || die "zacos9-av-helper must run as root (through pkexec)."
+
+service=clamav-freshclam.service
+
+case "$1" in
+enable)
+	if ! command -v clamscan >/dev/null || ! command -v freshclam >/dev/null; then
+		apt-get -q update -o APT::Status-Fd=1 || true
+		apt-get -y -o Dpkg::Options::="--force-confold" -o Dpkg::Progress-Fancy=0 \
+			-o APT::Status-Fd=1 install clamav clamav-freshclam
+	fi
+	# freshclam's own fetches go out as the system service: WhiteGate's
+	# first rules (share/whitegate/50-zacos9.json) cover a new install;
+	# one that is already protecting learns it here.
+	if command -v gdbus >/dev/null; then
+		gdbus call --system --dest org.whitegate.Daemon1 --object-path /org/whitegate/Daemon1 \
+			--method org.whitegate.Daemon1.SetAppRule package:clamav-freshclam \
+			'{"net":"internet","ask":false}' >/dev/null 2>&1 || true
+	fi
+	systemctl enable --now "$service"
+	;;
+disable)
+	systemctl disable --now "$service" 2>/dev/null || true
+	;;
+update)
+	command -v freshclam >/dev/null || die "ClamAV isn't installed."
+	# The service holds freshclam's lock; stop it, check, start it again.
+	was_on=false
+	if systemctl is-active --quiet "$service"; then
+		was_on=true
+		systemctl stop "$service"
+	fi
+	status=0
+	freshclam --stdout --no-warnings || status=$?
+	if $was_on; then
+		systemctl start "$service"
+	fi
+	exit "$status"
+	;;
+esac

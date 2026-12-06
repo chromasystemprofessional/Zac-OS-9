@@ -59,6 +59,7 @@ usr/share/polkit-1/rules.d/50-zacos9-appstore.rules
 usr/share/polkit-1/rules.d/50-zacos9-installer.rules
 usr/share/polkit-1/rules.d/50-zacos9-setup.rules
 usr/share/polkit-1/rules.d/50-zacos9-startupdisk.rules
+usr/share/whitegate/defaults.d/50-zacos9.json
 usr/share/zacos9/classic-apps.json
 usr/share/zacos9/tools/classic/classic-apps.py
 usr/share/zacos9/store/catalog.json

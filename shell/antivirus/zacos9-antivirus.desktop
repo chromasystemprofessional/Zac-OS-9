@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Virus Check
+Name[ja]=ウイルス検査
+Comment=Scans files for viruses with ClamAV, and keeps the ones it finds in a quarantine
+Comment[ja]=ClamAV でファイルのウイルスを調べ、見つかったものを隔離します
+Exec=/usr/bin/zacos9-antivirus --scan
+Icon=security-high
+NoDisplay=true
+OnlyShowIn=ZacOS9;

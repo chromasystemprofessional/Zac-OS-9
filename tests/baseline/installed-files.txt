@@ -1,6 +1,7 @@
 {prefix}/bin/zacos9-afp
 {prefix}/bin/zacos9-afterdark
 {prefix}/bin/zacos9-ai9setup
+{prefix}/bin/zacos9-antivirus
 {prefix}/bin/zacos9-appearance
 {prefix}/bin/zacos9-appinstall
 {prefix}/bin/zacos9-autostart
@@ -95,6 +96,7 @@
 {prefix}/libexec/zacos9/zacos9-accounts-helper
 {prefix}/libexec/zacos9/zacos9-appstore-helper
 {prefix}/libexec/zacos9/zacos9-appstyle
+{prefix}/libexec/zacos9/zacos9-av-helper
 {prefix}/libexec/zacos9/zacos9-boot-handoff
 {prefix}/libexec/zacos9/zacos9-bootlogo
 {prefix}/libexec/zacos9/zacos9-disk-helper
@@ -118,6 +120,7 @@
 {prefix}/libexec/zacos9/zacos9-software-catalog
 {prefix}/libexec/zacos9/zacos9-startupdisk-helper
 {prefix}/share/applications/zacos9-accessibility.desktop
+{prefix}/share/applications/zacos9-antivirus.desktop
 {prefix}/share/applications/zacos9-appearance.desktop
 {prefix}/share/applications/zacos9-appinstall.desktop
 {prefix}/share/applications/zacos9-barkrecorder.desktop
@@ -168,6 +171,7 @@
 {prefix}/share/applications/zacos9-screensaver.desktop
 {prefix}/share/applications/zacos9-screensharing.desktop
 {prefix}/share/applications/zacos9-scribble.desktop
+{prefix}/share/applications/zacos9-security.desktop
 {prefix}/share/applications/zacos9-setup.desktop
 {prefix}/share/applications/zacos9-sound.desktop
 {prefix}/share/applications/zacos9-soundset-collar.desktop
@@ -213,6 +217,7 @@
 {prefix}/share/plymouth/themes/zacos9/zacos9.plymouth
 {prefix}/share/plymouth/themes/zacos9/zacos9.script
 {prefix}/share/polkit-1/actions/org.zacos9.accounts.policy
+{prefix}/share/polkit-1/actions/org.zacos9.antivirus.policy
 {prefix}/share/polkit-1/actions/org.zacos9.appstore.policy
 {prefix}/share/polkit-1/actions/org.zacos9.disks.policy
 {prefix}/share/polkit-1/actions/org.zacos9.installer.policy
@@ -223,6 +228,7 @@
 {prefix}/share/polkit-1/actions/org.zacos9.sharing.policy
 {prefix}/share/polkit-1/actions/org.zacos9.startupdisk.policy
 {prefix}/share/polkit-1/rules.d/50-zacos9-accounts.rules
+{prefix}/share/polkit-1/rules.d/50-zacos9-antivirus.rules
 {prefix}/share/polkit-1/rules.d/50-zacos9-appstore.rules
 {prefix}/share/polkit-1/rules.d/50-zacos9-installer.rules
 {prefix}/share/polkit-1/rules.d/50-zacos9-memory.rules
@@ -235,6 +241,7 @@
 {prefix}/share/polkit-1/rules.d/50-zacos9.modules.rules
 {prefix}/share/themes/ZacOS9
 {prefix}/share/wayland-sessions/zacos9.desktop
+{prefix}/share/whitegate/defaults.d/50-zacos9.json
 {prefix}/share/xdg-desktop-portal/portals/zacos9-inhibit.portal
 {prefix}/share/xdg-desktop-portal/portals/zacos9.portal
 {prefix}/share/zacos9/Internet Search Sites/Amazon.searchsite
@@ -394,5 +401,6 @@
 {sysconfdir}/grub.d/31_zacos9_haiku
 {sysconfdir}/pam.d/zacos9-lock
 {sysconfdir}/pam.d/zacos9-screenshare
+{sysconfdir}/xdg/autostart/zacos9-antivirus-watch.desktop
 {sysconfdir}/xdg/autostart/zacos9-classic-bridge.desktop
 {sysconfdir}/xdg/autostart/zacos9-whatsnew.desktop

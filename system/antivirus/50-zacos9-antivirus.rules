@@ -1,0 +1,12 @@
+// Administrators at the computer (in the sudo group, logged in on its
+// screen) may turn the virus check on and off and fetch new definitions
+// without a password: the helper installs only ClamAV from Debian's
+// archive and runs only freshclam and its service
+// (/usr/libexec/zacos9/zacos9-av-helper).
+polkit.addRule(function(action, subject) {
+	if (action.id != "org.zacos9.antivirus" ||
+			!(subject.local && subject.active && subject.isInGroup("sudo"))) {
+		return;
+	}
+	return polkit.Result.YES;
+});

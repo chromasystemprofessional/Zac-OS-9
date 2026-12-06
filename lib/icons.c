@@ -247,6 +247,7 @@ enum pl_icon_kind pl_icon_for_program(const char *desktop_id) {
 		{ "zacos9-numbers", PL_ICON_CP_NUMBERS },
 		{ "zacos9-retriever", PL_ICON_CP_RETRIEVER },
 		{ "zacos9-screensaver", PL_ICON_CP_SCREENSAVER },
+		{ "zacos9-security", PL_ICON_EXT_SECURITY },
 		{ "zacos9-screensharing", PL_ICON_EXT_DISPLAY },
 		{ "zacos9-sound", PL_ICON_EXT_AUDIO },
 		{ "zacos9-speech", PL_ICON_CP_SPEECH },

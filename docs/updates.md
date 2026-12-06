@@ -88,6 +88,27 @@ Settings for tests and forks:
 - `ZACOS9_WHATSNEW_DIR` sets where `--whatsnew` looks for `<version>.txt`
   notes, for tests.
 
+## WhiteGate (`--whitegate`)
+
+The Security control panel (`shell/panels/security.cpp`) runs
+`zacos9-update --whitegate` when the firewall is turned on and WhiteGate
+isn't installed. In that mode the window installs WhiteGate and nothing else:
+
+1. It reads `SHA256SUMS` from one WhiteGate release, written in
+   `shell/update/whitegate.h` (`RELEASE_URL`, `VERSION`), never "latest".
+2. The package for this architecture (`whitegate_VERSION_ARCH.deb`) must be
+   listed there with the checksum pinned in `shell/update/whitegate.cpp`;
+   otherwise nothing is offered.
+3. After Install, the package is downloaded, its SHA-256 compared again,
+   and `dpkg-deb -f` must say `Package: whitegate` and the same version.
+4. `zacos9-appstore-helper install-deb` installs it (polkit asks for an
+   administrator's password, as for any downloaded .deb), then
+   `whitegate --agent` starts so its questions appear without a new login.
+
+Moving to a newer WhiteGate means changing the version, URL and checksums
+in those two files; `whitegate-release` and the privacy test check that the
+URL names the same version.
+
 ## Updating from the installer
 
 The installer on a ZacOS 9 ISO can also update a computer that already has
@@ -223,6 +244,9 @@ that work without the network or root:
 - refusing tags that aren't Debian versions, and assets not served over https;
 - reading apt's simulation;
 - version order.
+
+`whitegate-release` tests WhiteGate's pinned release: the package for each
+architecture, its checksum, and reading `SHA256SUMS`.
 
 Installing has only been tried by hand.
 
