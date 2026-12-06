@@ -4,14 +4,14 @@ Version: 0.1.0
 Priority: optional
 Section: mail
 Maintainer: Adam Lawson <adamjlawson@gmail.com>
-Installed-Size: 20040
+Installed-Size: 19979
 Depends: libarchive13t64 (>= 3.2.1), libc6 (>= 2.38), libcairo2 (>= 1.10.0), libcanberra-gtk3-0 (>= 0.25), libcanberra0 (>= 0.2), libcompfaceg1, libcurl3t64-gnutls (>= 7.16.2), libdbus-glib-1-2 (>= 0.78), libenchant-2-2 (>= 2.2.3), libetpan20t64 (>= 1.9.2), libexpat1 (>= 2.0.1), libgcc-s1 (>= 3.0), libgdk-pixbuf-2.0-0 (>= 2.27.1), libglib2.0-0t64 (>= 2.80.0), libgnutls30t64 (>= 3.8.2), libgpg-error0 (>= 1.14), libgpgme11t64 (>= 1.23.2), libgtk-3-0t64 (>= 3.21.6), libgumbo3 (>= 0.13.0), libical3t64 (>= 3.0.0), libice6 (>= 1:1.0.0), libldap2 (>= 2.6.2), libnettle8t64, libnotify4 (>= 0.7.0), libpango-1.0-0 (>= 1.22.0), libpangocairo-1.0-0 (>= 1.14.0), libperl5.40 (>= 5.40.0), libpoppler-glib8t64 (>= 0.18.0), libpython3.13 (>= 3.13.0~rc3), librsvg2-2 (>= 2.52.5), libsm6 (>= 2:1.2.6), libstdc++6 (>= 13.1), libwebkit2gtk-4.1-0 (>= 2.27.2), libx11-6, libytnef0, zlib1g (>= 1:1.1.4), xdg-utils
 Filename: ./zacos9-claris-emailer_0.1.0_amd64.deb
-Size: 4756436
-MD5sum: 67f57108499b95891ba8ffd5b34775d2
-SHA1: 26ace094555989e5797e4eb2d04c346a057ae572
-SHA256: ac3f3b4e3a17869951376cc99dca2a638c68576f6af33dd4f0dc0602b0cafe46
-SHA512: c1645278556e0893942ff158a284ba7cd72342f036695037c6b9ab69a8834ef8b4521aba350795aec0153439a0ccca02f1990dadee8cc0386a5646e516357b82
+Size: 4755780
+MD5sum: 36361d041d68520a40812b8cf7dcc3d8
+SHA1: d3dbf44e3bb5af30567e556107cb6616993e1edd
+SHA256: 37c19af3b057c627a86e4f70dfeb031d769067cba139c6fa2208f14697cb15cf
+SHA512: 33be6d177d7e663b0e57bea43c77bb48650411f2e9c9d6520bb21f23895561d9f54214910772e866c4aa59d8901848b6263587d3293e7a7ada94de76bc35d9dc
 Homepage: https://github.com/chromasystemprofessional/Zac-OS-9
 Description: Claris Emailer 2.0 edition of Claws Mail
  A private-prefix build of Claws Mail for the Classic Applications
@@ -26,14 +26,14 @@ Version: 0.1.0
 Priority: optional
 Section: mail
 Maintainer: Adam Lawson <adamjlawson@gmail.com>
-Installed-Size: 20040
+Installed-Size: 19979
 Depends: libarchive13t64 (>= 3.2.1), libc6 (>= 2.38), libcairo2 (>= 1.10.0), libcanberra-gtk3-0 (>= 0.25), libcanberra0 (>= 0.2), libcompfaceg1, libcurl3t64-gnutls (>= 7.16.2), libdbus-glib-1-2 (>= 0.78), libenchant-2-2 (>= 2.2.3), libetpan20t64 (>= 1.9.2), libexpat1 (>= 2.0.1), libgcc-s1 (>= 3.0), libgdk-pixbuf-2.0-0 (>= 2.27.1), libglib2.0-0t64 (>= 2.80.0), libgnutls30t64 (>= 3.8.2), libgpg-error0 (>= 1.14), libgpgme11t64 (>= 1.23.2), libgtk-3-0t64 (>= 3.21.6), libgumbo3 (>= 0.13.0), libical3t64 (>= 3.0.0), libice6 (>= 1:1.0.0), libldap2 (>= 2.6.2), libnettle8t64, libnotify4 (>= 0.7.0), libpango-1.0-0 (>= 1.22.0), libpangocairo-1.0-0 (>= 1.14.0), libperl5.40 (>= 5.40.0), libpoppler-glib8t64 (>= 0.18.0), libpython3.13 (>= 3.13.0~rc3), librsvg2-2 (>= 2.52.5), libsm6 (>= 2:1.2.6), libstdc++6 (>= 13.1), libwebkit2gtk-4.1-0 (>= 2.27.2), libx11-6, libytnef0, zlib1g (>= 1:1.1.4), xdg-utils
 Filename: ./zacos9-claris-emailer_amd64.deb
-Size: 4756436
-MD5sum: 67f57108499b95891ba8ffd5b34775d2
-SHA1: 26ace094555989e5797e4eb2d04c346a057ae572
-SHA256: ac3f3b4e3a17869951376cc99dca2a638c68576f6af33dd4f0dc0602b0cafe46
-SHA512: c1645278556e0893942ff158a284ba7cd72342f036695037c6b9ab69a8834ef8b4521aba350795aec0153439a0ccca02f1990dadee8cc0386a5646e516357b82
+Size: 4755780
+MD5sum: 36361d041d68520a40812b8cf7dcc3d8
+SHA1: d3dbf44e3bb5af30567e556107cb6616993e1edd
+SHA256: 37c19af3b057c627a86e4f70dfeb031d769067cba139c6fa2208f14697cb15cf
+SHA512: 33be6d177d7e663b0e57bea43c77bb48650411f2e9c9d6520bb21f23895561d9f54214910772e866c4aa59d8901848b6263587d3293e7a7ada94de76bc35d9dc
 Homepage: https://github.com/chromasystemprofessional/Zac-OS-9
 Description: Claris Emailer 2.0 edition of Claws Mail
  A private-prefix build of Claws Mail for the Classic Applications
@@ -369,6 +369,28 @@ MD5sum: 70d2657597065aee1aa50fd490300e42
 SHA1: 08b3f7c565b8f62acf36c9c9e7efa9b27e21ee4a
 SHA256: 8d39c3293893870811aaff7f437da504f7845b949f951a9116c60d37c3e6809a
 SHA512: 401af2bcaba64937d89fbb7d04eafa571096319299294541b28b78c571815a49c99192f5129dba590c5319813d677ef82c4486f3eb47dc3f952ac37f40a9fd6c
+Description: ZacOS 9 login window for greetd
+ The Platinum login window shown by greetd. It runs a zacos9-wm of its
+ own, draws the ZacOS 9 login screen, and falls back to tuigreet when the
+ graphical window cannot start.
+
+Package: zacos9-greeter
+Architecture: amd64
+Version: 1.18.46
+Priority: optional
+Section: x11
+Source: zacos9
+Maintainer: adamjlawson-ctrl <adamjlawson@gmail.com>
+Installed-Size: 756
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libfribidi0 (>= 0.19.2), libgcc-s1 (>= 3.0), libharfbuzz0b (>= 0.9.38), libqt6core6t64 (>= 6.8.2), libqt6gui6 (>= 6.8.2), libqt6network6 (>= 6.1.2), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), zacos9-session (= 1.18.46), greetd, seatd, tuigreet
+Breaks: zacos9 (<< 1.18.46)
+Replaces: zacos9 (<< 1.18.46)
+Filename: ./zacos9-greeter_1.18.46_amd64.deb
+Size: 213160
+MD5sum: bb7e42d124a6338784c5fb275fec4a8f
+SHA1: 73135daff66a7d846ec59ddf0c5152dedf138ecf
+SHA256: 4535492b27483b1c77eeb9d19b4280a3fa9ed95079c71ea6a9a4873f70e4bb83
+SHA512: 48ba67bf3119939e963301630d14e798b8c0f3a683769cdcff9075a521f417adbc36e2cad070e893d18cb81a42af983ca4c77d26b4cf01fe13b4de7c96fd691b
 Description: ZacOS 9 login window for greetd
  The Platinum login window shown by greetd. It runs a zacos9-wm of its
  own, draws the ZacOS 9 login screen, and falls back to tuigreet when the
@@ -801,6 +823,35 @@ Description: classic Platinum desktop for Wayland
  session for login managers and the zacos9-session command for starting
  it from a text console.
 
+Package: zacos9-session
+Architecture: amd64
+Version: 1.18.46
+Priority: optional
+Section: x11
+Source: zacos9
+Maintainer: adamjlawson-ctrl <adamjlawson@gmail.com>
+Installed-Size: 54844
+Depends: libappmenu-gtk3-parser0 (>= 0.5.5), libc6 (>= 2.39), libcairo2 (>= 1.2.4), libcrypt1 (>= 1:4.1.0), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libfribidi0 (>= 0.19.2), libfuse3-4 (>= 3.17.2), libgcc-s1 (>= 4.2), libgcrypt20 (>= 1.11.0), libgdk-pixbuf-2.0-0 (>= 2.31.1), libglib2.0-0t64 (>= 2.66.0), libgstreamer-plugins-base1.0-0 (>= 1.10.0), libgstreamer1.0-0 (>= 1.6.0), libgtk-3-0t64 (>= 3.10.0), libharfbuzz0b (>= 0.9.38), libinput10 (>= 1.2.0), liblayershellqtinterface6 (>= 6.1.0), libpam0g (>= 0.99.7.1), libpixman-1-0 (>= 0.11.2), libqt6core6t64 (>= 6.8.2), libqt6dbus6 (>= 6.8.2), libqt6gui6 (>= 6.8.2), libqt6network6 (>= 6.7.2), libqt6widgets6 (>= 6.3.0), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), libwayland-cursor0 (>= 1.0.2), libwayland-server0 (>= 1.17.0), libwlroots-0.18 (>= 0.18.0), libxcb1, libxkbcommon0 (>= 0.8.0), zlib1g (>= 1:1.1.4), init-system-helpers (>= 1.52), libglib2.0-bin, accountsservice, malcontent, libsecret-tools, rsync, qt6-wayland, qt6-svg-plugins, qt6-image-formats-plugins, librsvg2-common, python3, python3-gi, appstream, gir1.2-appstream-1.0, dmg2img, bchunk, libfsapfs-utils, libmodi1, fuse3, bubblewrap, acl, dosfstools, fdisk, ntfs-3g, udev, udisks2, earlyoom, systemd-zram-generator, systemd-timesyncd, upower, python3-libarchive-c, unar, python3-pil, imagemagick, procps, fonts-dejavu-core, fonts-dejavu-mono, fonts-urw-base35, fonts-liberation, fonts-linuxlibertine, fonts-comic-neue, fonts-noto-core, fonts-noto-cjk, fcitx5-mozc, locales, fontconfig, avahi-utils, gvfs-backends, grim, slurp, wl-clipboard, bluez, libcap2-bin, lxqt-policykit, pipewire, wireplumber, xdg-desktop-portal, xdg-desktop-portal-wlr, libdbusmenu-glib4, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, network-manager-config-connectivity-debian, cups-client, cups-ipp-utils, cups-pk-helper
+Recommends: cups, ipp-usb, system-config-printer, speech-dispatcher, speech-dispatcher-espeak-ng, speech-dispatcher-rhvoice, rhvoice-english, xwayland, netatalk, atalkd, samba, wsdd2, wayvnc, openssl, avahi-daemon, pkexec, pulseaudio-utils, ddcutil, dbus-user-session, xdg-desktop-portal-gtk, foot, vlc
+Suggests: zacos9-emulators, kdeconnect
+Breaks: zacos9 (<< 1.18.46)
+Replaces: zacos9 (<< 1.18.46)
+Filename: ./zacos9-session_1.18.46_amd64.deb
+Size: 7845440
+MD5sum: 51f05686182bf4092f729fe24180d935
+SHA1: 29e5c5e81a622163271f1590059d798bddb3407b
+SHA256: bac9398070e003989333c7f86c74f7925eac43448bb5cf840ac6c1c161fd93f1
+SHA512: d64c2934794996a0e0cae67a92bafac6d3bfb4489e8083ec781cdf4e05c9627542d3a43bfb6a9f79ba6b9a567acc20982e0b31499b4410b350fd61ef69682eb2
+Description: classic Platinum desktop for Wayland
+ ZacOS 9 is a desktop in the style of a late-1990s Platinum
+ interface: a wlroots compositor that draws Platinum window frames,
+ a menu bar, a spatial Finder and control panels, with original fonts,
+ icons, cursors, desktop patterns and sounds.
+ .
+ This package contains the desktop session. It installs a "ZacOS 9"
+ session for login managers and the zacos9-session command for starting
+ it from a text console.
+
 Package: zacos9
 Architecture: amd64
 Version: 1.18.27
@@ -1148,6 +1199,30 @@ MD5sum: 893641275150554664f03aad772fff5a
 SHA1: e129d0188ad849beb451df954ef3adb4e1f41a54
 SHA256: 345372b79a8162752cd23fd7a4f335e4fb7e3a74175d9405eb3f1ba55a15d394
 SHA512: 427185ffaba6ee7756670c1e4f94ce4fdb46034852ed505ced69f0d1f72e739661a96437bef2917a9f6a16b7bbf8a13f39f11dfed80a334e98326bbf972b317d
+Description: ZacOS 9 desktop and system integration
+ The full ZacOS 9 system: the desktop session, the greetd login window,
+ the installer, Setup Assistant, Startup Disk, Software, Software Update,
+ the boot splash and the GRUB integration.
+ .
+ Install zacos9-session instead on another distribution that supplies its
+ own boot, installer and login manager.
+
+Package: zacos9
+Architecture: amd64
+Version: 1.18.46
+Priority: optional
+Section: x11
+Maintainer: adamjlawson-ctrl <adamjlawson@gmail.com>
+Installed-Size: 6134
+Depends: libc6 (>= 2.38), libcairo2 (>= 1.2.4), libfontconfig1 (>= 2.12.6), libfreetype6 (>= 2.2.1), libfribidi0 (>= 0.19.2), libgcc-s1 (>= 3.0), libglib2.0-0t64 (>= 2.40.0), libharfbuzz0b (>= 0.9.38), libqt6core6t64 (>= 6.8.2), libqt6dbus6 (>= 6.8.2), libqt6gui6 (>= 6.8.2), libqt6network6 (>= 6.7.2), libqt6widgets6 (>= 6.1.2), libstdc++6 (>= 12), libwayland-client0 (>= 1.20.0), init-system-helpers (>= 1.52), zacos9-session (= 1.18.46), zacos9-greeter (= 1.18.46), flatpak, gnupg, os-prober, plymouth
+Recommends: balena-etcher, zacos9-claris-emailer
+Suggests: zacos9-emulators
+Filename: ./zacos9_1.18.46_amd64.deb
+Size: 1176956
+MD5sum: c286e3800729bf412711b010b52e4d82
+SHA1: 75a4b22d58c995ff457094ac73b17f99c0ef7bb0
+SHA256: cb5d43afb049d9b0a8ee77011869509cda3cbcde4c2bc4d35fe549adff4bdacc
+SHA512: f00b178391d3e4c1efcb570f3c4ed569fb30efcd9eafdc3bd26657f789414abaf1aa8e818990b835898b88d2c6040e714a8fb86679400ce9b1b0ca018e4cabc4
 Description: ZacOS 9 desktop and system integration
  The full ZacOS 9 system: the desktop session, the greetd login window,
  the installer, Setup Assistant, Startup Disk, Software, Software Update,
