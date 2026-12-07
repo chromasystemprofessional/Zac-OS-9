@@ -20,7 +20,9 @@ extern "C" {
 /* Copies the value of `key` into out; false if it isn't set. The file is
  * re-read whenever it changes, so callers can ask on every paint. */
 bool pl_setting(const char *key, char *out, size_t size);
-/* Set `key` (writes the file; NULL value removes the key). */
+/* Set `key` (writes the file; NULL value removes the key). A value that is
+ * already set (or a key already absent) is left alone, so watchers don't
+ * redraw for a no-op. */
 bool pl_setting_set(const char *key, const char *value);
 
 /* Accent colours (scroll thumbs, menu highlights, progress bars). Index 0
