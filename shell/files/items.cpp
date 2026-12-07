@@ -1235,11 +1235,20 @@ const std::vector<uint32_t> *documentIcon(const QString &mimeType, int size) {
 		/* The icon comes straight from the application's desktop entry:
 		 * asking the Applications database for it would make the first
 		 * folder draw wait on dpkg for every installed application. */
-		const std::vector<uint32_t> glyph = id.isEmpty() ? std::vector<uint32_t>{}
-			: appIconPixels(id, 16);
-		if (glyph.size() == 16 * 16) {
-			icons.large = composeDocument(glyph, PL_ICON_LARGE);
-			icons.small = composeDocument(glyph, PL_ICON_SMALL);
+		if (mimeType == QLatin1String("application/x-hypercard-stack")) {
+			/* HyperCard stacks are themselves the document icon; the
+			 * Finder should not draw a page around them. */
+			icons.large = id.isEmpty() ? std::vector<uint32_t>{}
+				: appIconPixels(id, PL_ICON_LARGE);
+			icons.small = id.isEmpty() ? std::vector<uint32_t>{}
+				: appIconPixels(id, PL_ICON_SMALL);
+		} else {
+			const std::vector<uint32_t> glyph = id.isEmpty() ? std::vector<uint32_t>{}
+				: appIconPixels(id, 16);
+			if (glyph.size() == 16 * 16) {
+				icons.large = composeDocument(glyph, PL_ICON_LARGE);
+				icons.small = composeDocument(glyph, PL_ICON_SMALL);
+			}
 		}
 		it = cache.insert(mimeType, icons);
 	}

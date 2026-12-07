@@ -1,8 +1,8 @@
 #!/bin/sh
 # Set up the native HyperCard 2.4 workspace in ZacCard, using the user's own
 # HyperCard 2.4.1 installation.  No Apple artwork is shipped with ZacOS: the
-# stacks and icon come from the user's install (or from the installer image
-# they already have in ~/Classic).
+# stacks and icons come from the user's install (or from the installer image
+# and Old Dog's Mac OS 9 CD they already have in ~/Classic).
 #
 #   install-hypercard2.sh
 #   HC2_SOURCE="$HOME/Classic/HyperCard 2.4.1" install-hypercard2.sh
@@ -19,6 +19,8 @@ MAC_HFS=${MAC_HFS:-$TOOLS/mac-hfs.py}
 APPSTORE_HELPER=${ZACOS9_APPSTORE_HELPER:-/usr/libexec/zacos9/zacos9-appstore-helper}
 ARCH=$(dpkg --print-architecture)
 HC2_SOURCE=${HC2_SOURCE:-}
+HC2_PLAYER_IMAGE=${HC2_PLAYER_IMAGE:-}
+HC2_PLAYER_SOURCE=${HC2_PLAYER_SOURCE:-}
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'install-hypercard2: %s\n' "$*" >&2; exit 1; }
@@ -65,6 +67,42 @@ if ! find_source; then
     extract_installer || die "no HyperCard 2.4 installation found; put HyperCard241.img_.sit in ~/Classic or pass HC2_SOURCE=/path/to/HyperCard 2.4.1"
 fi
 say "Using HyperCard 2.4.1 at $HC2_SOURCE"
+
+# HyperCard Player's icons on the Mac OS 9 CD are the classic pair: a
+# hand-on-card for the program and a blank card for stack files.  Use them
+# when Old Dog's CD is available; otherwise fall back to the installer app.
+extract_player_icons() {
+    for candidate in \
+        "$HC2_PLAYER_SOURCE" \
+        "$HOME/Classic/macos_90_ppc.iso" \
+        "$HOME/Classic/Mac OS 9.iso" \
+        "$HOME/Classic/MacOS9.iso"; do
+        [ -n "$candidate" ] || continue
+        if [ -d "$candidate" ] && [ -f "$candidate/.rsrc/HyperCard Player" ]; then
+            HC2_PLAYER_SOURCE=$candidate
+            return 0
+        fi
+        if [ -f "$candidate" ]; then
+            HC2_PLAYER_IMAGE=$candidate
+            return 0
+        fi
+    done
+    return 0
+}
+
+extract_player_icons
+if [ -n "$HC2_PLAYER_IMAGE" ] && [ -z "$HC2_PLAYER_SOURCE" ] && [ -f "$HC2_PLAYER_IMAGE" ]; then
+    command -v python3 >/dev/null 2>&1 && [ -f "$MAC_HFS" ] && {
+        say "Reading HyperCard Player icons from $HC2_PLAYER_IMAGE"
+        rm -rf "$CACHE/hypercard-player"
+        python3 "$MAC_HFS" --image "$HC2_PLAYER_IMAGE" \
+            --source "CD Extras/HyperCard Player" \
+            --destination "$CACHE/hypercard-player" >/dev/null 2>&1 || true
+        if [ -f "$CACHE/hypercard-player/.rsrc/HyperCard Player" ]; then
+            HC2_PLAYER_SOURCE="$CACHE/hypercard-player"
+        fi
+    }
+fi
 
 # ---- 2. ZacCard, the native HyperCard workspace ---------------------------
 zaccard_version() {
@@ -185,7 +223,15 @@ choose_zaccard || {
 
 # ---- 3. The workspace profile and launcher --------------------------------
 say "Copying HyperCard 2.4.1 stacks into $PROFILE"
-python3 "$HERE/hc2_assets.py" --source "$HC2_SOURCE" --profile "$PROFILE" --icons "$ICONS"
+if [ -n "$HC2_PLAYER_SOURCE" ]; then
+    python3 "$HERE/hc2_assets.py" --source "$HC2_SOURCE" --profile "$PROFILE" \
+        --icons "$ICONS" --player-source "$HC2_PLAYER_SOURCE"
+else
+    python3 "$HERE/hc2_assets.py" --source "$HC2_SOURCE" --profile "$PROFILE" \
+        --icons "$ICONS"
+fi
+command -v gtk-update-icon-cache >/dev/null 2>&1 && \
+    gtk-update-icon-cache -q "$ICONS" >/dev/null 2>&1 || true
 
 mkdir -p "$PREFIX/bin" "$HOME/.local/share/applications"
 cat > "$PREFIX/bin/hypercard2" <<LAUNCH
@@ -200,7 +246,10 @@ export ZACCARD_STACK_PATH="\$path"
 zaccard="$ZACCARD_BIN"
 [ -x "\$zaccard" ] || zaccard=/usr/bin/zacos9-zaccard
 [ -x "\$zaccard" ] || zaccard=/usr/bin/zacos9-zaccard
-exec "\$zaccard" "\$stacks/Home" "\$@"
+if [ "\$#" -gt 0 ]; then
+    exec "\$zaccard" "\$@"
+fi
+exec "\$zaccard" "\$stacks/Home"
 LAUNCH
 chmod 755 "$PREFIX/bin/hypercard2"
 
@@ -210,10 +259,29 @@ Type=Application
 Name=HyperCard 2.4 Workspace
 Comment=Create and edit HyperCard 2.4 stacks with ZacCard
 Exec=$PREFIX/bin/hypercard2 %F
-Icon=$ICONS/hypercard2.png
+Icon=hypercard2
 Terminal=false
 Categories=Development;Education;
 MimeType=application/x-hypercard-stack;
+Keywords=HyperCard;stack;Home;
+OnlyShowIn=ZacOS9;
+StartupNotify=true
+DESKTOP
+
+# A hidden handler gives stack files the blank-card document icon without
+# changing the visible workspace's hand-on-card program icon.  The Finder
+# takes a document's icon from its default application.
+cat > "$HOME/.local/share/applications/hypercard2-stack.desktop" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=HyperCard Stack
+Comment=Open a HyperCard stack in the HyperCard 2.4 workspace
+Exec=$PREFIX/bin/hypercard2 %F
+Icon=hypercard2-stack
+Terminal=false
+Categories=Development;Education;
+MimeType=application/x-hypercard-stack;
+NoDisplay=true
 OnlyShowIn=ZacOS9;
 StartupNotify=true
 DESKTOP
@@ -222,8 +290,14 @@ if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
 fi
 
+if command -v xdg-mime >/dev/null 2>&1; then
+    xdg-mime default hypercard2-stack.desktop application/x-hypercard-stack \
+        >/dev/null 2>&1 || true
+fi
+
 say "Done."
 say "  source:   $HC2_SOURCE"
+[ -n "$HC2_PLAYER_SOURCE" ] && say "  icons:    $HC2_PLAYER_SOURCE"
 say "  profile:  $PROFILE"
 say "  ZacCard:  $ZACCARD_BIN ($ZACCARD_VERSION)"
 say "  launcher: $PREFIX/bin/hypercard2"
