@@ -83,7 +83,7 @@ private:
 	int m_tab = 0;
 	std::vector<std::unique_ptr<Text>> m_tabLabels;
 	PanelList m_accents, m_highlights, m_patterns, m_wallpapers, m_sounds, m_themes, m_soundThemes;
-	PanelButton m_previewTheme, m_saveTheme, m_addSound, m_newTheme, m_editTheme;
+	PanelButton m_previewTheme, m_saveTheme, m_addSound, m_newTheme, m_editTheme, m_applePlatinum;
 	PanelEdit m_themeName;
 	PanelSlider m_interfaceVolume;
 	PanelHost m_host{ this };

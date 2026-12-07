@@ -27,6 +27,7 @@
 #include <QWheelEvent>
 
 #include "patterns.h"
+#include "programs.h"
 #include "custompatterns.h"
 #include "customthemes.h"
 #include "settings.h"
@@ -460,6 +461,14 @@ AppearancePanel::AppearancePanel() {
 	m_editTheme = PanelButton("Edit Theme...", QRect(BOX_L + ITEM_INSET + 108, H - 42, 100, 22));
 	m_editTheme.hint = "Changes the selected theme. Imported Mac OS 9 themes are copied, so the import stays as it is.";
 	m_editTheme.clicked = [this] { openThemeEditor(m_themes.state.selected); };
+	/* Apple Platinum is built into Mac OS 9 and has no theme file. This
+	 * makes it from the user's own System Folder: Silver Coat's chrome and
+	 * Pewter desktop, with their Apple menu icon, icons and alert sounds. */
+	m_applePlatinum = PanelButton("Apple Platinum...", QRect(BOX_L + ITEM_INSET + 216, H - 42, 116, 22));
+	m_applePlatinum.hint = "Builds Apple Platinum from your Mac OS 9 System Folder: the Platinum chrome and Pewter desktop, with your own Apple menu icon, icons and sounds.";
+	m_applePlatinum.clicked = [] {
+		QProcess::startDetached(siblingProgram("zacos9-themeinstaller"), { "--platinum" });
+	};
 	m_themes.picked = [this](int i) {
 		m_themeError.clear();
 		if (applyAppearanceTheme(i, &m_themeError)) {
@@ -759,7 +768,7 @@ void AppearancePanel::showTab(int tab) {
 	m_host.checks = m_tab == 2 ? std::vector<PanelCheckbox *>{ &m_smoothFonts }
 		: m_tab == 5 ? std::vector<PanelCheckbox *>{ &m_titleCollapse, &m_smartScrolling }
 		: std::vector<PanelCheckbox *>{};
-	m_host.buttons = m_tab == 0 ? std::vector<PanelButton *>{ &m_newTheme, &m_editTheme, &m_saveTheme }
+	m_host.buttons = m_tab == 0 ? std::vector<PanelButton *>{ &m_newTheme, &m_editTheme, &m_applePlatinum, &m_saveTheme }
 		: m_tab == 4 ? std::vector<PanelButton *>{ &m_previewTheme, &m_addSound }
 		: m_tab == 2 ? std::vector<PanelButton *>{ &m_fontManager }
 		: std::vector<PanelButton *>{};
