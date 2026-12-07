@@ -1,0 +1,3 @@
+Old Dog now starts reliably from the Finder, even with a large Classic
+folder: the startup check looks only at ROM- and disk-sized files instead
+of every file, and the Finder allows 30 seconds for it.
