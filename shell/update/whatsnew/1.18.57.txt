@@ -1,0 +1,4 @@
+LibreOffice's File Open and Save dialogs now use the ZacOS file picker:
+the zacos9-appmenu GTK module hands its GTK file dialog to the ZacOS
+FileChooser portal and returns the chosen path. Other GTK 3 programs can
+opt in with ZACOS9_GTK_PORTAL=1.
