@@ -1,0 +1,3 @@
+The startup screen now copies Mac OS 9's "Starting up..." panel: the ZacOS
+dog, "Zac OS 9", "Starting up..." and a progress bar over the desktop
+pattern, with the extension icons along the bottom.
