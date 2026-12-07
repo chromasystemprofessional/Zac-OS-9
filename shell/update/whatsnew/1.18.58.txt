@@ -1,0 +1,5 @@
+LibreOffice, Inkscape (the Illustrator 9 workspace) and GIMP (the
+Photoshop 6 workspace) now use the ZacOS file picker: the
+zacos9-appmenu GTK module sends their GTK file dialogs to the ZacOS
+FileChooser portal and returns the chosen path. Other GTK 3 programs
+can opt in with ZACOS9_GTK_PORTAL=1.
