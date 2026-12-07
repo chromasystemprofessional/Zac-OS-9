@@ -29,3 +29,7 @@ void watchDesktopWallpaper(QObject *owner, std::function<void()> changed);
 void desktopWallpaperFill(pl_canvas *canvas, int index, const QString &mode,
 	int x0, int y0, int x1, int y1);
 void desktopBackgroundFill(pl_canvas *canvas, int width, int height);
+/* Writes the chosen desktop background to the cache for the compositor's
+ * startup screen: the pattern tile or wallpaper image, so custom patterns
+ * and pictures reach the boot too. Built-in patterns need no file. */
+void saveStartupBackground();

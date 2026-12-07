@@ -70,6 +70,10 @@ static void setSetting(const char *key, const QString &value) {
 	if (!pl_setting_set("appearance-theme", nullptr)) {
 		qWarning() << "Could not clear the changed appearance preset selection.";
 	}
+	if (strcmp(key, "pattern") == 0 || strcmp(key, "background") == 0 ||
+			strcmp(key, "wallpaper") == 0 || strcmp(key, "wallpaper-mode") == 0) {
+		saveStartupBackground();
+	}
 }
 
 /* GTK 3 programs read the theme once, so Smart Scrolling reaches them as a
@@ -335,7 +339,7 @@ AppearancePanel::AppearancePanel() {
 	m_patterns.frame = QRect(QPoint(BOX_L + ITEM_INSET, ITEM_TOP),
 		QPoint(BOX_L + ITEM_INSET + 150, ITEM_TOP + 8 * PL_LIST_ROW_H + 1));
 	loadPatterns();
-	watchDesktopPatterns(this, [this] { loadPatterns(); update(); });
+	watchDesktopPatterns(this, [this] { loadPatterns(); saveStartupBackground(); update(); });
 	m_patterns.picked = [this](int i) {
 		setSetting("pattern", i == 0 ? QString() : desktopPatternId(i));
 		setSetting("background", "pattern");
@@ -345,7 +349,7 @@ AppearancePanel::AppearancePanel() {
 	m_wallpapers.frame = QRect(QPoint(MID + 20, ITEM_TOP),
 		QPoint(MID + 20 + 150, ITEM_TOP + 6 * PL_LIST_ROW_H + 1));
 	loadWallpapers();
-	watchDesktopWallpaper(this, [this] { loadWallpapers(); update(); });
+	watchDesktopWallpaper(this, [this] { loadWallpapers(); saveStartupBackground(); update(); });
 	m_wallpapers.picked = [this](int i) {
 		if (i < desktopWallpaperCount()) {
 			setSetting("wallpaper", desktopWallpaperId(i));

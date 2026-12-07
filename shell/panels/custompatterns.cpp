@@ -6,6 +6,7 @@
 #include <QDebug>
 #include <QDateTime>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QImage>
 #include <QJsonArray>
@@ -421,5 +422,48 @@ void desktopBackgroundFill(pl_canvas *canvas, int width, int height) {
 	} else {
 		desktopPatternFill(canvas, desktopPatternFind(backgroundSetting("pattern")),
 			0, 0, width - 1, height - 1);
+	}
+}
+
+/* The compositor's startup screen can read a PNG, not the Appearance
+ * catalog: leave it the chosen custom tile or wallpaper, or no file for a
+ * built-in pattern (which the compositor draws itself). */
+void saveStartupBackground() {
+	const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) +
+		"/zacos9";
+	if (!QDir().mkpath(folder)) {
+		return;
+	}
+	const QString patternPath = folder + "/startup-pattern.png";
+	const QString wallpaperPath = folder + "/startup-wallpaper.png";
+	QFile::remove(patternPath);
+	QFile::remove(wallpaperPath);
+	if (backgroundSetting("background") == "wallpaper") {
+		const int index = desktopWallpaperFind(backgroundSetting("wallpaper"));
+		if (index < 0 || index >= wallpapers().tiles.size()) {
+			return;
+		}
+		QImage image = wallpapers().tiles[index].image;
+		if (image.isNull()) {
+			return;
+		}
+		/* The startup screen is transient: a screen-sized copy loads fast
+		 * and still fills or fits the display correctly. */
+		if (image.width() > 1920 || image.height() > 1080) {
+			image = image.scaled(1920, 1080, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+		}
+		if (!image.save(wallpaperPath, "PNG")) {
+			qWarning().noquote() << "Could not save the startup wallpaper:" << wallpaperPath;
+		}
+		return;
+	}
+	const int index = desktopPatternFind(backgroundSetting("pattern"));
+	const int custom = index - pl_pattern_count();
+	if (custom < 0 || custom >= catalog().tiles.size()) {
+		return;
+	}
+	const QImage &image = catalog().tiles[custom].image;
+	if (!image.isNull() && !image.save(patternPath, "PNG")) {
+		qWarning().noquote() << "Could not save the startup pattern:" << patternPath;
 	}
 }

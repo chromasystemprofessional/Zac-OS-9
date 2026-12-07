@@ -11,9 +11,10 @@ What the screen shows from power-on to the desktop, and which part draws it.
 3. **Desktop** (`compositor/src/startup.c`): the same panel, its bar carried
    on until the menu bar and Finder are up.
 
-The compositor's panel uses the desktop pattern chosen in Appearance, so the
-boot and the desktop match; the splash can't read the user's settings and
-always shows the default until the handover.
+The compositor's panel uses the desktop background chosen in Appearance — a
+built-in or custom pattern, or a wallpaper — so the boot and the desktop
+match. The splash can't read the user's settings and always shows the
+default until the handover.
 
 On shutdown the splash shows Happy Zac and a progress bar instead.
 

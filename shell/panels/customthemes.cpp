@@ -213,7 +213,11 @@ bool writeSettings(const QMap<QString, QString> &values, QString *error) {
 		*error = "Too many appearance preferences.";
 		return false;
 	}
-	return conf.save(path, error);
+	if (!conf.save(path, error)) {
+		return false;
+	}
+	saveStartupBackground();
+	return true;
 }
 
 QString cacheFolder() {
