@@ -464,8 +464,9 @@ a test calling `soffice.bin` directly must too.
 
 LibreOffice's GTK 3 file dialog is a plain `GtkFileChooserDialog`, which GTK
 does not send through the portal (`GTK_USE_PORTAL` only affects
-`GtkFileChooserNative`). The `zacos9-appmenu` GTK module now intercepts that
-dialog in LibreOffice and asks the ZacOS `FileChooser` portal instead, then
+`GtkFileChooserNative`). The `zacos9-appmenu` GTK module intercepts that
+dialog in LibreOffice, Inkscape (the Illustrator 9 workspace) and GIMP (the
+Photoshop 6 workspace), asks the ZacOS `FileChooser` portal instead, then
 answers the application with the chosen real path. `ZACOS9_GTK_PORTAL=1`
 turns the same bridge on for another GTK 3 program; `ZACOS9_GTK_PORTAL=0`
 turns it off.
