@@ -199,26 +199,29 @@ checksum() {
 }
 
 candidates() {
-	find -H "$classic_dir" -maxdepth 3 -type f 2>/dev/null
+	find -H "$classic_dir" -maxdepth 3 -type f "$@" 2>/dev/null
 }
 
 find_rom() {
 	want=$1
-	list=$(candidates)
+	# 68k ROMs are 512K-1M; Old World PPC ROMs are 4M. Filter by size in
+	# find rather than stat every file in the folder: the Classic folder can
+	# hold thousands of application files, and --check has to finish well
+	# inside the Finder's startup timeout.
+	list=$(candidates \( -size 524288c -o -size 1048576c -o -size 4194304c \))
 	for sum in $want; do
 		echo "$list" | while IFS= read -r f; do
 			[ -n "$f" ] || continue
-			size=$(wc -c <"$f")
-			# 68k ROMs are 512K-1M; Old World PPC ROMs are 4M.
-			case $size in 524288|1048576|4194304) ;; *) continue ;; esac
 			if [ "$(checksum "$f")" = "$sum" ]; then
 				echo "$f"
 				break
 			fi
 		done | head -n 1 | grep . && return 0
 	done
-	# A New World "Mac OS ROM" file (from a Mac OS 9 CD) also suits SheepShaver.
+	# A New World "Mac OS ROM" file (from a Mac OS 9 CD) also suits
+	# SheepShaver. It is at least 1 MB, so check only files that large.
 	if [ "$want" = "$PPC_ROMS" ]; then
+		list=$(candidates -size +1048575c)
 		echo "$list" | while IFS= read -r f; do
 			[ -n "$f" ] && head -c 12 "$f" 2>/dev/null | grep -q '<CHRP-BOOT>' && echo "$f"
 		done | head -n 1 | grep . && return 0
@@ -235,10 +238,11 @@ is_mac_disk() {
 
 find_disks() {
 	seen=""
-	candidates | while IFS= read -r f; do
+	# A disk image is at least 400 KB. Filtering in find keeps --check from
+	# starting wc(1) for every file in the folder.
+	candidates -size +409599c | while IFS= read -r f; do
 		[ -n "$f" ] || continue
 		size=$(wc -c <"$f")
-		[ "$size" -ge 409600 ] || continue
 		# The same image in two folders is attached once.
 		id="$size:$(basename "$f")"
 		case $seen in *"|$id|"*) continue ;; esac
