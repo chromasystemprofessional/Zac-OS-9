@@ -1,5 +1,5 @@
 """Sum up a recorded boot (tests/vm/record.py) as a timeline of what the
-screen showed: white, the logo on white, black, text, the Welcome screen,
+screen showed: white, the logo on white, black, text, the startup panel,
 the desktop, or something else.
 
 usage: boot-frames.py DIR
@@ -49,14 +49,15 @@ def kind(path):
     menubar = all(full[x, 19] == (0, 0, 0) for x in range(0, w, 7))
     if menubar:
         return "desktop"
-    # The Welcome box (lib/welcome.h): where the 1984 box sits on a 512x342
-    # screen scaled up and centred - black line, white inside, black shadow.
+    # The startup panel (lib/welcome.h): the Mac OS 9-style grey panel on a
+    # 512x342 stage scaled up and centred - black line, grey face, white box,
+    # and the bar's pale lavender inside.
     s = max(1, min(w // 512, h // 342, 6))
-    bx, by = (w - 512 * s) // 2 + 32 * s, (h - 342 * s) // 2 + 64 * s
-    if w >= 512 and h >= 342 and full[bx + 400 * s, by] == (0, 0, 0) and \
-            full[bx + 400 * s, by + 100 * s] == (255, 255, 255) and \
-            full[bx + 448 * s, by + 126 * s] == (0, 0, 0):
-        return "welcome"
+    bx, by = (w - 512 * s) // 2 + 120 * s, (h - 342 * s) // 2 + 20 * s
+    if w >= 512 and h >= 342 and full[bx, by] == (0, 0, 0) and \
+            full[bx + 5 * s, by + 5 * s] == (204, 204, 204) and \
+            full[bx + 23 * s, by + 18 * s] == (255, 255, 255):
+        return "startup"
     return "other"
 
 

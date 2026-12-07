@@ -205,6 +205,12 @@ usr/share/zacos9/boot/zacos-logo-3x.png
 usr/share/zacos9/boot/zacos-logo-4x.png
 usr/share/zacos9/boot/zacos-logo-5x.png
 usr/share/zacos9/boot/zacos-logo-6x.png
+usr/share/zacos9/boot/zacos-wordmark-1x.png
+usr/share/zacos9/boot/zacos-wordmark-2x.png
+usr/share/zacos9/boot/zacos-wordmark-3x.png
+usr/share/zacos9/boot/zacos-wordmark-4x.png
+usr/share/zacos9/boot/zacos-wordmark-5x.png
+usr/share/zacos9/boot/zacos-wordmark-6x.png
 usr/share/zacos9/fontconfig/zacos9-fonts.conf
 usr/share/zacos9/help
 usr/share/zacos9/japanese/xdg/fcitx5/config

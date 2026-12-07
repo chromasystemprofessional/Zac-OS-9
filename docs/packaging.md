@@ -311,24 +311,24 @@ classic Mac showed its start-up icon) is up as soon as the computer can draw it:
      show; the menu keeps readable colours. Regenerate the live pictures
      with `tools/boot/make-boot-art.py`.
 2. **The boot splash: the same Happy Zac in the same place,** then the
-   Welcome box (`boot/plymouth`, which keeps its disk password prompt; a
-   progress bar under Happy Zac only on shutdown). The
+   Mac OS 9-style startup panel (`boot/plymouth`, which keeps its disk
+   password prompt; a progress bar under Happy Zac only on shutdown). The
    kernel's console palette is all white while booting (`iso/kernel-params`),
    so nothing written to it shows and no black flashes up.
    - `zacos9-console-colors.service` and `session/zacos9-greeter` restore
      normal colours, so the login screen and Ctrl+Alt+F2 consoles read.
-   - Each monitor gets its own centered logo, Welcome box and password
+   - Each monitor gets its own centered logo, startup panel and password
      prompt, even at different resolutions. Viewports are kept separate so
      one monitor's artwork cannot overlap another's. Theme updates activate
      Debian's `update-initramfs` trigger to refresh the installed boot image.
-3. **zacos9-wm: Happy Zac on white** for half a second, then **the Welcome
-   box** - "Welcome to Zacintosh." and the ZacOS logo in a box shaped like
-   the 1984 Macintosh's (`lib/welcome.c`, see `docs/boot.md`) - over the
-   desktop pattern, with the extensions' icons marching in along the bottom
-   of the screen, then the desktop. Both screens come from `compositor/src/startup.c`.
-   greetd runs on tty1, so going from the splash to the desktop is white to
-   white.
-   - With multiple monitors, each gets a complete logo and Welcome box,
+3. **zacos9-wm: Happy Zac on white** for half a second, then **the startup
+   panel** - the dog, "Zac OS 9", "Starting up..." and the bar, in the Mac
+   OS 9 screen's proportions (`lib/welcome.c`, see `docs/boot.md`) - over
+   the desktop pattern, with the extensions' icons marching in along the
+   bottom of the screen, then the desktop. Both screens come from
+   `compositor/src/startup.c`. greetd runs on tty1, so going from the splash
+   to the desktop is white to white.
+   - With multiple monitors, each gets a complete logo and startup panel,
      centered within that output's logical resolution. This applies to
      extended and mirrored layouts, including different pixel scales.
      It does not change the saved desktop arrangement.
@@ -440,7 +440,7 @@ build.
   1.0 -   6.6 s  white
   9.8 -  24.0 s  white
  24.2 -  25.6 s  logo
- 25.8 -  26.2 s  other        (the Welcome screen)
+ 25.8 -  26.2 s  startup      (the startup panel)
  26.4 -  89.9 s  desktop
 ```
 

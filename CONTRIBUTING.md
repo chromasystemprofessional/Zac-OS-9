@@ -206,8 +206,8 @@ sweep.
   trademarks used as ours (no Happy Mac, no startup chime). `macos/`,
   `uploads/`, `upload assets/` and `tools/measure/figs/` are reference
   material for measuring against, never committed or packaged. The boot logo
-  is Happy Zac (`assets/boot/happy-zac.png`) and the Welcome box shows the
-  ZacOS logo (`assets/boot/zacos-logo.png`), both original.
+  is Happy Zac (`assets/boot/happy-zac.png`) and the startup panel shows the
+  ZacOS dog (`assets/boot/zacos-logo.png`), both original.
 - **Generated files**: after changing icon masters run
   `tools/icons/build_icons.py`; boot art comes from `tools/boot/make-boot-art.py`.
 - **`emulation/SheepShaver/`** is upstream code: change it upstream, not here.

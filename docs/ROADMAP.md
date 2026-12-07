@@ -202,8 +202,9 @@ scaling only, original behaviors and timings).
   - Alert sounds: six original synthesised sounds (assets/sounds, from
     tools/sounds/make_sounds.py); alerts play the one named by
     `alert-sound=` in desktop.conf (default "platinum").
-  - Startup screen: a Welcome box with the logo and the HIG progress bar
-    over the desktop pattern until the menu bar and desktop are up.
+  - Startup screen: a Mac OS 9-style panel with the dog, "Zac OS 9",
+    "Starting up..." and the progress bar over the desktop pattern until
+    the menu bar and desktop are up.
   - New logo (a platinum sparkle, clearly not Apple's), and icons for
     applications (a Platinum window), Mac disk images and classic
     applications (recognised from SheepShaver's .finf type 'APPL').
@@ -231,8 +232,8 @@ See `docs/packaging.md`.
     `scripts/vm.sh`), and a headless boot test (`tests/vm/boot.sh`).
   - A silent start-up: white from GRUB (menu hidden; Esc shows it)
     through the kernel and a white plymouth theme (the console palette is
-    white while booting), then zacos9-wm's logo on white, the Welcome
-    screen and the desktop. No console text.
+    white while booting), then zacos9-wm's logo on white, the startup
+    panel and the desktop. No console text.
   - `scripts/dev-boot.sh`: try system changes in a VM in minutes, on top of
     the last ISO build's system, with a recorded timeline of the screen.
 - Next:

@@ -1,16 +1,19 @@
 /*
  * Draws the boot splash's pictures (boot/plymouth/zacos9.script) with the
  * same code the compositor's startup screen uses (lib/welcome.c), so the
- * splash's Welcome screen and the compositor's match pixel for pixel when
- * one hands over to the other.
+ * splash's startup panel and the compositor's match pixel for pixel when one
+ * hands over to the other.
  *
  *   make-splash DIR [ART]   writes into DIR, with the pictures from ART
- *                           (assets/boot) in the box:
- *     welcome-Nx.png  the Welcome to Zacintosh box with its shadow, at
- *                     scale N (lib/welcome.h), for N = 1..PL_WELCOME_MAX_SCALE
- *     pattern.png     one tile of the default desktop pattern
- *     parade.png    every extension's icon in a row, in lib/extensions.c's
- *                   order; boot/zacos9-parade names them by that index
+ *                           (assets/boot) in the panel:
+ *     startup-Nx.png       the Mac OS 9-style startup panel - grey, white
+ *                          box, dog, wordmark, "Starting up..." and the empty
+ *                          bar - at scale N (lib/welcome.h), N = 1..6
+ *     startup-fill-Nx.png  the bar's dark part, full width, at scale N
+ *     pattern.png          one tile of the default desktop pattern
+ *     parade-Nx.png        every extension's icon in a row, at scale N, in
+ *                          lib/extensions.c's order; boot/zacos9-parade names
+ *                          them by that index
  */
 #include <cairo.h>
 #include <stdio.h>
@@ -28,7 +31,7 @@ static uint32_t *canvas(struct pl_canvas *c, int w, int h, uint32_t fill) {
 	for (int i = 0; i < w * h; i++) {
 		px[i] = fill;
 	}
-	*c = (struct pl_canvas){ .px = px, .stride = w, .width = w, .height = h };
+	*c = (struct pl_canvas){ .px = px, .stride = w, .width = w, .height = h, .raw = true };
 	return px;
 }
 
@@ -69,23 +72,26 @@ int main(int argc, char **argv) {
 	struct pl_canvas c;
 	uint32_t *px;
 
-	/* The box, on nothing, so the splash's pattern shows around it. */
-	struct plat_text *title = text_render_font(PL_WELCOME_TITLE, 1000, PL_FONT_SYSTEM);
+	struct plat_text *status = text_render_font(PL_STARTUP_STATUS, 1000, PL_FONT_SYSTEM);
 	for (int s = 1; s <= PL_WELCOME_MAX_SCALE; s++) {
-		if (!pl_boot_art(PL_ART_LOGO, s)) {
-			fprintf(stderr, "make-splash: no zacos-logo-%dx.png\n", s);
+		if (!pl_boot_art(PL_ART_LOGO, s) || !pl_boot_art(PL_ART_WORDMARK, s)) {
+			fprintf(stderr, "make-splash: no startup art at scale %d\n", s);
 			return 1;
 		}
-		const int bw = (PL_WELCOME_BOX_W + PL_WELCOME_SHADOW) * s;
-		const int bh = (PL_WELCOME_BOX_H + PL_WELCOME_SHADOW) * s;
-		px = canvas(&c, bw, bh, 0);
-		pl_welcome_box_paint(&c, 0, 0, s, title);
+		px = canvas(&c, PL_STARTUP_BOX_W * s, PL_STARTUP_BOX_H * s, 0);
+		pl_startup_box_paint(&c, 0, 0, s, status);
 		char name[32];
-		snprintf(name, sizeof(name), "welcome-%dx.png", s);
-		save(dir, name, &c, 0, 0, bw, bh);
+		snprintf(name, sizeof(name), "startup-%dx.png", s);
+		save(dir, name, &c, 0, 0, PL_STARTUP_BOX_W * s, PL_STARTUP_BOX_H * s);
+		free(px);
+
+		const int fw = (PL_STARTUP_BAR_W - 2) * s, fh = (PL_STARTUP_BAR_H - 2) * s;
+		px = canvas(&c, fw, fh, GRAY(0x3));
+		snprintf(name, sizeof(name), "startup-fill-%dx.png", s);
+		save(dir, name, &c, 0, 0, fw, fh);
 		free(px);
 	}
-	text_destroy(title);
+	text_destroy(status);
 
 	int pw, ph;
 	pl_pattern_size(0, &pw, &ph);
@@ -95,19 +101,24 @@ int main(int argc, char **argv) {
 	free(px);
 
 	const int n = pl_n_extensions;
-	px = canvas(&c, PL_PARADE_ICON * n, PL_PARADE_ICON, 0);
-	for (int i = 0; i < n; i++) {
-		const uint32_t *icon = pl_icon(pl_extensions[i].icon, PL_PARADE_ICON);
-		for (int y = 0; y < PL_PARADE_ICON; y++) {
-			for (int x = 0; x < PL_PARADE_ICON; x++) {
-				const uint32_t v = icon[y * PL_PARADE_ICON + x];
-				if (v >> 24) {
-					pl_put(&c, i * PL_PARADE_ICON + x, y, v | 0xFF000000u);
+	for (int s = 1; s <= PL_WELCOME_MAX_SCALE; s++) {
+		const int cell = PL_PARADE_ICON * s;
+		px = canvas(&c, cell * n, cell, 0);
+		for (int i = 0; i < n; i++) {
+			const uint32_t *icon = pl_icon(pl_extensions[i].icon, PL_PARADE_ICON);
+			for (int y = 0; y < cell; y++) {
+				for (int x = 0; x < cell; x++) {
+					const uint32_t v = icon[(y / s) * PL_PARADE_ICON + x / s];
+					if (v >> 24) {
+						pl_put(&c, i * cell + x, y, v | 0xFF000000u);
+					}
 				}
 			}
 		}
+		char name[32];
+		snprintf(name, sizeof(name), "parade-%dx.png", s);
+		save(dir, name, &c, 0, 0, cell * n, cell);
+		free(px);
 	}
-	save(dir, "parade.png", &c, 0, 0, PL_PARADE_ICON * n, PL_PARADE_ICON);
-	free(px);
 	return 0;
 }

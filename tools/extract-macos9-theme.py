@@ -3522,9 +3522,9 @@ def write_theme_art(icons, apple_rows, cluts, out, theme_cluts=()):
 
 	The slot shows Mac OS 9's Apple menu icon when the user's System file
 	supplied one (`apple_rows`, 16x16), else the theme file's own icon.
-	Neither is startup art: Happy Zac and the Welcome logo keep their
-	built-ins until a real Happy Mac / logo source from the user's own
-	install is wired up (no Happy Mac ships with ZacOS). Hand-placed
+	Neither is startup art: Happy Zac and the startup panel's dog keep
+	their built-ins until a real Happy Mac / logo source from the user's
+	own install is wired up (no Happy Mac ships with ZacOS). Hand-placed
 	bundle files (boot/happy-zac-Nx.png, boot/zacos-logo-Nx.png) still
 	override them. The fallback icon decodes against the System palette
 	like every other icon; without a System file the theme's own tables

@@ -66,31 +66,40 @@ static void centered_logo(struct plat_pixbuf *pixels, int scale) {
 	assert(painted > size * size / 4);
 }
 
-/* The 1984 box: 448 x 126 times the scale, where it was on the 512 x 342
- * screen centred on this one; a black line, white inside, a black shadow. */
-static void centered_welcome(struct plat_pixbuf *pixels, int scale) {
+/* The Mac OS 9-style startup panel: 272 x 241 times the scale, where it sits
+ * on the 512 x 342 stage centred on this screen; a black line round grey,
+ * a white box inset in it, and the dog on white in colour. */
+static void centered_startup(struct plat_pixbuf *pixels, int scale) {
 	const int w = pixels->width, h = pixels->height, s = scale;
 	assert(pl_welcome_scale(w, h) == s);
-	const int x = (w - 512 * s) / 2 + 32 * s, y = (h - 342 * s) / 2 + 64 * s;
-	const int x1 = x + 448 * s - 1, y1 = y + 126 * s - 1;
+	const int x = (w - 512 * s) / 2 + PL_STARTUP_BOX_X * s;
+	const int y = (h - 342 * s) / 2 + PL_STARTUP_BOX_Y * s;
+	const int x1 = x + PL_STARTUP_BOX_W * s - 1, y1 = y + PL_STARTUP_BOX_H * s - 1;
 	assert(pixels->data[y * w + x] == C_BLACK);
 	assert(pixels->data[y * w + x1] == C_BLACK);
 	assert(pixels->data[y1 * w + x] == C_BLACK);
-	assert(pixels->data[(y + s) * w + x + s] == C_WHITE);
-	assert(pixels->data[(y + s - 1) * w + x + s] == C_BLACK);
-	assert(pixels->data[(y1 + 2 * s) * w + x1 + 2 * s] == C_BLACK);
-	assert(pixels->data[(y1 + 2 * s + 1) * w + x1 + 2 * s + 1] != C_BLACK ||
-		pixels->data[(y1 + 2 * s + 1) * w + x1] != C_BLACK);
-	/* The logo is in, at its corner, in colour. */
+	assert(pixels->data[(y + s) * w + x + 5 * s] == GRAY(0xC));
+	const int wx = x + PL_STARTUP_WHITE_X * s, wy = y + PL_STARTUP_WHITE_Y * s;
+	const int wx1 = wx + PL_STARTUP_WHITE_W * s - 1, wy1 = wy + PL_STARTUP_WHITE_H * s - 1;
+	assert(pixels->data[wy * w + wx] == C_BLACK);
+	assert(pixels->data[wy * w + wx1] == C_BLACK);
+	assert(pixels->data[(wy + s) * w + wx + s] == C_WHITE);
+	assert(pixels->data[(wy1 - s) * w + wx1 - s] == C_WHITE);
+	/* The dog is in, in colour, at the top of the white box. */
 	int colour = 0;
-	for (int py = y + 25 * s; py < y + 57 * s; py++) {
-		for (int px = x + 24 * s; px < x + 56 * s; px++) {
+	for (int py = wy + PL_STARTUP_DOG_Y * s;
+			py < wy + (PL_STARTUP_DOG_Y + PL_STARTUP_DOG) * s; py++) {
+		for (int px = wx + (PL_STARTUP_WHITE_W - PL_STARTUP_DOG) / 2 * s;
+				px < wx + (PL_STARTUP_WHITE_W + PL_STARTUP_DOG) / 2 * s; px++) {
 			const uint32_t v = pixels->data[py * w + px];
 			const int r = (v >> 16) & 0xFF, g = (v >> 8) & 0xFF, b = v & 0xFF;
 			colour += abs(r - g) > 40 || abs(g - b) > 40;
 		}
 	}
 	assert(colour > 20 * s * s);
+	/* And the bar's pale inside is there to fill. */
+	assert(pixels->data[(y + (PL_STARTUP_BAR_Y + 1) * s) * w +
+		x + (PL_STARTUP_BAR_X + PL_STARTUP_BAR_W - 2) * s] == PL_ACCENT_DEFAULT.light);
 }
 
 int main(void) {
@@ -139,9 +148,9 @@ int main(void) {
 	wlr_output_destroy(b.wlr_output);
 	assert(!b.startup_buffer);
 	dispatch_for(loop, 500);
-	centered_welcome(buffer(&a, 1280, 800, 0, 0), 2);
-	centered_welcome(buffer(&c, 800, 600, 1280, -100), 1);
-	puts("ok: hot-plug, hot-unplug and HiDPI keep each Welcome box centered");
+	centered_startup(buffer(&a, 1280, 800, 0, 0), 2);
+	centered_startup(buffer(&c, 800, 600, 1280, -100), 1);
+	puts("ok: hot-plug, hot-unplug and HiDPI keep each startup panel centered");
 
 	struct wlr_output_state resized;
 	wlr_output_state_init(&resized);
@@ -149,11 +158,11 @@ int main(void) {
 	assert(wlr_output_commit_state(c.wlr_output, &resized));
 	wlr_output_state_finish(&resized);
 	dispatch_for(loop, 50);
-	centered_welcome(buffer(&c, 1024, 768, 1280, -100), 2);
+	centered_startup(buffer(&c, 1024, 768, 1280, -100), 2);
 	wlr_scene_node_destroy(&a.startup_buffer->node);
 	assert(!a.startup_buffer);
 	dispatch_for(loop, 50);
-	centered_welcome(buffer(&a, 1280, 800, 0, 0), 2);
+	centered_startup(buffer(&a, 1280, 800, 0, 0), 2);
 	puts("ok: mode changes and scene-node destruction refresh buffers safely");
 
 	startup_surface_mapped("zacos9-menubar");
@@ -162,7 +171,7 @@ int main(void) {
 	assert(!startup_active() && !a.startup_buffer && !c.startup_buffer);
 	puts("ok: startup completes and removes every output's overlay");
 
-	/* Taking over from the boot splash: the Welcome box at once, and the
+	/* Taking over from the boot splash: the startup panel at once, and the
 	 * boot's own parade, live. */
 	char dir[] = "/tmp/zacos9-startup-XXXXXX", handoff[64], parade[64];
 	assert(mkdtemp(dir));
@@ -182,15 +191,16 @@ int main(void) {
 	startup_begin(&server);
 	dispatch_for(loop, 30);
 	struct plat_pixbuf *p = buffer(&a, 1280, 800, 0, 0);
-	centered_welcome(p, 2);
-	puts("ok: after the splash, the Welcome box is up at once, without Happy Zac first");
+	centered_startup(p, 2);
+	puts("ok: after the splash, the startup panel is up at once, without Happy Zac first");
 
-	/* Icon slots: 0 and 1 drawn, 2 not yet; then the next to load appears. */
-	uint32_t slot2[32 * 32];
-	const int sy = 800 - 44;
-	for (int y = 0; y < 32; y++) {
-		for (int x = 0; x < 32; x++) {
-			slot2[y * 32 + x] = p->data[(sy + y) * 1280 + 96 + x];
+	/* Icon slots at 2x: 0 and 1 drawn, 2 not yet; then the next to load
+	 * appears. */
+	uint32_t slot2[64 * 64];
+	const int sx = 32 + 2 * 80, sy = 800 - 64 - 24;
+	for (int y = 0; y < 64; y++) {
+		for (int x = 0; x < 64; x++) {
+			slot2[y * 64 + x] = p->data[(sy + y) * 1280 + sx + x];
 		}
 	}
 	f = fopen(parade, "a");
@@ -199,9 +209,9 @@ int main(void) {
 	dispatch_for(loop, 60);
 	p = buffer(&a, 1280, 800, 0, 0);
 	int changed = 0;
-	for (int y = 0; y < 32; y++) {
-		for (int x = 0; x < 32; x++) {
-			changed += slot2[y * 32 + x] != p->data[(sy + y) * 1280 + 96 + x];
+	for (int y = 0; y < 64; y++) {
+		for (int x = 0; x < 64; x++) {
+			changed += slot2[y * 64 + x] != p->data[(sy + y) * 1280 + sx + x];
 		}
 	}
 	assert(changed > 50);
