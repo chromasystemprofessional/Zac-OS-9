@@ -33,6 +33,17 @@ static constexpr uint32_t FACE = GRAY(0xD);
 static const QString PACKAGE = QStringLiteral("zacos9");
 static const QString WHITEGATE = QStringLiteral("whitegate");
 
+/* Why a GitHub request failed, in words for the window. Qt's own message
+ * stops at "server replied: " for an HTTP error over HTTP/2, which says
+ * nothing about what happened. */
+static QString replyProblem(QNetworkReply *reply) {
+	const QString problem = githubProblem(
+		reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(),
+		reply->attribute(QNetworkRequest::HttpReasonPhraseAttribute).toByteArray(),
+		reply->rawHeader("X-RateLimit-Remaining"));
+	return problem.isEmpty() ? reply->errorString() : problem;
+}
+
 /* What's New: the release notes in a scrolling list, Platinum style.
  * `actions` adds the post-restart buttons that open Theme Files and the
  * Appearance panel's Themes tab. */
@@ -366,7 +377,14 @@ void UpdateWindow::checkGitHub() {
 		if (status == 404) {
 			/* No release published yet: nothing newer, not a failure. */
 		} else if (reply->error() != QNetworkReply::NoError) {
-			m_releaseError = reply->errorString();
+			if (status >= 400) {
+				/* GitHub's API has an error to give, but it is not
+				 * about the release: a rate limit for this network's
+				 * address, or a refusal. github.com may still answer. */
+				checkGitHubPage(replyProblem(reply));
+				return;
+			}
+			m_releaseError = replyProblem(reply);
 		} else {
 			const Release r = parseRelease(reply->readAll(), debArchitecture());
 			if (!r.valid) {
@@ -376,6 +394,96 @@ void UpdateWindow::checkGitHub() {
 			}
 		}
 		checkDone();
+	});
+}
+
+/* The same check through github.com, which has no API quota: the
+ * repository's release feed gives the newest tag and notes, and the
+ * release's own asset page gives the packages. */
+void UpdateWindow::checkGitHubPage(const QString &apiWhy) {
+	QNetworkRequest req{ QUrl(updateAtomUrl()) };
+	req.setRawHeader("User-Agent", "zacos9-update");
+	req.setTransferTimeout(20000);
+	m_reply = m_net.get(req);
+	QNetworkReply *reply = m_reply;
+	connect(reply, &QNetworkReply::finished, this, [this, reply, apiWhy] {
+		reply->deleteLater();
+		if (m_reply != reply) {
+			return; /* cancelled */
+		}
+		m_reply = nullptr;
+		if (reply->error() != QNetworkReply::NoError) {
+			m_releaseError = tr9("%1, and the release page couldn’t be read either: %2")
+				.arg(apiWhy, replyProblem(reply));
+			checkDone();
+			return;
+		}
+		const Release r = parseReleaseAtom(reply->readAll());
+		if (!r.valid) {
+			m_releaseError = tr9("%1, and the release page couldn’t be read").arg(apiWhy);
+			checkDone();
+			return;
+		}
+		/* The feed is the same list, newest first: when it has nothing
+		 * newer, "up to date" is a real answer, not a failed check. */
+		if (versionNewer(r.version, m_current)) {
+			m_release = r;
+			checkGitHubAssets();
+			return;
+		}
+		checkDone();
+	});
+}
+
+void UpdateWindow::checkGitHubAssets() {
+	QNetworkRequest req{ QUrl(updateAssetsUrl(m_release.tag)) };
+	req.setRawHeader("User-Agent", "zacos9-update");
+	req.setTransferTimeout(20000);
+	m_reply = m_net.get(req);
+	QNetworkReply *reply = m_reply;
+	connect(reply, &QNetworkReply::finished, this, [this, reply] {
+		reply->deleteLater();
+		if (m_reply != reply) {
+			return; /* cancelled */
+		}
+		m_reply = nullptr;
+		if (reply->error() != QNetworkReply::NoError) {
+			m_releaseError = tr9("ZacOS 9 %1 is available, but its packages couldn’t be listed: %2")
+				.arg(m_release.version, replyProblem(reply));
+			m_release = Release();
+			checkDone();
+			return;
+		}
+		m_release.packages = parseReleaseAssets(reply->readAll(), debArchitecture());
+		if (m_release.packages.empty()) {
+			m_releaseError = tr9("ZacOS 9 %1 is available, but its packages couldn’t be listed")
+				.arg(m_release.version);
+			m_release = Release();
+			checkDone();
+			return;
+		}
+		/* SHA256SUMS is a convenience: without it the download still
+		 * checks that the .deb is the catalog's package and version. */
+		const QString tag = m_release.tag;
+		QNetworkRequest sumsReq{ QUrl(updateSumsUrl(tag)) };
+		sumsReq.setRawHeader("User-Agent", "zacos9-update");
+		sumsReq.setTransferTimeout(20000);
+		m_reply = m_net.get(sumsReq);
+		QNetworkReply *sums = m_reply;
+		connect(sums, &QNetworkReply::finished, this, [this, sums] {
+			sums->deleteLater();
+			if (m_reply != sums) {
+				return; /* cancelled */
+			}
+			m_reply = nullptr;
+			if (sums->error() == QNetworkReply::NoError) {
+				const QByteArray data = sums->readAll();
+				for (ReleasePackage &package : m_release.packages) {
+					package.sha256 = releaseSha256(data, package.name);
+				}
+			}
+			checkDone();
+		});
 	});
 }
 
@@ -434,7 +542,11 @@ void UpdateWindow::checkExtraRepo(const QString &repo) {
 		if (status == 404) {
 			/* This repository has no releases: nothing to update. */
 		} else if (reply->error() != QNetworkReply::NoError) {
-			addExtrasProblem(repo, reply->errorString());
+			if (status >= 400) {
+				checkExtraRepoPage(repo, replyProblem(reply));
+				return;
+			}
+			addExtrasProblem(repo, replyProblem(reply));
 		} else {
 			const QByteArray json = reply->readAll();
 			if (!QJsonDocument::fromJson(json).isArray()) {
@@ -445,6 +557,50 @@ void UpdateWindow::checkExtraRepo(const QString &repo) {
 		}
 		checkDone();
 	});
+}
+
+/* The same repository through its release feed, for when GitHub's API
+ * refuses this computer. See checkGitHubPage(). */
+void UpdateWindow::checkExtraRepoPage(const QString &repo, const QString &apiWhy) {
+	QNetworkRequest req{ QUrl(extrasAtomUrl(repo)) };
+	req.setRawHeader("User-Agent", "zacos9-update");
+	req.setTransferTimeout(20000);
+	QNetworkReply *reply = m_net.get(req);
+	m_extrasReplies << reply;
+	connect(reply, &QNetworkReply::finished, this, [this, reply, repo, apiWhy] {
+		if (!m_extrasReplies.removeOne(reply)) {
+			reply->deleteLater();
+			return; /* cancelled */
+		}
+		reply->deleteLater();
+		if (reply->error() != QNetworkReply::NoError) {
+			addExtrasProblem(repo, tr9("%1, and the release page couldn’t be read either: %2")
+				.arg(apiWhy, replyProblem(reply)));
+		} else {
+			readExtraReleasesAtom(repo, reply->readAll());
+		}
+		checkDone();
+	});
+}
+
+static void addExtraUpdate(std::vector<ExtraUpdate> &updates, const StoreItem &item,
+		const ExtraRelease &release, const QString &from) {
+	if (!release.valid || !versionNewer(release.version, from)) {
+		return;
+	}
+	ExtraUpdate u;
+	u.package = item.packages.first();
+	u.extra = item.extra;
+	u.name = item.name;
+	u.start = item.extraStart;
+	u.aliasName = item.extraAliasName;
+	u.aliasApp = item.extraAliasApp;
+	u.from = from;
+	u.to = release.version;
+	u.debName = QFileInfo(QUrl(release.debUrl).path()).fileName();
+	u.debUrl = release.debUrl;
+	u.sha256 = release.sha256;
+	updates.push_back(u);
 }
 
 void UpdateWindow::readExtraReleases(const QString &repo, const QByteArray &json) {
@@ -466,23 +622,43 @@ void UpdateWindow::readExtraReleases(const QString &repo, const QByteArray &json
 		if (from.isEmpty()) {
 			continue;
 		}
-		const ExtraRelease release = parseExtraReleases(json, item.extraTag, package, arch, testing);
-		if (!release.valid || !versionNewer(release.version, from)) {
+		addExtraUpdate(m_extras, item, parseExtraReleases(json, item.extraTag, package, arch, testing), from);
+	}
+}
+
+void UpdateWindow::readExtraReleasesAtom(const QString &repo, const QByteArray &xml) {
+	if (!xml.contains("<entry")) {
+		addExtrasProblem(repo, tr9("its release feed couldn’t be read"));
+		return;
+	}
+	const QString arch = debArchitecture();
+	QStringList unreached;
+	for (const StoreItem &item : storeItems()) {
+		if (item.source != "extra" || item.packages.size() != 1 || item.extraRepo != repo) {
 			continue;
 		}
-		ExtraUpdate u;
-		u.package = package;
-		u.extra = item.extra;
-		u.name = item.name;
-		u.start = item.extraStart;
-		u.aliasName = item.extraAliasName;
-		u.aliasApp = item.extraAliasApp;
-		u.from = from;
-		u.to = release.version;
-		u.debName = QFileInfo(QUrl(release.debUrl).path()).fileName();
-		u.debUrl = release.debUrl;
-		u.sha256 = release.sha256;
-		m_extras.push_back(u);
+		const QString package = item.packages.first();
+		QString from;
+		for (const InstalledExtra &installed : m_installedExtras) {
+			if (installed.package == package) {
+				from = installed.version;
+			}
+		}
+		if (from.isEmpty()) {
+			continue;
+		}
+		const ExtraRelease release =
+			parseExtraReleasesAtom(xml, repo, item.extraTag, package, arch);
+		addExtraUpdate(m_extras, item, release, from);
+		if (!release.valid) {
+			/* The feed is the ten newest releases of the whole
+			 * repository, so an older extra's latest may be outside it:
+			 * that is "couldn't check", not "up to date". */
+			unreached << item.name;
+		}
+	}
+	if (!unreached.isEmpty()) {
+		addExtrasProblem(repo, tr9("its release feed didn’t reach %1").arg(unreached.join(", ")));
 	}
 }
 

@@ -24,11 +24,22 @@ an installed ZacOS 9 current. It covers three things in one window:
      architecture: `zacos9`, `zacos9-session`, `zacos9-greeter` and
      `zacos9-claris-emailer` when the release has them. The installed
      `zacos9` is compared with it using `dpkg --compare-versions`.
+   - If the API answers with an error instead of the release, the check
+     goes on through `github.com`: the repository's release feed
+     (`/releases.atom`) gives the newest tag and notes, and the release's
+     own page (`/releases/expanded_assets/TAG`) gives its packages and
+     `SHA256SUMS`. GitHub's API allows 60 requests an hour for a whole
+     address, shared by everyone behind it, and some networks refuse
+     `api.github.com`; the release feed and page have neither problem.
+     When both fail, the window says what each one answered.
    - A repository with no releases yet (GitHub answers 404) counts as up to
      date.
    - It asks each installed extra's release repository once, and compares
      its `dpkg` version with the newest release the catalog still offers.
-     An extra removed from the catalog is not updated.
+     An extra removed from the catalog is not updated. An extra's package
+     name is fixed by its tag (`PACKAGE_VERSION_ARCH.deb`), so when the API
+     refuses, its release feed on `github.com` is enough to find and
+     install it.
    - Meanwhile it runs `zacos9-appstore-helper refresh` (`apt-get update`, as
      root) and then `apt-get -s --with-new-pkgs upgrade` as the user. The
      second is a simulation whose `Inst` lines are the Debian updates.
