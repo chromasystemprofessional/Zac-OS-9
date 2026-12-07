@@ -1,3 +1,13 @@
+zacos9 (1.18.56) trixie; urgency=medium
+
+  * Appearance now carries custom patterns and wallpapers into the Mac OS 9
+    “Starting up…” screen: the chosen tile is tiled, or the wallpaper
+    is placed with the desktop's Fit, Fill, Stretch, Center or Tile mode.
+    HyperCard uses the Player's icons and opens stacks without a document
+    page.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 16:30:22 -0500
+
 zacos9 (1.18.55) trixie; urgency=medium
 
   * Appearance is more responsive: the Themes gallery caches each theme's
