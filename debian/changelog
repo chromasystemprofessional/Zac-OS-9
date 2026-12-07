@@ -1,3 +1,11 @@
+zacos9 (1.18.54) trixie; urgency=medium
+
+  * Old Dog now starts reliably from the Finder, even with a large Classic
+    folder: the startup check looks only at ROM- and disk-sized files
+    instead of every file, and the Finder allows 30 seconds for it.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 03:11:28 -0500
+
 zacos9 (1.18.53) trixie; urgency=medium
 
   * The startup screen now copies Mac OS 9's "Starting up..." panel: the
