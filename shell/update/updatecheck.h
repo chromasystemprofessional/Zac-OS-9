@@ -17,6 +17,14 @@ QString updateRepo();
 /* https://api.github.com/repos/<repo>/releases/latest; ZACOS9_UPDATE_URL
  * overrides the whole URL (tests serve a file). */
 QString updateReleaseUrl();
+/* The same release without GitHub's API: the repository's Atom feed and
+ * the release page's own asset list. GitHub's API has a 60-request hour
+ * for a whole address, shared between everyone behind it, and some
+ * networks refuse api.github.com while github.com works, so Software
+ * Update falls back to these when the API answers with an error. */
+QString updateAtomUrl();
+QString updateAssetsUrl(const QString &tag);
+QString updateSumsUrl(const QString &tag);
 
 struct ReleasePackage {
 	QString name;   /* zacos9_0.2.0_amd64.deb */
@@ -26,6 +34,7 @@ struct ReleasePackage {
 
 struct Release {
 	QString version;   /* the tag without a leading "v": "0.1.0" */
+	QString tag;       /* the tag as GitHub spells it: "v0.1.0" */
 	QString name;      /* the release's title, or the tag */
 	QString notes;     /* its description (Markdown, as written) */
 	/* The release's packages for this machine's architecture: zacos9
@@ -38,6 +47,20 @@ struct Release {
 /* A "releases/latest" reply. `arch` is dpkg's ("amd64"). Not valid if
  * the JSON is wrong, or there is no zacos9_*_<arch>.deb among its assets. */
 Release parseRelease(const QByteArray &json, const QString &arch);
+
+/* The newest entry of GitHub's release Atom feed: version, tag, title
+ * and notes (the feed carries the notes as HTML, converted here to the
+ * plain text the What's New window draws). It has no packages: they come
+ * from parseReleaseAssets(), below. Not valid if the feed is malformed or
+ * its newest tag is not a Debian version. */
+Release parseReleaseAtom(const QByteArray &xml);
+/* A release page's expanded asset list (HTML): the same packages the
+ * API would name for this architecture, in parseRelease()'s order, with
+ * their download URLs. Empty if the page names no zacos9 package. */
+std::vector<ReleasePackage> parseReleaseAssets(const QByteArray &html, const QString &arch);
+/* A release's SHA256SUMS ("hash  name" lines): the hash for `name`, in
+ * lower case, or empty. */
+QString releaseSha256(const QByteArray &sums, const QString &name);
 
 struct DebianUpdate {
 	QString package, from, to;

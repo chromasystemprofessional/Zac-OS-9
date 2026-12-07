@@ -1,3 +1,33 @@
+zacos9 (1.18.50) trixie; urgency=medium
+
+  * Silver Coat, ZacOS's Platinum theme, now selects the Pewter desktop
+    pattern as well, so the Mac OS 9 default look is one choice. The Theme
+    Installer explains that Apple Platinum is built into Mac OS 9 and its
+    file is a stub, instead of importing a theme that looks unchanged
+    (issue #295).
+  * The GitHub release returns to the split package layout after the 1.18.49
+    transition monolith.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 21:35:00 -0500
+
+zacos9 (1.18.49) trixie; urgency=medium
+
+  * A transition release for computers whose updater is older than 1.18.30:
+    the GitHub release is one package carrying 1.18.48's desktop, so Fetch
+    Updates can install it where the split packages fail with "[no choices]".
+    No other changes; the next release returns to the split layout.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 15:30:00 -0500
+
+zacos9 (1.18.48) trixie; urgency=medium
+
+  * Classic Applications can now set up a HyperCard 2.4 workspace from the
+    user's own HyperCard 2.4.1 installation or installer image. It copies
+    the Home, Help, Tour and stack folders into ZacCard and puts a
+    HyperCard 2.4 Workspace in Applications. No Apple software is included.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 14:22:27 -0500
+
 zacos9 (1.18.47) trixie; urgency=medium
 
   * Desktop icons keep the places you put them after a restart. Earlier

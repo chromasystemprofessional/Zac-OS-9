@@ -53,7 +53,11 @@ The setup script is an adapter.  It reads the user's own classic application
 and writes fonts, icons, palettes or other assets to the profile.  Nothing
 from the classic application is installed system-wide or redistributed.
 The Photoshop 6 adapter works the same way and builds the GIMP workspace
-described in [Photoshop 6 workspace](photoshop6.md).  The Claris Emailer
+described in [Photoshop 6 workspace](photoshop6.md).  The HyperCard 2.4
+adapter extracts the user's own Home, Help, Tour and stack folders and sets
+up the ZacCard workspace described in [HyperCard 2.4 workspace](hypercard2.md);
+it also reads `HyperCard241.img_.sit` when the application has not been
+installed yet.  The Claris Emailer
 adapter is offered when the catalog finds a **2.0 or later** installation
 (the `Claris Emailer Folder` with the `Claris Emailer` application); 1.x
 folders are reported as 1.0 and are not offered.  Set Up uses the installed

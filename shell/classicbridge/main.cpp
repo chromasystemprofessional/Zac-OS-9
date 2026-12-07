@@ -127,6 +127,10 @@ static QString readFile(const QString &path) {
 }
 
 static QString registryPath() {
+    const QString env = qEnvironmentVariable("ZACOS9_CLASSIC_APPS");
+    if (!env.isEmpty()) {
+        return env;
+    }
     const QString installed = "/usr/share/zacos9/classic-apps.json";
     if (QFileInfo::exists(installed)) {
         return installed;

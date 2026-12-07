@@ -186,6 +186,58 @@ int main(int argc, char **argv) {
 		"file: is only for tests");
 	check(!parseExtraReleases("not json", "hue-v", "zacos9-extra-hue", "amd64").valid, "a bad reply is no release");
 
+	/* ---- the same releases through github.com (no API quota) ---- */
+	check(extrasAtomUrl() ==
+		"https://github.com/chromasystemprofessional/ZacOS-Extras/releases.atom",
+		"the official extras' fallback feed is the repository's on github.com");
+	check(extrasAtomUrl("guimaraeslucas/netzac") ==
+		"https://github.com/guimaraeslucas/netzac/releases.atom",
+		"a third-party extra falls back to its own repository's feed");
+	const QByteArray feed = R"XML(<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <link rel="alternate" type="text/html" href="https://github.com/o/extras/releases"/>
+  <entry>
+    <link rel="alternate" href="https://github.com/o/extras/releases/tag/hue-v0.2.0"/>
+    <title>Hue 0.2.0</title>
+  </entry>
+  <entry>
+    <link rel="alternate" href="https://github.com/o/extras/releases/tag/hue-v0.1.1"/>
+    <title>Hue 0.1.1</title>
+  </entry>
+</feed>)XML";
+	const ExtraRelease hueFeed =
+		parseExtraReleasesAtom(feed, "o/extras", "hue-v", "zacos9-extra-hue", "amd64");
+	check(hueFeed.valid && hueFeed.version == "0.2.0" && hueFeed.debUrl ==
+		"https://github.com/o/extras/releases/download/hue-v0.2.0/"
+		"zacos9-extra-hue_0.2.0_amd64.deb",
+		"the feed's newest tag names the extra's package on github.com");
+	check(!parseExtraReleasesAtom(feed, "o/extras", "steam-v", "zacos9-extra-steam", "amd64").valid,
+		"another extra's tags are not its release");
+	check(parseExtraReleasesAtom(feed, "", "hue-v", "zacos9-extra-hue", "amd64").debUrl ==
+		"https://github.com/chromasystemprofessional/ZacOS-Extras/releases/download/"
+		"hue-v0.2.0/zacos9-extra-hue_0.2.0_amd64.deb",
+		"an empty repository means the official extras' own download URL");
+	check(!parseExtraReleasesAtom("not xml", "o/extras", "hue-v", "zacos9-extra-hue", "amd64").valid,
+		"a broken feed is no release");
+	const QByteArray plusFeed = R"(<feed><entry><link rel="alternate")"
+		R"( href="https://github.com/o/extras/releases/tag/hue-v0.3.0%2B1"/></entry></feed>)";
+	const ExtraRelease plus =
+		parseExtraReleasesAtom(plusFeed, "o/extras", "hue-v", "zacos9-extra-hue", "amd64");
+	check(plus.valid && plus.version == "0.3.0+1" && plus.debUrl.endsWith(
+			"hue-v0.3.0%2B1/zacos9-extra-hue_0.3.0+1_amd64.deb"),
+		"a +tag stays encoded for its URL and decoded for the version");
+
+	/* Qt's message stops at "server replied: " for HTTP/2: say what
+	 * happened, and name a rate limit as one. */
+	check(githubProblem(0, "", "").isEmpty(), "no HTTP answer: the reply's own message is used");
+	check(githubProblem(403, "", "").contains("refused") &&
+		githubProblem(403, "", "").contains("403"), "a refusal names its status");
+	check(githubProblem(403, "", "0").contains("limiting"), "GitHub's hourly limit is named as one");
+	check(githubProblem(429, "", "0").contains("limiting"), "and so is a 429");
+	check(githubProblem(502, "Bad Gateway", "").contains("502") &&
+		githubProblem(502, "Bad Gateway", "").contains("Bad Gateway"),
+		"another HTTP error keeps its reason phrase when there is one");
+
 	/* ---- the remote extras catalog ---- */
 	check(!qEnvironmentVariableIsSet("ZACOS9_EXTRAS_CATALOG_URL") &&
 		extrasCatalogUrl() == "https://raw.githubusercontent.com/"

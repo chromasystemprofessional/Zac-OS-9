@@ -18,6 +18,8 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QUrl>
+#include <QXmlStreamReader>
 #include <functional>
 #include <unistd.h>
 
@@ -436,6 +438,31 @@ QString extrasReleasesUrl(const QString &repo) {
 		QStringLiteral("/releases?per_page=100");
 }
 
+QString extrasAtomUrl(const QString &repo) {
+	const bool official = repo.isEmpty() ||
+		repo.compare(QLatin1String(OFFICIAL_EXTRAS_REPO), Qt::CaseInsensitive) == 0;
+	const QString name = official ? QString::fromLatin1(OFFICIAL_EXTRAS_REPO) : repo;
+	return QStringLiteral("https://github.com/") + name + QStringLiteral("/releases.atom");
+}
+
+QString githubProblem(int status, const QByteArray &reasonPhrase, const QByteArray &rateRemaining) {
+	if (status == 0) {
+		return QString();
+	}
+	if (status == 403 || status == 429) {
+		if (rateRemaining == "0") {
+			return tr9("GitHub is limiting this computer’s requests (HTTP %1); try again later")
+				.arg(status);
+		}
+		return tr9("GitHub refused the request (HTTP %1); try again later").arg(status);
+	}
+	QString why = tr9("GitHub answered HTTP %1").arg(status);
+	if (!reasonPhrase.isEmpty()) {
+		why += " " + QString::fromLatin1(reasonPhrase);
+	}
+	return why;
+}
+
 ExtraRelease parseExtraReleases(const QByteArray &json, const QString &tagPrefix,
 		const QString &package, const QString &arch, bool allowFile) {
 	static const QRegularExpression versionRe("^[0-9][A-Za-z0-9.+~]*$");
@@ -470,6 +497,44 @@ ExtraRelease parseExtraReleases(const QByteArray &json, const QString &tagPrefix
 	return {};
 }
 
+ExtraRelease parseExtraReleasesAtom(const QByteArray &xml, const QString &repo, const QString &tagPrefix,
+		const QString &package, const QString &arch) {
+	QXmlStreamReader x(xml);
+	QStringList tags;
+	while (!x.atEnd()) {
+		x.readNext();
+		if (!x.isStartElement() || x.name() != QLatin1String("link") ||
+				x.attributes().value("rel") != QLatin1String("alternate")) {
+			continue;
+		}
+		const QString href = x.attributes().value("href").toString();
+		const int at = href.indexOf(QLatin1String("/releases/tag/"));
+		if (at >= 0) {
+			tags << href.mid(at + int(sizeof("/releases/tag/") - 1));
+		}
+	}
+	if (x.hasError()) {
+		return {};
+	}
+	const bool official = repo.isEmpty() ||
+		repo.compare(QLatin1String(OFFICIAL_EXTRAS_REPO), Qt::CaseInsensitive) == 0;
+	const QString name = official ? QString::fromLatin1(OFFICIAL_EXTRAS_REPO) : repo;
+	static const QRegularExpression versionRe("^[0-9][A-Za-z0-9.+~]*$");
+	for (const QString &tag : tags) {
+		const QString version = QUrl::fromPercentEncoding(tag.mid(tagPrefix.size()).toUtf8());
+		if (!tag.startsWith(tagPrefix) || !versionRe.match(version).hasMatch()) {
+			continue;
+		}
+		ExtraRelease r;
+		r.version = version;
+		r.debUrl = QStringLiteral("https://github.com/") + name + "/releases/download/" + tag +
+			"/" + package + "_" + version + "_" + arch + ".deb";
+		r.valid = true;
+		return r;
+	}
+	return {};
+}
+
 /* One GET, run to the end while the windows stay drawn. */
 static QByteArray fetch(QNetworkAccessManager *net, const QString &url, QString *err) {
 	QNetworkRequest req{ QUrl(url) };
@@ -483,7 +548,14 @@ static QByteArray fetch(QNetworkAccessManager *net, const QString &url, QString 
 	if (reply->error() == QNetworkReply::NoError) {
 		data = reply->readAll();
 	} else {
-		*err = tr9("ZacOS Extras couldn’t be reached: %1").arg(reply->errorString());
+		const QString problem = githubProblem(
+			reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(),
+			reply->attribute(QNetworkRequest::HttpReasonPhraseAttribute).toByteArray(),
+			reply->rawHeader("X-RateLimit-Remaining"));
+		if (err) {
+			*err = tr9("ZacOS Extras couldn’t be reached: %1")
+				.arg(problem.isEmpty() ? reply->errorString() : problem);
+		}
 	}
 	reply->deleteLater();
 	return data;
@@ -496,20 +568,38 @@ bool installExtra(const StoreItem &item, QString *err) {
 	}
 	const QString package = item.packages.first();
 	const bool testing = !qEnvironmentVariableIsEmpty("ZACOS9_EXTRAS_URL");
-	QNetworkAccessManager net;
-	const QByteArray list = fetch(&net, extrasReleasesUrl(item.extraRepo), err);
-	if (list.isEmpty()) {
-		return false;
-	}
 	bool ok = false;
 	const QString arch = runWatched([](QProcess *p) { p->start("dpkg", { "--print-architecture" }); }, &ok, err)
 		.trimmed();
 	if (!ok) {
 		return false;
 	}
-	const ExtraRelease release = parseExtraReleases(list, item.extraTag, package, arch, testing);
+	QNetworkAccessManager net;
+	QString apiError;
+	const QByteArray list = fetch(&net, extrasReleasesUrl(item.extraRepo), &apiError);
+	ExtraRelease release;
+	if (!list.isEmpty()) {
+		release = parseExtraReleases(list, item.extraTag, package, arch, testing);
+	} else if (!testing) {
+		/* GitHub's API answered with an error (its hour's limit for the
+		 * whole address, or a network that refuses it): the release feed
+		 * on github.com names the same tags, so try that. A test's own
+		 * URL is never replaced by github.com. */
+		QString atomError;
+		const QByteArray atom = fetch(&net, extrasAtomUrl(item.extraRepo), &atomError);
+		if (!atom.isEmpty()) {
+			release = parseExtraReleasesAtom(atom, item.extraRepo, item.extraTag, package, arch);
+		} else if (err) {
+			*err = atomError.isEmpty() || atomError == apiError ? apiError :
+				tr9("%1. %2").arg(apiError, atomError);
+		}
+	} else if (err) {
+		*err = apiError;
+	}
 	if (!release.valid) {
-		*err = tr9("%1 hasn’t been released for this computer yet.").arg(item.name);
+		if (err && err->isEmpty()) {
+			*err = tr9("%1 hasn’t been released for this computer yet.").arg(item.name);
+		}
 		return false;
 	}
 	const QByteArray deb = fetch(&net, release.debUrl, err);

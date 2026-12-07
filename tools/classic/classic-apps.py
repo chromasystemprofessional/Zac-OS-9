@@ -38,6 +38,7 @@ NON_APP_SUFFIXES = (".img", ".sit", ".bin", ".pdf", ".rtf", ".txt", ".log")
 INSTALLERS = {
     "AppleWorks_6.sit": ("AppleWorks 6", "6"),
     "AppleWorks(5.0.4).sit": ("AppleWorks 5", "5"),
+    "HyperCard241.img_.sit": ("HyperCard 2.4.1", "2.4.1"),
 }
 
 

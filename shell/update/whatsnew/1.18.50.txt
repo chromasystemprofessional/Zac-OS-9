@@ -1,0 +1,4 @@
+Silver Coat, ZacOS's Platinum theme, now selects the Pewter desktop pattern
+as well, so the Mac OS 9 default look is one choice. The Theme Installer
+explains that Apple Platinum is built into Mac OS 9 and its file is a stub,
+instead of importing a theme that looks unchanged.

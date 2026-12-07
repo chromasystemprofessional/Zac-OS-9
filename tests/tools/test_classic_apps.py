@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-classic-apps-") as temporary:
     application("Adobe Illustrator 9", "Adobe Illustrator 9")
     application("AppleWorks 5", None)
     (classic / "AppleWorks_6.sit").write_text("installer")
+    (classic / "HyperCard241.img_.sit").write_text("installer")
 
     env = os.environ | {
         "HOME": str(home),
@@ -45,5 +46,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-classic-apps-") as temporary:
     assert by_name["AppleWorks 5"]["source"] == "host", by_name
     assert by_name["AppleWorks 6"]["source"] == "installer", by_name
     assert by_name["AppleWorks 6"]["version"] == "6", by_name
+    assert by_name["HyperCard 2.4.1"]["source"] == "installer", by_name
+    assert by_name["HyperCard 2.4.1"]["version"] == "2.4.1", by_name
 
 print("ok    classic application catalog")

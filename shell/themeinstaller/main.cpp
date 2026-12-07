@@ -404,6 +404,41 @@ static bool runExtractor(const QString &file, const QString &name, const QString
 	return true;
 }
 
+/* Build the Platinum-from-System-Folder bundle: no theme file, just the
+ * user's own icons, Apple menu icon, pointers and alert sounds, with
+ * ZacOS's built-in Platinum chrome and the Pewter desktop. */
+static bool runPlatinumExtractor(const QString &systemFile, const QString &name,
+		QString *error) {
+	const QString tool = extractorPath();
+	if (!QFileInfo(tool).isFile()) {
+		*error = tr9("The theme extractor couldn't be found.");
+		return false;
+	}
+	QProcess process;
+	process.setProgram("python3");
+	QStringList args { tool, "--platinum", "--system", systemFile,
+		"--output", outputDir(name), "--name", name, "--pattern", "pewter" };
+	process.setArguments(args);
+	process.start();
+	QEventLoop loop;
+	QObject::connect(&process, &QProcess::finished, &loop, &QEventLoop::quit);
+	QObject::connect(&process, &QProcess::errorOccurred, [&](QProcess::ProcessError e) {
+		if (e == QProcess::FailedToStart) {
+			*error = tr9("Couldn't start python3.");
+			loop.quit();
+		}
+	});
+	loop.exec();
+	if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+		*error = QString::fromUtf8(process.readAllStandardError()).trimmed();
+		if (error->isEmpty()) {
+			*error = tr9("The theme extractor failed.");
+		}
+		return false;
+	}
+	return true;
+}
+
 /* The resource fork for a theme file: the file itself when it is one, else
  * the AppleDouble companion (._NAME) or the Netatalk .rsrc/NAME. */
 static QString resolveResourceFork(const QString &file) {
@@ -910,6 +945,102 @@ static void stampThemeFileIcon(const QString &file, const QString &name) {
 		qWarning() << "Could not stamp the theme's icon onto" << folder;
 	}
 }
+/* The System file's path in any copy layout the extractor accepts. */
+static QString systemFileIn(const QString &folder) {
+	for (const QString &candidate : { folder + "/System", folder + "/.rsrc/System",
+			folder + "/._System", folder + "/System/rsrc" }) {
+		if (QFileInfo(candidate).isFile()) {
+			return candidate;
+		}
+	}
+	return QString();
+}
+
+/* "Apple Platinum": the built-in Platinum chrome with the user's own Mac
+ * OS 9 System Folder assets. There is no Apple Platinum theme file to
+ * import (the one in Theme Files is a stub), so this builds the theme from
+ * the System Folder alone. */
+static int platinumTheme(bool batch, const QString &systemArg) {
+	auto fail = [&](const QString &why) {
+		if (batch) {
+			fprintf(stderr, "zacos9-themeinstaller: %s\n", qPrintable(why));
+		} else {
+			QMessageBox::warning(nullptr, tr9("Apple Platinum"), why);
+		}
+		return 2;
+	};
+	QString systemFolder;
+	if (systemArg.isEmpty()) {
+		systemFolder = macSystemFolder();
+	} else {
+		systemFolder = QFileInfo(systemArg).isDir() ? systemArg : QFileInfo(systemArg).absolutePath();
+	}
+	if (systemFolder.isEmpty()) {
+		bool want = batch;
+		if (!batch) {
+			want = QMessageBox::question(nullptr, tr9("Apple Platinum"),
+				tr9("Old Dog's Mac OS 9 System Folder wasn't found.\n\n"
+					"Copy it from Old Dog's disk now? Apple Platinum uses its Apple\n"
+					"menu icon, desktop icons and alert sounds; the disk is mounted\n"
+					"read-only and may ask for an administrator's password."),
+				QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes;
+		}
+		if (want) {
+			QString copied, why;
+			if (importSystemFolder(&copied, &why, true)) {
+				systemFolder = macSystemFolder();
+			} else {
+				return fail(why);
+			}
+		}
+	}
+	if (systemFolder.isEmpty()) {
+		return fail(tr9("A Mac OS 9 System Folder is needed. Put one in ~/Classic, "
+			"or set Old Dog's startup disk first."));
+	}
+	const QString system = systemFileIn(systemFolder);
+	if (system.isEmpty()) {
+		return fail(tr9("That folder has no usable System file: its resource fork is "
+			"missing. Copy it out of Old Dog's disk first."));
+	}
+	const QString name = "Apple Platinum";
+	QString error;
+	if (!runPlatinumExtractor(system, name, &error)) {
+		return fail(error);
+	}
+	if (!QFileInfo::exists(outputDir(name) + "/theme.conf")) {
+		return fail(tr9("The System Folder supplied no usable Mac OS 9 artwork."));
+	}
+	/* The System's own sounds and patterns are offered in Appearance, but
+	 * Apple Platinum keeps Mac OS 9's Pewter desktop and no wallpaper. */
+	QString wallpaper, pattern, alert;
+	installThemeAssets(name, &wallpaper, &pattern, &alert);
+	const QString presetId = writeAppearancePreset(system, name, "", "pewter", "", "", "none", &error);
+	if (presetId.isEmpty()) {
+		return fail(error);
+	}
+	pl_setting_set("appearance-theme", presetId.toUtf8().constData());
+	pl_setting_set("theme-bundle", name.toUtf8().constData());
+	pl_setting_set("pattern", "pewter");
+	pl_setting_set("wallpaper", nullptr);
+	pl_setting_set("background", "pattern");
+	pl_setting_set("alert-sound", nullptr);
+	pl_setting_set("sound-theme", "none");
+	pl_setting_set("accent", nullptr);
+	pl_setting_set("highlight", nullptr);
+	zac_theme_apply();
+	if (batch) {
+		printf("installed %s\n", qPrintable(outputDir(name)));
+		return 0;
+	}
+	QMessageBox::information(nullptr, tr9("Apple Platinum"),
+		tr9("Apple Platinum was built from your Mac OS 9 System Folder.\n\n"
+			"It uses Silver Coat's Platinum window chrome and the Pewter\n"
+			"desktop, with your own Apple menu icon, desktop icons and\n"
+			"alert sounds."));
+	return 0;
+}
+
 int main(int argc, char *argv[]) {
 	qputenv("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1");
 	QApplication app(argc, argv);
@@ -923,12 +1054,15 @@ int main(int argc, char *argv[]) {
 	QString file, name, system;
 	bool batch = false;
 	bool copyFolder = false;
+	bool platinum = false;
 	for (int i = 1; i < argc; i++) {
 		const QString a = QString::fromLocal8Bit(argv[i]);
 		if (a == "--file" && i + 1 < argc) { file = QString::fromLocal8Bit(argv[++i]); batch = true; }
 		else if (a == "--name" && i + 1 < argc) { name = QString::fromLocal8Bit(argv[++i]); batch = true; }
 		else if (a == "--system" && i + 1 < argc) { system = QString::fromLocal8Bit(argv[++i]); }
 		else if (a == "--copy-system-folder") { copyFolder = true; batch = true; }
+		else if (a == "--platinum") { platinum = true; }
+		else if (a == "--batch") { batch = true; }
 		else if (!a.startsWith("--")) { file = a; }
 	}
 
@@ -941,6 +1075,12 @@ int main(int argc, char *argv[]) {
 		}
 		printf("%s\n", qPrintable(copied));
 		return 0;
+	}
+
+	/* A theme from the System Folder alone: the built-in Platinum chrome
+	 * plus the user's own assets. */
+	if (platinum) {
+		return platinumTheme(batch, system);
 	}
 
 	if (file.isEmpty()) {
@@ -968,6 +1108,28 @@ int main(int argc, char *argv[]) {
 		name = nameFromFile(file);
 	}
 	name = name.trimmed();
+	/* Apple Platinum is the appearance built into Mac OS 9, not a theme:
+	 * the file in Appearance ▸ Theme Files is a stub with no artwork. An
+	 * import would only rebuild the default look, which reads as "nothing
+	 * happened" (issue #295). Say that instead, and point at Silver Coat,
+	 * which is ZacOS's Platinum. */
+	if (nameFromFile(file).compare(QStringLiteral("Apple Platinum"), Qt::CaseInsensitive) == 0) {
+		const QString message =
+			tr9("Apple Platinum is not a theme file.\n\n"
+				"It is the appearance built into Mac OS 9; the Apple Platinum file\n"
+				"in Appearance ▸ Theme Files is a stub with no artwork.\n"
+				"ZacOS's own Platinum is the built-in Silver Coat theme in\n"
+				"Appearance ▸ Themes. For the Mac OS 9 desktop too, choose the\n"
+				"Pewter pattern in Appearance ▸ Desktop.\n\n"
+				"A third-party Appearance theme or Kaleidoscope scheme (Hi-Tech,\n"
+				"Gizmo, DSG) has its own artwork and imports from its theme file.");
+		if (batch) {
+			fprintf(stderr, "zacos9-themeinstaller: %s\n", qPrintable(message));
+			return 0;
+		}
+		QMessageBox::information(nullptr, tr9("Theme Installer"), message);
+		return 0;
+	}
 	const QString fork = resolveResourceFork(file);
 	/* The user's own Mac OS 9 System Folder supplies the Apple menu icon,
 	 * the busy pointers, the alert sounds, the desktop pictures and the

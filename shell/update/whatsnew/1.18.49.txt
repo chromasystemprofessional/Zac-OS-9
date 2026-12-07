@@ -1,0 +1,4 @@
+ZacOS 9 1.18.49 is a transition release. It carries the 1.18.48 desktop,
+including the HyperCard 2.4 workspace, in one package, so a computer whose
+updater is older than 1.18.30 can install it. Nothing else changes; the next
+release returns to the split package layout.

@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-06. Latest release: **1.18.47**
+Updated: 2026-12-06. Latest release: **1.18.50**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -22,6 +22,11 @@ This page is what's true now and what's next. What changed and when is in
   the rest of the home is hidden, and the guest has no network or GPU unless
   asked for. SheepShaver runs without it on a normal system, because it needs
   `CAP_SYS_RAWIO` for the Mac's low memory, which the sandbox cannot keep.
+- **HyperCard 2.4 has a native workspace.** Classic Applications finds the
+  user's HyperCard 2.4.1 (or the `HyperCard241.img_.sit` installer image),
+  extracts their own Home, Help, Tour and stack folders into the profile, and
+  sets up ZacCard with them; Old Dog can still run the classic application
+  ([HyperCard 2.4](docs/hypercard2.md)).
 - **Releases carry their own inventory.** Every release publishes a
   CycloneDX SBOM beside the packages and `SHA256SUMS` signed with the archive
   key, so a download can be checked before it is installed

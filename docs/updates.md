@@ -24,11 +24,22 @@ an installed ZacOS 9 current. It covers three things in one window:
      architecture: `zacos9`, `zacos9-session`, `zacos9-greeter` and
      `zacos9-claris-emailer` when the release has them. The installed
      `zacos9` is compared with it using `dpkg --compare-versions`.
+   - If the API answers with an error instead of the release, the check
+     goes on through `github.com`: the repository's release feed
+     (`/releases.atom`) gives the newest tag and notes, and the release's
+     own page (`/releases/expanded_assets/TAG`) gives its packages and
+     `SHA256SUMS`. GitHub's API allows 60 requests an hour for a whole
+     address, shared by everyone behind it, and some networks refuse
+     `api.github.com`; the release feed and page have neither problem.
+     When both fail, the window says what each one answered.
    - A repository with no releases yet (GitHub answers 404) counts as up to
      date.
    - It asks each installed extra's release repository once, and compares
      its `dpkg` version with the newest release the catalog still offers.
-     An extra removed from the catalog is not updated.
+     An extra removed from the catalog is not updated. An extra's package
+     name is fixed by its tag (`PACKAGE_VERSION_ARCH.deb`), so when the API
+     refuses, its release feed on `github.com` is enough to find and
+     install it.
    - Meanwhile it runs `zacos9-appstore-helper refresh` (`apt-get update`, as
      root) and then `apt-get -s --with-new-pkgs upgrade` as the user. The
      second is a simulation whose `Inst` lines are the Debian updates.
@@ -87,6 +98,25 @@ Settings for tests and forks:
   replace a third-party extra's own repository URL.
 - `ZACOS9_WHATSNEW_DIR` sets where `--whatsnew` looks for `<version>.txt`
   notes, for tests.
+
+## Debian backports
+
+A system installed from the ZacOS 9 ISO carries Debian's `trixie-backports`
+source (`/etc/apt/sources.list.d/trixie-backports.list`). Its release marks
+itself `NotAutomatic`, so neither this window's Debian check nor
+`apt upgrade` moves a package to it; a package is taken from backports only
+when it is asked for by name:
+
+```sh
+sudo apt install -t trixie-backports libqt6webenginewidgets6
+```
+
+The backported WebEngine 6.10 is built against trixie's own Qt 6.8 base
+(`qt6-base-private-abi (= 6.8.2)`), so it does not upgrade the Qt the
+desktop runs on: a program that needs the newer engine gets it without
+changing the rest of the system. `trixie-backports` also holds newer
+kernels and other packages; installing one of those is a deliberate
+choice, as it would be on Debian.
 
 ## WhiteGate (`--whitegate`)
 

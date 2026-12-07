@@ -1,5 +1,5 @@
 project('zacos9', 'c',
-  version: '1.18.47',
+  version: '1.18.50',
   license: 'GPL-3.0-or-later',
   meson_version: '>=1.0.0',
   default_options: ['c_std=c11', 'cpp_std=c++17', 'warning_level=2', 'werror=false'],
@@ -186,6 +186,16 @@ install_data(
 
 install_data('tools/photoshop6/install-photoshop6.sh',
   install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'photoshop6',
+  install_mode: 'rwxr-xr-x')
+
+install_data(
+  'tools/hypercard2/extract_hypercard2.py',
+  'tools/hypercard2/hc2_assets.py',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'hypercard2',
+  install_mode: 'rwxr-xr-x')
+
+install_data('tools/hypercard2/install-hypercard2.sh',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools' / 'hypercard2',
   install_mode: 'rwxr-xr-x')
 
 install_data('tools/claris-emailer/install-claris-emailer.sh',

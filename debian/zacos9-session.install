@@ -267,6 +267,9 @@ usr/share/zacos9/tools/photoshop6/sessionrc-template
 usr/share/zacos9/tools/photoshop6/toolrc-template
 usr/share/zacos9/tools/photoshop6/shortcutsrc-template
 usr/share/zacos9/tools/photoshop6/themes/Photoshop6/gimp-light.css
+usr/share/zacos9/tools/hypercard2/extract_hypercard2.py
+usr/share/zacos9/tools/hypercard2/hc2_assets.py
+usr/share/zacos9/tools/hypercard2/install-hypercard2.sh
 usr/share/zacos9/xdg/autostart/org.fcitx.Fcitx5.desktop
 usr/share/zacos9/xdg/foot/foot.ini
 usr/share/zacos9/xdg/xdg-desktop-portal/zacos9-portals.conf
