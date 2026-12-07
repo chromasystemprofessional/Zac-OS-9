@@ -2,6 +2,8 @@
 #include <gdk/gdkwayland.h>
 #include <appmenu-gtk-parser.h>
 
+#include "portalpicker.h"
+
 /* GTK uses this API itself to publish menus on gtk_surface1. */
 void gdk_wayland_window_set_dbus_properties_libgtk_only(GdkWindow *window,
 	const char *application_id, const char *app_menu_path, const char *menubar_path,
@@ -259,6 +261,9 @@ static void queue_scan(void) {
 
 static gboolean mapped(GSignalInvocationHint *hint, guint n, const GValue *values, gpointer data) {
 	GtkWidget *widget = g_value_get_object(&values[0]);
+	if (zacos9_portal_picker_intercept(widget)) {
+		return TRUE;
+	}
 	if (GTK_IS_WINDOW(widget) || GTK_IS_MENU_BAR(widget)) {
 		queue_scan();
 	}
