@@ -1,3 +1,16 @@
+zacos9 (1.18.52) trixie; urgency=medium
+
+  * Apple Platinum reads the System Folder's resource fork
+    (.rsrc/System and .rsrc/Finder), not its data fork, so the Apple menu
+    icon, the standard desktop icons and the fonts are kept. The theme.conf
+    is no longer overwritten by the common writer, which also stopped the
+    Appearance panel rebuilding it as an imported theme, and the Mac OS 9
+    Charcoal/Geneva faces become the program and interface fonts. Build
+    Apple Platinum again from Appearance ▸ Themes after updating to replace
+    the incomplete 1.18.51 theme.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 00:30:00 -0500
+
 zacos9 (1.18.51) trixie; urgency=medium
 
   * Software Update keeps working when GitHub's API refuses a computer: it

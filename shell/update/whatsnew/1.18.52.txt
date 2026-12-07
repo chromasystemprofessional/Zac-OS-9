@@ -1,0 +1,7 @@
+Apple Platinum now builds from the System Folder's resource fork. The Apple
+menu icon, the standard desktop icons and the Charcoal and Geneva fonts are
+kept, and the Mac OS 9 system font becomes the program font.
+
+If you built Apple Platinum in 1.18.51, choose Appearance ▸ Themes ▸ Apple
+Platinum… again once after updating; it replaces the incomplete theme. Log out
+and back in for the interface fonts and all Finder icons.
