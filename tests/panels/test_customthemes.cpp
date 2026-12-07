@@ -328,7 +328,9 @@ int main(int argc, char **argv) {
 		QApplication::processEvents();
 		assert(darkPanel.grab().save(darkListScreenshot));
 	}
+	assert(appearanceThemeValues(0).value("pattern") == "pewter");
 	assert(applyAppearanceTheme(0, &error));
+	assert(preference("pattern") == "pewter");
 	assert(preference("theme-bundle").isEmpty());
 	assert(!zac_theme_program_dark());
 	assert(applySoundTheme(2, &error));

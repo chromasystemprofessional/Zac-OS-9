@@ -158,13 +158,13 @@ struct Watch {
 	std::function<void()> changed;
 };
 /* The themes every desktop offers without a preset file. Silver Coat is
- * the original look; Silver Coat Dark is its program-wide dark palette
- * (the bundle in share/zacos9/themes carries the chrome colours and
- * program-palette=dark). */
+ * ZacOS's Platinum, the original look, with Mac OS 9's Pewter desktop;
+ * Silver Coat Dark is its program-wide dark palette (the bundle in
+ * share/zacos9/themes carries the chrome colours and program-palette=dark). */
 static QList<Theme> builtinPresets() {
 	return {
 		{ "platinum", "Silver Coat", {
-			{ "accent", "" }, { "highlight", "" }, { "pattern", "" },
+			{ "accent", "" }, { "highlight", "" }, { "pattern", "pewter" },
 			{ "background", "pattern" }, { "wallpaper", "" },
 			{ "wallpaper-mode", "fit" }, { "alert-sound", "" }, { "sound-theme", "none" }
 		}, {} },

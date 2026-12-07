@@ -71,7 +71,7 @@ def make_theme_file(directory):
     for i in range(1):
         clut += struct.pack(">HHHH", i, i * 255, i * 255, i * 255)
     fork = build_fork([(b"icl8", 1024, icl8), (b"ICN#", 1024, icn), (b"clut", 200, clut)])
-    path = os.path.join(directory, "Apple platinum copy")
+    path = os.path.join(directory, "Test Theme copy")
     with open(path, "wb") as f:
         f.write(fork)
     return path
@@ -96,6 +96,26 @@ assert r.returncode != 0, "an artless file is refused"
 assert "no Mac OS 9 artwork" in r.stderr, "the message names the cause"
 print("ok    artless file is refused with instructions")
 
+# 1b. Apple Platinum is Mac OS 9's built-in appearance, not a theme file:
+# its file is a stub, so say so and install nothing.
+plat = tempfile.mkdtemp()
+plat_file = os.path.join(plat, "Apple Platinum")
+os.replace(make_theme_file(plat), plat_file)
+envp = dict(os.environ)
+pconfig = tempfile.mkdtemp()
+envp["XDG_CONFIG_HOME"] = pconfig
+envp["XDG_DATA_HOME"] = tempfile.mkdtemp()
+envp["HOME"] = tempfile.mkdtemp()
+envp["QT_QPA_PLATFORM"] = "offscreen"
+r = subprocess.run([binary, "--file", plat_file], env=envp,
+                   capture_output=True, text=True, timeout=60)
+assert r.returncode == 0, r.stderr
+assert "not a theme file" in r.stderr, "the message explains Apple Platinum"
+assert "Silver Coat" in r.stderr, "and points at the built-in Platinum"
+assert not os.path.exists(os.path.join(pconfig, "zacos9", "themes", "Apple Platinum")), \
+    "no theme bundle is written for the stub"
+print("ok    Apple Platinum stub is explained, not installed")
+
 # 2. A theme file's resource fork: the installer succeeds and names it.
 src = tempfile.mkdtemp()
 theme = make_theme_file(src)
@@ -106,11 +126,11 @@ env2["XDG_CONFIG_HOME"] = config
 env2["XDG_DATA_HOME"] = data
 env2["HOME"] = tempfile.mkdtemp()
 env2["QT_QPA_PLATFORM"] = "offscreen"
-# No --name: the name is inherited from the file ("Apple platinum").
+# No --name: the name is inherited from the file ("Test Theme").
 r = subprocess.run([binary, "--file", theme], env=env2,
                    capture_output=True, text=True, timeout=60)
 assert r.returncode == 0, r.stderr
-out = os.path.join(config, "zacos9", "themes", "Apple platinum")
+out = os.path.join(config, "zacos9", "themes", "Test Theme")
 assert os.path.isfile(os.path.join(out, "menu-icon.png")), "menu icon written"
 assert os.path.isfile(os.path.join(out, "theme.conf")), "theme.conf written"
 
@@ -472,7 +492,7 @@ def conf_dict(path):
     return out
 conf = conf_dict(os.path.join(out, "theme.conf"))
 desktop = conf_dict(os.path.join(config, "zacos9", "desktop.conf"))
-assert desktop.get("theme-bundle") == "Apple platinum", desktop
+assert desktop.get("theme-bundle") == "Test Theme", desktop
 assert desktop.get("background") == "pattern", desktop
 assert "background" not in conf, conf  # no desktop art in this theme
 assert "sound-theme" not in desktop, desktop  # its sound set is not installed
@@ -482,7 +502,7 @@ print("ok    installed theme is applied to theme.conf and desktop.conf")
 # the prefix, the SHA-256 of the file name, then ":image".
 import glob, json, re
 presets = [json.load(open(f)) for f in glob.glob(os.path.join(data, "zacos9", "appearance", "Theme Files", "**", "*.json"), recursive=True)]
-themed = [p["settings"] for p in presets if p["settings"].get("theme-bundle") == "Apple platinum"]
+themed = [p["settings"] for p in presets if p["settings"].get("theme-bundle") == "Test Theme"]
 assert themed, "a preset for the theme"
 catalog = re.compile(r"\A(user|wallpaper):[0-9a-f]{64}:image\Z")
 for key in ("pattern", "wallpaper"):
@@ -627,7 +647,7 @@ assert r.returncode == 0, r.stderr
 copied7 = os.path.join(home7, "Classic", "System Folder")
 assert os.path.isfile(os.path.join(copied7, ".rsrc", "System")), \
     "the batch import copied the System Folder"
-bundle7 = os.path.join(config7, "zacos9", "themes", "Apple platinum")
+bundle7 = os.path.join(config7, "zacos9", "themes", "Test Theme")
 assert os.path.isfile(os.path.join(bundle7, "apple-menu.png")), \
     "the Apple menu icon came from the copied System file"
 assert os.path.isfile(os.path.join(bundle7, "menu-icon.png")), "menu icon written"
@@ -652,7 +672,7 @@ assert r.returncode == 0, r.stderr
 assert os.path.isfile(os.path.join(partial, "Keep Me")), \
     "the batch copy did not replace the user's partial System Folder"
 assert not os.path.isfile(os.path.join(partial, ".rsrc", "System"))
-bundle7b = os.path.join(env7b["XDG_CONFIG_HOME"], "zacos9", "themes", "Apple platinum")
+bundle7b = os.path.join(env7b["XDG_CONFIG_HOME"], "zacos9", "themes", "Test Theme")
 assert not os.path.isfile(os.path.join(bundle7b, "apple-menu.png")), \
     "without a usable System file the theme keeps its own icon"
 print("ok    a batch import leaves a partial System Folder alone")

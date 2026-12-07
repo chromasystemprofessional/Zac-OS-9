@@ -968,6 +968,28 @@ int main(int argc, char *argv[]) {
 		name = nameFromFile(file);
 	}
 	name = name.trimmed();
+	/* Apple Platinum is the appearance built into Mac OS 9, not a theme:
+	 * the file in Appearance ▸ Theme Files is a stub with no artwork. An
+	 * import would only rebuild the default look, which reads as "nothing
+	 * happened" (issue #295). Say that instead, and point at Silver Coat,
+	 * which is ZacOS's Platinum. */
+	if (nameFromFile(file).compare(QStringLiteral("Apple Platinum"), Qt::CaseInsensitive) == 0) {
+		const QString message =
+			tr9("Apple Platinum is not a theme file.\n\n"
+				"It is the appearance built into Mac OS 9; the Apple Platinum file\n"
+				"in Appearance ▸ Theme Files is a stub with no artwork.\n"
+				"ZacOS's own Platinum is the built-in Silver Coat theme in\n"
+				"Appearance ▸ Themes. For the Mac OS 9 desktop too, choose the\n"
+				"Pewter pattern in Appearance ▸ Desktop.\n\n"
+				"A third-party Appearance theme or Kaleidoscope scheme (Hi-Tech,\n"
+				"Gizmo, DSG) has its own artwork and imports from its theme file.");
+		if (batch) {
+			fprintf(stderr, "zacos9-themeinstaller: %s\n", qPrintable(message));
+			return 0;
+		}
+		QMessageBox::information(nullptr, tr9("Theme Installer"), message);
+		return 0;
+	}
 	const QString fork = resolveResourceFork(file);
 	/* The user's own Mac OS 9 System Folder supplies the Apple menu icon,
 	 * the busy pointers, the alert sounds, the desktop pictures and the
