@@ -1,0 +1,5 @@
+Appearance is more responsive: the Themes gallery caches each theme's
+art instead of reopening it on every scroll step, alert sounds start
+before the preference is saved, and smooth-scrolling touchpads move one
+theme per notch. Choosing a sound that is already selected no longer
+rewrites the settings file or redraws the shell.
