@@ -85,6 +85,8 @@ def make_system_file(directory):
     fork = build_fork([
         (b"icl8", 1024, b"\x00" * 1024),
         (b"ICN#", 1024, b"\xff" * 128 + b"\xff" * 128),
+        (b"icl8", -3999, b"\x00" * 1024),
+        (b"ICN#", -3999, b"\xff" * 128),
         (b"ics8", -16386, b"\x00" * 256),
         (b"ics#", -16386, b"\xff" * 128),
         (b"clut", 200, clut),
@@ -151,7 +153,9 @@ assert r.returncode == 0, r.stderr
 bundle = os.path.join(pconfig, "zacos9", "themes", "Apple Platinum")
 conf = open(os.path.join(bundle, "theme.conf")).read()
 assert "name=Apple Platinum" in conf and "pattern=pewter" in conf, conf
+assert "source=" not in conf, "a built theme must not be rebuilt as an imported one"
 assert os.path.isfile(os.path.join(bundle, "apple-menu.png")), "Apple menu icon written"
+assert os.path.isfile(os.path.join(bundle, "menu-icon.png")), "Zac menu icon written"
 presets = glob.glob(os.path.join(pdata, "zacos9", "appearance", "Theme Files", "*.json"))
 platinum = [json.load(open(p)) for p in presets]
 platinum = [p for p in platinum if p.get("name") == "Apple Platinum"]
@@ -162,6 +166,32 @@ desktop = open(os.path.join(pconfig, "zacos9", "desktop.conf")).read()
 assert "theme-bundle=Apple Platinum" in desktop and "pattern=pewter" in desktop, desktop
 assert "appearance-theme=" in desktop, desktop
 print("ok    Apple Platinum is built from the System Folder with Pewter")
+
+# 1d. A Netatalk/Old Dog copy: System and Finder are data forks with their
+# resource forks in .rsrc. The resource fork must win, or the Apple menu
+# icon and standard icons are lost.
+src = tempfile.mkdtemp()
+os.makedirs(os.path.join(src, ".rsrc"))
+os.replace(make_system_file(src), os.path.join(src, ".rsrc", "System"))
+with open(os.path.join(src, "System"), "wb") as f:
+    f.write(b"data fork only")
+envp = dict(os.environ)
+pconfig = tempfile.mkdtemp()
+pdata = tempfile.mkdtemp()
+envp["XDG_CONFIG_HOME"] = pconfig
+envp["XDG_DATA_HOME"] = pdata
+envp["HOME"] = tempfile.mkdtemp()
+envp["QT_QPA_PLATFORM"] = "offscreen"
+r = subprocess.run([binary, "--platinum", "--system", src, "--batch"],
+                   env=envp, capture_output=True, text=True, timeout=60)
+assert r.returncode == 0, r.stderr
+bundle = os.path.join(pconfig, "zacos9", "themes", "Apple Platinum")
+conf = open(os.path.join(bundle, "theme.conf")).read()
+assert "source=" not in conf, conf
+assert os.path.isfile(os.path.join(bundle, "apple-menu.png")), "the .rsrc Apple menu icon is used"
+assert os.path.isdir(os.path.join(bundle, "icons")) and os.listdir(os.path.join(bundle, "icons")), \
+    "the .rsrc standard icons are used"
+print("ok    the .rsrc System fork wins over the data fork")
 
 # 2. A theme file's resource fork: the installer succeeds and names it.
 src = tempfile.mkdtemp()

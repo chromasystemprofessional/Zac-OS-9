@@ -3737,6 +3737,17 @@ def main():
 		finder = find_mac_file(system, "Finder")
 		if finder:
 			collect_helper_fork(finder, cluts, apple_menu, theme_icons, cursors)
+		# Mac OS 9's default interface fonts. The user's Fonts folder holds
+		# them; write_theme_fonts decodes the faces the theme names.
+		scen_tags.setdefault("lgsf", "Charcoal")
+		scen_tags.setdefault("vfnt", "Geneva")
+		scen_tags.setdefault("vfsz", 9)
+		if not args.fonts:
+			fonts = fonts_dir_for(system)
+			if fonts:
+				args.fonts = fonts
+		if args.fonts:
+			collect_fonts_dir(args.fonts, assets)
 	elif args.file:
 		# A single theme file the user copied out of Mac OS 9.
 		filepath = os.path.abspath(args.file)
@@ -3909,15 +3920,6 @@ def main():
 				write_k2_scrollbars(theme_fork, out, theme_cluts or cluts))
 	write_desktop_wallpaper(scen_tags, args.pictures, out)
 
-	if args.platinum:
-		# Keep only the identity, the Pewter desktop and the user's own
-		# assets: the chrome comes from ZacOS's built-in Platinum, not from
-		# the System file's (often unrelated) colour tables.
-		with open(os.path.join(out, "theme.conf"), "w") as f:
-			f.write("name=%s\n" % name)
-			f.write("pattern=%s\n" % (args.pattern or "pewter"))
-			f.write("background=pattern\n")
-
 	if args.list_cluts:
 		for res_id, cols in cluts:
 			print("clut %d (%d colours):" % (res_id, len(cols)))
@@ -4078,6 +4080,26 @@ def main():
 			f.write("title-cluster=%s\n" % chrome_keys["title-cluster"])
 
 	write_theme_pfonts(out, scen_tags, font_files)
+
+	if args.platinum:
+		# Last, after the common writer: keep only the identity, the Pewter
+		# desktop and the user's own assets. The chrome comes from ZacOS's
+		# built-in Platinum; no source file or extractor hash, so the
+		# Appearance panel never rebuilds this as an imported theme.
+		with open(os.path.join(out, "theme.conf"), "w") as f:
+			f.write("name=%s\n" % name)
+			f.write("pattern=%s\n" % (args.pattern or "pewter"))
+			f.write("background=pattern\n")
+			# Keep the faces, so the installer can make the Mac OS 9 system
+			# font the program font as well as the interface's .pfonts.
+			if scen_tags.get("lgsf"):
+				f.write("system-font=%s\n" % scen_tags["lgsf"])
+			if scen_tags.get("vfnt"):
+				f.write("views-font=%s\n" % scen_tags["vfnt"])
+			if "vfsz" in scen_tags:
+				f.write("views-font-size=%d\n" % scen_tags["vfsz"])
+			if font_families:
+				f.write("font-families=%s\n" % ",".join(font_families))
 
 	print("Created theme bundle: " + out)
 	print("  icons:    %d" % counts["icons"])

@@ -293,10 +293,14 @@ has artwork of its own and imports normally.
 **Apple Platinum…** (or `zacos9-themeinstaller --platinum`) builds a theme
 named Apple Platinum from the System Folder: Silver Coat's built-in Platinum
 chrome and the Pewter desktop, with the user's own Apple menu icon, desktop
-icons, pointers and alert sounds. It reads the System and Finder resource
-forks, copying them out of Old Dog's disk image when the folder's forks are
-missing. Nothing from Apple ships: the theme is built on the user's own
-machine from their own System Folder.
+icons, pointers, alert sounds and fonts. It reads the System and Finder
+**resource** forks (`.rsrc/System`, `.rsrc/Finder`, not the data forks a
+Netatalk/Old Dog copy also has), copying them out of Old Dog's disk image
+when the folder's forks are missing. The Mac OS 9 system font (Charcoal)
+becomes the program font, and the interface's `.pfont`s come from it too;
+log out and back in to give the menu bar and open programs the new fonts.
+Nothing from Apple ships: the theme is built on the user's own machine from
+their own System Folder.
 
 **Resource forks.** Old Dog is only needed for the parts that live in resource
 forks: the theme's own artwork, and the System Folder's Apple menu icon,
