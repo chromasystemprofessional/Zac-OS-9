@@ -1,0 +1,6 @@
+Software Update keeps checking when GitHub's API refuses a computer, using
+github.com's release feed and pages; New Tricks can install or update an extra
+the same way. The installation ISO now offers Debian's trixie-backports source,
+so a newer QtWebEngine can be installed explicitly. Emoji and symbol fonts are
+installed by default. Appearance ▸ Themes now has Apple Platinum…, which builds
+the Mac OS 9 Platinum look from your own Mac OS 9 System Folder.

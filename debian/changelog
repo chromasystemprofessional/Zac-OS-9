@@ -1,3 +1,19 @@
+zacos9 (1.18.51) trixie; urgency=medium
+
+  * Software Update keeps working when GitHub's API refuses a computer: it
+    reads the release feed and asset page on github.com, and New Tricks can
+    install or update an extra the same way (issue #314).
+  * The installation ISO carries Debian's trixie-backports source, so a
+    newer QtWebEngine can be installed explicitly without upgrading the
+    desktop's Qt (issue #315).
+  * Emoji and symbol fonts (fonts-noto-color-emoji, fonts-symbola) are
+    installed by default (issue #316).
+  * Appearance ▸ Themes has Apple Platinum…, which builds the Mac OS 9
+    Platinum look from the user's own System Folder: Silver Coat's chrome,
+    the Pewter desktop, and their own Apple menu icon, icons and sounds.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 00:15:00 -0500
+
 zacos9 (1.18.50) trixie; urgency=medium
 
   * Silver Coat, ZacOS's Platinum theme, now selects the Pewter desktop
