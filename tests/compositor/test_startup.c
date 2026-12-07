@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <time.h>
 #include <wlr/backend/headless.h>
@@ -8,6 +9,7 @@
 #include <wlr/render/pixman.h>
 
 #include "draw.h"
+#include "patterns.h"
 #include "pixbuf.h"
 #include "server.h"
 #include "startup.h"
@@ -21,6 +23,15 @@ static void dispatch_for(struct wl_event_loop *loop, int ms) {
 		wl_event_loop_dispatch(loop, 5);
 		clock_gettime(CLOCK_MONOTONIC, &now);
 	} while ((now.tv_sec - start.tv_sec) * 1000 + (now.tv_nsec - start.tv_nsec) / 1000000 < ms);
+}
+
+/* The top-left pixel of a desktop pattern, for checking the startup
+ * background. */
+static uint32_t pattern_pixel(int index) {
+	uint32_t pixel = 0;
+	struct pl_canvas c = { .px = &pixel, .stride = 1, .width = 1, .height = 1 };
+	pl_pattern_fill(&c, index, 0, 0, 0, 0);
+	return pixel;
 }
 
 static void add_output(struct plat_server *server, struct plat_output *output,
@@ -100,9 +111,30 @@ static void centered_startup(struct plat_pixbuf *pixels, int scale) {
 	/* And the bar's pale inside is there to fill. */
 	assert(pixels->data[(y + (PL_STARTUP_BAR_Y + 1) * s) * w +
 		x + (PL_STARTUP_BAR_X + PL_STARTUP_BAR_W - 2) * s] == PL_ACCENT_DEFAULT.light);
+	/* The startup screen wears the desktop pattern chosen in Appearance
+	 * (issue 313), not the default one. */
+	const int chosen = pl_pattern_find("ocean-ripple");
+	assert(chosen > 0);
+	assert(pixels->data[0] == pattern_pixel(chosen));
+	assert(pattern_pixel(chosen) != pattern_pixel(0));
 }
 
 int main(void) {
+	/* Give the test its own settings: the startup panel uses the pattern
+	 * chosen in Appearance (issue 313), and the developer's own would make
+	 * this vary. */
+	char config[] = "/tmp/zacos9-startup-config-XXXXXX";
+	assert(mkdtemp(config));
+	char configDir[256], configFile[300];
+	snprintf(configDir, sizeof(configDir), "%s/zacos9", config);
+	assert(mkdir(configDir, 0700) == 0);
+	snprintf(configFile, sizeof(configFile), "%s/desktop.conf", configDir);
+	FILE *configOut = fopen(configFile, "w");
+	assert(configOut);
+	fputs("[General]\npattern=ocean-ripple\n", configOut);
+	assert(fclose(configOut) == 0);
+	setenv("XDG_CONFIG_HOME", config, 1);
+
 	struct plat_server server = {0};
 	server.display = wl_display_create();
 	assert(server.display);
@@ -225,6 +257,9 @@ int main(void) {
 	unlink(parade);
 	rmdir(dir);
 	puts("ok: after the splash, startup ends soon after the shell is up");
+	unlink(configFile);
+	rmdir(configDir);
+	rmdir(config);
 	wlr_scene_node_destroy(&server.scene->tree.node);
 	wlr_output_layout_destroy(server.output_layout);
 	wlr_backend_destroy(server.backend);
