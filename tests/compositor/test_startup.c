@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <cairo.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -12,6 +13,7 @@
 #include "patterns.h"
 #include "pixbuf.h"
 #include "server.h"
+#include "settings.h"
 #include "startup.h"
 #include "welcome.h"
 #include "widgets.h"
@@ -32,6 +34,18 @@ static uint32_t pattern_pixel(int index) {
 	struct pl_canvas c = { .px = &pixel, .stride = 1, .width = 1, .height = 1 };
 	pl_pattern_fill(&c, index, 0, 0, 0, 0);
 	return pixel;
+}
+
+/* A solid PNG, standing in for a custom pattern tile or a wallpaper. */
+static void write_solid_png(const char *path, int r, int g, int b) {
+	cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 4, 4);
+	assert(cairo_surface_status(surface) == CAIRO_STATUS_SUCCESS);
+	cairo_t *cr = cairo_create(surface);
+	cairo_set_source_rgb(cr, r / 255.0, g / 255.0, b / 255.0);
+	cairo_paint(cr);
+	cairo_destroy(cr);
+	assert(cairo_surface_write_to_png(surface, path) == CAIRO_STATUS_SUCCESS);
+	cairo_surface_destroy(surface);
 }
 
 static void add_output(struct plat_server *server, struct plat_output *output,
@@ -135,6 +149,17 @@ int main(void) {
 	assert(fclose(configOut) == 0);
 	setenv("XDG_CONFIG_HOME", config, 1);
 
+	/* The compositor reads the Appearance panel's resolved background from
+	 * the cache; keep the developer's own out of the test. */
+	char cache[] = "/tmp/zacos9-startup-cache-XXXXXX";
+	assert(mkdtemp(cache));
+	char cacheDir[256], patternPath[300], wallpaperPath[300];
+	snprintf(cacheDir, sizeof(cacheDir), "%s/zacos9", cache);
+	assert(mkdir(cacheDir, 0700) == 0);
+	snprintf(patternPath, sizeof(patternPath), "%s/startup-pattern.png", cacheDir);
+	snprintf(wallpaperPath, sizeof(wallpaperPath), "%s/startup-wallpaper.png", cacheDir);
+	setenv("XDG_CACHE_HOME", cache, 1);
+
 	struct plat_server server = {0};
 	server.display = wl_display_create();
 	assert(server.display);
@@ -203,6 +228,36 @@ int main(void) {
 	assert(!startup_active() && !a.startup_buffer && !c.startup_buffer);
 	puts("ok: startup completes and removes every output's overlay");
 
+	/* A custom pattern is a PNG in the cache, not a lib/patterns.c tile. */
+	write_solid_png(patternPath, 255, 0, 0);
+	startup_begin(&server);
+	dispatch_for(loop, 600);
+	struct plat_pixbuf *custom = buffer(&a, 1280, 800, 0, 0);
+	assert(custom->data[0] == 0xFFFF0000u);
+	startup_surface_mapped("zacos9-menubar");
+	startup_surface_mapped("zacos9-desktop");
+	dispatch_for(loop, 2100);
+	assert(!startup_active());
+	unlink(patternPath);
+	puts("ok: a custom pattern reaches the startup screen");
+
+	/* A wallpaper is the other cache image, placed by wallpaper-mode. */
+	write_solid_png(wallpaperPath, 0, 255, 0);
+	assert(pl_setting_set("background", "wallpaper"));
+	assert(pl_setting_set("wallpaper-mode", "fill"));
+	startup_begin(&server);
+	dispatch_for(loop, 600);
+	struct plat_pixbuf *wall = buffer(&a, 1280, 800, 0, 0);
+	assert(wall->data[0] == 0xFF00FF00u);
+	startup_surface_mapped("zacos9-menubar");
+	startup_surface_mapped("zacos9-desktop");
+	dispatch_for(loop, 2100);
+	assert(!startup_active());
+	unlink(wallpaperPath);
+	assert(pl_setting_set("background", "pattern"));
+	assert(pl_setting_set("wallpaper-mode", NULL));
+	puts("ok: a wallpaper reaches the startup screen");
+
 	/* Taking over from the boot splash: the startup panel at once, and the
 	 * boot's own parade, live. */
 	char dir[] = "/tmp/zacos9-startup-XXXXXX", handoff[64], parade[64];
@@ -260,6 +315,10 @@ int main(void) {
 	unlink(configFile);
 	rmdir(configDir);
 	rmdir(config);
+	unlink(patternPath);
+	unlink(wallpaperPath);
+	rmdir(cacheDir);
+	rmdir(cache);
 	wlr_scene_node_destroy(&server.scene->tree.node);
 	wlr_output_layout_destroy(server.output_layout);
 	wlr_backend_destroy(server.backend);
