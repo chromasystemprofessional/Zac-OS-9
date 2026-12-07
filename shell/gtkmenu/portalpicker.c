@@ -24,8 +24,9 @@ struct portal_request {
 
 static guint next_token;
 
-/* LibreOffice's GTK 3 backend is the one that needs this today; other GTK
- * programs either use GtkFileChooserNative or have not been checked. */
+/* The GTK 3 programs the ZacOS workspaces use: LibreOffice, Inkscape (the
+ * Illustrator 9 workspace) and GIMP (the Photoshop 6 workspace). Other GTK
+ * 3 programs can opt in with ZACOS9_GTK_PORTAL=1. */
 static gboolean portal_picker_enabled(void) {
 	static int enabled = -1;
 	if (enabled >= 0) {
@@ -44,7 +45,8 @@ static gboolean portal_picker_enabled(void) {
 		}
 		fclose(f);
 	}
-	enabled = strstr(comm, "soffice") != NULL || strstr(comm, "libreoffice") != NULL;
+	enabled = strstr(comm, "soffice") != NULL || strstr(comm, "libreoffice") != NULL ||
+		strstr(comm, "inkscape") != NULL || strstr(comm, "gimp") != NULL;
 	return enabled != 0;
 }
 
