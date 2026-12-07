@@ -1,20 +1,20 @@
 Architectures: amd64
 Codename: trixie
 Components: main
-Date: Sun, 06 Dec 2026 21:29:54 +0000
+Date: Mon, 07 Dec 2026 02:50:56 +0000
 Description: ZacOS 9 package repository
 Label: ZacOS 9
 Origin: ZacOS
 Suite: stable
 MD5Sum:
- 58a82ca7c4deb3221b565e47ae69ba55           114811 Packages
- be61fc56a6dd0dac96376edb1c43b768            15246 Packages.gz
+ 63f9d40d4fa14155179e24db23b0302f           120709 Packages
+ d030d9163e817268c34a4cd33642474a            15839 Packages.gz
 SHA1:
- 5c90a785452245d7d541c8d6d3e42adc952691a1           114811 Packages
- ccad7586f96dd1393e4b94b2ff94b9beb7ad9072            15246 Packages.gz
+ 03b8000822e544996fddce49d4feb86fd88dad57           120709 Packages
+ 64690bdee6924dc56af8a4442b718fd80020dc05            15839 Packages.gz
 SHA256:
- 4fa2dfcbba6557a46eaa845058d16043f302062960f0f25368e3957a95a25b69           114811 Packages
- 424208e45945147f5c86bdd3c65b1f1db6d406a0ebdc65377c4478826e13ec93            15246 Packages.gz
+ dd0342ddbf018e13e0cf40fd6d2c13ade405b8f672e951bb3008661b1fee54d1           120709 Packages
+ 5b2fd9eb94cc837cd6e6aa1ed551fd4d9767348fe84c68ccd90a5f4efd7ab434            15839 Packages.gz
 SHA512:
- ff53a3cb115016ce5163304dd93de1633645a10a9b51862e2fc1354e81306a3a71f4e28d4ea220851653a2655d3e999a576c268352d6d2cd53e3d0e255f0b96a           114811 Packages
- 69672e50b70781c37576dbff1fd16b88fc161a7d1bf4b05e544a9ce57dbbf4a44d023221ee000b231a2c759ca827edea125975304e27548ef2857761072b5ad7            15246 Packages.gz
+ 81f38701b185a343390bfa857341c57ca3fe69bdc1975b77435091292d08eae328b5f50606b265cfdebd2fc048df8d46bf4a61d460d677e48ffea9ec198cd4ee           120709 Packages
+ a9569b7303ba48262ad1bc8bf55458d4a98ced8da45da557f9411cfa474d6b1803332416f834b548af1f80f5916079c32d4d93f0714941f8da3a6d58dbf25f41            15839 Packages.gz
