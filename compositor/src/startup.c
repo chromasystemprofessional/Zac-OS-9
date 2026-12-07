@@ -69,7 +69,9 @@ static long now_ms(void) {
 	return ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
 }
 
-/* The desktop pattern the Finder will show. */
+/* The desktop pattern the Finder will show. The startup panel wears it too
+ * (issue 313), so a chosen pattern carries into the boot instead of always
+ * showing Pewter. */
 static int chosen_pattern(void) {
 	char id[128];
 	return pl_pattern_find(pl_setting("pattern", id, sizeof(id)) ? id : NULL);
