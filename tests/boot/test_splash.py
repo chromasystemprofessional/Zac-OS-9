@@ -76,11 +76,18 @@ Image |= fun(file) {
   if (file == "progress-fill.png") { image.width = 1; image.height = BOX_HEIGHT - 4; }
   for (mock_n = 1; mock_n <= 6; mock_n++) {
     if (file == "happy-zac-" + mock_n + "x.png") { image.width = 32 * mock_n; image.height = 32 * mock_n; }
-    if (file == "welcome-" + mock_n + "x.png") {
-      image.width = 450 * mock_n; image.height = 128 * mock_n; image.scale = mock_n;
+    if (file == "startup-" + mock_n + "x.png") {
+      image.width = 272 * mock_n; image.height = 241 * mock_n; image.scale = mock_n;
+    }
+    if (file == "startup-fill-" + mock_n + "x.png") {
+      image.width = 102 * mock_n; image.height = 7 * mock_n;
     }
   }
-  if (file == "parade.png") { image.width = 32 * 44; image.height = 32; }
+  for (mock_n = 1; mock_n <= 6; mock_n++) {
+    if (file == "parade-" + mock_n + "x.png") {
+      image.width = 32 * 44 * mock_n; image.height = 32 * mock_n;
+    }
+  }
   return image;
 };
 Image.Text = fun(text, r, g, b) { image = [] | Image; image.width = 180; image.height = 12; return image; };
@@ -110,7 +117,7 @@ try:
     execute(theme.read_text(), str(theme))
     if mode == "boot":
         check("""
-          failures += screens[0].logo.opacity != 1 || screens[0].welcome.opacity != 0;
+          failures += screens[0].logo.opacity != 1 || screens[0].startup.opacity != 0;
           Plymouth.progress(0.2, 0.1); Plymouth.refresh();
           failures += screens[0].logo.opacity != 1 || screens[0].box.opacity != 0;
         """, "boot starts on the logo alone, without the shutdown bar")
@@ -119,35 +126,45 @@ try:
           failures += parade_count != 0 || welcome != 0;
           Plymouth.status("zacos9-ext:3");
           failures += welcome != 1 || parade_count != 1;
-          failures += screens[0].logo.opacity != 0 || screens[1].welcome.opacity != 1;
+          failures += screens[0].logo.opacity != 0 || screens[1].startup.opacity != 1;
           failures += screens[0].pattern.image.width != 1280 || screens[1].pattern.image.height != 1080;
-          # 1280x800 is the 1984 screen twice over, 1920x1080 three times.
-          failures += screens[0].welcome.image.scale != 2 || screens[1].welcome.image.scale != 3;
-          failures += screens[0].welcome.x != 192 || screens[0].welcome.y != 186;
-          failures += screens[1].welcome.x != 1280 + 288 || screens[1].welcome.y != 219;
-          failures += screens[0].icons[0].image.crop_x != 96;
-          failures += screens[0].icons[0].x != 16 || screens[0].icons[0].y != 800 - 44;
-          failures += screens[1].icons[0].x != 1280 + 16 || screens[1].icons[0].y != 1080 - 44;
-        """, "a parade status brings up the Welcome screen with the icon on every display")
+          # 1280x800 is the stage twice over, 1920x1080 three times.
+          failures += screens[0].startup.image.scale != 2 || screens[1].startup.image.scale != 3;
+          failures += screens[0].startup.x != 128 + 240 || screens[0].startup.y != 58 + 40;
+          failures += screens[1].startup.x != 1280 + 192 + 360 || screens[1].startup.y != 27 + 60;
+          failures += screens[0].icons[0].image.crop_x != 3 * 32 * 2;
+          failures += screens[0].icons[0].x != 16 * 2 || screens[0].icons[0].y != 800 - 32 * 2 - 12 * 2;
+          failures += screens[1].icons[0].x != 1280 + 16 * 3 || screens[1].icons[0].y != 1080 - 32 * 3 - 12 * 3;
+          # 0.1 of the way: a twentieth of the bar's 102 px inside, at 2x.
+          failures += screens[0].bootfill.opacity != 1;
+          failures += screens[0].bootfill.image.width != 20 || screens[0].bootfill.image.height != 14;
+          failures += screens[0].bootfill.x != 128 + 240 + 170 || screens[0].bootfill.y != 58 + 40 + 426;
+        """, "a parade status brings up the startup panel with the icon on every display")
         check("""
           Plymouth.status("zacos9-ext:x7"); Plymouth.status("zacos9-ext:44");
           failures += parade_count != 1;
           for (n = 0; n < 31; n++) Plymouth.status("zacos9-ext:10");
           failures += parade_count != 32;
           # 1280 wide: 31 icons a row, the 32nd starts a row above.
-          failures += screens[0].icons[30].x != 16 + 30 * 40 || screens[0].icons[30].y != 756;
-          failures += screens[0].icons[31].x != 16 || screens[0].icons[31].y != 716;
-          failures += screens[1].icons[31].x != 1280 + 16 + 31 * 40;
+          # 15 icons a row at 2x: the 30th starts the third row, the 31st
+          # sits beside it; at 3x the 31st is in the third row too.
+          failures += screens[0].icons[29].x != 16 * 2 + 14 * 40 * 2 ||
+                      screens[0].icons[29].y != 800 - 32 * 2 - 12 * 2 - 40 * 2;
+          failures += screens[0].icons[30].x != 16 * 2 ||
+                      screens[0].icons[30].y != 800 - 32 * 2 - 12 * 2 - 80 * 2;
+          failures += screens[0].icons[31].x != 16 * 2 + 40 * 2 ||
+                      screens[0].icons[31].y != screens[0].icons[30].y;
+          failures += screens[1].icons[31].x != 1280 + 16 * 3 + 40 * 3;
         """, "bad statuses are ignored and the parade wraps into rows")
         check("""
           Plymouth.password("Unlock", "***");
-          failures += screens[0].password.y != 186 + 128 * 2 + 16 || screens[0].password.opacity == 0;
+          failures += screens[0].password.y != 98 + 241 * 2 + 12 || screens[0].password.opacity == 0;
           Plymouth.normal();
           widths = [400]; heights = [300]; Plymouth.refresh();
-          failures += screens[0].welcome.image.scale != 1 || screens[0].logo.image.width != 32;
+          failures += screens[0].startup.image.scale != 1 || screens[0].logo.image.width != 32;
           widths = [7680]; heights = [4320]; Plymouth.refresh();
-          failures += screens[0].welcome.image.scale != 6;
-        """, "the prompt goes under the box, and tiny and huge displays get the nearest scale")
+          failures += screens[0].startup.image.scale != 6;
+        """, "the prompt goes under the panel, and tiny and huge displays get the nearest scale")
         sys.exit(0)
     check("""
       failures += screen_count != 2;
@@ -158,7 +175,7 @@ try:
     """, "independently center Happy Zac, scaled, on unequal displays without sprite overlap")
     check("""
       Plymouth.progress(1, 0.5); Plymouth.refresh();
-      failures += screens[0].fill.image.GetWidth() != Math.Int(fill_inner * 0.5);
+      failures += screens[0].fill.image.GetWidth() != Math.Int(progress_inner * 0.5);
       failures += screens[1].fill.image.GetWidth() != screens[0].fill.image.GetWidth();
       Plymouth.password("Unlock", "***");
       failures += screens[0].password.x != 550 || screens[1].password.x != 2150;
@@ -173,7 +190,7 @@ try:
       widths = [1024, 1600]; heights = [768, 900]; Plymouth.refresh();
       failures += screen_count != 2;
       failures += screens[1].logo.x != 1792 || screens[1].logo.y != 418;
-      failures += screens[1].fill.image.GetWidth() != Math.Int(fill_inner * 0.5);
+      failures += screens[1].fill.image.GetWidth() != Math.Int(progress_inner * 0.5);
     """, "resize, hot-unplug and hot-plug reposition complete splash artwork")
 finally:
     lib.script_lib_string_destroy.argtypes = [ctypes.c_void_p]

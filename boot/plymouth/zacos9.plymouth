@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=ZacOS 9
-Description=A white screen while the system starts
+Description=Happy Zac, then the Mac OS 9-style startup panel
 ModuleName=script
 
 [script]

@@ -90,11 +90,14 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   hand-placed art (like the ROM-only arrow) folded in — which the compositor
   prefers while the theme is active. The compositor reads the bundle at
   start-up, so changes apply the next time the desktop starts.
-- `boot/happy-zac-1x..6x.png` and `boot/zacos-logo-1x..6x.png` — optional
-  hand-placed overrides for the boot and Welcome artwork. The extractor
-  writes none: the theme file's own icon is its Finder icon, not startup
-  art. When a Mac OS 9 theme is active without them, Happy Zac and the
-  Welcome logo stay.
+- `boot/happy-zac-1x..6x.png`, `boot/zacos-logo-1x..6x.png` and
+  `boot/zacos-wordmark-1x..6x.png` — optional hand-placed overrides for the
+  boot logo, the dog in the startup panel and its wordmark. Happy Zac is
+  32 px square times N; the dog 72 px square times N; the wordmark 156 x 44
+  times N. The extractor writes none: the theme file's own icon is its
+  Finder icon, not startup art. When a Mac OS 9 theme is active without
+  them, the built-in artwork stays. An override at another size is scaled
+  to fit.
 - `wallpapers/desktop-wallpaper.jpg|.png` — the desktop picture the theme names
   (`scen` `dpnm`), found under `Appearance/Desktop Pictures` in your Mac OS 9
   System Folder (a JPEG data fork is copied as-is, otherwise the `.rsrc`
