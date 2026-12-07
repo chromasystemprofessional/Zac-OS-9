@@ -1432,7 +1432,9 @@ void Finder::launchClassic(const QStringList &disks, const QString &openPath) {
 			check->deleteLater();
 		});
 	check->start(classicLauncher(), QStringList{ "--check" } + args);
-	timeout->start(15000);
+	/* Checking the Classic folder on a cold cache under load can take
+	 * longer than the old 15 seconds. */
+	timeout->start(30000);
 }
 
 static bool isSpecial(const Item *item) {
