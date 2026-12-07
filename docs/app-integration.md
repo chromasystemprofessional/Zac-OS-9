@@ -462,6 +462,14 @@ bar, File opening with every item and its shortcut. A first start with a
 new profile exits with status 81 to restart itself; `soffice` does that,
 a test calling `soffice.bin` directly must too.
 
+LibreOffice's GTK 3 file dialog is a plain `GtkFileChooserDialog`, which GTK
+does not send through the portal (`GTK_USE_PORTAL` only affects
+`GtkFileChooserNative`). The `zacos9-appmenu` GTK module now intercepts that
+dialog in LibreOffice and asks the ZacOS `FileChooser` portal instead, then
+answers the application with the chosen real path. `ZACOS9_GTK_PORTAL=1`
+turns the same bridge on for another GTK 3 program; `ZACOS9_GTK_PORTAL=0`
+turns it off.
+
 ## Gaps (known, not planned yet)
 
 - **GTK 4 / libadwaita** ignore themes and draw their own title bars.
