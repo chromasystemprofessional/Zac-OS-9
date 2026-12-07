@@ -123,6 +123,19 @@ bool pl_setting(const char *key, char *out, size_t size) {
 bool pl_setting_set(const char *key, const char *value) {
 	load();
 	int i = find_key(key);
+	/* A value that is already there (or a key that is already absent) needs
+	 * no rewrite: the shell watches this file's folder and redraws every
+	 * window for each change. */
+	if (i < 0 && !value) {
+		return true;
+	}
+	if (i >= 0 && value) {
+		char old[256];
+		snprintf(old, sizeof(old), "%s", strchr(cache.lines[i], '=') + 1);
+		if (strcmp(trim(old), value) == 0) {
+			return true;
+		}
+	}
 	if (i < 0 && value) {
 		if (cache.n == 0) {
 			snprintf(cache.lines[cache.n++], sizeof(cache.lines[0]), "[General]");

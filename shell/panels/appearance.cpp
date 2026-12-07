@@ -21,6 +21,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QFileInfo>
+#include <QHash>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QRegularExpression>
@@ -55,6 +56,13 @@ static QString setting(const char *key) {
 }
 
 static void setSetting(const char *key, const QString &value) {
+	char old[128];
+	const QString previous = pl_setting(key, old, sizeof(old)) ? QString::fromUtf8(old) : QString();
+	if (previous == value) {
+		/* Already chosen: rewriting the file would make the shell redraw
+		 * every window, and would mark the selected theme as modified. */
+		return;
+	}
 	if (!pl_setting_set(key, value.isEmpty() ? nullptr : value.toUtf8().constData())) {
 		qWarning() << "Could not save appearance preference:" << key;
 		return;
@@ -371,8 +379,10 @@ AppearancePanel::AppearancePanel() {
 			return;
 		}
 		const QString id = m_soundIds[i];
-		setSetting("alert-sound", id == "platinum" ? QString() : id);
+		/* Audition first: saving the preference rewrites desktop.conf, and
+		 * the shell redraws every window when it changes. */
 		pl_sound_play(id.toUtf8().constData());
+		setSetting("alert-sound", id == "platinum" ? QString() : id);
 		update();
 	};
 	m_addSound = PanelButton("Add Recording...", QRect(MID + 20,
@@ -408,8 +418,8 @@ AppearancePanel::AppearancePanel() {
 		loadAlertSounds();
 		const int index = m_soundIds.indexOf(id);
 		m_sounds.select(index, false);
-		setSetting("alert-sound", id);
 		pl_sound_play(id.toUtf8().constData());
+		setSetting("alert-sound", id);
 		update();
 	};
 
@@ -711,7 +721,11 @@ void AppearancePanel::openThemeEditor(int index) {
 	editor->activateWindow();
 }
 
+static void galleryForgetArt();
+
 void AppearancePanel::loadThemes() {
+	/* The gallery's cached theme.conf and art belong to the old catalogue. */
+	galleryForgetArt();
 	QStringList names;
 	int selected = 0;
 	for (int i = 0; i < soundThemeCount(); ++i) {
@@ -802,6 +816,7 @@ void AppearancePanel::showTab(int tab) {
 	}
 	if (m_tab == 0) {
 		loadThemes();
+		m_themeWheelRemainder = 0;
 		/* Keep the selection on screen when returning to Themes. */
 		const int selected = m_themes.state.selected;
 		if (selected >= 0) {
@@ -999,16 +1014,34 @@ static void blitImage(pl_canvas *c, const QImage &img, int x, int y) {
 	}
 }
 
+/* The gallery's theme art, cached until the theme catalogue changes
+ * (loadThemes): the gallery repaints on every scroll step, and opening
+ * theme.conf, probing for a missing folder icon and re-reading tiles on
+ * each frame is what made scrolling lag on slower disks. */
+static QHash<QString, QMap<QString, QString>> galleryConfCache;
+static QHash<QString, QImage> galleryFolderCache;
+static QHash<QString, QImage> galleryTileCache;
+
+static void galleryForgetArt() {
+	galleryConfCache.clear();
+	galleryFolderCache.clear();
+	galleryTileCache.clear();
+}
+
 /* The theme's own chrome: theme.conf for the bar/button keys, and the
- * .argb tiles it names (u32le w,h, then RGBA bytes). Cached, as the
- * gallery repaints on every scroll step. */
+ * .argb tiles it names (u32le w,h, then RGBA bytes). */
 static QMap<QString, QString> galleryThemeConf(const QString &bundleDir) {
 	QMap<QString, QString> conf;
 	if (bundleDir.isEmpty()) {
 		return conf;
 	}
+	const auto cached = galleryConfCache.constFind(bundleDir);
+	if (cached != galleryConfCache.constEnd()) {
+		return *cached;
+	}
 	QFile f(bundleDir + "/theme.conf");
 	if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+		galleryConfCache.insert(bundleDir, conf);
 		return conf;
 	}
 	QTextStream in(&f);
@@ -1020,29 +1053,48 @@ static QMap<QString, QString> galleryThemeConf(const QString &bundleDir) {
 		}
 		conf.insert(line.left(eq).trimmed(), line.mid(eq + 1).trimmed());
 	}
+	galleryConfCache.insert(bundleDir, conf);
 	return conf;
 }
 
+/* The theme's own 32x32 folder, cached like the tiles. QImage::load probes
+ * every format suffix when the file is missing (about two dozen failed
+ * opens), which the gallery did on every repaint. */
+static QImage galleryFolderIcon(const QString &bundleDir) {
+	if (bundleDir.isEmpty()) {
+		return QImage();
+	}
+	const QString path = bundleDir + "/icons/folder-32.png";
+	const auto cached = galleryFolderCache.constFind(path);
+	if (cached != galleryFolderCache.constEnd()) {
+		return *cached;
+	}
+	QImage icon;
+	const QFileInfo info(path);
+	if (info.isFile()) {
+		icon.load(path);
+	}
+	galleryFolderCache.insert(path, icon);
+	return icon;
+}
+
 static QImage galleryTile(const QString &bundleDir, const QString &rel) {
-	static QMap<QString, QImage> cache;
 	if (rel.isEmpty() || bundleDir.isEmpty()) {
 		return QImage();
 	}
 	const QString path = bundleDir + "/" + rel;
-	const QFileInfo info(path);
-	const QString key = path + "|" + QString::number(info.size()) + "|" +
-		QString::number(info.lastModified().toMSecsSinceEpoch());
-	if (cache.contains(key)) {
-		return cache.value(key);
+	const auto cached = galleryTileCache.constFind(path);
+	if (cached != galleryTileCache.constEnd()) {
+		return *cached;
 	}
 	QFile f(path);
 	if (!f.open(QIODevice::ReadOnly)) {
-		cache.insert(key, QImage());
+		galleryTileCache.insert(path, QImage());
 		return QImage();
 	}
 	unsigned char head[8];
 	if (f.read((char *)head, 8) != 8) {
-		cache.insert(key, QImage());
+		galleryTileCache.insert(path, QImage());
 		return QImage();
 	}
 	const uint32_t w = (uint32_t)head[0] | (uint32_t)head[1] << 8 |
@@ -1050,19 +1102,19 @@ static QImage galleryTile(const QString &bundleDir, const QString &rel) {
 	const uint32_t h = (uint32_t)head[4] | (uint32_t)head[5] << 8 |
 		(uint32_t)head[6] << 16 | (uint32_t)head[7] << 24;
 	if (w == 0 || h == 0 || w > 512 || h > 512 || (uint64_t)w * h > 256 * 256) {
-		cache.insert(key, QImage());
+		galleryTileCache.insert(path, QImage());
 		return QImage();
 	}
 	QImage img((int)w, (int)h, QImage::Format_ARGB32);
 	for (uint32_t i = 0; i < w * h; ++i) {
 		unsigned char b[4];
 		if (f.read((char *)b, 4) != 4) {
-			cache.insert(key, QImage());
+			galleryTileCache.insert(path, QImage());
 			return QImage();
 		}
 		img.setPixel((int)(i % w), (int)(i / w), qRgba(b[0], b[1], b[2], b[3]));
 	}
-	cache.insert(key, img);
+	galleryTileCache.insert(path, img);
 	return img;
 }
 
@@ -1320,10 +1372,7 @@ static void paintThemeCard(pl_canvas *c, int x, int y, int index, bool selected)
 
 	/* The theme's own 32x32 folder with highlighted Zz. */
 	const int fx = x + 110, fy = y + 12;
-	QImage folder;
-	if (!bundleDir.isEmpty()) {
-		folder.load(bundleDir + "/icons/folder-32.png");
-	}
+	const QImage folder = galleryFolderIcon(bundleDir);
 	if (!folder.isNull()) {
 		blitImage(c, folder, fx, fy);
 	} else {
@@ -1585,12 +1634,18 @@ void AppearancePanel::mouseReleaseEvent(QMouseEvent *e) {
 
 void AppearancePanel::wheelEvent(QWheelEvent *e) {
 	if (m_tab == 0) {
+		/* One card per wheel notch; a smooth-scrolling touchpad's smaller
+		 * steps add up instead of each repainting the gallery. */
+		m_themeWheelRemainder += e->angleDelta().y();
+		const int steps = m_themeWheelRemainder / 120;
+		m_themeWheelRemainder -= steps * 120;
+		if (steps == 0) {
+			return;
+		}
 		const int maxFirst = std::max(0, appearanceThemeCount() - 2);
-		if (e->angleDelta().y() < 0 && m_themeFirst < maxFirst) {
-			m_themeFirst++;
-			update();
-		} else if (e->angleDelta().y() > 0 && m_themeFirst > 0) {
-			m_themeFirst--;
+		const int next = std::clamp(m_themeFirst - steps, 0, maxFirst);
+		if (next != m_themeFirst) {
+			m_themeFirst = next;
 			update();
 		}
 		return;
