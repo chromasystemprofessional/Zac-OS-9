@@ -1,3 +1,15 @@
+zacos9 (1.18.55) trixie; urgency=medium
+
+  * Appearance is more responsive: the Themes gallery caches each theme's
+    chrome and folder icon instead of reopening them on every scroll step,
+    and alert sounds start before the choice is saved. Choosing a sound
+    that is already selected no longer rewrites the settings file or
+    redraws the shell, and smooth-scrolling touchpads move one theme per
+    notch. The startup screen's chosen desktop pattern is now covered by a
+    regression test.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 14:50:06 -0500
+
 zacos9 (1.18.54) trixie; urgency=medium
 
   * Old Dog now starts reliably from the Finder, even with a large Classic
