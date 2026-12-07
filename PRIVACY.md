@@ -17,7 +17,9 @@ GPL-3.0-or-later for anyone to check.
   ID or fingerprint sent anywhere.
 - No advertising, ad ID, tracking pixel or behavioural profiling.
 - No selling, sharing or publishing of personal data.
-- No cloud sync or backup of your files, settings, searches or recent items.
+- No ZacOS-operated cloud sync or backup of your files, settings, searches or
+  recent items.  A calendar account you choose (such as Google Calendar) is
+  your own account and is listed below.
 - No first-party server. There is no ZacOS endpoint that could receive
   anything.
 
@@ -38,6 +40,7 @@ are not sent to us.
 | ZacOS Help (Bloodhound's ZacOS channel) | When you choose it | Nothing; the Help pages are installed locally | Nothing. |
 | Neighbourhood / Network Browser | When you open it | Your local network, by multicast (mDNS and WS-Discovery) | Discovery probes. It does not use the Internet. |
 | File Sharing, Screen Sharing, AFP and SMB | When you connect to or share with a computer | The computer you choose | The protocol's own traffic. |
+| Google Calendar (zacOrganizer extra) | When you sign in, sync manually, or let its 15-minute sync run after you configure an account | `accounts.google.com`, `oauth2.googleapis.com` and `www.googleapis.com` | The OAuth sign-in and the Google calendar events you chose to sync, with your own Google account. The refresh token stays in the Secret Service keychain. There is no ZacOS server. |
 | Help | When you open a page | Nothing; the pages are installed locally | Nothing. |
 | Security: installing WhiteGate | Only when you turn the firewall on in the Security control panel while WhiteGate isn't installed, and click Install | `github.com`, one fixed WhiteGate release (the version and checksums are written in `shell/update/whitegate.h` and `whitegate.cpp`): its `SHA256SUMS`, then the package | Two plain GETs with `User-Agent: zacos9-update`. No machine ID. The package is installed only if its checksum matches the one in the source. |
 | Security: the virus check (ClamAV) | Only once you turn it on in the Security control panel: installing ClamAV, then ClamAV's own updater (freshclam) a few times a day, and Update Now | The apt sources configured on your system; `database.clamav.net` for the virus definitions | apt's requests; freshclam's requests for definitions. Never the files scanned or what was found. Turning the check off stops the updates. |
