@@ -945,10 +945,19 @@ static void stampThemeFileIcon(const QString &file, const QString &name) {
 		qWarning() << "Could not stamp the theme's icon onto" << folder;
 	}
 }
-/* The System file's path in any copy layout the extractor accepts. */
+/* The System file's path in any copy layout the extractor accepts. A file
+ * copied through Netatalk or Old Dog's Unix volume has its data fork as
+ * `System` and its resource fork as `.rsrc/System`; the data fork has no
+ * icons, Apple menu icon or fonts, so the resource fork must win. */
 static QString systemFileIn(const QString &folder) {
-	for (const QString &candidate : { folder + "/System", folder + "/.rsrc/System",
-			folder + "/._System", folder + "/System/rsrc" }) {
+	const QStringList candidates { folder + "/.rsrc/System", folder + "/._System",
+		folder + "/System/rsrc", folder + "/System" };
+	for (const QString &candidate : candidates) {
+		if (QFileInfo(candidate).isFile() && isResourceFork(candidate)) {
+			return candidate;
+		}
+	}
+	for (const QString &candidate : candidates) {
 		if (QFileInfo(candidate).isFile()) {
 			return candidate;
 		}
@@ -1015,7 +1024,10 @@ static int platinumTheme(bool batch, const QString &systemArg) {
 	 * Apple Platinum keeps Mac OS 9's Pewter desktop and no wallpaper. */
 	QString wallpaper, pattern, alert;
 	installThemeAssets(name, &wallpaper, &pattern, &alert);
-	const QString presetId = writeAppearancePreset(system, name, "", "pewter", "", "", "none", &error);
+	/* The Mac OS 9 faces are installed for programs and the extracted
+	 * .pfonts for the interface; the preset carries the program family. */
+	const QString fontFamily = installThemeFonts(name);
+	const QString presetId = writeAppearancePreset(system, name, "", "pewter", "", fontFamily, "none", &error);
 	if (presetId.isEmpty()) {
 		return fail(error);
 	}
@@ -1028,6 +1040,9 @@ static int platinumTheme(bool batch, const QString &systemArg) {
 	pl_setting_set("sound-theme", "none");
 	pl_setting_set("accent", nullptr);
 	pl_setting_set("highlight", nullptr);
+	if (!fontFamily.isEmpty()) {
+		pl_setting_set("font-family", fontFamily.toUtf8().constData());
+	}
 	zac_theme_apply();
 	if (batch) {
 		printf("installed %s\n", qPrintable(outputDir(name)));
@@ -1036,8 +1051,10 @@ static int platinumTheme(bool batch, const QString &systemArg) {
 	QMessageBox::information(nullptr, tr9("Apple Platinum"),
 		tr9("Apple Platinum was built from your Mac OS 9 System Folder.\n\n"
 			"It uses Silver Coat's Platinum window chrome and the Pewter\n"
-			"desktop, with your own Apple menu icon, desktop icons and\n"
-			"alert sounds."));
+			"desktop, with your own Apple menu icon, desktop icons, alert\n"
+			"sounds and fonts.\n\n"
+			"The Apple menu icon and interface fonts appear after you log\n"
+			"out and back in."));
 	return 0;
 }
 
@@ -1174,14 +1191,7 @@ int main(int argc, char *argv[]) {
 			}
 		}
 		if (!systemFolder.isEmpty()) {
-			for (const QString &candidate : { systemFolder + "/System",
-					systemFolder + "/.rsrc/System", systemFolder + "/._System",
-					systemFolder + "/System/rsrc" }) {
-				if (QFileInfo(candidate).isFile()) {
-					system = candidate;
-					break;
-				}
-			}
+			system = systemFileIn(systemFolder);
 		}
 	} else {
 		systemFolder = QFileInfo(system).absolutePath();
