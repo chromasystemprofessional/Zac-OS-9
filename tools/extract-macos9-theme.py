@@ -3674,6 +3674,8 @@ def main():
 	parser.add_argument("--system", help="The System file, for its busy, resize, move and hand pointers")
 	parser.add_argument("--pictures", help="Desktop Pictures folder, for the theme's dpnm wallpaper")
 	parser.add_argument("--dump-icons", action="store_true", help="Decode cicn/crsr/CURS resources to PNG and a text dump")
+	parser.add_argument("--platinum", action="store_true",
+		help="Build a theme from a System Folder alone: the built-in Platinum chrome plus its icons, Apple menu icon, pointers and sounds")
 	args = parser.parse_args()
 
 	out = os.path.abspath(args.output)
@@ -3714,7 +3716,28 @@ def main():
 	frme = {}
 	theme_fork = None
 
-	if args.file:
+	if args.platinum:
+		# A theme from the user's own System Folder alone. Platinum itself
+		# is the compositor's built-in chrome; the bundle supplies the
+		# user's Apple menu icon, icons, pointers and alert sounds, and the
+		# Mac OS 9 Pewter desktop. No theme file is involved.
+		system = args.system
+		if not system:
+			root = args.source or os.path.expanduser("~/Classic")
+			system = (find_mac_file(os.path.join(root, "System"), "System") or
+				find_mac_file(os.path.join(root, "System Folder", "System"), "System"))
+		if not system or not os.path.isfile(system):
+			print("platinum: no System file found (--system PATH)", file=sys.stderr)
+			return 2
+		system = os.path.abspath(system)
+		args.system = system
+		src = system
+		name = args.name or "Apple Platinum"
+		collect_helper_fork(system, cluts, apple_menu, theme_icons, cursors)
+		finder = find_mac_file(system, "Finder")
+		if finder:
+			collect_helper_fork(finder, cluts, apple_menu, theme_icons, cursors)
+	elif args.file:
 		# A single theme file the user copied out of Mac OS 9.
 		filepath = os.path.abspath(args.file)
 		if not os.path.isfile(filepath):
@@ -3885,6 +3908,15 @@ def main():
 			chrome_keys.update(
 				write_k2_scrollbars(theme_fork, out, theme_cluts or cluts))
 	write_desktop_wallpaper(scen_tags, args.pictures, out)
+
+	if args.platinum:
+		# Keep only the identity, the Pewter desktop and the user's own
+		# assets: the chrome comes from ZacOS's built-in Platinum, not from
+		# the System file's (often unrelated) colour tables.
+		with open(os.path.join(out, "theme.conf"), "w") as f:
+			f.write("name=%s\n" % name)
+			f.write("pattern=%s\n" % (args.pattern or "pewter"))
+			f.write("background=pattern\n")
 
 	if args.list_cluts:
 		for res_id, cols in cluts:

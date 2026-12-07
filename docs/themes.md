@@ -280,7 +280,7 @@ the dropped file, its resource fork and the generated preset), builds the
 theme from it and applies it. Dropping another copy of an installed theme does
 nothing; a changed file imports again. (The import runs `zacos9-themeinstaller`
 behind the scenes; its `--file` batch mode does the same from a terminal.)
-There is no menu entry: dropping the theme file is the way in.
+There is no menu entry for a theme file: dropping it is the way in.
 
 **Apple Platinum is not a theme file.** It is the appearance built into Mac
 OS 9, and the `Apple Platinum` file in `Appearance/Theme Files` is a stub with
@@ -288,6 +288,15 @@ no artwork. The Theme Installer says so instead of importing it; ZacOS's
 Silver Coat is its recreation, and its Pewter desktop is the Mac OS 9 default.
 A third-party Appearance theme or Kaleidoscope scheme (Hi-Tech, Gizmo, DSG)
 has artwork of its own and imports normally.
+
+**Building Apple Platinum from your System Folder.** Appearance ▸ Themes ▸
+**Apple Platinum…** (or `zacos9-themeinstaller --platinum`) builds a theme
+named Apple Platinum from the System Folder: Silver Coat's built-in Platinum
+chrome and the Pewter desktop, with the user's own Apple menu icon, desktop
+icons, pointers and alert sounds. It reads the System and Finder resource
+forks, copying them out of Old Dog's disk image when the folder's forks are
+missing. Nothing from Apple ships: the theme is built on the user's own
+machine from their own System Folder.
 
 **Resource forks.** Old Dog is only needed for the parts that live in resource
 forks: the theme's own artwork, and the System Folder's Apple menu icon,

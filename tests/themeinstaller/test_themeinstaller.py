@@ -77,6 +77,24 @@ def make_theme_file(directory):
     return path
 
 
+def make_system_file(directory):
+    """A minimal System fork: an Apple menu icon, a standard icon and a clut,
+    enough for the Platinum-from-System-Folder mode."""
+    clut = struct.pack(">I", 0) + struct.pack(">HH", 0, 0)
+    clut += struct.pack(">HHHH", 0, 0, 0, 0)
+    fork = build_fork([
+        (b"icl8", 1024, b"\x00" * 1024),
+        (b"ICN#", 1024, b"\xff" * 128 + b"\xff" * 128),
+        (b"ics8", -16386, b"\x00" * 256),
+        (b"ics#", -16386, b"\xff" * 128),
+        (b"clut", 200, clut),
+    ])
+    path = os.path.join(directory, "System")
+    with open(path, "wb") as f:
+        f.write(fork)
+    return path
+
+
 def run(binary, file, name, env):
     return subprocess.run([binary, "--file", file, "--name", name],
                           env=env, capture_output=True, text=True, timeout=60)
@@ -115,6 +133,35 @@ assert "Silver Coat" in r.stderr, "and points at the built-in Platinum"
 assert not os.path.exists(os.path.join(pconfig, "zacos9", "themes", "Apple Platinum")), \
     "no theme bundle is written for the stub"
 print("ok    Apple Platinum stub is explained, not installed")
+
+# 1c. Apple Platinum from the user's own System Folder: no theme file, the
+# built-in chrome and Pewter desktop, with the System's own artwork.
+src = tempfile.mkdtemp()
+system = make_system_file(src)
+envp = dict(os.environ)
+pconfig = tempfile.mkdtemp()
+pdata = tempfile.mkdtemp()
+envp["XDG_CONFIG_HOME"] = pconfig
+envp["XDG_DATA_HOME"] = pdata
+envp["HOME"] = tempfile.mkdtemp()
+envp["QT_QPA_PLATFORM"] = "offscreen"
+r = subprocess.run([binary, "--platinum", "--system", system, "--batch"],
+                   env=envp, capture_output=True, text=True, timeout=60)
+assert r.returncode == 0, r.stderr
+bundle = os.path.join(pconfig, "zacos9", "themes", "Apple Platinum")
+conf = open(os.path.join(bundle, "theme.conf")).read()
+assert "name=Apple Platinum" in conf and "pattern=pewter" in conf, conf
+assert os.path.isfile(os.path.join(bundle, "apple-menu.png")), "Apple menu icon written"
+presets = glob.glob(os.path.join(pdata, "zacos9", "appearance", "Theme Files", "*.json"))
+platinum = [json.load(open(p)) for p in presets]
+platinum = [p for p in platinum if p.get("name") == "Apple Platinum"]
+assert len(platinum) == 1, presets
+settings = platinum[0]["settings"]
+assert settings.get("theme-bundle") == "Apple Platinum" and settings.get("pattern") == "pewter", settings
+desktop = open(os.path.join(pconfig, "zacos9", "desktop.conf")).read()
+assert "theme-bundle=Apple Platinum" in desktop and "pattern=pewter" in desktop, desktop
+assert "appearance-theme=" in desktop, desktop
+print("ok    Apple Platinum is built from the System Folder with Pewter")
 
 # 2. A theme file's resource fork: the installer succeeds and names it.
 src = tempfile.mkdtemp()
