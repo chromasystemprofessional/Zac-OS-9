@@ -1,0 +1,5 @@
+Appearance now carries custom patterns and wallpapers into the Mac OS 9
+“Starting up…” screen: the chosen tile is tiled, or the wallpaper is
+placed with the desktop's Fit, Fill, Stretch, Center or Tile mode.
+HyperCard uses the Player's icons and opens stacks without a document
+page.
