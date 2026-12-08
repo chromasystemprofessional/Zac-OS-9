@@ -1320,7 +1320,8 @@ void AboutWindow::paintEvent(QPaintEvent *) {
 		y += 28;
 	}
 	separator(c, 24, W - 25, H - 52);
-	Text thanks(tr9("Thanks to everyone who reported an issue."), 360, PL_FONT_SYSTEM);
+	Text thanks(tr9("Netzac by Lucas Guimarães (G3Pix). Thanks to all who "
+		"reported issues."), 480, PL_FONT_SYSTEM);
 	pl_text(c, thanks.t, 36, H - 31, GRAY(0x3));
 	m_host.paintControls(c, FACE);
 	QPainter p(this);

@@ -2077,9 +2077,9 @@ msgstr "使用可能なメモリ:"
 msgid "Shows the people who helped make ZacOS 9."
 msgstr "ZacOS 9 の制作に協力してくれた人たちを表示します。"
 
-#: shell/finder/infowindow.cpp:1312
-msgid "Thanks to everyone who reported an issue."
-msgstr "問題を報告してくれたすべての方に感謝します。"
+#: shell/finder/infowindow.cpp:1323
+msgid "Netzac by Lucas Guimarães (G3Pix). Thanks to all who reported issues."
+msgstr "Netzac（Lucas Guimarães、G3Pix）作。問題を報告してくれたすべての方に感謝します。"
 
 #: shell/finder/labeleditor.cpp:37
 msgid "This system resource is read-only and can't be renamed or labelled."
