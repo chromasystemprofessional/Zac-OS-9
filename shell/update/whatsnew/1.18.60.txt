@@ -1,0 +1,16 @@
+ZacOS 9 1.18.60 fixes the Hi-Tech theme's window frame: its bottom and
+right edges no longer repeat a corner. The theme's Document Window
+Corners picture supplies the caps and its middle tiles the bottom edge;
+the vertical sides use the theme's own strips.
+
+The theme extractor now works with more Mac OS 9 layouts. When the
+System file is kept separately in ~/Classic/System, the tool still finds
+the full System Folder's Fonts, Desktop Pictures and Sound Sets, so
+imported themes keep their views and window fonts. The desktop hard disk
+uses the Finder's own drive icon, and a missing Pillow no longer stops an
+import halfway.
+
+About This Computer now credits Lucas Guimarães (G3Pix) for Netzac, the
+Navigator 4-style browser in Software ▸ Extras. Thanks and Credits has a
+Built a ZacOS Extra section with his GitHub profile and the Netzac
+repository.
