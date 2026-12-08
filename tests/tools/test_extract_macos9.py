@@ -403,13 +403,13 @@ def test_scen():
 
 
 def test_theme_icons_share_system_palette():
-    # The gray-ramp rule is gone: every icon decodes against the System
-    # tables, so a photo-sized table is fine anywhere in the order.
+    # The gray-ramp rule is gone: every icon decodes through the standard
+    # Mac tables, so a photo-sized clut cannot change its colours.
     photo = [(i, (i, 255 - i, 128)) for i in range(256)]
     gray = [(i, (10, 10, 10)) for i in range(8)]
     assert tool.macicons.resolve_palette([(9, photo)])[42][1] == (204, 204, 255), \
-        "the System palette calibrates folder fill whatever the table"
-    print("ok    icons share the System palette")
+        "the standard table gives the folder fill whatever clut is nearby"
+    print("ok    icons share the standard System palette")
 
 
 def test_theme_art_writes_no_boot():
@@ -561,11 +561,11 @@ def test_file_mode_finds_apple_menu():
     assert "Inherits=ZacOS9" in index_theme, "unmapped cursors fall back to ZacOS9"
     with open(os.path.join(out, "cursors", "Macintosh", "cursors", "xterm"), "rb") as _xf:
         assert _xf.read(4) == b"Xcur", "pointers ship as real Xcursor files"
-    # The calibration applies: index 42 decodes to the desktop folder's
+    # The standard table applies: index 42 is the desktop folder's
     # periwinkle even against a gray clut.
     gray = tool.parse_clut(_gray_clut_body())
     table = dict(tool.macicons.resolve_palette([(9, gray)]))
-    assert table[42] == (204, 204, 255), "folder fill calibrates to periwinkle"
+    assert table[42] == (204, 204, 255), "folder fill is the standard periwinkle"
     # The mask cuts transparency: opaque top rows, clear bottom rows.
     rows = tool.decode_theme_icon({(b"icl8", -3999): [b"\x2a" * 1024],
         (b"ICN#", -3999): [b"\x00" * 128 + b"\xff" * 64 + b"\x00" * 64]},
@@ -724,9 +724,9 @@ def test_theme_own_icons_win():
         head = f.read(26)
     w, h = struct.unpack(">II", head[16:24])
     assert (w, h) == (32, 32)
-    # Palette check: the theme's ink (index 1) renders as the System
-    # table's gray 1, not the theme file's red and not the System
-    # file's decoy ink (index 9).
+    # Palette check: the theme's ink (index 1) renders through the
+    # standard Mac 256-colour table (255, 255, 204), not the theme file's
+    # red nor the System file's decoy gray clut.
     import zlib as _z
     with open(folder, "rb") as f:
         blob = f.read()
@@ -739,8 +739,8 @@ def test_theme_own_icons_win():
         pos += 12 + length
     px = _z.decompress(raw)
     # First row: filter byte + 32 RGBA pixels; all ink is index 1.
-    assert px[1:5] == bytes((1, 1, 1, 255)), px[1:9].hex()
-    print("ok    a theme file's own icons win, via the System palette")
+    assert px[1:5] == bytes((255, 255, 204, 255)), px[1:9].hex()
+    print("ok    a theme file's own icons win, via the standard palette")
 
 
 def test_write_unique_reuses_identical():
@@ -923,8 +923,91 @@ def test_theme_system_folder():
             raw += blob[pos + 8:pos + 8 + length]
         pos += 12 + length
     px = _z.decompress(raw)
-    assert px[1:5] == bytes((200, 16, 16, 255)), px[1:9].hex()
+    assert px[1:5] == bytes((255, 255, 204, 255)), px[1:9].hex()
     print("ok    the System Folder's own icon maps like the rest")
+
+
+def _icns_rgb_icon(rgb, size=32):
+    """A 24-bit icon suite with one solid colour, for the System Resources
+    path: the il32 channel data is RLE, eight literal runs per channel."""
+    runs = (size * size) // 128
+    payload = b""
+    for value in rgb:
+        payload += (b"\x7f" + bytes([value]) * 128) * runs
+    def chunk(tag, data):
+        return tag + struct.pack(">I", len(data) + 8) + data
+    body = chunk(b"il32", payload) + chunk(b"l8mk", b"\xff" * (size * size))
+    return b"icns" + struct.pack(">I", len(body) + 8) + body
+
+
+def _icns_indexed_icon(index, size=16):
+    def chunk(tag, data):
+        return tag + struct.pack(">I", len(data) + 8) + data
+    body = chunk(b"ics8", bytes([index]) * (size * size))
+    # ics# holds the 1-bit bitmap and the mask: two bits per pixel row.
+    body += chunk(b"ics#", b"\xff" * (size * size // 8 * 2))
+    return b"icns" + struct.pack(">I", len(body) + 8) + body
+
+
+def test_system_resources_icons_win():
+    # Mac OS 9 keeps the icon suites the desktop draws in System Resources,
+    # beside the System and Finder files. Its icns art must beat the System
+    # file's older low-depth members; reading only System left the hard
+    # disk a blank grey box and the Apple menu's stripes olive.
+    root = tempfile.mkdtemp()
+    os.environ["HOME"] = root
+    sys_dir = os.path.join(root, "Classic", "System Folder", ".rsrc")
+    os.makedirs(sys_dir)
+    with open(os.path.join(sys_dir, "System"), "wb") as f:
+        f.write(build_resource_fork([
+            (b"ics4", -3995, bytes([2]) * 128),
+            (b"ics#", -3995, b"\xff" * 64),
+            (b"ics8", -16386, bytes([2]) * 256),
+            (b"ics#", -16386, b"\xff" * 64),
+        ]))
+    with open(os.path.join(sys_dir, "System Resources"), "wb") as f:
+        f.write(build_resource_fork([
+            (b"icns", -3995, _icns_rgb_icon((0, 200, 0))),
+            (b"icns", -16386, _icns_indexed_icon(1)),
+        ]))
+    theme = build_resource_fork([(b"thme", 1, b"thmedata")])
+    theme_path = os.path.join(root, "Theme")
+    with open(theme_path, "wb") as f:
+        f.write(theme)
+    out = tempfile.mkdtemp() + "/theme"
+    r = subprocess.run(
+        [sys.executable, sys.argv[1], "--file", theme_path, "--output", out, "--name", "T"],
+        capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    disk = _png_pixels(os.path.join(out, "icons", "disk-32.png"))
+    assert disk[1:5] == bytes((0, 200, 0, 255)), \
+        "System Resources' 32px hard disk must win: " + disk[1:5].hex()
+    apple = _png_pixels(os.path.join(out, "apple-menu.png"))
+    assert apple[1:5] == bytes((255, 255, 204, 255)), \
+        "the Apple menu must decode through the standard 256-colour table: " + apple[1:5].hex()
+    # A --source tree takes the same System Resources helper route.
+    tree_out = tempfile.mkdtemp() + "/tree"
+    r = subprocess.run(
+        [sys.executable, sys.argv[1], "--source",
+         os.path.join(root, "Classic", "System Folder"),
+         "--output", tree_out, "--name", "Tree"],
+        capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    tree_disk = _png_pixels(os.path.join(tree_out, "icons", "disk-32.png"))
+    assert tree_disk[1:5] == bytes((0, 200, 0, 255)), \
+        "--source must collect System Resources too: " + tree_disk[1:5].hex()
+    # Apple Platinum's own path (--platinum) takes the same helper route.
+    platinum_out = tempfile.mkdtemp() + "/platinum"
+    r = subprocess.run(
+        [sys.executable, sys.argv[1], "--platinum",
+         "--system", os.path.join(sys_dir, "System"),
+         "--output", platinum_out, "--name", "P"],
+        capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    platinum_disk = _png_pixels(os.path.join(platinum_out, "icons", "disk-32.png"))
+    assert platinum_disk[1:5] == bytes((0, 200, 0, 255)), \
+        "--platinum must collect System Resources too: " + platinum_disk[1:5].hex()
+    print("ok    System Resources' icon suites beat the System file's low-depth art")
 
 
 def _png_pixels(path):
@@ -968,7 +1051,7 @@ def test_file_icon_decodes():
     icon = os.path.join(out, "file-icon.png")
     assert os.path.isfile(icon), "the theme file's own icon decodes"
     assert _png_pixels(icon)[1:5] == bytes((255, 255, 0, 255)), \
-        "index 5 calibrates to caution yellow through the System palette"
+        "index 5 is caution yellow in the standard table"
     # No 1024 family: no file icon, no failure.
     bare = build_resource_fork([(b"clut", 800, _red_clut())])
     bare_path = os.path.join(root, "Bare")
@@ -1764,6 +1847,7 @@ test_write_unique_reuses_identical()
 test_auto_colours_need_true_gray()
 test_pattern_chrome_approximates()
 test_theme_system_folder()
+test_system_resources_icons_win()
 test_file_icon_decodes()
 test_theme_chrome_decodes()
 test_theme_chrome_twopart()

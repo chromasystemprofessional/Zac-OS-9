@@ -20,6 +20,9 @@ def test_icl8():
     assert len(rows) == 32 and len(rows[0]) == 32
     assert rows[0][0] == (0, 0, 0, 255)
     assert rows[0][5] == (5, 5, 5, 255)
+    # Without a full table the standard Mac 256-colour table is used.
+    row = macicons.decode_icl8(b"\x01" * 256, size=16)[0][0]
+    assert row == (255, 255, 204, 255), row
     print("ok    icl8")
 
 
@@ -31,6 +34,10 @@ def test_icl4():
     rows = macicons.decode_icl4(bytes(data), clut, size=32)
     assert rows[0][0] == (48, 48, 48, 255)  # nibble 3 -> 3*16
     assert rows[0][1] == (240, 240, 240, 255)  # nibble 15 -> 240
+    # A 256-entry table must not stand in for the 16-colour icon table:
+    # nibble 1 is the standard yellow, not the 8-bit table's entry 1.
+    row = macicons.decode_icl4(b"\x11" * 128, size=16)[0][0]
+    assert row == (255, 255, 0, 255), row
     print("ok    icl4")
 
 
