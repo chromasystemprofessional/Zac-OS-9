@@ -1,3 +1,15 @@
+zacos9 (1.18.59) trixie; urgency=medium
+
+  * Appearance now draws Mac OS 9 themes' standard icons from the System
+    Folder's System Resources file, through the standard Mac 256- and
+    16-colour tables. Apple Platinum's hard disk, Apple menu and Trash
+    match Mac OS 9 again, and folders and documents use the real icon
+    suites. Open Appearance once to rebuild an installed theme. This
+    release also includes the latest HyperCard 2.4 workspace and ZacCard
+    0.4.1.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 08 Dec 2026 15:22:12 -0500
+
 zacos9 (1.18.58) trixie; urgency=medium
 
   * LibreOffice, Inkscape (the Illustrator 9 workspace) and GIMP (the
