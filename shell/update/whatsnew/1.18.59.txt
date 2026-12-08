@@ -1,0 +1,11 @@
+ZacOS 9 1.18.59 fixes the standard icons in Mac OS 9 themes.
+
+Appearance now reads the System Folder's System Resources file, the icon
+suites Mac OS 9 actually draws, and decodes them through the standard Mac
+256- and 16-colour tables. Apple Platinum's hard disk is the 3D drive
+again, the Apple menu has its proper rainbow stripes, and folders,
+documents and the Trash use the real Mac OS 9 art. Open Appearance once
+to rebuild an installed theme, or re-import it.
+
+This release also includes the latest HyperCard 2.4 workspace and
+ZacCard 0.4.1, as in 1.18.58.

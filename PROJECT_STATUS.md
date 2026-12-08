@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-07. Latest release: **1.18.58**
+Updated: 2026-12-08. Latest release: **1.18.59**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -54,8 +54,9 @@ This page is what's true now and what's next. What changed and when is in
   icons and kind names), and the Game Player extra (in ZacOS Extras) runs them
   through RetroArch, mednafen and mupen64plus.
 - **1.5 to 1.7 add Mac OS 9 theming.** The Theme Installer builds a theme from
-  your own Mac OS 9 System Folder (Apple menu icon, window chrome, desktop
-  picture, alert sounds, fonts), a theme file dropped on the System Folder
+  your own Mac OS 9 System Folder (Apple menu and standard desktop icons from
+  System Resources, window chrome, desktop picture, alert sounds, fonts), a
+  theme file dropped on the System Folder
   files itself into Appearance ▸ Theme Files, and the Appearance panel wears
   Mac OS 9's six tabs with a gallery of previews. A one-time What's New window
   explains the drop after an update.

@@ -113,6 +113,7 @@ install_data(
   'whatsnew/1.18.56.txt',
   'whatsnew/1.18.57.txt',
   'whatsnew/1.18.58.txt',
+  'whatsnew/1.18.59.txt',
   install_dir: get_option('datadir') / 'zacos9' / 'whatsnew')
 
 executable('zacos9-update',
