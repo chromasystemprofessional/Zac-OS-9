@@ -1,3 +1,15 @@
+zacos9 (1.18.60) trixie; urgency=medium
+
+  * Hi-Tech's window frame no longer repeats a corner: the theme's Document
+    Window Corners art supplies the caps, its middle tiles the bottom edge,
+    and the vertical sides use the theme's strips. The theme extractor now
+    finds the full System Folder's Fonts, Desktop Pictures and Sound Sets
+    even when the System file is kept separately, uses the Finder's desktop
+    drive icon, and no longer aborts without Pillow. About This Computer
+    and Thanks and Credits now credit Lucas Guimarães (G3Pix) for Netzac.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 08 Dec 2026 17:00:05 -0500
+
 zacos9 (1.18.59) trixie; urgency=medium
 
   * Appearance now draws Mac OS 9 themes' standard icons from the System
