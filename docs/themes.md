@@ -246,10 +246,14 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   System Folder's **System Resources** file supplies the icon suites
   Mac OS 9 actually draws; the System and Finder files fill the kinds it
   lacks: folder, the System Folder, trash empty and full, document, hard
-  disk, network disk, disk image and the caution sign. The Sniffer and
-  the alert box use them while the theme is active; every other icon
-  keeps ZacOS's own art. Custom folders (System Folder, Applications,
-  Home, Control Panels and the System Folder's emblem folders) keep
+  disk, network disk, disk image and the caution sign. The desktop's
+  hard disk is the Finder's own drive icon (family 29010, the drive
+  Mac OS 9 draws on the desktop), not the System's flat generic disk;
+  a theme's own hard-disk art still wins, and the generic icon is the
+  fallback. The Sniffer and the alert box use them while the theme is
+  active; every other icon keeps ZacOS's own art. Custom folders
+  (System Folder, Applications, Home, Control Panels and the System
+  Folder's emblem folders) keep
   their built-in center symbols, drawn over the theme's folder shape.
   8-bit and 4-bit Mac icons index the standard 256- and 16-colour system
   tables, which survive in no resource fork; the extractor generates the
@@ -327,7 +331,14 @@ in `~/Classic`, and reads a copy whose fork is kept as `System/rsrc` by Old
 Dog's Unix volume. It reads the Apple menu icon, the busy pointers, the
 alert sounds, the desktop pictures and the fonts from it; without one, the
 theme still installs but keeps ZacOS's Apple, pointers, sounds and fonts,
-and takes no desktop picture. It also copies every sound set from
+and takes no desktop picture. When an older install keeps the bare System
+file in `~/Classic/System`, the Fonts, Desktop Pictures and Sound Sets are
+still taken from the full `~/Classic/System Folder`, so the theme gets its
+views font and scaled window fonts rather than only the System file's
+built-in strikes. If Pillow is not installed, the TrueType-derived
+`theme-*.pfont` files are skipped (the bitmap `views.pfont`/`system.pfont`
+and the installed `.ttf` faces still work) instead of failing the import.
+It also copies every sound set from
 `Appearance/Sound Sets` (or `Appearance add-ons/Sound Sets`) into Sound
 Themes, taking the set's resource fork from a `.rsrc/NAME` companion,
 `NAME/rsrc` or an AppleDouble `._` file so its sounds survive the copy.

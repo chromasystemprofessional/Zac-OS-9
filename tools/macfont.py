@@ -151,7 +151,10 @@ def pfont_from_sfnt(name, size, sfnt):
     pixel, the baseline at the font's ascent. Codes 32-126 and 128-255 (Mac
     Roman) become glyphs; an advance wider than 32 pixels is skipped."""
     import io
-    from PIL import Image, ImageDraw, ImageFont
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError as e:
+        raise ValueError("Pillow is needed to rasterise TrueType fonts: %s" % e)
 
     font = ImageFont.truetype(io.BytesIO(sfnt), size, layout_engine=ImageFont.Layout.BASIC)
     ascent, descent = font.getmetrics()
@@ -379,7 +382,10 @@ def rasterize_pfont(ttf_path, pixel_size):
     Covers printable Latin-1 plus typographic punctuation the face has;
     anything else falls back per glyph at draw time. Returns the file
     text, or raises ValueError."""
-    from PIL import ImageFont
+    try:
+        from PIL import ImageFont
+    except ImportError as e:
+        raise ValueError("Pillow is needed to rasterise TrueType fonts: %s" % e)
     try:
         font = ImageFont.truetype(ttf_path, pixel_size, layout_engine=ImageFont.Layout.BASIC)
     except (IOError, OSError) as e:
