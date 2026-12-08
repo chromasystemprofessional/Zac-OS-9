@@ -32,8 +32,9 @@ file browser), the menu bar and every control panel were written for ZacOS 9,
 so everything looks and behaves the same way, down to the scroll arrows.
 
 > **Thank you.** Felix Ding posted ZacOS 9 to Hacker News, Liam Proven wrote
-> about it in The Register, and Irontooth1 and many others filed the reports
-> that shaped it. [The full list is in THANKS.md.](THANKS.md)
+> about it in The Register, Irontooth1 and many others filed the reports
+> that shaped it, and Lucas Guimarães built Netzac, the browser in Software ▸
+> Extras. [The full list is in THANKS.md.](THANKS.md)
 
 ## Mac OS 9 themes
 
@@ -102,8 +103,10 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
   catalog, so extras can be added or removed without a ZacOS release.
   **ZacCard**, a HyperCard stack editor, is offered there; the Illustrator 9
   workspace is no longer listed because Classic Applications installs it.
-- **Netzac**, a Navigator 4.0-style web browser, is offered in Software's
-  Extras and adds a **Browse the Web** alias to the Desktop.
+- **Netzac**, a Navigator 4.0-style web browser by
+  **[Lucas Guimarães](https://github.com/guimaraeslucas)** (G3Pix), is
+  offered in Software's Extras and adds a **Browse the Web** alias to the
+  Desktop.
 - **The desktop is now packaged for other distributions.** `zacos9-session`
   installs the desktop alone, `zacos9-greeter` the greetd login window, and
   `zacos9` the full system integration. Software Update installs the whole
@@ -175,7 +178,7 @@ issue template.
   <tr>
     <td><b>Thousands of programs</b>, from Debian's archive and Flathub, plus the
       ZacOS Extras: Steam, Game Player, Hue Lights, Turntable, Phone and
-      Netzac. They wear the Platinum look too.</td>
+      Netzac by Lucas Guimarães. They wear the Platinum look too.</td>
     <td><b>About This Computer</b> says which version you run, and Software
       Update (Zac menu ▸ Fetch Updates) installs new ZacOS releases, Debian's
       security fixes and the extras together.</td>
@@ -274,6 +277,12 @@ it in The Register; Irontooth1, shiroankuroan, nanocodium, uityyy, Sad-Anon,
 Sobserius, jploudre and Felix filed the issue reports that shaped many of the
 fixes above. Thank you, too, to everyone who forked, downloaded and tested
 it.
+
+**Netzac**, the Navigator 4-style browser in Software ▸ Extras, is built by
+**[Lucas Guimarães](https://github.com/guimaraeslucas)** (G3Pix) in
+[his own repository](https://github.com/guimaraeslucas/netzac). ZacOS 9
+packages his browser, and its About box carries his credit. Thank you,
+Lucas.
 
 [The full list, with issue numbers, is in THANKS.md.](THANKS.md) If your name
 is there and you would rather it were not, open an issue and I will remove it.
