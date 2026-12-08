@@ -197,7 +197,9 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   the bar. A short tiled pattern is repeated to the 22 px row instead of
   stretched, keeping its pinstripe pitch. RTL and tab variants are
   ignored; named left and right frame strips become the document edge
-  skins, and a named bottom-corner group supplies the bottom edge. The
+  skins, and a named bottom-corner group supplies the bottom edge. Hi-Tech's
+  `Document Window Corners` picture is split into its two caps and the
+  middle tile, so its corner is not repeated along the edge. The
   extractor writes the active rails; an inactive window reuses that art
   unless the bundle names its own `document-…-inactive` skin. The
   bottom-right grow box comes from `pxm#` 450 (`GrowBoxRight`) or, for

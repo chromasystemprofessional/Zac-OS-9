@@ -1527,6 +1527,43 @@ def test_frame_pxm_bottom_rail():
     print("ok    a pxm# bottom rail fills the themed window's bottom")
 
 
+def test_frame_corners_are_caps_not_rails():
+    # Hi-Tech draws a "Document Window Corners" pxm# beside the plut/ppat
+    # edge strips. The picture is the bottom-left/right corner art, not a
+    # tile: using it as the rail repeated a corner along the bottom and
+    # right edges. The strip fills the rail; the picture becomes the caps.
+    pxm = {7565: [_pxm_edged(16, 12)]}
+    ppats = [(9001, _ppat_body_wide(16, 8)), (9002, _ppat_body_wide(8, 16))]
+    plut = {387: _plut_body({0: (9001, (255, 255, 255)),
+                             1: (9002, (255, 255, 255))})}
+    names = {7565: "Document Window Corners"}
+    coords = [
+        (0, 6, -1, 0, 0, 0),  # 1: top + 6
+        (0, 6, -2, 0, 0, 0),  # 2: left + 6
+        (0, 6, -3, 0, 0, 0),  # 3: bottom + 6
+        (0, 7, -4, 0, 0, 0),  # 4: right + 7 (corner art)
+        (0, 6, -4, 0, 0, 0),  # 5: right + 6 (edge strip)
+    ]
+    layo = {128: _layo_resource(coords, [
+        (0, 0, 0, (-3, -4, 3, 4), b"pxm#", 7565, 4, 0),
+        (0, 0, 0, (-1, -4, -3, 5), b"plut", -1, 1, 0),
+        (0, 0, 0, (-3, 2, 3, -2), b"pxm#", 7565, 3, 0),
+        (0, 0, 0, (-3, -2, 3, -4), b"plut", -2, 1, 0),
+    ])}
+    out = tempfile.mkdtemp() + "/theme"
+    keys = tool.write_theme_chrome("Corners", pxm, ppats, out, [], layo,
+        plut, names)
+    assert keys.get("frame-right") == "6", keys
+    assert keys.get("frame-bottom") == "6", keys
+    assert _png_size(os.path.join(out, "chrome", "document-right.png")) == (6, 1)
+    # The 16 px corner picture is 6 px left cap + 4 px bottom fill +
+    # 6 px right cap; only the 4 px middle may tile.
+    assert _png_size(os.path.join(out, "chrome", "document-bottom.png")) == (4, 6)
+    assert _png_size(os.path.join(out, "chrome", "document-left-cap.png")) == (6, 6)
+    assert _png_size(os.path.join(out, "chrome", "document-right-cap.png")) == (6, 6)
+    print("ok    corner art becomes the frame caps, not the tiled rail")
+
+
 def test_small_grow_box():
     # System 7 does not list its grow box in layo 128/129. Its right-hand
     # corner art is pxm# 458 "SmallGrowBoxRight", with an active and an
@@ -1856,6 +1893,7 @@ test_bar_tiles_fit_window()
 test_frame_left_rail()
 test_frame_rails_trim_clear_outer_edge()
 test_frame_pxm_bottom_rail()
+test_frame_corners_are_caps_not_rails()
 test_small_grow_box()
 
 

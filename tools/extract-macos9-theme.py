@@ -2464,7 +2464,14 @@ def write_theme_chrome(name, pxm, ppats, out, cluts=(), layo=None, plut=None, px
 			and tiled it in both directions, which turned the strip into
 			a checker. Take the strip's cross-section (one column of the
 			pattern, one pixel per thickness) and repeat it along the
-			edge."""
+			edge.
+
+			A theme can also draw a "Document Window Corners" picture
+			(a pxm# named for corners) beside the strip. That is the
+			corner cap, not a tile: using it as the rail repeats its
+			corner/bevel along the whole edge (Hi-Tech). Prefer the
+			plut/ppat strip for the rail and keep the picture's bottom
+			left and right pieces as document-left-cap/right-cap."""
 			body = (layo or {}).get(lid)
 			if not body:
 				return
@@ -2476,7 +2483,7 @@ def write_theme_chrome(name, pxm, ppats, out, cluts=(), layo=None, plut=None, px
 					(True, "document-right", "frame-right", -4, "right"),
 					(True, "document-left", "frame-left", -2, "left"),
 					(False, "document-bottom", "frame-bottom", -3, "bottom")):
-				found = None
+				candidates = []
 				for item in items:
 					if item["type"] not in (b"plut", b"ppat", b"pxm#"):
 						continue
@@ -2492,8 +2499,69 @@ def write_theme_chrome(name, pxm, ppats, out, cluts=(), layo=None, plut=None, px
 							continue
 						thickness = layo_coord(bottom, coords) - layo_coord(top, coords)
 					if 1 <= thickness <= (8 if vertical else 32):
-						found = (item, thickness)
-						break
+						name = (pxm_names or {}).get(item["id"] & 0xFFFF, "").lower() \
+							if item["type"] == b"pxm#" else ""
+						candidates.append((item, thickness, name))
+				brushes = [c for c in candidates if c[0]["type"] in (b"plut", b"ppat")]
+				# Hi-Tech's "Document Window Corners" is one picture with
+				# both bottom corners and the fill between them. Gizmo's
+				# "Doc Win Bottom Corners" is a different three-piece
+				# record handled by save_frame_bottom(); leave that path
+				# alone by asking for the full window-corner name.
+				corners = [c for c in candidates
+					if c[0]["type"] == b"pxm#" and "window corner" in c[2]]
+				if brushes and corners:
+					if not vertical:
+						# The named corner picture is the bottom edge's
+						# cap-and-fill art. Its ends are the caps; the
+						# middle tiles between them. Using the whole
+						# picture as the rail repeated a corner along the
+						# bottom (Hi-Tech). The vertical sides use the
+						# plut/ppat strip instead.
+						cap_item = corners[0][0]
+						bodies = pxm.get(cap_item["id"] & 0xFFFF)
+						if bodies:
+							try:
+								cap_rows = decode_pxm(bodies[0], cap_item["index"], clut_map)
+							except (ValueError, IndexError, struct.error):
+								cap_rows = None
+							if cap_rows and len(cap_rows) >= thickness:
+								cap_rows = cap_rows[-thickness:]
+								left_w = int(keys.get("frame-left", str(thickness)))
+								right_w = int(keys.get("frame-right", str(thickness)))
+								if len(cap_rows[0]) > left_w + right_w:
+									for cap_item, _cap_thickness, _cap_name in corners:
+										bodies = pxm.get(cap_item["id"] & 0xFFFF)
+										if not bodies:
+											continue
+										try:
+											cap = decode_pxm(bodies[0],
+												cap_item["index"], clut_map)
+										except (ValueError, IndexError, struct.error):
+											continue
+										if len(cap) < thickness:
+											continue
+										cap = cap[-thickness:]
+										right_side = cap_item["rect"][1] == -4
+										if right_side:
+											cap = [row[-right_w:] for row in cap]
+											cap_key = "document-right-cap"
+										else:
+											cap = [row[:left_w] for row in cap]
+											cap_key = "document-left-cap"
+										if cap and not os.path.exists(
+												os.path.join(chrome_dir, cap_key + ".png")):
+											save_tile(cap_key, cap)
+									mid = [row[left_w:len(row) - right_w] for row in cap_rows]
+									if mid and mid[0]:
+										save_tile(tile_key, mid)
+										keys[key] = str(len(mid))
+										continue
+					found = (brushes[0][0], brushes[0][1])
+				elif candidates:
+					found = (candidates[0][0], candidates[0][1])
+				else:
+					found = None
 				if not found:
 					continue
 				item, thickness = found
