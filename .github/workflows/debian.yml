@@ -194,7 +194,7 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: "ZacOS 9 ${{ github.ref_name }}"
           body_path: release-notes.txt
-          overwrite: true
+          overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
