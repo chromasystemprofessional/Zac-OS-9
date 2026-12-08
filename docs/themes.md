@@ -68,14 +68,14 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   double-lower-right) and `scroll-bar-thumb` (normal or proportional). The raw `scen` resources are kept under
   `theme/` for later decoding of scroll-bar geometry.
 - `menu-icon.png` — 20×15, replaces the Zac menu icon: Mac OS 9's Apple
-  menu icon when the user's System file supplied one, else the theme
-  file's own icon.
-- `apple-menu.png` — 16×16, the System file's menu-bar Apple icon
-  (`ics8`/`ics4` id -16386), decoded when the user's own Mac OS 9 System
-  file is present (single-file mode reads it from the System file above
-  the theme file, else `~/Classic`); kept separate so a theme can use it
-  explicitly. The menubar shows it centred in the logo slot while the theme
-  is active, falling back to `menu-icon.png`.
+  menu icon when the user's System Resources or System file supplied one,
+  else the theme file's own icon.
+- `apple-menu.png` — 16×16, the menu-bar Apple icon (`ics` id -16386),
+  decoded when the user's own Mac OS 9 System Folder is present
+  (single-file mode reads it from System Resources or the System file
+  above the theme file, else `~/Classic`); kept separate so a theme can
+  use it explicitly. The menubar shows it centred in the logo slot while
+  the theme is active, falling back to `menu-icon.png`.
 - `file-icon.png` — 32x32, the theme file's own Finder icon (family 1024)
   where it has one; the Sniffer stamps it onto the dropped file.
 - `index.theme` and `cursors/` — the pointers as Xcursor themes, each
@@ -236,24 +236,26 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   list, so a theme's set appears once, in Sound Sets. Theme `snd`s without
   an event identity stay in `sounds/` as alert sounds.
 - `icons/<kind>-32.png` and `icons/<kind>-16.png` — the desktop's icons,
-  decoded at both sizes against the user's System palette, through one
-  resolver: the theme's icon suite (`icns`) first, then the colour family
-  (`icl8`/`ics8`), then 4-bit, each with its 1-bit mask; the Apple menu
-  icon uses the same order. A theme
-  file's own art wins where it supplies a family (Kaleidoscope schemes
-  draw against the palette they display through), and the System and
-  Finder files fill the kinds it lacks: folder, the System Folder,
-  trash empty and full, document, hard disk, network disk, disk
-  image and the caution sign. The Sniffer and
+  decoded at both sizes through one resolver: the theme's icon suite
+  (`icns`) first, then the colour family (`icl8`/`ics8`), then 4-bit,
+  each with its 1-bit mask; the Apple menu icon uses the same order. A
+  theme file's own art wins where it supplies a family (Kaleidoscope
+  schemes draw against the palette they display through), and the
+  System Folder's **System Resources** file supplies the icon suites
+  Mac OS 9 actually draws; the System and Finder files fill the kinds it
+  lacks: folder, the System Folder, trash empty and full, document, hard
+  disk, network disk, disk image and the caution sign. The Sniffer and
   the alert box use them while the theme is active; every other icon
   keeps ZacOS's own art. Custom folders (System Folder, Applications,
   Home, Control Panels and the System Folder's emblem folders) keep
   their built-in center symbols, drawn over the theme's folder shape.
-  8-bit Mac icons index the ROM's default palette,
-  which survives in no resource fork: entries checked pixel-against-pixel
-  with a running Mac OS 9 are corrected in the extractor
-  (`CALIBRATED_SYSTEM_COLORS` in `tools/macicons.py`). The raw resources
-  stay under `icons/` (`<type>_<id>.bin`) for reference.
+  8-bit and 4-bit Mac icons index the standard 256- and 16-colour system
+  tables, which survive in no resource fork; the extractor generates the
+  same tables as `shell/files/macicons.cpp` rather than reading the
+  nearby `clut` resources, whose colours belong to the theme's chrome
+  (reading an icon through one turns the Apple menu's stripes olive and
+  the hard disk blank). The raw resources stay under `icons/`
+  (`<type>_<id>.bin`) for reference.
 - `cursors/<name>-16.png` and `cursors/cursors.json` — the pointer
   shapes decoded from the user's own System and Finder files (I-beam,
   crosshair, move, watch, two hands), 16x16 with hot spots recorded in
@@ -296,18 +298,20 @@ has artwork of its own and imports normally.
 **Apple Platinum…** (or `zacos9-themeinstaller --platinum`) builds a theme
 named Apple Platinum from the System Folder: Silver Coat's built-in Platinum
 chrome and the Pewter desktop, with the user's own Apple menu icon, desktop
-icons, pointers, alert sounds and fonts. It reads the System and Finder
-**resource** forks (`.rsrc/System`, `.rsrc/Finder`, not the data forks a
-Netatalk/Old Dog copy also has), copying them out of Old Dog's disk image
-when the folder's forks are missing. The Mac OS 9 system font (Charcoal)
+icons, pointers, alert sounds and fonts. It reads the **resource** forks of
+System Resources, System and Finder (`.rsrc/System Resources`,
+`.rsrc/System`, `.rsrc/Finder`, not the data forks a Netatalk/Old Dog copy
+also has), copying them out of Old Dog's disk image when the folder's forks
+are missing. The Mac OS 9 system font (Charcoal)
 becomes the program font, and the interface's `.pfont`s come from it too;
 log out and back in to give the menu bar and open programs the new fonts.
 Nothing from Apple ships: the theme is built on the user's own machine from
 their own System Folder.
 
 **Resource forks.** Old Dog is only needed for the parts that live in resource
-forks: the theme's own artwork, and the System Folder's Apple menu icon,
-desktop pictures, sounds and fonts. A theme file whose resource fork survived
+forks: the theme's own artwork, and the System Folder's Apple menu and
+standard desktop icons (System Resources), desktop pictures, sounds and
+fonts. A theme file whose resource fork survived
 (a `.rsrc` or AppleDouble `._` companion, or a theme dropped from the Mac disk
 image) imports without Old Dog. A plain `cp -r` to an ext4 disk drops the
 fork, leaving only the data fork; the installer then says the file has no Mac
