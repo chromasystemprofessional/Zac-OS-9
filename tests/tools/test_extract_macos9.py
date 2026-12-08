@@ -132,8 +132,11 @@ def test_sound_set_from_theme_file():
         with open(path, "wb") as f:
             f.write(fork)
         out = os.path.join(src, "out")
+        env = dict(os.environ)
+        env["HOME"] = src
+        env.pop("ZACOS9_CLASSIC_DIR", None)
         r = subprocess.run([sys.executable, sys.argv[1], "--file", path,
-                            "--output", out, "--name", "Scheme"],
+                            "--output", out, "--name", "Scheme"], env=env,
                            capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
         with open(os.path.join(out, "soundset", "theme.json")) as f:
@@ -338,10 +341,10 @@ def test_apple_menu():
 def test_standard_icon_ids():
     # Apple's Icons.h: kGenericHardDiskIconResource -3995 and
     # kGenericFileServerIconResource -3972. -3970 is the Suitcase.
-    # Finder family 400 is the desktop printer; the disk is -3995. Its
-    # 4-bit small member is decoded on the 16-grey table.
+    # -3995 is only the flat generic disk; the Finder's desktop drive is
+    # family 29010 and wins when the theme supplies no disk art.
     kinds = {kind: rid for kind, _rtype, rid in tool.THEME_ICON_MAP}
-    assert kinds["disk"] == -3995, "the hard disk is Apple's generic icon"
+    assert kinds["disk"] == -3995, "the theme's own hard disk is -3995"
     assert kinds["network-disk"] == -3972, "the file server is Apple's standard icon"
     print("ok    hard disk and file server use Apple's standard icon ids")
 
@@ -890,6 +893,58 @@ def test_pattern_chrome_approximates():
     assert conf2.get("title-base") == "FF0000", conf2
     assert conf2.get("frame-face") == "00FF00", conf2
     print("ok    desktop tile approximates missing chrome, flags win")
+
+
+def test_fonts_dir_follows_system_folder():
+    # Older installs keep a bare System file in ~/Classic/System while the
+    # Fonts folder is in ~/Classic/System Folder. The extractor must find
+    # it there instead of leaving the theme without its own faces.
+    old_home = os.environ.get("HOME")
+    root = tempfile.mkdtemp()
+    os.environ["HOME"] = root
+    try:
+        os.makedirs(os.path.join(root, "Classic", "System"))
+        os.makedirs(os.path.join(root, "Classic", "System Folder", "Fonts"))
+        system = os.path.join(root, "Classic", "System", "._System")
+        with open(system, "wb") as f:
+            f.write(b"\x00" * 16)
+        fonts = tool.fonts_dir_for(system)
+        assert fonts == os.path.join(root, "Classic", "System Folder", "Fonts"), fonts
+    finally:
+        if old_home is None:
+            os.environ.pop("HOME", None)
+        else:
+            os.environ["HOME"] = old_home
+    print("ok    a bare System file still finds the System Folder's Fonts")
+
+
+def test_file_mode_uses_explicit_fonts_without_pillow():
+    # --fonts feeds both the installable faces and the scaled pfonts. A
+    # missing Pillow must skip rasterising, not abort the import and leave
+    # a half-written bundle. The TTF still installs either way.
+    root = tempfile.mkdtemp()
+    fonts = os.path.join(root, "Fonts")
+    os.makedirs(os.path.join(fonts, ".rsrc"))
+    with open(os.path.join(fonts, ".rsrc", "Charcoal"), "wb") as f:
+        f.write(build_resource_fork([(b"sfnt", 1, _sfnt_resource("Charcoal", "Regular"))]))
+    scen = build_scen([
+        (b"lgsf", bytes((8,)) + b"Charcoal"),
+        (b"vfnt", bytes((6,)) + b"Geneva"),
+        (b"vfsz", struct.pack(">h", 10)),
+    ])
+    theme = build_resource_fork([(b"scen", 2000, scen), (b"icl8", 1024, b"\x00" * 1024)])
+    theme_path = os.path.join(root, "Theme")
+    with open(theme_path, "wb") as f:
+        f.write(theme)
+    out = os.path.join(root, "out")
+    r = subprocess.run([sys.executable, sys.argv[1], "--file", theme_path,
+                        "--output", out, "--name", "T", "--fonts", fonts],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert os.path.isfile(os.path.join(out, "theme.conf")), "the bundle is completed"
+    assert os.path.isfile(os.path.join(out, "fonts", "Charcoal.ttf")), \
+        "the explicitly named Fonts folder is collected"
+    print("ok    --fonts is collected and a missing Pillow does not abort")
 
 
 def test_theme_system_folder():
@@ -1883,6 +1938,8 @@ test_theme_own_icons_win()
 test_write_unique_reuses_identical()
 test_auto_colours_need_true_gray()
 test_pattern_chrome_approximates()
+test_fonts_dir_follows_system_folder()
+test_file_mode_uses_explicit_fonts_without_pillow()
 test_theme_system_folder()
 test_system_resources_icons_win()
 test_file_icon_decodes()
@@ -1989,12 +2046,31 @@ def test_theme_icons_scale_and_clear_stale():
     tool.write_theme_icons({}, [(9, palette)], out)
     assert not os.path.exists(stale), "a stale icon is removed when the source lacks it"
     assert not os.path.exists(os.path.join(icons, "disk-16.png"))
-    tool.write_theme_icons({(b"ics4", -3995): [bytes([1]) * 128],
-                            (b"ics#", -3995): [b"\xff" * 64]}, [(9, palette)], out)
+    # The Finder's desktop drive (29010) is the Mac OS 9 hard disk. The
+    # System's -3995 16px generic disk only fills in when it is absent.
+    tool.write_theme_icons({
+        (b"icl8", 29010): [bytes([1]) * 1024],
+        (b"ics8", 29010): [bytes([2]) * 256],
+        (b"ics4", -3995): [bytes([3]) * 128],
+    }, [(9, palette)], out)
     assert _png_size(os.path.join(icons, "disk-16.png")) == (16, 16)
     assert _png_size(os.path.join(icons, "disk-32.png")) == (32, 32), \
-        "the System's small hard disk scales to the desktop"
-    print("ok    the System file's 16px hard disk fills both sizes and stale icons clear")
+        "the Finder's desktop drive fills the disk kind"
+    assert _png_pixels(os.path.join(icons, "disk-32.png"))[1:4] == bytes((255, 255, 204)), \
+        "the desktop drive, not the flat generic disk, is used"
+    # A theme's own -3995 art still wins over the Finder's drive.
+    tool.write_theme_icons({
+        (b"icl4", -3995): [bytes([0x33]) * 512],
+        (b"icl8", 29010): [bytes([1]) * 1024],
+    }, [(9, palette)], out, theme_keys={(b"icl4", -3995)})
+    assert _png_pixels(os.path.join(icons, "disk-32.png"))[1:4] == bytes((221, 0, 0)), \
+        "the theme's own hard disk art wins"
+    # Without the Finder family, the System's 16px disk still scales up.
+    tool.write_theme_icons({(b"ics4", -3995): [bytes([1]) * 128],
+                            (b"ics#", -3995): [b"\xff" * 64]}, [(9, palette)], out)
+    assert _png_size(os.path.join(icons, "disk-32.png")) == (32, 32), \
+        "the System's small hard disk is the fallback"
+    print("ok    the Finder's drive fills the hard disk; the System icon is the fallback")
 
 
 def test_resource_map_bounds():

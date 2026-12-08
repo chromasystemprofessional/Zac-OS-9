@@ -488,6 +488,48 @@ with open(os.path.join(config3, "zacos9", "desktop.conf")) as f:
     assert "font-family=Charcoal" in f.read(), "program font applies at install"
 print("ok    imported fonts install and the program font applies")
 
+# 3a. An older layout splits the System file (~/Classic/System/._System)
+# from the full System Folder's Fonts. The theme must still get the
+# program font and the views font from the full folder.
+root3a = tempfile.mkdtemp()
+os.makedirs(os.path.join(root3a, "Classic", "System"))
+with open(os.path.join(root3a, "Classic", "System", "._System"), "wb") as f:
+    f.write(build_fork([(b"ics8", -16386, b"\x07" * 256),
+                        (b"ics#", -16386, b"\x00" * 64)]))
+fonts3a = os.path.join(root3a, "Classic", "System Folder", "Fonts")
+os.makedirs(fonts3a)
+with open(os.path.join(fonts3a, "Charcoal"), "wb") as f:
+    f.write(build_fork([(b"sfnt", 1, build_sfnt("Charcoal", "Regular"))]))
+themedir3a = os.path.join(root3a, "Classic", "System Folder", "Appearance", "Theme Files")
+os.makedirs(themedir3a)
+scen3a = build_scen([
+    (b"name", b"\x0aSplit Font"),
+    (b"lgsf", b"\x08Charcoal"),
+    (b"vfnt", b"\x06Geneva"),
+    (b"vfsz", struct.pack(">h", 10)),
+])
+theme3a = os.path.join(themedir3a, "Split Font")
+with open(theme3a, "wb") as f:
+    f.write(build_fork([(b"icl8", 1024, b"\x00" * 1024),
+                        (b"ICN#", 1024, b"\xff" * 256),
+                        (b"scen", 2000, scen3a)]))
+env3a = dict(os.environ)
+config3a = tempfile.mkdtemp()
+data3a = tempfile.mkdtemp()
+env3a["HOME"] = root3a
+env3a["XDG_CONFIG_HOME"] = config3a
+env3a["XDG_DATA_HOME"] = data3a
+env3a["QT_QPA_PLATFORM"] = "offscreen"
+r = subprocess.run([binary, "--file", theme3a], env=env3a,
+                   capture_output=True, text=True, timeout=120)
+assert r.returncode == 0, r.stderr
+bundle3a = os.path.join(config3a, "zacos9", "themes", "Split Font")
+assert os.path.isfile(os.path.join(bundle3a, "fonts", "Charcoal.ttf")), \
+    "a bare System file still uses the full System Folder's Fonts"
+with open(os.path.join(bundle3a, "theme.conf")) as f:
+    assert "views-font-size=10" in f.read(), "the theme's own views size is kept"
+print("ok    split System file and System Folder still supply the fonts")
+
 # 3b. A theme file inside Theme Files keeps its preset next to itself.
 import shutil as _shutil
 inner = os.path.join(data3, "zacos9", "appearance", "Theme Files", "Aqua")

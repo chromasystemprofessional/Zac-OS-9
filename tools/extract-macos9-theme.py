@@ -133,9 +133,10 @@ THEME_ICON_MAP = [
     ("trash-empty", b"icl8", -3993),
     ("trash-full", b"icl8", -3984),
     ("document", b"icl8", -4000),
-    # Apple's generic hard disk. Finder 400 is the desktop printer; a
-    # theme without its own -3995 art uses this System icon, whose 4-bit
-    # small member needs the 16-grey table.
+    # Apple's generic hard disk. Finder 400 is the desktop printer; the
+    # Finder's own desktop drive is family 29010, used when the theme
+    # supplies no -3995 art of its own. The System's -3995 is only the
+    # flat generic disk (and, on Old Dog's System file, 16px only).
     ("disk", b"icl8", -3995),
     ("network-disk", b"icl8", -3972),
     ("disk-image", b"icl8", -3998),
@@ -174,7 +175,10 @@ THEME_ICON_IDS = frozenset(
     [(b"icns", rid) for _kind, _rtype, rid in THEME_ICON_MAP] +
     [(b"ics8", rid) for _kind, _rtype, rid in THEME_ICON_MAP] +
     [(b"ics4", rid) for _kind, _rtype, rid in THEME_ICON_MAP] +
-    [(b"ics#", rid) for _kind, _rtype, rid in THEME_ICON_MAP]
+    [(b"ics#", rid) for _kind, _rtype, rid in THEME_ICON_MAP] +
+    # The Finder's desktop drive family (hard disk 29010, floppy 29011,
+    # CD 29012, locked 29013), not in THEME_ICON_MAP.
+    [(t, 29010) for t in (b"icl8", b"icl4", b"icns", b"ics8", b"ics4", b"ics#", b"ICN#")]
 )
 
 
@@ -299,17 +303,29 @@ def write_theme_icons(theme_icons, cluts, out, theme_keys=frozenset(), theme_clu
 			except FileNotFoundError:
 				pass
 	for kind, _rtype, rid in THEME_ICON_MAP:
-		big = decode_standard_icon(theme_icons, sys_palette, rid, 32)
+		use = rid
+		if kind == "disk":
+			# A theme's own hard disk art (family -3995) wins. Without
+			# it, use the Finder's desktop drive family 29010: the 3D
+			# drive Mac OS 9 shows on the desktop, not the desktop
+			# printer (400) or the flat pop-up icon (-3995).
+			theme_disk = any((t, rid) in theme_keys for t in
+				(b"icns", b"icl8", b"icl4", b"ics8", b"ics4", b"ics#"))
+			finder_disk = any((t, 29010) in theme_icons for t in
+				(b"icns", b"icl8", b"icl4", b"ics8", b"ics4", b"ics#"))
+			if not theme_disk and finder_disk:
+				use = 29010
+		big = decode_standard_icon(theme_icons, sys_palette, use, 32)
 		if big is None and kind == "disk":
 			# Older System files supply only the 16px generic hard disk;
 			# give it the desktop's 32px size from that small art.
-			small = decode_standard_icon(theme_icons, sys_palette, rid, 16)
+			small = decode_standard_icon(theme_icons, sys_palette, use, 16)
 			if small is not None:
 				big = pngwrite.nearest_scale(small, 16, 16, 32, 32)
 		if big is None:
 			continue
 		pngwrite.write_png(os.path.join(icons_dir, kind + "-32.png"), 32, 32, big)
-		small = decode_standard_icon(theme_icons, sys_palette, rid, 16)
+		small = decode_standard_icon(theme_icons, sys_palette, use, 16)
 		if small is None:
 			small = pngwrite.nearest_scale(big, 32, 32, 16, 16)
 		pngwrite.write_png(os.path.join(icons_dir, kind + "-16.png"), 16, 16, small)
@@ -842,12 +858,28 @@ def find_mac_file(fork_path, name):
 
 
 def fonts_dir_for(system_fork):
-	"""The System Folder's Fonts folder next to a System fork, or None."""
+	"""The System Folder's Fonts folder, or None.
+
+	First beside the System fork; older installs keep a bare System file in
+	~/Classic/System while the Fonts folder sits in ~/Classic/System Folder,
+	so the usual System Folder roots are searched as well."""
 	d = os.path.dirname(os.path.abspath(system_fork))
 	if os.path.basename(d) == ".rsrc" or os.path.basename(system_fork) == "rsrc":
 		d = os.path.dirname(d)
-	candidate = os.path.join(d, "Fonts")
-	return candidate if os.path.isdir(candidate) else None
+	home = os.path.expanduser("~")
+	classic = os.environ.get("ZACOS9_CLASSIC_DIR") or os.path.join(home, "Classic")
+	roots = [d, os.path.join(classic, "System Folder"),
+		os.path.join(home, "System Folder"),
+		os.path.join(classic, "System"), classic]
+	seen = set()
+	for root in roots:
+		candidate = os.path.join(root, "Fonts")
+		if candidate in seen:
+			continue
+		seen.add(candidate)
+		if os.path.isdir(candidate):
+			return candidate
+	return None
 
 
 def collect_fonts_dir(fonts_dir, assets):
@@ -3862,9 +3894,17 @@ def main():
 			system = args.system or find_mac_file(filepath, "System")
 			if system:
 				collect_helper_fork(system, cluts, apple_menu, theme_icons, cursors)
-				fonts = fonts_dir_for(system)
-				if fonts:
-					collect_fonts_dir(fonts, assets)
+				# The discovered System file also supplies the 1x
+				# pointers and alert sounds, not just its icons.
+				args.system = system
+			# --fonts names the Fonts folder explicitly (the installer
+			# finds it even when the System file itself is a bare
+			# ~/Classic/System). It feeds both the 1x .pfont and the
+			# scaled theme-*.pfont faces.
+			fonts = args.fonts or (fonts_dir_for(system) if system else None)
+			if fonts:
+				collect_fonts_dir(fonts, assets)
+				args.fonts = fonts
 			# The Finder sits beside the System file, at the same level
 			# (or under the same .rsrc folder); it holds the desktop's
 			# volume icons. System Resources sits there too and holds the
