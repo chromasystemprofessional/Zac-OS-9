@@ -4,6 +4,13 @@ ZacOS 9 is a one-person project with a lot of help from other people. This page
 is the record of that help. If your name is here and you would rather it were
 not, open an issue and I will remove it.
 
+## Built a ZacOS Extra
+
+- **Lucas Guimarães** ([@guimaraeslucas](https://github.com/guimaraeslucas),
+  G3Pix) built [Netzac](https://github.com/guimaraeslucas/netzac), the
+  Navigator 4-style browser offered in Software ▸ Extras. ZacOS 9 packages
+  his browser, and its About box carries his credit. Thank you, Lucas.
+
 ## Brought ZacOS 9 to a wider audience
 
 - **Felix Ding** ([@felixding](https://github.com/felixding)) posted ZacOS 9 to
