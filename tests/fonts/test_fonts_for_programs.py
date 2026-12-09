@@ -35,7 +35,11 @@ shipped_body = choice[choice.index("const char *const SHIPPED[]"):]
 shipped = re.findall(r'"([^"]+)"', shipped_body[:shipped_body.index("};")])
 check(families and shipped == families, "Font Manager's first choice is the Fonts folder's families, the same list")
 accepted = re.findall(r'<patelt name="family"><string>([^<]+)</string>', conf.read_text())
-check(accepted and set(accepted) <= set(families), "the rule itself accepts only the few the desktop needs")
+# Noto Color Emoji is a program fallback, not a Fonts-folder face: it is
+# accepted so browsers and other programs can draw emoji.
+accepted_extra = {"Noto Color Emoji"}
+check(accepted and set(accepted) <= set(families) | accepted_extra,
+      "the rule accepts the few the desktop needs and the emoji fallback")
 
 
 def first_choice(home):
@@ -65,7 +69,8 @@ with tempfile.TemporaryDirectory() as d:
     home = Path(d)
     first_choice(home)
     seen = listed(home)
-    check(bool(seen) and seen <= set(families), f"programs see only those families ({len(seen)} installed here)")
+    check(bool(seen) and seen <= set(families) | accepted_extra,
+          f"programs see only those families and emoji ({len(seen)} installed here)")
 
     # Japanese text needs a CJK face; when the package is installed, the
     # session's allow-list must not hide it again.
@@ -76,6 +81,16 @@ with tempfile.TemporaryDirectory() as d:
         check("Noto Sans CJK JP" in seen, "the Japanese font is visible to programs")
     else:
         print("skip  fonts-noto-cjk is not installed: Japanese allow-list not checked")
+    system_emoji = subprocess.run(["fc-list", ":family=Noto Color Emoji", "family"],
+                                  env=system_env, capture_output=True, text=True,
+                                  timeout=120).stdout
+    if system_emoji.strip():
+        check("Noto Color Emoji" in seen, "the emoji font is visible to programs")
+        for generic in ("sans-serif", "monospace"):
+            check("Noto Color Emoji" in fc(home, "fc-match", "-s", generic),
+                  f"{generic} falls back to Noto Color Emoji")
+    else:
+        print("skip  fonts-noto-color-emoji is not installed: emoji fallback not checked")
     if "Nimbus Sans" in seen:
         check('"Nimbus Sans"' in fc(home, "fc-match", "Helvetica"), "Helvetica finds Nimbus Sans")
     if "Nimbus Roman" in seen:
