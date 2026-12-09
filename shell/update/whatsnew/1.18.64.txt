@@ -1,0 +1,5 @@
+ZacOS 9 1.18.64 lets Netzac and other programs use Noto Color Emoji
+as a fallback. The session's font configuration had hidden every font
+but the desktop's own, so emoji could appear as missing or monochrome
+glyphs. Noto Color Emoji is now available to the generic serif,
+sans-serif and monospace fallbacks without changing Latin text.
