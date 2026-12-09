@@ -1,0 +1,10 @@
+ZacOS 9 1.18.61 fixes Appearance switching themes after an update. When
+a ZacOS update could decode more of an installed Mac OS 9 theme, the
+theme catalogue rebuilt every old theme and made each one current in
+turn, so the desktop ended on the wrong theme. A rebuilt theme now keeps
+the theme you chose; only a newly dropped theme becomes current.
+
+The Appearance theme gallery also stays smooth while themes are rebuilt.
+It keeps its cached previews across catalogue updates, refreshes only the
+art that changed, and no longer jumps back to the selected theme while
+you are browsing the list.
