@@ -99,8 +99,9 @@ an application's desktop entry is copied as a real launcher, never turned into
 an alias. A disk or one of the Finder's own items can't be cut; in the
 read-only folders only an alias can be pasted.
 
-As in Mac OS 9, a disk's desktop icon is dimmed while its folder window is
-open, and comes back to full strength when the window closes.
+As in Mac OS 9, a disk's desktop icon shows the desktop pattern through
+alternate pixels while its folder window is open, and comes back whole when
+the window closes.
 
 Archives — `.zip`, `.7z`, `.sit` and the tar and compressed formats — show
 a zipped-page icon rather than a blank document, so they can be told apart
