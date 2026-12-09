@@ -135,6 +135,13 @@ jobs:
           cp /tmp/zacos9-debian/source/build/packages/zacos9-emulators_*.deb \
             /tmp/zacos9-debian/source/build/packages/zacos9-emulators_*.source.tar.gz \
             ci-artifacts/
+          # GitHub turns "~" in an asset's filename into ".", while the
+          # emulators' Debian version uses "~". Name the files as they will
+          # be published, so SHA256SUMS matches the downloaded asset.
+          for f in ci-artifacts/zacos9-emulators_*; do
+            dot=$(printf '%s' "$f" | tr '~' '.')
+            [ "$f" = "$dot" ] || mv "$f" "$dot"
+          done
           version=$(dpkg-parsechangelog -S Version)
           SOURCE_DATE_EPOCH=$(dpkg-parsechangelog -S Timestamp) \
             python3 scripts/build-sbom.py --version "$version" \
