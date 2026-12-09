@@ -1,3 +1,14 @@
+zacos9 (1.18.62) trixie; urgency=medium
+
+  * Apple Platinum now draws the desktop hard disk from System Resources'
+  -3995 icon suite and merges a missing or data-only System Resources fork
+  from Old Dog's startup disk before building the theme; copies without
+  System Resources keep the Finder's 29010 drive as a fallback. Choose
+  Apple Platinum in Appearance once after updating to rebuild an installed
+  theme.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 08 Dec 2026 22:25:55 -0500
+
 zacos9 (1.18.61) trixie; urgency=medium
 
   * Fixes Appearance switching themes after an update. Rebuilding an
