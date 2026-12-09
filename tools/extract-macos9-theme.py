@@ -305,15 +305,19 @@ def write_theme_icons(theme_icons, cluts, out, theme_keys=frozenset(), theme_clu
 	for kind, _rtype, rid in THEME_ICON_MAP:
 		use = rid
 		if kind == "disk":
-			# A theme's own hard disk art (family -3995) wins. Without
-			# it, use the Finder's desktop drive family 29010: the 3D
-			# drive Mac OS 9 shows on the desktop, not the desktop
-			# printer (400) or the flat pop-up icon (-3995).
+			# A theme's own hard disk art (family -3995) wins. Then the
+			# System Folder's System Resources icon suite (-3995 icns),
+			# the drive Mac OS 9 actually draws. Only an older copy
+			# without System Resources, whose System file holds just the
+			# flat 16px generic disk, falls back to the Finder's desktop
+			# drive family 29010.
 			theme_disk = any((t, rid) in theme_keys for t in
 				(b"icns", b"icl8", b"icl4", b"ics8", b"ics4", b"ics#"))
+			suite_disk = any((t, rid) in theme_icons for t in
+				(b"icns", b"icl8", b"icl4"))
 			finder_disk = any((t, 29010) in theme_icons for t in
 				(b"icns", b"icl8", b"icl4", b"ics8", b"ics4", b"ics#"))
-			if not theme_disk and finder_disk:
+			if not theme_disk and not suite_disk and finder_disk:
 				use = 29010
 		big = decode_standard_icon(theme_icons, sys_palette, use, 32)
 		if big is None and kind == "disk":

@@ -63,14 +63,28 @@ static bool isResourceFork(const QString &path) {
 		head == QByteArray("\x00\x05\x16\x07", 4);
 }
 
-/* A folder holding a usable System resource fork in any copy layout: raw,
- * Netatalk `.rsrc`, AppleDouble, or the kernel HFS/Old Dog Unix volume's
- * NAME/rsrc. A data-only System copy is incomplete and needs its forks. */
+/* A named file's resource fork in any copy layout: raw, Netatalk `.rsrc`,
+ * AppleDouble, or the kernel HFS/Old Dog Unix volume's NAME/rsrc. A
+ * data-only copy is incomplete and needs its forks. */
+static bool hasNamedFork(const QString &dir, const QString &name) {
+	return isResourceFork(dir + "/" + name) ||
+		QFileInfo(dir + "/.rsrc/" + name).isFile() ||
+		QFileInfo(dir + "/._" + name).isFile() ||
+		QFileInfo(dir + "/" + name + "/rsrc").isFile();
+}
+
 static bool hasSystemFile(const QString &dir) {
-	return isResourceFork(dir + "/System") ||
-		QFileInfo(dir + "/.rsrc/System").isFile() ||
-		QFileInfo(dir + "/._System").isFile() ||
-		QFileInfo(dir + "/System/rsrc").isFile();
+	return hasNamedFork(dir, "System");
+}
+
+/* System Resources holds the icon suites Mac OS 9 draws, including the
+ * desktop's hard disk. A data-only copy is no use: the drive would fall
+ * back to the Finder's low-depth icon, so ask for the resource fork. */
+static bool hasSystemResources(const QString &dir) {
+	return isResourceFork(dir + "/System Resources") ||
+		isResourceFork(dir + "/.rsrc/System Resources") ||
+		isResourceFork(dir + "/._System Resources") ||
+		isResourceFork(dir + "/System Resources/rsrc");
 }
 
 /* Where a copied Mac OS 9 System Folder may live. Old Dog shares the home
@@ -1032,6 +1046,15 @@ static int platinumTheme(bool batch, const QString &systemArg) {
 	if (systemFolder.isEmpty()) {
 		return fail(tr9("A Mac OS 9 System Folder is needed. Put one in ~/Classic, "
 			"or set Old Dog's startup disk first."));
+	}
+	/* System Resources holds the icon suites the desktop draws, including
+	 * the hard disk. An older copy can have the System file but not this
+	 * fork; merge it out of Old Dog's disk before building, so the drive
+	 * is the Mac OS 9 icon rather than the Finder's low-depth fallback. */
+	const QString assets = macSystemAssetsFolder(systemFolder);
+	if (!hasSystemResources(assets)) {
+		QString copied, why;
+		importSystemFolder(&copied, &why, false);
 	}
 	const QString system = systemFileIn(systemFolder);
 	if (system.isEmpty()) {

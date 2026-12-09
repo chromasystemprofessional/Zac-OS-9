@@ -2046,8 +2046,8 @@ def test_theme_icons_scale_and_clear_stale():
     tool.write_theme_icons({}, [(9, palette)], out)
     assert not os.path.exists(stale), "a stale icon is removed when the source lacks it"
     assert not os.path.exists(os.path.join(icons, "disk-16.png"))
-    # The Finder's desktop drive (29010) is the Mac OS 9 hard disk. The
-    # System's -3995 16px generic disk only fills in when it is absent.
+    # Without System Resources, the System file has only the flat 16px
+    # generic -3995 disk; the Finder's desktop drive (29010) fills in.
     tool.write_theme_icons({
         (b"icl8", 29010): [bytes([1]) * 1024],
         (b"ics8", 29010): [bytes([2]) * 256],
@@ -2057,8 +2057,17 @@ def test_theme_icons_scale_and_clear_stale():
     assert _png_size(os.path.join(icons, "disk-32.png")) == (32, 32), \
         "the Finder's desktop drive fills the disk kind"
     assert _png_pixels(os.path.join(icons, "disk-32.png"))[1:4] == bytes((255, 255, 204)), \
-        "the desktop drive, not the flat generic disk, is used"
-    # A theme's own -3995 art still wins over the Finder's drive.
+        "the Finder's desktop drive is used when -3995 has only 16px art"
+    # System Resources' high-depth -3995 icon suite is the drive Mac OS 9
+    # actually draws; it wins over the Finder's low-depth 29010.
+    tool.write_theme_icons({
+        (b"icl8", -3995): [bytes([4]) * 1024],
+        (b"icl8", 29010): [bytes([1]) * 1024],
+    }, [(9, palette)], out)
+    assert _png_pixels(os.path.join(icons, "disk-32.png"))[1:4] == \
+        bytes(tool.macicons.resolve_palette([])[4][1]), \
+        "System Resources' hard disk suite wins over the Finder's drive"
+    # A theme's own -3995 art still wins over both helpers.
     tool.write_theme_icons({
         (b"icl4", -3995): [bytes([0x33]) * 512],
         (b"icl8", 29010): [bytes([1]) * 1024],
@@ -2070,7 +2079,7 @@ def test_theme_icons_scale_and_clear_stale():
                             (b"ics#", -3995): [b"\xff" * 64]}, [(9, palette)], out)
     assert _png_size(os.path.join(icons, "disk-32.png")) == (32, 32), \
         "the System's small hard disk is the fallback"
-    print("ok    the Finder's drive fills the hard disk; the System icon is the fallback")
+    print("ok    System Resources' hard disk wins; 29010 and the 16px icon fall back")
 
 
 def test_resource_map_bounds():
