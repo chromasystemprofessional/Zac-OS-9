@@ -1,0 +1,7 @@
+ZacOS 9 1.18.65 makes program text cleaner between the built-in pixel
+sizes: the TrueType faces trace each glyph's ink as one outline instead
+of internal pixel runs, so striped edges are gone. The font builder can
+also write a combined .ttc.
+
+The desktop now shows the background through an open disk's icon, as
+Mac OS 9 did, instead of fading the whole icon.
