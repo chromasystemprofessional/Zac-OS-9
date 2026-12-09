@@ -251,8 +251,12 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   draws), not the System file's flat generic disk; a theme's own
   hard-disk art still wins. An older copy without System Resources
   falls back to the Finder's `29010` desktop drive, then to the flat
-  generic icon. The Sniffer and the alert box use them while the theme is
-  active; every other icon keeps ZacOS's own art. Custom folders
+  generic icon. When Apple Platinum is built and neither the System
+  Folder nor Old Dog's startup disk supplies System Resources, it says
+  so, keeps the Finder fallback, and offers to open Startup Disk so the
+  complete System Folder can be chosen before rebuilding. The Sniffer
+  and the alert box use them while the theme is active; every other icon
+  keeps ZacOS's own art. Custom folders
   (System Folder, Applications, Home, Control Panels and the System
   Folder's emblem folders) keep
   their built-in center symbols, drawn over the theme's folder shape.

@@ -239,7 +239,32 @@ bundleSR = os.path.join(configSR, "zacos9", "themes", "Apple Platinum")
 assert png_first_rgb(os.path.join(bundleSR, "icons", "disk-32.png")) == \
     bytes(macicons.resolve_palette([])[4][1]), \
     "the copied System Resources drive wins over the Finder's 29010"
+assert "without System Resources" not in r.stderr, r.stderr
 print("ok    a missing System Resources fork is merged from Old Dog's disk")
+
+# 1c-3. When Old Dog's disk is not available either, the theme still builds
+# with the Finder fallback, but says so and points at Startup Disk.
+homeWarn = tempfile.mkdtemp()
+os.makedirs(os.path.join(homeWarn, "Classic"))
+bareWarn = os.path.join(homeWarn, "Classic", "System")
+os.replace(make_system_file(os.path.join(homeWarn, "Classic")), bareWarn)
+with open(os.path.join(homeWarn, "Classic", "Finder"), "wb") as f:
+    f.write(build_fork([(b"icl8", 29010, b"\x01" * 1024)]))
+envWarn = dict(os.environ)
+configWarn = tempfile.mkdtemp()
+envWarn["HOME"] = homeWarn
+envWarn["XDG_CONFIG_HOME"] = configWarn
+envWarn["XDG_DATA_HOME"] = tempfile.mkdtemp()
+envWarn["QT_QPA_PLATFORM"] = "offscreen"
+r = subprocess.run([binary, "--platinum", "--system", bareWarn, "--batch"],
+                   env=envWarn, capture_output=True, text=True, timeout=120)
+assert r.returncode == 0, r.stderr
+assert "System Resources" in r.stderr and "Startup Disk" in r.stderr, r.stderr
+bundleWarn = os.path.join(configWarn, "zacos9", "themes", "Apple Platinum")
+assert png_first_rgb(os.path.join(bundleWarn, "icons", "disk-32.png")) == \
+    bytes(macicons.resolve_palette([])[1][1]), \
+    "without either source the Finder's 29010 remains the fallback"
+print("ok    a missing System Resources warns and points at Startup Disk")
 
 # 1d. A Netatalk/Old Dog copy: System and Finder are data forks with their
 # resource forks in .rsrc. The resource fork must win, or the Apple menu
