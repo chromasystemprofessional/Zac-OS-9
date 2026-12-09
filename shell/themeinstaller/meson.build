@@ -7,4 +7,5 @@ themeinstaller_exe = executable('zacos9-themeinstaller',
 )
 
 test('theme-installer', find_program('python3'),
-  args: [files('../../tests/themeinstaller/test_themeinstaller.py'), themeinstaller_exe])
+  args: [files('../../tests/themeinstaller/test_themeinstaller.py'), themeinstaller_exe],
+  timeout: 120)

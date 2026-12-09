@@ -247,10 +247,11 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   Mac OS 9 actually draws; the System and Finder files fill the kinds it
   lacks: folder, the System Folder, trash empty and full, document, hard
   disk, network disk, disk image and the caution sign. The desktop's
-  hard disk is the Finder's own drive icon (family 29010, the drive
-  Mac OS 9 draws on the desktop), not the System's flat generic disk;
-  a theme's own hard-disk art still wins, and the generic icon is the
-  fallback. The Sniffer and the alert box use them while the theme is
+  hard disk is System Resources' `-3995` icon suite (the drive Mac OS 9
+  draws), not the System file's flat generic disk; a theme's own
+  hard-disk art still wins. An older copy without System Resources
+  falls back to the Finder's `29010` desktop drive, then to the flat
+  generic icon. The Sniffer and the alert box use them while the theme is
   active; every other icon keeps ZacOS's own art. Custom folders
   (System Folder, Applications, Home, Control Panels and the System
   Folder's emblem folders) keep
