@@ -1,3 +1,11 @@
+zacos9 (1.18.64) trixie; urgency=medium
+
+  * Netzac and other programs now fall back to Noto Color Emoji, which the
+  session fontconfig had hidden; emoji no longer appear as missing or
+  monochrome glyphs, and Latin text keeps its chosen face.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 09 Dec 2026 12:17:12 -0500
+
 zacos9 (1.18.63) trixie; urgency=medium
 
   * Apple Platinum now warns when it cannot find System Resources and the
