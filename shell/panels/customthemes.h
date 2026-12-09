@@ -41,6 +41,8 @@ bool saveAppearanceTheme(const QString &name, QString *error);
 /* The preset file the catalog read the theme from (empty for Silver
  * Coat, which is built in). */
 QString appearanceThemePath(int index);
+/* Whether the catalogue is still filing or rebuilding a dropped theme. */
+bool appearanceThemeImportBusy();
 /* The bundle a theme names, or empty. */
 QString appearanceThemeBundle(int index);
 /* Whether the theme is editable without touching an imported bundle:

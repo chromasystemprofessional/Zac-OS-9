@@ -461,6 +461,36 @@ int main(int argc, char **argv) {
 	}
 	assert(appearanceThemeCount() == 4);
 	assert(QFileInfo(bundle + "/theme.conf").lastModified() == firstWrite);
+	/* A bundle rebuilt because the extractor learned more is not made
+	 * current: leaving another theme selected must survive the rebuild. */
+	assert(applyAppearanceTheme(0, &error)); /* Silver Coat */
+	const QString silverId = preference("appearance-theme");
+	assert(preference("theme-bundle").isEmpty());
+	{
+		QFile conf(bundle + "/theme.conf");
+		assert(conf.open(QIODevice::ReadOnly));
+		QByteArray text = conf.readAll();
+		conf.close();
+		text.replace("extractor-sha256=", "stale-extractor-sha256=");
+		assert(conf.open(QIODevice::WriteOnly | QIODevice::Truncate));
+		assert(conf.write(text) == text.size());
+	}
+	assert(waitFor([&] {
+		QFile conf(bundle + "/theme.conf");
+		if (!conf.open(QIODevice::ReadOnly)) {
+			return false;
+		}
+		return !conf.readAll().contains("stale-extractor-sha256=");
+	}));
+	/* The installer writes the bundle before it applies the theme, so wait
+	 * for the import to finish before checking that it did not apply. */
+	assert(waitFor([] { return !appearanceThemeImportBusy(); }));
+	assert((preference("appearance-theme") == silverId) &&
+		"rebuilding an old bundle changed the current theme");
+	assert(preference("theme-bundle").isEmpty() &&
+		"rebuilding an old bundle made it current");
+	const int aquaRestored = findThemeIndex("Aqua");
+	assert(aquaRestored >= 0 && applyAppearanceTheme(aquaRestored, &error));
 	/* ---- the Theme Editor's user themes ---- */
 	QString editorError;
 	ThemeDraft darkDraft;

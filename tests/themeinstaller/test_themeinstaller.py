@@ -220,6 +220,31 @@ def theme_bytes():
     clut += struct.pack(">HHHH", 0, 0, 0, 0)
     return build_fork([(b"icl8", 1024, icl8), (b"ICN#", 1024, icn), (b"clut", 200, clut)])
 
+# 2a. --no-apply rebuilds a bundle without making it the current theme:
+# the Appearance catalogue uses it when an extractor update rebuilds the
+# installed themes, so one import cannot cycle the desktop through them.
+srcNo = tempfile.mkdtemp()
+themeNo = make_theme_file(srcNo)
+configNo = tempfile.mkdtemp()
+dataNo = tempfile.mkdtemp()
+envNo = dict(os.environ)
+envNo["XDG_CONFIG_HOME"] = configNo
+envNo["XDG_DATA_HOME"] = dataNo
+envNo["HOME"] = tempfile.mkdtemp()
+envNo["QT_QPA_PLATFORM"] = "offscreen"
+r = subprocess.run([binary, "--file", themeNo, "--name", "No Apply",
+                    "--no-apply"], env=envNo, capture_output=True, text=True,
+                   timeout=120)
+assert r.returncode == 0, r.stderr
+assert os.path.isfile(os.path.join(configNo, "zacos9", "themes", "No Apply",
+                                   "theme.conf")), "the bundle is rebuilt"
+desktopNo = os.path.join(configNo, "zacos9", "desktop.conf")
+if os.path.exists(desktopNo):
+    with open(desktopNo) as f:
+        desktop_text = f.read()
+    assert "theme-bundle=No Apply" not in desktop_text, desktop_text
+    assert "appearance-theme=" not in desktop_text, desktop_text
+
 envN = dict(os.environ)
 configN = tempfile.mkdtemp()
 dataN = tempfile.mkdtemp()

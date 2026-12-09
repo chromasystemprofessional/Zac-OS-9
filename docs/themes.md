@@ -370,6 +370,9 @@ because one of its optional pieces did not import.
 A bundle records the extractor that built it, so when a ZacOS
 update learns to decode more, the Appearance panel rebuilds the bundles
 from the copies in Theme Files rather than leaving the old, partial ones.
+A rebuild only replaces the installed bundle's art; it does not make that
+theme current, so opening Appearance after an update cannot cycle the
+desktop through every installed theme or change the user's selection.
 The dropped file wears the theme's own Finder icon (its mini window art) where
 one exists, and the folder it is filed into wears the same icon. A theme
 without a Finder icon gives its folder the theme's folder art, then its Apple

@@ -1093,11 +1093,16 @@ int main(int argc, char *argv[]) {
 	QApplication::setApplicationName(tr9("Theme Installer"));
 	QGuiApplication::setDesktopFileName("zacos9-themeinstaller");
 
-	/* Non-interactive (and testable): --file PATH [--name NAME]. */
+	/* Non-interactive (and testable): --file PATH [--name NAME].
+	 * --no-apply rebuilds an installed theme's bundle without making it
+	 * the current theme: the Appearance catalogue uses it when an update
+	 * gives the extractor more to decode, so a batch rebuild does not
+	 * cycle the desktop through every installed theme. */
 	QString file, name, system;
 	bool batch = false;
 	bool copyFolder = false;
 	bool platinum = false;
+	bool noApply = false;
 	for (int i = 1; i < argc; i++) {
 		const QString a = QString::fromLocal8Bit(argv[i]);
 		if (a == "--file" && i + 1 < argc) { file = QString::fromLocal8Bit(argv[++i]); batch = true; }
@@ -1105,6 +1110,7 @@ int main(int argc, char *argv[]) {
 		else if (a == "--system" && i + 1 < argc) { system = QString::fromLocal8Bit(argv[++i]); }
 		else if (a == "--copy-system-folder") { copyFolder = true; batch = true; }
 		else if (a == "--platinum") { platinum = true; }
+		else if (a == "--no-apply") { noApply = true; batch = true; }
 		else if (a == "--batch") { batch = true; }
 		else if (!a.startsWith("--")) { file = a; }
 	}
@@ -1291,19 +1297,21 @@ int main(int argc, char *argv[]) {
 	const QByteArray alertBytes = alert.toUtf8();
 	/* A theme's own sound set is applied when it names one; without one,
 	 * the interface sound set the user chose stays. */
-	if (!soundId.isEmpty()) {
-		pl_setting_set("sound-theme", soundId.toUtf8().constData());
+	if (!noApply) {
+		if (!soundId.isEmpty()) {
+			pl_setting_set("sound-theme", soundId.toUtf8().constData());
+		}
+		pl_setting_set("pattern", patternBytes.isEmpty() ? nullptr : patternBytes.constData());
+		pl_setting_set("wallpaper", wallpaperBytes.isEmpty() ? nullptr : wallpaperBytes.constData());
+		pl_setting_set("background", !wallpaper.isEmpty() ? "wallpaper" : "pattern");
+		pl_setting_set("alert-sound", alertBytes.isEmpty() ? nullptr : alertBytes.constData());
+		pl_setting_set("appearance-theme", presetId.toUtf8().constData());
+		pl_setting_set("theme-bundle", name.toUtf8().constData());
+		if (!fontFamily.isEmpty()) {
+			pl_setting_set("font-family", fontFamily.toUtf8().constData());
+		}
 	}
-	pl_setting_set("pattern", patternBytes.isEmpty() ? nullptr : patternBytes.constData());
-	pl_setting_set("wallpaper", wallpaperBytes.isEmpty() ? nullptr : wallpaperBytes.constData());
-	pl_setting_set("background", !wallpaper.isEmpty() ? "wallpaper" : "pattern");
-	pl_setting_set("alert-sound", alertBytes.isEmpty() ? nullptr : alertBytes.constData());
-	pl_setting_set("appearance-theme", presetId.toUtf8().constData());
-	pl_setting_set("theme-bundle", name.toUtf8().constData());
 	stampThemeFileIcon(file, name);
-	if (!fontFamily.isEmpty()) {
-		pl_setting_set("font-family", fontFamily.toUtf8().constData());
-	}
 	/* The desktop background and alert sound live in the preset, not
 	 * theme.conf: apply them here so installing a theme repaints the
 	 * desktop, not just its window chrome. */
@@ -1322,9 +1330,12 @@ int main(int argc, char *argv[]) {
 	if (QDir(outputDir(name) + "/fonts").entryList({ "*.ttf" }, QDir::Files).isEmpty()) {
 		missing << "fonts";
 	}
-	zac_theme_apply();
+	if (!noApply) {
+		zac_theme_apply();
+	}
 	if (batch) {
-		printf("installed %s (%d sound sets", qPrintable(outputDir(name)), soundSets);
+		printf("%s %s (%d sound sets", noApply ? "rebuilt" : "installed",
+			qPrintable(outputDir(name)), soundSets);
 		if (!missing.isEmpty()) {
 			printf("; not found: %s", qPrintable(missing.join(", ")));
 		}
