@@ -1,3 +1,13 @@
+zacos9 (1.18.63) trixie; urgency=medium
+
+  * Apple Platinum now warns when it cannot find System Resources and the
+  desktop hard disk falls back to the Finder's older drive; the warning
+  explains the fallback, offers Startup Disk, and asks the user to choose
+  Apple Platinum again after setting a complete System Folder. Batch
+  builds print the same warning.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 08 Dec 2026 23:24:09 -0500
+
 zacos9 (1.18.62) trixie; urgency=medium
 
   * Apple Platinum now draws the desktop hard disk from System Resources'
