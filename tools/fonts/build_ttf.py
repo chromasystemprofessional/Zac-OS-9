@@ -2,14 +2,18 @@
 sources, so that programs can set text in them too (the Fonts folder lists
 them; share/fontconfig/zacos9-fonts.conf lets programs see them).
 
-usage: build_ttf.py [--check]
+usage: build_ttf.py [--check | --collection PATH]
 
 Each pixel becomes a square of the outline, 100 units on a side, in an em
 of 100 units per pixel of the design size (12 px for System, 9 px for
 Views), so that at that size, with hinting off, every edge lands on a
 pixel boundary and the font renders exactly as the bitmap does; at other
-sizes it scales as a pixel font would. The Views italic is the synthesised
-one the Finder uses for alias names (build_fonts.italic_shift).
+sizes it scales as a pixel font would. Adjacent ink is traced as one
+contour per piece (holes opposite), not one rectangle per pixel run, so
+there are no seams where runs meet at a fractional scale. --collection
+also writes the three faces into one TrueType collection for programs
+that prefer a .ttc. The Views italic is the synthesised one the Finder
+uses for alias names (build_fonts.italic_shift).
 
 --check fails if the .ttf files are out of date (run from the test suite);
 exits 77 (skipped) without fontTools.
@@ -69,6 +73,115 @@ def rectangle(pen, x0, x1, y0, y1, hole=False):
     pen.closePath()
 
 
+def glyph_grid(glyph):
+    """The glyph's ink as a boolean [row][column] matrix."""
+    width = max([glyph.advance, 1] + [len(r) for r in glyph.rows])
+    return [[ch == "#" for ch in row.ljust(width, ".")] for row in glyph.rows]
+
+
+def ink_contours(grid):
+    """The outline of the ink, as closed loops of grid vertices.
+
+    Every edge between an ink and an empty cell is walked with the ink on
+    its right. Adjacent rows and columns therefore join into one contour
+    with no internal edges; separate pieces become separate loops, and
+    holes come out with the opposite winding (for TrueType's non-zero
+    rule). Per-run rectangles used to leave seams where they met at a
+    fractional scale.
+    """
+    rows = len(grid)
+    cols = len(grid[0]) if rows else 0
+
+    def ink(r, c):
+        return 0 <= r < rows and 0 <= c < cols and grid[r][c]
+
+    edges = {}
+
+    def add(start, end):
+        edges.setdefault(start, []).append(end)
+
+    for r in range(rows):
+        for c in range(cols):
+            if not grid[r][c]:
+                continue
+            if not ink(r - 1, c):
+                add((r, c), (r, c + 1))
+            if not ink(r, c + 1):
+                add((r, c + 1), (r + 1, c + 1))
+            if not ink(r + 1, c):
+                add((r + 1, c + 1), (r + 1, c))
+            if not ink(r, c - 1):
+                add((r + 1, c), (r, c))
+
+    def turn_rank(start, vertex, end):
+        incoming = (vertex[0] - start[0], vertex[1] - start[1])
+        outgoing = (end[0] - vertex[0], end[1] - vertex[1])
+        right = (incoming[1], -incoming[0])
+        left = (-right[0], -right[1])
+        if outgoing == right:
+            return 0
+        if outgoing == incoming:
+            return 1
+        if outgoing == left:
+            return 2
+        return 3
+
+    contours = []
+    for start_vertex in list(edges):
+        while edges.get(start_vertex):
+            start = start_vertex
+            cur = edges[start].pop()
+            loop = [start, cur]
+            prev = start
+            while cur != start:
+                options = edges.get(cur)
+                if not options:
+                    break
+                nxt = min(options, key=lambda v: turn_rank(prev, cur, v))
+                options.remove(nxt)
+                loop.append(nxt)
+                prev, cur = cur, nxt
+            if loop and loop[-1] == start:
+                loop.pop()
+            if len(loop) >= 4:
+                contours.append(loop)
+    return contours
+
+
+def simplify_contour(loop):
+    """Drop vertices that sit in the middle of a straight edge."""
+    points = list(loop)
+    changed = True
+    while changed and len(points) > 3:
+        changed = False
+        kept = []
+        count = len(points)
+        for i, cur in enumerate(points):
+            prev = points[i - 1]
+            nxt = points[(i + 1) % count]
+            v1 = (cur[0] - prev[0], cur[1] - prev[1])
+            v2 = (nxt[0] - cur[0], nxt[1] - cur[1])
+            straight = v1[0] * v2[1] - v1[1] * v2[0] == 0
+            forward = v1[0] * v2[0] + v1[1] * v2[1] > 0
+            if straight and forward:
+                changed = True
+                continue
+            kept.append(cur)
+        points = kept
+    return points
+
+
+def emit_contour(pen, loop, vertex_to_xy):
+    """Emit one traced loop as a closed TrueType contour."""
+    points = [vertex_to_xy(vertex) for vertex in loop]
+    if len(points) < 3:
+        return
+    pen.moveTo(points[0])
+    for point in points[1:]:
+        pen.lineTo(point)
+    pen.closePath()
+
+
 def build(font, italic, size):
     from fontTools.fontBuilder import FontBuilder
     from fontTools.misc.timeTools import timestampFromString
@@ -94,8 +207,24 @@ def build(font, italic, size):
         name = glyph_name(cp)
         pen = TTGlyphPen(None)
         ink = runs(g, italic)
-        for x0, x1, y0, y1 in ink:
-            rectangle(pen, x0, x1, y0, y1)
+        if italic:
+            # The synthesised italic shifts each row by a whole pixel; keep
+            # its crisp stair steps rather than slanting the contour edges
+            # between rows.
+            for x0, x1, y0, y1 in ink:
+                rectangle(pen, x0, x1, y0, y1)
+        else:
+            # Trace the union of the ink cells instead of drawing every run
+            # as its own rectangle: the old internal edges landed on
+            # different pixels at fractional scales and made striped text.
+            def vertex_to_xy(vertex, top=g.top):
+                row, col = vertex
+                return (col * PX, -(top + row) * PX + PX)
+            for loop in ink_contours(glyph_grid(g)):
+                loop = simplify_contour(loop)
+                if len(loop) >= 3:
+                    loop.reverse()  # TrueType's outer contours are clockwise
+                    emit_contour(pen, loop, vertex_to_xy)
         glyphs[name] = pen.glyph()
         lsb = min(r[0] for r in ink) * PX if ink else 0
         metrics[name] = (g.advance * PX, lsb)
@@ -168,16 +297,32 @@ def main():
     except ImportError:
         print("skip: fontTools (python3-fonttools) isn't installed")
         sys.exit(77)
+    args = sys.argv[1:]
+    collection = None
+    if args[:1] == ["--collection"]:
+        if len(args) != 2:
+            sys.exit("usage: build_ttf.py [--check | --collection PATH]")
+        collection = args[1]
+        args = []
     fonts = {key: Font(os.path.join(ROOT, "assets", "fonts", name)) for key, name in FONTS}
+    built = []
     for key, file, italic, size in FACES:
         path = os.path.join(OUT_DIR, file)
         fresh = build(fonts[key], italic, size)
-        if sys.argv[1:] == ["--check"]:
+        if args == ["--check"]:
             if not os.path.exists(path) or describe(TTFont(path)) != describe(fresh):
                 sys.exit(f"assets/fonts/{file} is out of date: run tools/fonts/build_ttf.py")
             continue
         fresh.save(path)
+        built.append(fresh)
         print(f"{file}: {len(fresh.getGlyphOrder())} glyphs, {os.path.getsize(path)} bytes")
+    if collection:
+        from fontTools.ttLib import TTCollection
+        os.makedirs(os.path.dirname(os.path.abspath(collection)), exist_ok=True)
+        group = TTCollection()
+        group.fonts = built
+        group.save(collection)
+        print(f"{collection}: {len(built)} faces")
 
 
 if __name__ == "__main__":
