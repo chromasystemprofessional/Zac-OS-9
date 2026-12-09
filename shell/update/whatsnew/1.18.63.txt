@@ -1,0 +1,8 @@
+ZacOS 9 1.18.63 makes Apple Platinum explain when it cannot find
+System Resources, the file that holds the Mac OS 9 desktop drive's icon.
+The theme still builds with the Finder's older drive, but now says so and
+offers to open Startup Disk so a complete System Folder can be chosen
+before rebuilding.
+
+Choose Apple Platinum in Appearance again after setting the startup
+disk.
