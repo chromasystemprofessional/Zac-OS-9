@@ -715,8 +715,8 @@ void Desktop::paintEvent(QPaintEvent *) {
 		px.blit(p);
 		return;
 	}
-	/* An open volume's icon is dimmed until its window closes, as Mac
-	 * OS 9's Finder did. */
+	/* An open volume's icon shows the desktop pattern until its window
+	 * closes, as Mac OS 9's Finder did. */
 	const auto openWindow = [](const std::unique_ptr<Item> &item) {
 		return item && FolderWindow::isOpen(item->path);
 	};

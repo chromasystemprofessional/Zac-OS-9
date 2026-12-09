@@ -1357,10 +1357,11 @@ void paintIconItem(pl_canvas *c, Item &item, int x, int y, bool onDesktop,
 		bool showLabel, bool dimmed) {
 	const bool highlight = item.selected || item.dropTarget;
 	if (dimmed) {
-		/* Mac OS 9 dims an open volume's desktop icon: the pattern shows
-		 * through it until its window closes. Save what is underneath,
-		 * paint the icon, then mix the two equally; transparent icon
-		 * pixels keep the background unchanged. */
+		/* Mac OS 9 shows the desktop pattern through an open volume's
+		 * icon: alternate pixels of the icon are left as background until
+		 * its window closes. Save what is underneath, paint the icon,
+		 * then restore the background through the odd pixels. Transparent
+		 * icon pixels already show the background unchanged. */
 		const int n = PL_ICON_LARGE;
 		std::vector<uint32_t> under(static_cast<size_t>(n) * n);
 		for (int yy = 0; yy < n; yy++) {
@@ -1371,13 +1372,9 @@ void paintIconItem(pl_canvas *c, Item &item, int x, int y, bool onDesktop,
 		paintIcon(c, item, x, y, PL_ICON_LARGE, highlight);
 		for (int yy = 0; yy < n; yy++) {
 			for (int xx = 0; xx < n; xx++) {
-				const uint32_t a = under[static_cast<size_t>(yy) * n + xx];
-				const uint32_t b = canvas_pixel(c, x + xx, y + yy, a);
-				const uint32_t mix = 0xFF000000u |
-					((((a >> 16) & 0xFF) + ((b >> 16) & 0xFF)) / 2) << 16 |
-					((((a >> 8) & 0xFF) + ((b >> 8) & 0xFF)) / 2) << 8 |
-					((((a) & 0xFF) + ((b) & 0xFF)) / 2);
-				pl_put(c, x + xx, y + yy, mix);
+				if (((xx + yy) & 1) != 0) {
+					pl_put(c, x + xx, y + yy, under[static_cast<size_t>(yy) * n + xx]);
+				}
 			}
 		}
 	} else {
