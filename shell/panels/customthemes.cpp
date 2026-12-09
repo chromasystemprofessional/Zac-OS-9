@@ -12,6 +12,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QHash>
 #include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -103,13 +104,19 @@ static QString extractorHash() {
 	return QString::fromLatin1(QCryptographicHash::hash(f.readAll(), QCryptographicHash::Sha256).toHex());
 }
 
-static bool themeSourceImported(const QString &fork) {
+struct ThemeSourceState {
+	bool known = false;   /* an installed bundle names this source */
+	bool current = false; /* that bundle was built by this extractor */
+};
+
+static ThemeSourceState themeSourceState(const QString &fork) {
+	ThemeSourceState state;
 	if (fork.isEmpty()) {
-		return false;
+		return state;
 	}
 	const QDir forkDir = QFileInfo(fork).dir();
 	if (QDir(forkDir).entryInfoList(QStringList("*.json"), QDir::Files).isEmpty()) {
-		return false;
+		return state;
 	}
 	const QString want = extractorHash();
 	const QString root = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) +
@@ -131,12 +138,17 @@ static bool themeSourceImported(const QString &fork) {
 		if (source != fork) {
 			continue;
 		}
-		if (!want.isEmpty() && hash != want) {
-			continue; /* built by an older extractor: import again */
+		state.known = true;
+		if (want.isEmpty() || hash == want) {
+			state.current = true;
 		}
-		return true;
 	}
-	return false;
+	return state;
+}
+
+static bool themeSourceImported(const QString &fork) {
+	const ThemeSourceState state = themeSourceState(fork);
+	return state.known && state.current;
 }
 
 static QString fileFingerprint(const QFileInfo &file) {
@@ -652,6 +664,7 @@ public:
 	QProcess importer;
 	QTimer importTimeout;
 	QStringList importQueue;
+	QHash<QString, bool> importApply; /* path -> apply after rebuilding */
 	QString importCurrent;
 	QMap<QString, QString> importSeen;   /* path -> fingerprint, settling */
 	QMap<QString, QString> importFailed; /* path -> fingerprint, refused */
@@ -802,6 +815,10 @@ public:
 		}
 		if (!importQueue.contains(path) && path != importCurrent) {
 			importQueue.append(path);
+			/* A source that already has a bundle is a rebuild after an
+			 * extractor update, not a new drop: rebuild its art without
+			 * making it the current theme. New drops still apply. */
+			importApply.insert(path, !themeSourceState(fork).known);
 			return true;
 		}
 		return false;
@@ -827,6 +844,7 @@ public:
 		for (int i = importQueue.size() - 1; i >= 0; --i) {
 			const QFileInfo file(importQueue[i]);
 			if (!file.exists() || themeSourceImported(resolveThemeFork(file))) {
+				importApply.remove(importQueue[i]);
 				importQueue.removeAt(i);
 			}
 		}
@@ -904,14 +922,21 @@ public:
 			return;
 		}
 		const QString path = importQueue.takeFirst();
+		const bool apply = importApply.value(path, true);
+		importApply.remove(path);
 		importCurrent = path;
 		if (!importLock || !importLock->tryLock()) {
 			/* Another process is importing; retry when it finishes. */
 			importQueue.prepend(path);
+			importApply.insert(path, apply);
 			importCurrent.clear();
 			return;
 		}
-		importer.start(siblingProgram("zacos9-themeinstaller"), { "--file", path });
+		QStringList args{ "--file", path };
+		if (!apply) {
+			args << "--no-apply";
+		}
+		importer.start(siblingProgram("zacos9-themeinstaller"), args);
 		importTimeout.start();
 	}
 
@@ -925,6 +950,7 @@ public:
 		}
 		const QString path = importCurrent;
 		importCurrent.clear();
+		importApply.remove(path);
 		if (code == 0 && status == QProcess::NormalExit) {
 			importSeen.remove(path);
 			qWarning().noquote() << "Installed Mac OS 9 theme from" << path;
@@ -1829,6 +1855,15 @@ std::unique_ptr<QLockFile> lockThemeWrite(QString *error) {
 
 QString appearanceThemePath(int index) {
 	return catalog().presets.value(index).path;
+}
+
+/* Whether the catalogue is still filing or rebuilding a dropped theme.
+ * The installer writes its bundle before its current-theme settings, so a
+ * rebuild has only finished once this is false. */
+bool appearanceThemeImportBusy() {
+	const Catalog &c = catalog();
+	return c.importer.state() != QProcess::NotRunning || !c.importCurrent.isEmpty() ||
+		!c.importQueue.isEmpty();
 }
 
 QString appearanceThemeBundle(int index) {
