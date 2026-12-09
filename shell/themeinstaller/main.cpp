@@ -17,6 +17,7 @@
 #include <QInputDialog>
 #include <QMessageBox>
 #include <QProcess>
+#include <QPushButton>
 #include <QStandardPaths>
 #include <QCryptographicHash>
 #include <QJsonArray>
@@ -126,6 +127,20 @@ static QString macSystemAssetsFolder(const QString &systemFolder) {
 		}
 	}
 	return systemFolder;
+}
+
+/* Whether the extractor can find System Resources anywhere it searches:
+ * beside the chosen System file or in the usual Classic folders. */
+static bool systemResourcesAvailable(const QString &systemFolder) {
+	if (hasSystemResources(systemFolder)) {
+		return true;
+	}
+	for (const QString &dir : macSystemFolderCandidates()) {
+		if (hasSystemResources(dir)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 static QString macSystemFolder() {
@@ -1052,9 +1067,16 @@ static int platinumTheme(bool batch, const QString &systemArg) {
 	 * fork; merge it out of Old Dog's disk before building, so the drive
 	 * is the Mac OS 9 icon rather than the Finder's low-depth fallback. */
 	const QString assets = macSystemAssetsFolder(systemFolder);
+	QString resourcesWhy;
 	if (!hasSystemResources(assets)) {
 		QString copied, why;
-		importSystemFolder(&copied, &why, false);
+		if (!importSystemFolder(&copied, &why, false)) {
+			resourcesWhy = why;
+		}
+	}
+	const bool missingResources = !systemResourcesAvailable(systemFolder);
+	if (missingResources && resourcesWhy.isEmpty()) {
+		resourcesWhy = tr9("System Resources was not found on Old Dog's startup disk.");
 	}
 	const QString system = systemFileIn(systemFolder);
 	if (system.isEmpty()) {
@@ -1093,8 +1115,34 @@ static int platinumTheme(bool batch, const QString &systemArg) {
 		pl_setting_set("font-family", fontFamily.toUtf8().constData());
 	}
 	zac_theme_apply();
+	if (missingResources && batch) {
+		fprintf(stderr, "zacos9-themeinstaller: Apple Platinum was built without "
+			"System Resources, so the desktop hard disk keeps the Finder's older "
+			"drive icon. %s\n", qPrintable(resourcesWhy));
+	}
 	if (batch) {
 		printf("installed %s\n", qPrintable(outputDir(name)));
+		return 0;
+	}
+	if (missingResources) {
+		QMessageBox box(QMessageBox::Warning, tr9("Apple Platinum"),
+			tr9("Apple Platinum was built, but your Mac OS 9 System Resources file "
+				"was not found, so the desktop hard disk keeps the Finder's older "
+				"drive icon.\n\n"
+				"To get the Mac OS 9 drive:\n"
+				"1. Open Startup Disk and choose your Old Dog startup disk, or copy "
+				"the complete System Folder from it.\n"
+				"2. Choose Apple Platinum in Appearance again.\n\n"
+				"ZacOS could not copy it automatically: %1").arg(resourcesWhy),
+			QMessageBox::NoButton);
+		QPushButton *startup = box.addButton(tr9("Open Startup Disk..."),
+			QMessageBox::ActionRole);
+		box.addButton(QMessageBox::Close);
+		box.exec();
+		if (box.clickedButton() == startup) {
+			QProcess::startDetached(siblingProgram("zacos9-controlpanel"),
+				{ "startupdisk" });
+		}
 		return 0;
 	}
 	QMessageBox::information(nullptr, tr9("Apple Platinum"),
