@@ -1,0 +1,13 @@
+ZacOS 9 1.18.62 fixes Apple Platinum's desktop hard disk on Mac OS 9
+copies that lack System Resources. The theme now draws the drive from
+System Resources' own icon suite instead of the Finder's older low-depth
+drive. When a Classic copy has no System Resources, or only its data
+fork, building Apple Platinum merges the missing fork from Old Dog's
+startup disk first.
+
+A copy that still has no System Resources keeps the Finder's desktop
+drive as a fallback. A theme file's own hard-disk art still wins over
+both.
+
+Choose Apple Platinum in Appearance once after updating to rebuild an
+installed theme.
