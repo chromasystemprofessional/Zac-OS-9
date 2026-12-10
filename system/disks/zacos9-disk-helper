@@ -752,6 +752,9 @@ def write_image(device, expected, image, verify=False):
                 with os.fdopen(image_fd, "rb", buffering=0, closefd=False) as source, \
                         os.fdopen(write_fd, "r+b", buffering=0, closefd=False) as target:
                     copy_stream(source, target, total, verify, report_progress)
+                # The kernel accepts the writes into its page cache quickly;
+                # this is where a USB drive actually catches up.
+                report_progress("syncing", total, total)
                 os.fsync(write_fd)
                 # Best effort: an image without a partition table has nothing
                 # to reread, and the udev trigger below still refreshes it.
@@ -759,6 +762,7 @@ def write_image(device, expected, image, verify=False):
                     fcntl.ioctl(write_fd, BLKRRPART)
                 except OSError:
                     pass
+        report_progress("finishing", total, total)
         try:
             run(["/usr/bin/udevadm", "trigger", "--action=change", "--settle",
                  f"/sys/dev/block/{item['maj:min']}"])
