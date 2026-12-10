@@ -104,7 +104,10 @@ with tempfile.TemporaryDirectory() as d:
     other = None
     for line in everything:
         file, _, fam = line.partition("|")
-        if file.endswith((".ttf", ".otf")) and fam and not set(fam.split(",")) & set(families):
+        # Noto Color Emoji is accepted as a fallback, not as a Fonts-folder
+        # family, so it is a poor stand-in for the user's own font.
+        if (file.endswith((".ttf", ".otf")) and fam and
+                not set(fam.split(",")) & (set(families) | accepted_extra)):
             other = (file, fam)
             break
     if other is None:
