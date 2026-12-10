@@ -181,6 +181,7 @@ subdir('gtkmenu')
 subdir('themeinstaller')
 subdir('ai9setup')
 subdir('classicbridge')
+subdir('burner')
 test('fullscreen-protocols', find_program('python3'),
   args: [files('../tests/compositor/test_fullscreen.py'),
     meson.project_build_root() / 'compositor/zacos9-wm', fullscreen_client],

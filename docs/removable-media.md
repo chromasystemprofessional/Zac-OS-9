@@ -13,7 +13,9 @@ read-only FUSE helper.
 - **Audio CDs** — a GIO `cdda://` volume with no native filesystem path, so
   the Finder gives it its own icon and opening it starts the disc player.
 - **Blank CDs and DVDs** — shown on the desktop; opening one explains that
-  it is blank, and Put Away ejects it. ZacOS has no burning program.
+  it is blank, and Put Away ejects it. **File ▸ Burn Image…**, **Special ▸
+  Burn Image…**, **Special ▸ Burn Disc…** and Disc Burner write an image to
+  it ([Burning](burning.md)).
 - **PC floppy drives** — a disk is mounted when inserted and the icon
   disappears when it is removed.
 - **USB floppy and Iomega Zip/Jaz drives** — polled as SCSI media; their
@@ -116,9 +118,11 @@ cartridge.
 - MFS 400K/800K Mac floppy images are not supported.
 - APFS, HFS and other Mac images remain the Mac helper's read-only scope;
   encrypted images and FileVault are not unlocked.
-- Blu-ray/AACS is out of scope.
-- The PC/USB floppy and Zip polling and real optical AutoPlay still need
-  hardware validation.
+- Disc Burner writes ISO/UDF and CUE/BIN images to optical media and raw
+  ISO/IMG images to USB; Mac-only images, audio CD and DVD-Video authoring,
+  and Blu-ray are not supported ([Burning](burning.md)).
+- The PC/USB floppy and Zip polling, real optical AutoPlay, and real optical
+  and USB writing still need hardware validation.
 
 ## Code and tests
 
@@ -132,6 +136,9 @@ cartridge.
 | Floppy and SCSI media polling | `shell/files/floppypoll.cpp` |
 | Desktop icons and opening | `shell/finder/desktop.cpp`, `shell/finder/finder.cpp` |
 | Image recognition | `shell/files/items.cpp` |
+| Disc Burner | `shell/burner/` ([Burning](burning.md)) |
+| USB image writing | `system/disks/zacos9-disk-helper` (`write-image`) |
 
 Tests: `media-kind`, `media-eject`, `media-autoplay`, `local-volume-hotplug`,
-`finder-vfs`, and `finder-desktop`.
+`finder-vfs`, `finder-desktop`, `burner-command`, `burner-window`, and
+`disk-helper`.

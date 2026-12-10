@@ -24,6 +24,9 @@ pulseaudio-utils
 vlc
 # CUE/BIN data images are converted to ISO with bchunk.
 bchunk
+# Disc Burner: xorriso writes ISO/UDF images to CD/DVD; cdrdao writes CUE/BIN.
+xorriso
+cdrdao
 
 # System
 sudo
