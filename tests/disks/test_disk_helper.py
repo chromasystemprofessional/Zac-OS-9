@@ -1174,8 +1174,10 @@ class WriteImageTests(unittest.TestCase):
             lines = [json.loads(line) for line in output.getvalue().splitlines()]
             self.assertTrue(any(line.get("phase") == "writing" and
                                 line.get("done") == len(data) for line in lines))
+            self.assertTrue(any(line.get("phase") == "syncing" for line in lines))
             self.assertTrue(any(line.get("phase") == "verifying" and
                                 line.get("done") == len(data) for line in lines))
+            self.assertTrue(any(line.get("phase") == "finishing" for line in lines))
             self.assertEqual(lines[-1], {"version": 1, "device": "/dev/sdb",
                                          "written": True, "verified": True,
                                          "bytes": len(data)})

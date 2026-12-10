@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include "cueimage.h"
+#include "tr.h"
 
 static QByteArray readAt(const QString &path, qint64 offset, int size) {
 	QFile file(path);
@@ -145,9 +146,16 @@ bool parseHelperProgress(const QByteArray &line, QString *phase, double *fractio
 		return false;
 	}
 	*phase = name;
+	if (name == "syncing" || name == "finishing") {
+		/* The bytes are in the block layer's cache but not yet on the
+		 * medium; a determinate 100% would sit there for a long time. */
+		*fraction = -1;
+		*status = name == "syncing" ? tr9("Flushing to the disk…") : tr9("Finishing…");
+		return true;
+	}
 	*fraction = std::clamp(done / total, 0.0, 1.0);
-	const QString verb = name == "verifying" ? "Verifying" : "Writing";
-	*status = QString("%1… %2%").arg(verb).arg(static_cast<int>(*fraction * 100));
+	const QString verb = name == "verifying" ? tr9("Verifying") : tr9("Writing");
+	*status = tr9("%1… %2%").arg(verb).arg(static_cast<int>(*fraction * 100));
 	return true;
 }
 
