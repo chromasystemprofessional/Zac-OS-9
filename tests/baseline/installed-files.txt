@@ -8,6 +8,7 @@
 {prefix}/bin/zacos9-barkrecorder
 {prefix}/bin/zacos9-bloodhound
 {prefix}/bin/zacos9-bluetooth
+{prefix}/bin/zacos9-burner
 {prefix}/bin/zacos9-calculator
 {prefix}/bin/zacos9-capture
 {prefix}/bin/zacos9-classic
@@ -127,6 +128,7 @@
 {prefix}/share/applications/zacos9-bloodhound.desktop
 {prefix}/share/applications/zacos9-bluetooth-collar.desktop
 {prefix}/share/applications/zacos9-bluetooth.desktop
+{prefix}/share/applications/zacos9-burner.desktop
 {prefix}/share/applications/zacos9-brightness-collar.desktop
 {prefix}/share/applications/zacos9-calculator.desktop
 {prefix}/share/applications/zacos9-collarpanel.desktop

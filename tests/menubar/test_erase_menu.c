@@ -69,6 +69,34 @@ static void check(const char *line, bool enabled, bool eject) {
 	menus_free(&bar);
 }
 
+/* File > Burn Image… and Special > Burn Disc…, enabled from the state. */
+static void check_burn(const char *line, bool image, bool disc) {
+	parse_line(line);
+	struct mb_bar bar = {0};
+	add_finder_menus(bar.left, &bar.n_left);
+	bool fileImage = false, specialImage = false, foundDisc = false;
+	for (int m = 0; m < bar.n_left; m++) {
+		for (int i = 0; i < bar.left[m].n; i++) {
+			const struct mb_item *item = &bar.left[m].items[i];
+			if (item->arg && strcmp(item->arg, "burn-image") == 0) {
+				assert(strcmp(item->label, "Burn Image…") == 0);
+				assert(item->action == ACT_FINDER && item->enabled == image);
+				if (bar.left[m].title && strcmp(bar.left[m].title, "Special") == 0) {
+					specialImage = true;
+				} else if (bar.left[m].title && strcmp(bar.left[m].title, "File") == 0) {
+					fileImage = true;
+				}
+			} else if (item->arg && strcmp(item->arg, "burn-disc") == 0) {
+				assert(strcmp(item->label, "Burn Disc…") == 0);
+				assert(item->action == ACT_FINDER && item->enabled == disc);
+				foundDisc = true;
+			}
+		}
+	}
+	assert(fileImage && specialImage && foundDisc);
+	menus_free(&bar);
+}
+
 /* The File menu's item for `arg`, as the state line makes it. */
 static void file_item(const char *line, const char *arg, char *label, size_t size, bool *enabled) {
 	parse_line(line);
@@ -135,6 +163,15 @@ int main(void) {
 	check("state selection=0 window=0 trash=0 view=0 label=0 erase=1 network=0 unmount=0",
 		false, false);
 	check("state selection=1 window=0 trash=0", false, false);
+	check_burn("state selection=1 window=0 trash=0 view=0 label=0 erase=0 network=0 "
+		"unmount=0 sort=0 columns=0 custom=0 popup=0 popups=0 documents=0 clipboard=0 "
+		"cuttable=0 burn_image=1 burn_disc=0", true, false);
+	check_burn("state selection=1 window=0 trash=0 view=0 label=0 erase=0 network=0 "
+		"unmount=0 sort=0 columns=0 custom=0 popup=0 popups=0 documents=0 clipboard=0 "
+		"cuttable=0 burn_image=0 burn_disc=1", false, true);
+	check_burn("state selection=1 window=0 trash=0 view=0 label=0 erase=0 network=0 "
+		"unmount=0 sort=0 columns=0 custom=0 popup=0 popups=0 documents=0 clipboard=0 "
+		"cuttable=0 burn_image=0 burn_disc=0", false, false);
 	/* Contextual menus: only what can be done now, by what was clicked. */
 	char got[512];
 	context_labels("state selection=1 window=1 trash=0 view=0 label=0", "icon", got, sizeof(got));
@@ -149,6 +186,14 @@ int main(void) {
 	assert(strcmp(got, "Open|Get Info|Label|Add To Favorites|-|Eject|Erase Disk…|") == 0);
 	context_labels("state selection=1 window=0 trash=0 view=0 label=0", "disk", got, sizeof(got));
 	assert(strcmp(got, "Open|Get Info|Label|") == 0); /* the startup disk */
+	context_labels("state selection=1 window=0 trash=0 view=0 label=0 erase=0 network=0 "
+		"unmount=0 sort=0 columns=0 custom=0 popup=0 popups=0 documents=0 clipboard=0 "
+		"cuttable=0 burn_image=1 burn_disc=0", "icon", got, sizeof(got));
+	assert(strstr(got, "Open|Burn Image…|") != NULL);
+	context_labels("state selection=1 window=0 trash=0 view=0 label=0 erase=0 network=0 "
+		"unmount=0 sort=0 columns=0 custom=0 popup=0 popups=0 documents=0 clipboard=0 "
+		"cuttable=0 burn_image=0 burn_disc=1", "disk", got, sizeof(got));
+	assert(strstr(got, "Open|Get Info|Burn Disc…|") != NULL);
 	context_labels("state selection=1 window=0 trash=1", "trash", got, sizeof(got));
 	assert(strcmp(got, "Open|Empty Trash…|") == 0);
 	/* Without Warn before emptying, no ellipsis: it doesn't ask. */

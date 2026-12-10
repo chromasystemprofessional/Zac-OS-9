@@ -176,6 +176,9 @@ bool isSharedFolder(const QString &path);
 /* A disk image that can be mounted read-only: ISO 9660, UDF, FAT/exFAT,
  * ext, NTFS, MBR/GPT, or a Mac HFS/APFS image. */
 bool isDiskImage(const QString &path);
+/* An image a CD/DVD writer can take as a disc: ISO 9660, UDF, or a CUE
+ * sheet with tracks. Other disk images are for USB. */
+bool isOpticalImage(const QString &path);
 bool isMacDiskImage(const QString &path);
 /* A Windows .exe or .msi: opening one runs it via Wine. */
 bool isWindowsExecutable(const QString &path);

@@ -58,7 +58,9 @@ public:
  *                         popup=<0|1> popups=<0|1>
  *                         documents=<0|1 selection has documents to print>
  *                         clipboard=<0|1 the Clipboard holds files Paste can use>
- *                         cuttable=<0|1 the selection can be cut>"
+ *                         cuttable=<0|1 the selection can be cut>
+ *                         burn_image=<0|1 one selected burnable disk image>
+ *                         burn_disc=<0|1 one selected blank optical disc>"
  *   and before "context <kind>" (a contextual menu, at the pointer):
  *                        "tricks <0|1 a folder to attach to>" then TAB "+name"
  *                         per trick attached, TAB "*name" per trick there is;

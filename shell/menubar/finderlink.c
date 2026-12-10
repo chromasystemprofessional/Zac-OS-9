@@ -128,10 +128,10 @@ static bool parse_line(const char *line) {
 		return false;
 	}
 	struct finder_state s = { .connected = true, .label = -1 };
-	if (sscanf(line, "state selection=%d window=%d trash=%d view=%d label=%d erase=%d network=%d unmount=%d sort=%d columns=%u custom=%d popup=%d popups=%d documents=%d clipboard=%d cuttable=%d",
+	if (sscanf(line, "state selection=%d window=%d trash=%d view=%d label=%d erase=%d network=%d unmount=%d sort=%d columns=%u custom=%d popup=%d popups=%d documents=%d clipboard=%d cuttable=%d burn_image=%d burn_disc=%d",
 			&s.selection, &s.window, &s.trash, &s.view, &s.label, &s.erase,
 			&s.network, &s.unmount, &s.sort, &s.columns, &s.custom, &s.popup, &s.popups,
-			&s.documents, &s.clipboard, &s.cuttable) < 3) {
+			&s.documents, &s.clipboard, &s.cuttable, &s.burn_image, &s.burn_disc) < 3) {
 		return false;
 	}
 	bool changed = memcmp(&s, &state, sizeof(s)) != 0;

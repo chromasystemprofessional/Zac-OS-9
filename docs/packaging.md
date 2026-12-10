@@ -250,6 +250,12 @@ Update, see `docs/updates.md` (`scripts/release.sh`).
   - **Writing a disk needs an administrator's password.** Etcher asks
     through `pkexec`, which the session's polkit agent (`lxqt-policykit`)
     answers with a password dialog.
+- **Disc Burner** (`shell/burner/`) uses Debian's `xorriso` for ISO/UDF images
+  and `cdrdao` for CUE/BIN images; both are dependencies of
+  `zacos9-session` and are in the ISO package list. USB images still go
+  through `zacos9-disk-helper` and `pkexec`. Etcher remains the fallback for
+  now; a later change can drop its 420 MB from the ISO once Disc Burner has
+  been checked on real USB media ([Burning](burning.md)).
 
 ### Login and application credentials
 

@@ -9,6 +9,7 @@ usr/bin/zacos9-autostart
 usr/bin/zacos9-barkrecorder
 usr/bin/zacos9-bloodhound
 usr/bin/zacos9-bluetooth
+usr/bin/zacos9-burner
 usr/bin/zacos9-calculator
 usr/bin/zacos9-capture
 usr/bin/zacos9-classic
@@ -101,6 +102,7 @@ usr/share/applications/zacos9-barkrecorder.desktop
 usr/share/applications/zacos9-bloodhound.desktop
 usr/share/applications/zacos9-bluetooth-collar.desktop
 usr/share/applications/zacos9-bluetooth.desktop
+usr/share/applications/zacos9-burner.desktop
 usr/share/applications/zacos9-brightness-collar.desktop
 usr/share/applications/zacos9-calculator.desktop
 usr/share/applications/zacos9-collarpanel.desktop

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Disc Burner
+Comment=Burn a disk image to a blank CD, DVD or USB disk
+Exec=zacos9-burner
+Terminal=false
+Categories=System;Utility;X-ZacOS9-Utility;
+OnlyShowIn=ZacOS9;
