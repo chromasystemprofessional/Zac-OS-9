@@ -1,0 +1,9 @@
+ZacOS 9 1.18.66 adds Disc Burner. Select a disk image in the Sniffer and
+choose File > Burn Image… or Special > Burn Image… to write an ISO/UDF
+image to a blank CD or DVD with xorriso, or a CUE/BIN image with cdrdao.
+The same window writes ISO and IMG images to a USB disk through the disk
+helper; USB writing asks for an administrator password and can verify the
+written data after flushing it to the drive.
+
+Choose… uses the ZacOS Open dialog, and Applications > Utilities > Disc
+Burner opens it directly. A real DVD burn has been checked.

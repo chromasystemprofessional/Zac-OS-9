@@ -51,6 +51,12 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.66 adds Disc Burner:** write ISO/UDF images to a blank CD or DVD
+  with `xorriso`, CUE/BIN images with `cdrdao`, or ISO/IMG images to a USB
+  disk through the disk helper with optional verification. Choose an image
+  in the Sniffer's File or Special menu, or open Applications > Utilities >
+  Disc Burner. A real DVD burn has been checked. See
+  [Burning](docs/burning.md).
 - **1.18.48 adds the HyperCard 2.4 workspace:** Classic Applications finds
   HyperCard 2.4.1 in Old Dog or its installer image, extracts the user's own
   Home, Help, Tour and stack folders, and sets up ZacCard with them in
