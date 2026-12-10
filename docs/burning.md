@@ -49,6 +49,9 @@ boot loader.
 - **Verify after writing** (USB only) reads the written data back and
   compares it with the image. A disc write reports the writer's own
   completion status; there is no read-back pass.
+- The last USB phase is **Flushing to the disk…**. The kernel accepts the
+  image into its cache quickly; the bar becomes indeterminate while the USB
+  drive actually writes it, then verification follows if it is on.
 - Closing the window or pressing **Cancel** while writing asks first. A
   cancelled CD-R is a coaster; a cancelled USB write leaves a partial image.
 

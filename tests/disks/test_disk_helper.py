@@ -1095,6 +1095,22 @@ class WriteImageTests(unittest.TestCase):
         self.assertEqual(phases[-1], ("verifying", len(data), len(data)))
         self.assertIn(("writing", len(data), len(data)), phases)
 
+    def test_copy_stream_syncs_the_target_before_verifying(self):
+        data = b"zacos9" * 1024
+        events = []
+
+        def progress(phase, done, total):
+            events.append(phase)
+
+        def sync():
+            events.append("sync")
+
+        helper.copy_stream(io.BytesIO(data), io.BytesIO(), len(data), True,
+                           progress, sync)
+        self.assertIn("sync", events)
+        self.assertGreater(events.index("sync"), events.index("writing"))
+        self.assertLess(events.index("sync"), events.index("verifying"))
+
     def test_copy_stream_rejects_a_short_source_and_a_bad_read_back(self):
         with self.assertRaisesRegex(helper.Failure, "reported size"):
             helper.copy_stream(io.BytesIO(b"abc"), io.BytesIO(), 4, False,
@@ -1174,8 +1190,10 @@ class WriteImageTests(unittest.TestCase):
             lines = [json.loads(line) for line in output.getvalue().splitlines()]
             self.assertTrue(any(line.get("phase") == "writing" and
                                 line.get("done") == len(data) for line in lines))
+            self.assertTrue(any(line.get("phase") == "syncing" for line in lines))
             self.assertTrue(any(line.get("phase") == "verifying" and
                                 line.get("done") == len(data) for line in lines))
+            self.assertTrue(any(line.get("phase") == "finishing" for line in lines))
             self.assertEqual(lines[-1], {"version": 1, "device": "/dev/sdb",
                                          "written": True, "verified": True,
                                          "bytes": len(data)})

@@ -620,8 +620,8 @@ def read_exact(stream, size):
     return bytes(data)
 
 
-def copy_stream(source, target, total, verify, progress):
-    """Copy exactly `total` bytes, then optionally read them back."""
+def copy_stream(source, target, total, verify, progress, sync=None):
+    """Copy exactly `total` bytes, flush, then optionally read them back."""
     source.seek(0)
     target.seek(0)
     done, reported = 0, time.monotonic()
@@ -637,6 +637,8 @@ def copy_stream(source, target, total, verify, progress):
             progress("writing", done, total)
             reported = now
     target.flush()
+    if sync:
+        sync()
     if not verify:
         return
     source.seek(0)
@@ -749,16 +751,24 @@ def write_image(device, expected, image, verify=False):
                 check_pinned(write_fd, item["maj:min"], sequence)
                 if os.fstat(image_fd).st_size != total:
                     raise Failure("The image changed while it was being written")
+
+                def sync_target():
+                    # The kernel accepts the writes into its page cache
+                    # quickly; this is where a USB drive catches up.
+                    report_progress("syncing", total, total)
+                    os.fsync(write_fd)
+
                 with os.fdopen(image_fd, "rb", buffering=0, closefd=False) as source, \
                         os.fdopen(write_fd, "r+b", buffering=0, closefd=False) as target:
-                    copy_stream(source, target, total, verify, report_progress)
-                os.fsync(write_fd)
+                    copy_stream(source, target, total, verify, report_progress,
+                                sync_target)
                 # Best effort: an image without a partition table has nothing
                 # to reread, and the udev trigger below still refreshes it.
                 try:
                     fcntl.ioctl(write_fd, BLKRRPART)
                 except OSError:
                     pass
+        report_progress("finishing", total, total)
         try:
             run(["/usr/bin/udevadm", "trigger", "--action=change", "--settle",
                  f"/sys/dev/block/{item['maj:min']}"])

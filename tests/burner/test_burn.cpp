@@ -96,6 +96,14 @@ int main(int argc, char **argv) {
 		"{\"version\":1,\"phase\":\"writing\",\"done\":512,\"total\":1024}",
 		&phase, &fraction, &status));
 	assert(phase == "writing" && fraction == 0.5 && status.contains("50"));
+	assert(parseHelperProgress(
+		"{\"version\":1,\"phase\":\"syncing\",\"done\":1024,\"total\":1024}",
+		&phase, &fraction, &status));
+	assert(phase == "syncing" && fraction < 0 && status.contains("Flushing"));
+	assert(parseHelperProgress(
+		"{\"version\":1,\"phase\":\"finishing\",\"done\":1024,\"total\":1024}",
+		&phase, &fraction, &status));
+	assert(phase == "finishing" && fraction < 0 && status.contains("Finishing"));
 	assert(!parseHelperProgress("{\"version\":1,\"written\":true}", &phase, &fraction, &status));
 	assert(helperFinished(
 		"{\"version\":1,\"device\":\"/dev/sdb\",\"written\":true,\"verified\":true}\n",
