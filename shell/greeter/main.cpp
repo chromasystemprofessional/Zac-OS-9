@@ -25,6 +25,8 @@
 #include "panelkit.h"
 #include "pixels.h"
 #include "platinumshell.h"
+#include "process.h"
+#include "programs.h"
 #include "tr.h"
 #include "welcome.h"
 
@@ -73,6 +75,21 @@ static std::vector<Account> accounts() {
 		return a.name.localeAwareCompare(b.name) < 0;
 	});
 	return list;
+}
+
+/* A home folder on another disk: say why before greetd starts a session
+ * that would otherwise find an empty /home/NAME.  PAM checks this too;
+ * here the person gets the reason on the window instead of a generic
+ * "login didn't work".  An older install has no helper, and is not
+ * stopped by this. */
+static bool homeAvailable(const QString &user, QString *why) {
+	const QString helper = rootHelperPath("home", "home");
+	if (!QFileInfo(helper).isExecutable()) {
+		return true;
+	}
+	bool ok = false;
+	runHelper("home", "home", "home", { "check", user }, &ok, why, { {}, false });
+	return ok;
 }
 
 /* Who logged in last, so the window comes up with them chosen. */
@@ -333,6 +350,13 @@ private:
 		m_error.clear();
 		m_safeMode = (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) != 0 ||
 			m_safeMode;
+		QString why;
+		if (!homeAvailable(user, &why)) {
+			m_error = why;
+			updateEnabled();
+			update();
+			return;
+		}
 		m_greetd.login(user, m_password.text, { "zacos9-session" },
 			m_safeMode ? QStringList{ "ZACOS9_SAFE_MODE=1" } : QStringList{});
 		updateEnabled();

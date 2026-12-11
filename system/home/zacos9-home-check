@@ -1,0 +1,5 @@
+#!/bin/sh
+# zacos9-home-check: the login guard for a home folder on another disk.
+# PAM runs it as root from common-account (pam-auth-update's profile); the
+# helper reads PAM_USER and refuses a person whose home disk is missing.
+exec /usr/libexec/zacos9/zacos9-home-helper check "$@"

@@ -13,12 +13,16 @@
 #include <QDBusArgument>
 #include <QDBusPendingCallWatcher>
 #include <QDBusVariant>
+#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QHash>
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QSet>
+#include <QStorageInfo>
 #include <QTimer>
 #include <algorithm>
 #include <crypt.h>
@@ -27,6 +31,8 @@
 #include "alert.h"
 #include "panelkit.h"
 #include "platinumshell.h"
+#include "power.h"
+#include "process.h"
 #include "sharingclient.h"
 
 namespace {
@@ -253,6 +259,41 @@ struct UsersPanel::Parts {
 	explicit Parts(QWidget *w) : host(w) {}
 };
 
+struct HomeStatus {
+	QString state, mount;
+};
+
+/* zacos9-home-helper status, as this user (it needs no privileges).  A
+ * missing helper just leaves every home on this computer. */
+static QHash<QString, HomeStatus> homeStatuses() {
+	QHash<QString, HomeStatus> states;
+	bool ok = false;
+	QString error;
+	const QString output = runHelper("home", "home", "home", { "status" }, &ok, &error,
+		{ {}, false });
+	if (!ok) {
+		return states;
+	}
+	for (const QString &line : output.split('\n', Qt::SkipEmptyParts)) {
+		const QStringList field = line.split('\t');
+		if (field.size() >= 4) {
+			states[field[0]] = { field[1], field[3] };
+		}
+	}
+	return states;
+}
+
+static QString homeDiskName(const QString &mount) {
+	if (mount.isEmpty()) {
+		return QString();
+	}
+	const QStorageInfo storage(mount);
+	if (storage.isValid() && !storage.name().isEmpty()) {
+		return storage.name();
+	}
+	return QFileInfo(mount).fileName();
+}
+
 UsersPanel::UsersPanel() : d(std::make_unique<Parts>(this)) {
 	setWindowTitle(_("Users"));
 	setFixedSize(PW, PH);
@@ -287,6 +328,14 @@ void UsersPanel::reload() {
 	d->client.list([this](const QList<Account> &accounts, const QString &error) {
 		const QString chosen = selected() ? selected()->userName : QString();
 		d->accounts = accounts;
+		const QHash<QString, HomeStatus> homes = homeStatuses();
+		for (Account &account : d->accounts) {
+			const auto home = homes.constFind(account.userName);
+			if (home != homes.constEnd()) {
+				account.homeState = home->state;
+				account.homeMount = home->mount;
+			}
+		}
 		d->error = error;
 		d->loaded = true;
 		fill();
@@ -379,6 +428,12 @@ OptionsWindow *UsersPanel::openOptions() {
 	return w;
 }
 
+/* /etc/zacos9/home/USER: the helper's record of a home on another disk. */
+static QString homeConf(const QString &user) {
+	const QString env = qEnvironmentVariable("ZACOS9_HOME_CONF");
+	return (env.isEmpty() ? QString("/etc/zacos9/home") : env) + '/' + user;
+}
+
 void UsersPanel::deleteSelected(bool removeFiles, bool ask) {
 	const Account *a = selected();
 	if (!a || a->uid == qint64(getuid())) {
@@ -394,6 +449,19 @@ void UsersPanel::deleteSelected(bool removeFiles, bool ask) {
 			return;
 		}
 		removeFiles = choice == Alert::Other;
+	}
+	/* A home on another disk must be detached first: otherwise
+	 * accountsservice's delete would reach through the bind mount and
+	 * leave the fstab line pointing at a person who no longer exists. */
+	if (QFile::exists(homeConf(a->userName))) {
+		bool ok = false;
+		QString error;
+		runPrivilegedHelper("home", { "remove", a->userName,
+			removeFiles ? "--delete-data" : "--keep-data" }, QByteArray(), &ok, &error);
+		if (!ok) {
+			showError(error);
+			return;
+		}
 	}
 	d->client.remove(a->uid, removeFiles, [this](const QString &error) { showError(error); });
 }
@@ -418,6 +486,17 @@ void UsersPanel::paintEvent(QPaintEvent *) {
 		panelText(c, a->admin ? "Can administer this computer." : "A standard account.", x, y + 28,
 			PL_FONT_VIEWS);
 		panelText(c, a->locked ? "Can't log in." : "Home folder: " + a->home, x, y + 40, PL_FONT_VIEWS);
+		QString homeState;
+		if (!a->locked && a->homeState == "pending") {
+			homeState = "Moving to " + homeDiskName(a->homeMount) + " at next start-up.";
+		} else if (!a->locked && a->homeState == "active") {
+			homeState = "On " + homeDiskName(a->homeMount) + ".";
+		} else if (!a->locked && a->homeState == "failed") {
+			homeState = "The last move failed; open Home Folder….";
+		}
+		if (!homeState.isEmpty()) {
+			panelText(c, homeState, x, y + 52, PL_FONT_VIEWS, GRAY(0x5), PW - x - M);
+		}
 	} else {
 		about = "Click an account to see it; New User… adds one.";
 	}
@@ -508,7 +587,7 @@ struct AccountWindow::Parts {
 	PanelEdit realName, userName, password, verify;
 	PanelCheckbox admin, canLogIn, limited, puppy;
 	bool puppyWas = false;
-	PanelButton choose, cancel, save, programs;
+	PanelButton choose, home, cancel, save, programs;
 	QStringList allowed; /* malcontent's entries, for a Limited account */
 	bool filterKnown = false;
 	/* The old list is being read. Only that brief wait disables the
@@ -631,6 +710,12 @@ AccountWindow::AccountWindow(UsersPanel *panel, AccountsClient *client, const Ac
 	}
 	d->updateLimited();
 	const int by = AH - M - PL_BUTTON_H;
+	/* The home folder stays /home/NAME; this moves it to a data disk. */
+	d->home = PanelButton("Home Folder…", QRect(M, by, 104, PL_BUTTON_H));
+	d->home.hint = "Stores this person's home folder on another disk. The move finishes at "
+		"the next start-up, before the login window.";
+	d->home.clicked = [this] { chooseHome(); };
+	d->home.enabled = !d->creating;
 	d->save = PanelButton(d->creating ? "Create" : "Save", QRect(AW - M - 4 - 72, by, 72, PL_BUTTON_H), true);
 	d->save.clicked = [this] {
 		QString why;
@@ -642,7 +727,7 @@ AccountWindow::AccountWindow(UsersPanel *panel, AccountsClient *client, const Ac
 	d->cancel.clicked = [this] { close(); };
 	d->host.edits = { &d->realName, &d->userName, &d->password, &d->verify };
 	d->host.checks = { &d->admin, &d->canLogIn, &d->limited, &d->puppy };
-	d->host.buttons = { &d->choose, &d->cancel, &d->save, &d->programs };
+	d->host.buttons = { &d->choose, &d->home, &d->cancel, &d->save, &d->programs };
 	d->host.defaultButton = &d->save;
 	d->host.cancelButton = &d->cancel;
 	d->host.setFocus(&d->realName);
@@ -650,6 +735,18 @@ AccountWindow::AccountWindow(UsersPanel *panel, AccountsClient *client, const Ac
 }
 
 AccountWindow::~AccountWindow() = default;
+
+void AccountWindow::chooseHome() {
+	if (d->creating || d->saving) {
+		return;
+	}
+	auto *sheet = new HomeFolderWindow(this, d->original, [this] {
+		if (d->panel) {
+			d->panel->reload();
+		}
+	});
+	sheet->show();
+}
 
 void AccountWindow::setRealName(const QString &name) {
 	d->realName.setText(name);
@@ -908,6 +1005,423 @@ void AccountWindow::mouseReleaseEvent(QMouseEvent *e) {
 void AccountWindow::keyPressEvent(QKeyEvent *e) {
 	if ((e->modifiers() & Qt::ControlModifier) && e->key() == Qt::Key_W) {
 		close();
+		return;
+	}
+	d->host.hostKey(e);
+	update();
+}
+
+/* ---- a home folder on another disk --------------------------------------- */
+
+namespace {
+constexpr int HW = 420, HH = 312, HM = 12;
+constexpr int HOME_LIST_TOP = 112, HOME_LIST_H = 100;
+
+bool homeFilesystem(const QString &type) {
+	return type == "ext2" || type == "ext3" || type == "ext4" || type == "btrfs" ||
+		type == "xfs" || type == "f2fs";
+}
+
+QString homeSizeText(qint64 bytes) {
+	const double gb = double(bytes) / (1024.0 * 1024 * 1024);
+	if (gb >= 1) {
+		return QString::number(gb, 'f', 1) + " GB";
+	}
+	return QString::number((bytes + 512 * 1024) / (1024 * 1024)) + " MB";
+}
+
+/* The mount points /etc/fstab mounts at start-up.  A disk the Sniffer
+ * mounted for this session alone can't be a home: it would be gone at
+ * the next login. */
+QSet<QString> startupMounts() {
+	QSet<QString> mounts;
+	QFile f("/etc/fstab");
+	if (!f.open(QIODevice::ReadOnly)) {
+		return mounts;
+	}
+	for (const QByteArray &raw : f.readAll().split('\n')) {
+		const QString line = QString::fromUtf8(raw).simplified();
+		if (line.isEmpty() || line.startsWith('#')) {
+			continue;
+		}
+		const QStringList field = line.split(' ');
+		if (field.size() >= 2) {
+			mounts.insert(field[1]);
+		}
+	}
+	return mounts;
+}
+
+struct HomeDisk {
+	QString mount, name, type;
+	qint64 free;
+};
+
+QList<HomeDisk> homeDisks() {
+	QList<HomeDisk> out;
+	const QSet<QString> mounts = startupMounts();
+	const QStorageInfo root("/");
+	const QString rootDevice = root.device();
+	for (const QStorageInfo &storage : QStorageInfo::mountedVolumes()) {
+		if (!storage.isValid() || !storage.isReady() || storage.isReadOnly()) {
+			continue;
+		}
+		const QString path = QDir::cleanPath(storage.rootPath());
+		if (!mounts.contains(path) || path == "/" || path == "/boot" ||
+				path.startsWith("/boot/") || path == "/home" || path.startsWith("/home/")) {
+			continue;
+		}
+		if (!storage.device().startsWith("/dev/") || storage.device() == rootDevice ||
+				!homeFilesystem(storage.fileSystemType())) {
+			continue;
+		}
+		const qint64 free = storage.bytesAvailable();
+		if (free <= 0) {
+			continue;
+		}
+		QString name = storage.name();
+		if (name.isEmpty()) {
+			name = QFileInfo(path).fileName();
+		}
+		out.push_back({ path, name, storage.fileSystemType(), free });
+	}
+	std::sort(out.begin(), out.end(), [](const HomeDisk &a, const HomeDisk &b) {
+		return a.name.localeAwareCompare(b.name) < 0;
+	});
+	return out;
+}
+} // namespace
+
+struct HomeFolderWindow::Parts {
+	PanelHost host;
+	PanelList list;
+	PanelButton cancel, move, close, cancelMove, restart;
+	QString user, shown, home, state, mount, target, error, helperError;
+	QList<HomeDisk> disks;
+	std::function<void()> changed;
+	explicit Parts(QWidget *w) : host(w) {}
+};
+
+HomeFolderWindow::HomeFolderWindow(QWidget *parent, const Account &account,
+		std::function<void()> changed)
+		: QWidget(parent, Qt::Dialog), d(std::make_unique<Parts>(this)) {
+	d->user = account.userName;
+	d->shown = account.shownName();
+	d->home = account.home;
+	d->changed = std::move(changed);
+	setWindowTitle("Home Folder");
+	setWindowModality(Qt::WindowModal);
+	setAttribute(Qt::WA_DeleteOnClose);
+	setFixedSize(HW, HH);
+	d->list.frame = QRect(HM, HOME_LIST_TOP, HW - 2 * HM, HOME_LIST_H);
+	d->list.picked = [this](int) { updateButtons(); };
+	d->host.hintAreas.push_back({ &d->list.frame,
+		"Linux disks mounted at start-up that can hold a home folder." });
+	const int by = HH - HM - PL_BUTTON_H;
+	d->move = PanelButton("Move at Next Start-up",
+		QRect(HW - HM - 4 - 176, by, 176, PL_BUTTON_H), true);
+	d->move.hint = "Copies this home folder to the chosen disk at the next start-up.";
+	d->move.clicked = [this] { accept(); };
+	d->cancel = PanelButton("Cancel", QRect(HW - HM - 4 - 176 - 12 - 72, by, 72, PL_BUTTON_H));
+	d->cancel.clicked = [this] { close(); };
+	d->close = PanelButton("Close", QRect(HW - HM - 4 - 72, by, 72, PL_BUTTON_H));
+	d->close.clicked = [this] { close(); };
+	d->cancelMove = PanelButton("Cancel Move", QRect(HM, by, 92, PL_BUTTON_H));
+	d->cancelMove.hint = "Forgets the move scheduled for the next start-up.";
+	d->cancelMove.clicked = [this] { cancelMove(); };
+	d->restart = PanelButton("Restart Now", QRect(HM + 92 + 12, by, 92, PL_BUTTON_H));
+	d->restart.hint = "Restarts the computer so the scheduled move can finish.";
+	d->restart.clicked = [this] { restart(); };
+	load();
+}
+
+HomeFolderWindow::~HomeFolderWindow() = default;
+
+QString HomeFolderWindow::state() const {
+	return d->state;
+}
+
+QStringList HomeFolderWindow::disks() const {
+	QStringList rows;
+	for (const HomeDisk &disk : d->disks) {
+		rows << disk.name + " — " + homeSizeText(disk.free) + " free, " + disk.type;
+	}
+	return rows;
+}
+
+void HomeFolderWindow::selectDisk(int row) {
+	if (row >= 0 && row < d->disks.size()) {
+		d->list.select(row, true);
+		updateButtons();
+		update();
+	}
+}
+
+void HomeFolderWindow::load() {
+	bool ok = false;
+	QString why;
+	const QString output = runHelper("home", "home", "home", { "info", d->user }, &ok, &why,
+		{ {}, false });
+	d->helperError.clear();
+	d->state = "local";
+	d->mount.clear();
+	d->target.clear();
+	d->error.clear();
+	d->disks.clear();
+	if (!ok) {
+		d->state = "unsupported";
+		d->helperError = why;
+	} else {
+		QHash<QString, QString> values;
+		for (const QString &line : output.split('\n', Qt::SkipEmptyParts)) {
+			const int tab = line.indexOf('\t');
+			if (tab > 0) {
+				values[line.left(tab)] = line.mid(tab + 1);
+			}
+		}
+		d->state = values.value("state", "local");
+		d->home = values.value("home", d->home);
+		d->mount = values.value("mount");
+		d->target = values.value("target");
+		d->error = values.value("error");
+	}
+	if (d->state == "local" || d->state == "failed") {
+		d->disks = homeDisks();
+		QStringList rows;
+		for (const HomeDisk &disk : d->disks) {
+			rows << disk.name + " — " + homeSizeText(disk.free) + " free, " + disk.type;
+		}
+		d->list.setItems(rows);
+		d->list.state.selected = d->disks.isEmpty() ? -1 : 0;
+		d->list.scrollTo(0);
+	} else {
+		d->list.setItems({});
+		d->list.state.selected = -1;
+	}
+	updateButtons();
+	update();
+}
+
+QStringList HomeFolderWindow::statusLines() const {
+	QStringList lines;
+	if (!d->helperError.isEmpty()) {
+		lines << "The Home Folder helper couldn't be used.";
+		lines << d->helperError;
+	} else if (d->state == "pending") {
+		lines << "Move scheduled for the next start-up.";
+		lines << "To: " + homeDiskName(d->mount) + " (" + d->mount + ")";
+		lines << "Restart to finish. The old folder stays until the copy is checked.";
+		lines << "You can keep using the computer until then.";
+	} else if (d->state == "active") {
+		lines << "This home folder is on " + homeDiskName(d->mount) + ".";
+		if (!d->target.isEmpty()) {
+			lines << d->target;
+		}
+		lines << "Moving it back is not available in this version.";
+	} else if (d->state == "failed") {
+		lines << "The last move didn't finish. The old home is still in use.";
+		if (!d->error.isEmpty()) {
+			lines << d->error;
+		}
+		lines << "Choose the disk again to try, or Cancel.";
+	} else if (d->state == "unsupported") {
+		lines << "This account's home folder can't be moved by this version.";
+	} else {
+		lines << "This home folder is on this computer.";
+		lines << "Move it to a Linux data disk. It stays at " + d->home + ".";
+	}
+	return lines;
+}
+
+void HomeFolderWindow::updateButtons() {
+	d->host.buttons.clear();
+	if (d->state == "pending") {
+		d->host.buttons = { &d->cancelMove, &d->restart, &d->close };
+		/* Return must not restart the computer by accident. */
+		d->host.defaultButton = &d->close;
+		d->host.cancelButton = &d->close;
+	} else if (d->state == "active" || d->state == "unsupported") {
+		d->host.buttons = { &d->close };
+		d->host.defaultButton = &d->close;
+		d->host.cancelButton = &d->close;
+	} else {
+		d->host.buttons = { &d->cancel, &d->move };
+		d->host.defaultButton = &d->move;
+		d->host.cancelButton = &d->cancel;
+		d->move.enabled = !d->disks.isEmpty() && d->list.state.selected >= 0;
+	}
+	update();
+}
+
+void HomeFolderWindow::accept() {
+	if (d->state != "local" && d->state != "failed") {
+		return;
+	}
+	const int row = d->list.state.selected;
+	if (row < 0 || row >= d->disks.size()) {
+		return;
+	}
+	const HomeDisk &disk = d->disks[row];
+	bool ok = false;
+	QString error;
+	const QString plan = runPrivilegedHelper("home",
+		{ "plan", d->user, disk.mount, "--skip-cache" }, QByteArray(), &ok, &error);
+	if (!ok) {
+		Alert::ask(error, "OK", QString());
+		return;
+	}
+	qint64 size = 0, free = 0;
+	for (const QString &line : plan.split('\n', Qt::SkipEmptyParts)) {
+		const QStringList field = line.split('\t');
+		if (field.size() == 2 && field[0] == "size") {
+			size = field[1].toLongLong();
+		} else if (field.size() == 2 && field[0] == "free") {
+			free = field[1].toLongLong();
+		}
+	}
+	QString message = QStringLiteral("Move %1's home folder to %2 (%3)?\n\n"
+		"It will be copied when the computer next starts, before the login window, and "
+		"checked before the old folder is removed. Caches and the Trash are left behind.")
+		.arg(d->shown, disk.name, disk.mount);
+	if (size > 0) {
+		message += QStringLiteral(" %1 of files; %2 free on the disk.")
+			.arg(homeSizeText(size), homeSizeText(free));
+	}
+	if (!Alert::ask(message, "Move at Next Start-up", "Cancel")) {
+		return;
+	}
+	runPrivilegedHelper("home", { "move", d->user, disk.mount, "--skip-cache" },
+		QByteArray(), &ok, &error);
+	if (!ok) {
+		Alert::ask(error, "OK", QString());
+		return;
+	}
+	if (d->changed) {
+		d->changed();
+	}
+	load();
+}
+
+void HomeFolderWindow::cancelMove() {
+	if (d->state != "pending") {
+		return;
+	}
+	bool ok = false;
+	QString error;
+	runPrivilegedHelper("home", { "cancel", d->user }, QByteArray(), &ok, &error);
+	if (!ok) {
+		Alert::ask(error, "OK", QString());
+		return;
+	}
+	if (d->changed) {
+		d->changed();
+	}
+	load();
+}
+
+void HomeFolderWindow::restart() {
+	if (d->state != "pending") {
+		return;
+	}
+	if (!Alert::ask("Restart now to finish moving this home folder?", "Restart", "Cancel")) {
+		return;
+	}
+	const QString why = systemPower(Power::Restart);
+	if (!why.isEmpty()) {
+		Alert::ask(why, "OK", QString());
+	}
+}
+
+void HomeFolderWindow::paintEvent(QPaintEvent *) {
+	Pixels px(HW, HH);
+	pl_canvas *c = &px.c;
+	pl_fill(c, 0, 0, HW - 1, HH - 1, GRAY(0xD));
+	panelText(c, "Home Folder", HM, 12, PL_FONT_SYSTEM);
+	panelText(c, d->shown + " (" + d->user + ")", HM, 30, PL_FONT_VIEWS, GRAY(0x5));
+	int y = 50;
+	for (const QString &paragraph : statusLines()) {
+		for (const QString &line : panelWrap(paragraph, HW - 2 * HM, PL_FONT_VIEWS)) {
+			panelText(c, line, HM, y, PL_FONT_VIEWS);
+			y += 12;
+		}
+	}
+	if (d->state == "local" || d->state == "failed") {
+		panelText(c, "Move it to:", HM, 96, PL_FONT_VIEWS);
+		if (d->disks.isEmpty()) {
+			panelText(c, "No Linux data disk is mounted at start-up.", HM, HOME_LIST_TOP + 18,
+				PL_FONT_VIEWS, GRAY(0x5), HW - 2 * HM);
+		} else {
+			d->list.paint(c, true);
+			const int row = d->list.state.selected;
+			if (row >= 0 && row < d->disks.size()) {
+				const HomeDisk &disk = d->disks[row];
+				panelText(c, disk.mount + " — " + disk.type + ", " +
+					homeSizeText(disk.free) + " free", HM, HOME_LIST_TOP + HOME_LIST_H + 18,
+					PL_FONT_VIEWS, GRAY(0x5), HW - 2 * HM);
+			}
+		}
+		panelText(c, "Caches and the Trash are left behind.", HM,
+			HOME_LIST_TOP + HOME_LIST_H + 34, PL_FONT_VIEWS, GRAY(0x5), HW - 2 * HM);
+	}
+	d->host.paintControls(c, GRAY(0xD));
+	QPainter p(this);
+	px.blit(p);
+}
+
+void HomeFolderWindow::mousePressEvent(QMouseEvent *e) {
+	if ((d->state == "local" || d->state == "failed") && !d->disks.isEmpty() &&
+			d->list.press(e->position().toPoint())) {
+		updateButtons();
+		update();
+		return;
+	}
+	d->host.hostPress(e);
+	update();
+}
+
+void HomeFolderWindow::mouseMoveEvent(QMouseEvent *e) {
+	if ((d->state == "local" || d->state == "failed") && !d->disks.isEmpty() &&
+			d->list.move(e->position().toPoint())) {
+		update();
+		return;
+	}
+	d->host.hostMove(e);
+	update();
+}
+
+void HomeFolderWindow::mouseReleaseEvent(QMouseEvent *e) {
+	if ((d->state == "local" || d->state == "failed") && !d->disks.isEmpty()) {
+		d->list.release();
+	}
+	d->host.hostRelease(e);
+	update();
+}
+
+void HomeFolderWindow::mouseDoubleClickEvent(QMouseEvent *e) {
+	if ((d->state == "local" || d->state == "failed") && !d->disks.isEmpty() &&
+			d->list.frame.contains(e->position().toPoint())) {
+		accept();
+		return;
+	}
+	mousePressEvent(e);
+}
+
+void HomeFolderWindow::wheelEvent(QWheelEvent *e) {
+	if ((d->state == "local" || d->state == "failed") && !d->disks.isEmpty() &&
+			d->list.wheel(e->position().toPoint(), e->angleDelta().y())) {
+		update();
+	}
+}
+
+void HomeFolderWindow::keyPressEvent(QKeyEvent *e) {
+	if (e->key() == Qt::Key_Escape) {
+		close();
+		return;
+	}
+	if ((d->state == "local" || d->state == "failed") && !d->disks.isEmpty() &&
+			d->list.key(e->key(), e->text())) {
+		updateButtons();
+		update();
 		return;
 	}
 	d->host.hostKey(e);

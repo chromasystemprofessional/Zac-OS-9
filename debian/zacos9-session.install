@@ -75,6 +75,7 @@ usr/lib/modules-load.d/zacos9-floppy.conf
 usr/lib/systemd/system/macipgw.service.d/zacos9.conf
 usr/lib/systemd/system/zacos9-gpe-guard.service
 usr/lib/systemd/system/zacos9-gpe-guard.timer
+usr/lib/systemd/system/zacos9-home-move.service
 usr/lib/systemd/system/zacos9-memory-reserve.service
 usr/lib/systemd/system/zacos9-ramdisk.service
 usr/lib/systemd/system/zacos9-wakealarm.service
@@ -88,6 +89,8 @@ usr/libexec/zacos9/zacos9-disk-helper
 usr/libexec/zacos9/zacos9-gpe-guard
 usr/libexec/zacos9/zacos9-hda-load
 usr/libexec/zacos9/zacos9-hdmi-watchdog
+usr/libexec/zacos9/zacos9-home-check
+usr/libexec/zacos9/zacos9-home-helper
 usr/libexec/zacos9/zacos9-intel-graphics
 usr/libexec/zacos9/zacos9-mac-mount
 usr/libexec/zacos9/zacos9-memory-helper
@@ -175,9 +178,11 @@ usr/share/locale/it/LC_MESSAGES/zacos9.mo
 usr/share/locale/ja/LC_MESSAGES/zacos9.mo
 usr/share/locale/pt/LC_MESSAGES/zacos9.mo
 usr/share/locale/ru/LC_MESSAGES/zacos9.mo
+usr/share/pam-configs/zacos9-home
 usr/share/polkit-1/actions/org.zacos9.accounts.policy
 usr/share/polkit-1/actions/org.zacos9.antivirus.policy
 usr/share/polkit-1/actions/org.zacos9.disks.policy
+usr/share/polkit-1/actions/org.zacos9.home.policy
 usr/share/polkit-1/actions/org.zacos9.mac-mount.policy
 usr/share/polkit-1/actions/org.zacos9.memory.policy
 usr/share/polkit-1/actions/org.zacos9.modules.policy
