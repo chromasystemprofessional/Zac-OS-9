@@ -1,0 +1,113 @@
+<?xml version="1.0"?>
+<keys name="Adobe Illustrator 9" xmlns:xi="http://www.w3.org/2001/XInclude">
+
+<!--
+Illustrator 9 workspace shortcuts.
+
+The baseline is Inkscape's own bindings; this file adds the AI9 map on top.
+AI9 reuses some keys by context (A, H, O, T, W, J); where Inkscape has no
+separate tool, the key selects the closest tool instead of doing nothing:
+
+  S/R/O/E  Scale, Rotate, Reflect/Shear, Free Transform -> Selector (its
+           transform handles and tool controls do those operations)
+  C        Scissors -> Eraser
+  Y/Q      Magic Wand, Lasso -> Selector
+  W        Blend/Auto Trace -> LPE tool
+  H        Hand/Measure/Page -> Selector (pan with the space bar)
+  U        Mesh -> Mesh
+  Shift+M  Shape Builder -> Booleans (no AI9 toolbox button yet)
+  Shift+S  Symbol Sprayer -> Spray (no AI9 toolbox button yet)
+  J        graph tools -> Pages tool
+
+<primary> is Ctrl on Linux; <super> is the Command key. Both are accepted so
+the workspace behaves the same with a Mac or PC keyboard.
+-->
+
+<!-- Inkscape defaults first; the binds below override the keys they name. -->
+<xi:include href="inkscape.xml" />
+
+<!-- Tools -->
+
+  <bind gaction="win.tool-switch('Select')"       keys="v, s, r, o, e, y, q, h" />
+  <bind gaction="win.tool-switch('Node')"         keys="a" />
+  <bind gaction="win.tool-switch('Pen')"          keys="p" />
+  <bind gaction="win.tool-switch('Text')"         keys="t" />
+  <bind gaction="win.tool-switch('Rect')"         keys="m" />
+  <bind gaction="win.tool-switch('Arc')"          keys="l" />
+  <bind gaction="win.tool-switch('Calligraphic')" keys="b" />
+  <bind gaction="win.tool-switch('Pencil')"       keys="n" />
+  <bind gaction="win.tool-switch('Dropper')"      keys="i" />
+  <bind gaction="win.tool-switch('PaintBucket')"  keys="k" />
+  <bind gaction="win.tool-switch('Gradient')"     keys="g" />
+  <bind gaction="win.tool-switch('Mesh')"         keys="u" />
+  <bind gaction="win.tool-switch('Eraser')"       keys="c, &lt;shift&gt;e" />
+  <bind gaction="win.tool-switch('LPETool')"      keys="w" />
+  <bind gaction="win.tool-switch('Pages')"        keys="j" />
+  <bind gaction="win.tool-switch('Zoom')"         keys="z" />
+  <bind gaction="win.tool-switch('Tweak')"        keys="&lt;shift&gt;r" />
+  <bind gaction="win.tool-switch('Spray')"        keys="&lt;shift&gt;s" />
+  <bind gaction="win.tool-switch('Booleans')"     keys="&lt;shift&gt;m" />
+
+<!-- File -->
+
+  <bind gaction="win.document-new"                   keys="&lt;super&gt;n" />
+  <bind gaction="win.document-open"                  keys="&lt;super&gt;o" />
+  <bind gaction="win.document-close"                 keys="&lt;super&gt;w" />
+  <bind gaction="win.document-save"                  keys="&lt;super&gt;s" />
+  <bind gaction="win.document-save-as"               keys="&lt;super&gt;&lt;shift&gt;s" />
+  <bind gaction="win.document-save-copy"             keys="&lt;super&gt;&lt;alt&gt;s" />
+  <bind gaction="win.document-print"                 keys="&lt;super&gt;p" />
+  <bind gaction="win.document-import"                keys="&lt;super&gt;&lt;shift&gt;p" />
+  <bind gaction="win.document-revert"                keys="&lt;super&gt;&lt;alt&gt;z" />
+  <bind gaction="win.document-dialog-templates"      keys="&lt;primary&gt;&lt;shift&gt;n, &lt;super&gt;&lt;shift&gt;n" />
+
+<!-- Edit -->
+
+  <bind gaction="doc.undo"                           keys="&lt;super&gt;z" />
+  <bind gaction="doc.redo"                           keys="&lt;super&gt;&lt;shift&gt;z" />
+  <bind gaction="app.cut"                            keys="&lt;super&gt;x" />
+  <bind gaction="app.copy"                           keys="&lt;super&gt;c" />
+  <bind gaction="win.paste"                          keys="&lt;super&gt;v" />
+  <bind gaction="win.paste-in-place"                 keys="&lt;super&gt;&lt;shift&gt;b" />
+  <bind gaction="win.select-all"                     keys="&lt;super&gt;a" />
+  <bind gaction="win.select-none"                    keys="&lt;super&gt;&lt;shift&gt;a" />
+  <bind gaction="app.delete"                         keys="Delete" />
+
+<!-- Object -->
+
+  <bind gaction="app.selection-group"                keys="&lt;super&gt;g" />
+  <bind gaction="app.selection-ungroup"              keys="&lt;super&gt;&lt;shift&gt;g" />
+  <bind gaction="app.selection-lock"                 keys="&lt;super&gt;2" />
+  <bind gaction="app.unlock-all"                     keys="&lt;super&gt;&lt;alt&gt;2" />
+  <bind gaction="app.selection-hide"                 keys="&lt;super&gt;3" />
+  <bind gaction="app.unhide-all"                     keys="&lt;super&gt;&lt;alt&gt;3" />
+  <bind gaction="app.selection-raise"                keys="&lt;super&gt;bracketright" />
+  <bind gaction="app.selection-lower"                keys="&lt;super&gt;bracketleft" />
+  <bind gaction="app.selection-top"                  keys="&lt;super&gt;&lt;shift&gt;bracketright" />
+  <bind gaction="app.selection-bottom"               keys="&lt;super&gt;&lt;shift&gt;bracketleft" />
+  <bind gaction="app.object-set-clip"                keys="&lt;super&gt;7" />
+  <bind gaction="app.object-release-clip"            keys="&lt;super&gt;&lt;alt&gt;7" />
+  <bind gaction="app.object-to-guides"               keys="&lt;super&gt;5" />
+
+<!-- View -->
+
+  <bind gaction="win.canvas-zoom-in"                 keys="&lt;super&gt;plus, &lt;super&gt;equal, &lt;super&gt;KP_Add" />
+  <bind gaction="win.canvas-zoom-out"                keys="&lt;super&gt;minus, &lt;super&gt;underscore, &lt;super&gt;KP_Subtract" />
+  <bind gaction="win.canvas-zoom-page"               keys="&lt;super&gt;0, &lt;super&gt;KP_0" />
+  <bind gaction="win.canvas-zoom-1-1"                keys="&lt;super&gt;1, &lt;super&gt;KP_1" />
+  <bind gaction="win.canvas-rulers"                  keys="&lt;super&gt;r" />
+  <bind gaction="win.canvas-display-mode-cycle"      keys="&lt;super&gt;y" />
+  <bind gaction="doc.show-grids"                     keys="&lt;super&gt;quotedbl" />
+  <bind gaction="doc.show-all-guides"                keys="&lt;super&gt;semicolon" />
+  <bind gaction="win.snap-global-toggle"             keys="&lt;super&gt;&lt;shift&gt;quotedbl, &lt;super&gt;&lt;alt&gt;apostrophe" />
+
+<!-- Dialogs -->
+
+  <bind gaction="app.preferences"                    keys="&lt;super&gt;k" />
+  <bind gaction="win.dialog-open('DocumentProperties')" keys="&lt;super&gt;&lt;alt&gt;p" />
+  <bind gaction="win.dialog-open('Swatches')"        keys="F6" />
+  <bind gaction="win.dialog-open('Objects')"         keys="F7" />
+  <bind gaction="win.dialog-open('AlignDistribute')" keys="&lt;shift&gt;F7" />
+  <bind gaction="win.dialog-open('Transform')"       keys="&lt;shift&gt;F8" />
+
+</keys>
