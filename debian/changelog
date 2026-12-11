@@ -1,3 +1,13 @@
+zacos9 (1.18.67) trixie; urgency=medium
+
+  * Small text in Mac OS 9 themes keeps its strokes: the theme extractor
+    now honors the bitmap font's kernMax offset, so labels, list rows,
+    dialogs and icon names no longer lose their left strokes and crossbars
+    (issue #349). Re-import a theme built by an older ZacOS 9 to repair its
+    stored views font.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 11 Dec 2026 01:18:06 -0500
+
 zacos9 (1.18.66) trixie; urgency=medium
 
   * Disc Burner writes ISO/UDF images to a blank CD or DVD with xorriso,
