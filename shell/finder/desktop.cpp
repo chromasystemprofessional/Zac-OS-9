@@ -98,7 +98,11 @@ Desktop::Desktop() {
 	setAcceptDrops(true);
 	m_editor.setEditingChanged([this](bool editing) { setImeEditing(editing); });
 	m_renameTimer.setSingleShot(true);
-	m_renameTimer.callOnTimeout([this] { beginRename(m_renameItem); });
+	m_renameTimer.callOnTimeout([this] {
+		Item *item = m_renameItem;
+		m_renameItem = nullptr;
+		beginRename(item);
+	});
 	m_state = FolderState::load(folderPath());
 	/* A place outside the layout it was saved on is no place on any
 	 * screen. Versions that followed a wrong screen size wrote such
@@ -777,7 +781,8 @@ void Desktop::paintEvent(QPaintEvent *) {
 	 * of it rather than disappearing under it. */
 	for (auto &item : m_files) {
 		const bool editing = m_editor.editing(item.get());
-		paintIconItem(c, *item, item->pos.x(), item->pos.y(), true, !editing);
+		paintIconItem(c, *item, item->pos.x(), item->pos.y(), true, !editing,
+			FolderWindow::isOpen(item->path));
 	}
 	/* An open volume's icon shows the desktop pattern until its window
 	 * closes, as Mac OS 9's Finder did. */
@@ -911,9 +916,11 @@ void Desktop::mousePressEvent(QMouseEvent *e) {
 	}
 	const bool extend = e->modifiers() & Qt::ShiftModifier;
 	m_renameTimer.stop();
+	m_renameItem = nullptr;
 	if (renamable(hit) && hit->selected && !extend && selectedItems().size() == 1 &&
 			iconLabelContains(*hit, hit->pos.x(), hit->pos.y(), pos, width())) {
 		m_renameItem = hit;
+		m_renamePressPos = pos;
 		m_renameTimer.start(QApplication::doubleClickInterval());
 	}
 	/* Checked before the loop: once it selects the icon, testing
@@ -992,6 +999,19 @@ void Desktop::updateMarquee(QPoint pos) {
 void Desktop::mouseMoveEvent(QMouseEvent *e) {
 	if (m_marquee && (e->buttons() & Qt::LeftButton)) {
 		updateMarquee(e->position().toPoint());
+		return;
+	}
+	/* A click on a selected name, then a move with the button up, starts
+	 * renaming, as in Mac OS 9: no hold or second click is needed. Small
+	 * jitter between a double-click's two clicks is ignored. */
+	if (!(e->buttons() & Qt::LeftButton) && m_renameItem && !m_editor.item() &&
+			m_renameItem->selected &&
+			(e->position().toPoint() - m_renamePressPos).manhattanLength() >=
+				QApplication::startDragDistance()) {
+		Item *item = m_renameItem;
+		m_renameItem = nullptr;
+		m_renameTimer.stop();
+		beginRename(item);
 		return;
 	}
 	if (!m_pressItem || !(e->buttons() & Qt::LeftButton) ||

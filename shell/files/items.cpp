@@ -43,12 +43,11 @@ static constexpr int LABEL_BASELINE = 10;
 static constexpr const char *CUSTOM_ICON_ATTR = "user.zacos9.custom-icon";
 static constexpr ssize_t CUSTOM_ICON_MAX = 64 * 1024;
 
-/* A large icon's name wraps to its grid cell's width (Wide 80 px, Tight
- * 64 px), less room between neighbours. */
-static int labelWrapInk() {
-	char v[16]; /* viewoptions.h's tightGrid(), which the file portal lacks */
-	return pl_setting("grid-spacing", v, sizeof(v)) && strcmp(v, "tight") == 0 ? 56 : 72;
-}
+/* An icon's name is one line, however long: Mac OS 9 never wrapped or
+ * shortened it under the icon. It may run past the icon (the white label
+ * box keeps it readable); a name too long for this much ink is cut only at
+ * the absurd end of a file name's length. */
+static constexpr int ICON_LABEL_MAX_INK = 10000;
 
 /* `name` broken into lines whose ink (`ink`) fits `maxInk`: at spaces and
  * after hyphens where it can (Unicode line breaks), else between characters
@@ -163,7 +162,7 @@ static const Text &wrapped(const Item &item, Item::WrappedLabel &cache, int ink,
 }
 
 const Text &Item::labelText() {
-	return wrapped(*this, label, labelWrapInk(), true);
+	return wrapped(*this, label, ICON_LABEL_MAX_INK, true);
 }
 
 const Text &Item::sideLabelText(int ink) {
@@ -1371,14 +1370,14 @@ static uint32_t canvas_pixel(pl_canvas *c, int x, int y, uint32_t fallback) {
 }
 
 void paintIconItem(pl_canvas *c, Item &item, int x, int y, bool onDesktop,
-		bool showLabel, bool dimmed) {
+		bool showLabel, bool open) {
 	const bool highlight = item.selected || item.dropTarget;
-	if (dimmed) {
-		/* Mac OS 9 shows the desktop pattern through an open volume's
-		 * icon: alternate pixels of the icon are left as background until
-		 * its window closes. Save what is underneath, paint the icon,
-		 * then restore the background through the odd pixels. Transparent
-		 * icon pixels already show the background unchanged. */
+	if (open) {
+		/* Mac OS 9 marks an open item's icon with a black dot on alternate
+		 * pixels until its window closes. It is not transparent: the
+		 * icon's own colours stay behind the dots. Save what is
+		 * underneath, paint the icon, then dot the pixels the icon
+		 * actually covered. */
 		const int n = PL_ICON_LARGE;
 		std::vector<uint32_t> under(static_cast<size_t>(n) * n);
 		for (int yy = 0; yy < n; yy++) {
@@ -1389,8 +1388,9 @@ void paintIconItem(pl_canvas *c, Item &item, int x, int y, bool onDesktop,
 		paintIcon(c, item, x, y, PL_ICON_LARGE, highlight);
 		for (int yy = 0; yy < n; yy++) {
 			for (int xx = 0; xx < n; xx++) {
-				if (((xx + yy) & 1) != 0) {
-					pl_put(c, x + xx, y + yy, under[static_cast<size_t>(yy) * n + xx]);
+				const size_t at = static_cast<size_t>(yy) * n + xx;
+				if (((xx + yy) & 1) != 0 && c->px && canvas_pixel(c, x + xx, y + yy, 0) != under[at]) {
+					pl_put_raw(c, x + xx, y + yy, C_BLACK);
 				}
 			}
 		}

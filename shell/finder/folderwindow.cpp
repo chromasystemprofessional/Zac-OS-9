@@ -944,7 +944,8 @@ bool FolderWindow::labelHit(Item &item, QPoint p) {
 
 void FolderWindow::paintItem(pl_canvas *c, Item &item, bool showLabel) {
 	if (!smallIcons()) {
-		paintIconItem(c, item, item.pos.x(), item.pos.y(), false, showLabel);
+		paintIconItem(c, item, item.pos.x(), item.pos.y(), false, showLabel,
+			FolderWindow::isOpen(item.path));
 		return;
 	}
 	paintIcon(c, item, item.pos.x(), item.pos.y(), PL_ICON_SMALL, item.selected || item.dropTarget);

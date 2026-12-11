@@ -326,7 +326,7 @@ int main(int argc, char **argv) {
 	w->close();
 	settle();
 
-	/* Long names: whole, wrapped under their icons, the rows spaced to fit. */
+	/* Long names: whole, on one line under their icons, as in Mac OS 9. */
 	const QString names = home.path() + "/Names";
 	QDir().mkpath(names);
 	const QString spaced = "Quarterly Report Final Version 2026.pdf";
@@ -350,27 +350,21 @@ int main(int argc, char **argv) {
 	for (const QString &n : { spaced, unbroken }) {
 		Item *item = named(w, n);
 		const Text whole(item ? item->visibleName() : n, 100000, PL_FONT_VIEWS);
-		check(item && item->label.lines > 1 && item->labelText().inkWidth() <= 72 &&
+		check(item && item->label.lines == 1 &&
+				item->labelText().inkWidth() == whole.inkWidth() &&
 				inkPixels(item->labelText().t) == inkPixels(whole.t),
-			"\"" + n + "\" wraps onto lines within the cell, every letter drawn");
+			"\"" + n + "\" stays on one line with every letter drawn");
 	}
 	check(named(w, "short")->label.lines == 1 &&
 			named(w, "short")->labelBoxHeight(named(w, "short")->label, 13) == 13,
 		"a short name keeps its one-line box");
-	check(w->iconGrid().cellH > 64, "the rows grow to fit the tallest name");
-	w->arrange(Arrange::Name);
-	bool apart = true;
-	for (auto &a : w->m_items) {
-		for (auto &b : w->m_items) {
-			if (a != b && w->itemRect(*a).intersects(w->itemRect(*b))) {
-				apart = false;
-			}
-		}
-	}
-	check(apart, "no name overlaps another icon or name");
+	check(w->iconGrid().cellH == 64, "the rows do not grow for a long name");
 	pl_setting_set("grid-spacing", "tight");
 	FolderWindow::preferencesChanged();
-	check(named(w, spaced)->labelText().inkWidth() <= 56, "a tight grid wraps names narrower");
+	check(named(w, spaced)->label.lines == 1 &&
+			named(w, spaced)->labelText().inkWidth() ==
+				Text(named(w, spaced)->visibleName(), 100000, PL_FONT_VIEWS).inkWidth(),
+		"a tight grid does not wrap an icon's name either");
 	pl_setting_set("grid-spacing", nullptr);
 	FolderWindow::preferencesChanged();
 	large.icons.size = IconSize::Small;
