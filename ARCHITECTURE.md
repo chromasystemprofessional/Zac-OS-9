@@ -20,7 +20,7 @@ flowchart TB
         other["other programs<br/>Firefox, LibreOffice, Krita (Wayland or X11)"]
     end
     subgraph root["As root, through polkit"]
-        helpers["helpers in /usr/libexec/zacos9<br/><i>accounts/ appstore/ disks/ installer/<br/>memory/ modules/ setup/ sharing/ startupdisk/</i>"]
+        helpers["helpers in /usr/libexec/zacos9<br/><i>accounts/ appstore/ disks/ home/ installer/<br/>memory/ modules/ setup/ sharing/ startupdisk/</i>"]
     end
     subgraph system["The system's own services"]
         services["UDisks2, NetworkManager, BlueZ,<br/>accountsservice, CUPS, logind, apt"]
@@ -96,6 +96,7 @@ rather than reimplementing them.
 | Appearance: themes, themes editor, desktop patterns, sound sets | `shell/panels/appearance.cpp`, `shell/panels/themeeditor.cpp` | [Themes and sound sets](docs/themes.md) |
 | Software (installing programs), Software Update | `shell/store/`, `shell/update/`; `system/appstore/` | [Software](docs/appstore.md), [Updates](docs/updates.md) |
 | The installer, Disk Setup | `shell/installer/`, `shell/disksetup/`; `system/installer/` | [Installer](docs/installer.md) |
+| A person's home folder on another disk | `system/home/`; the Users panel's **Home Folder…** (`shell/panels/users.cpp`) | [Home on another disk](docs/home-disk.md) |
 | File sharing, networking with Macs and Windows | `shell/network/`, `network/afp/`; `system/sharing/` | [Networking](docs/network.md) |
 | Screen Sharing | `shell/screenshare/`, `shell/panels/screensharing.cpp` | [Screen Sharing](docs/screen-sharing.md) |
 | Classic Mac programs (SheepShaver) | `shell/classic/`, `emulation/` | [Classic](docs/classic-seamless.md) |

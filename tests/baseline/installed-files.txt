@@ -84,6 +84,7 @@
 {prefix}/lib/systemd/system/zacos9-boot-handoff.service
 {prefix}/lib/systemd/system/zacos9-gpe-guard.service
 {prefix}/lib/systemd/system/zacos9-gpe-guard.timer
+{prefix}/lib/systemd/system/zacos9-home-move.service
 {prefix}/lib/systemd/system/zacos9-memory-reserve.service
 {prefix}/lib/systemd/system/zacos9-parade.service
 {prefix}/lib/systemd/system/zacos9-ramdisk.service
@@ -106,6 +107,8 @@
 {prefix}/libexec/zacos9/zacos9-greeter
 {prefix}/libexec/zacos9/zacos9-hda-load
 {prefix}/libexec/zacos9/zacos9-hdmi-watchdog
+{prefix}/libexec/zacos9/zacos9-home-check
+{prefix}/libexec/zacos9/zacos9-home-helper
 {prefix}/libexec/zacos9/zacos9-install
 {prefix}/libexec/zacos9/zacos9-intel-graphics
 {prefix}/libexec/zacos9/zacos9-login
@@ -208,6 +211,7 @@
 {prefix}/share/locale/ja/LC_MESSAGES/zacos9.mo
 {prefix}/share/locale/pt/LC_MESSAGES/zacos9.mo
 {prefix}/share/locale/ru/LC_MESSAGES/zacos9.mo
+{prefix}/share/pam-configs/zacos9-home
 {prefix}/share/plymouth/themes/zacos9/parade-1x.png
 {prefix}/share/plymouth/themes/zacos9/parade-2x.png
 {prefix}/share/plymouth/themes/zacos9/parade-3x.png
@@ -235,6 +239,7 @@
 {prefix}/share/polkit-1/actions/org.zacos9.antivirus.policy
 {prefix}/share/polkit-1/actions/org.zacos9.appstore.policy
 {prefix}/share/polkit-1/actions/org.zacos9.disks.policy
+{prefix}/share/polkit-1/actions/org.zacos9.home.policy
 {prefix}/share/polkit-1/actions/org.zacos9.installer.policy
 {prefix}/share/polkit-1/actions/org.zacos9.mac-mount.policy
 {prefix}/share/polkit-1/actions/org.zacos9.memory.policy

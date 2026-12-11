@@ -1,0 +1,6 @@
+Name: ZacOS 9 home folder on another disk
+Default: yes
+Priority: 128
+Account-Type: Primary
+Account:
+	required	pam_exec.so quiet /usr/libexec/zacos9/zacos9-home-check

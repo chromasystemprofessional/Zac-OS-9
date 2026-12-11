@@ -24,6 +24,9 @@ struct Account {
 	QString userName, realName, iconFile, home;
 	qint64 uid = -1;
 	bool admin = false, locked = false;
+	/* The helper's home-folder state, when it is on another disk:
+	 * "pending", "active" or "failed"; empty means this computer. */
+	QString homeState, homeMount;
 	/* Limited (malcontent's allowlist), read when its window opens. */
 	bool filterKnown = false, limited = false;
 	QStringList allowed;
@@ -41,6 +44,41 @@ QString shortNameFor(const QString &realName);
 QString hashPassword(const QString &password);
 /* An accountsservice error, as a sentence for an alert. */
 QString accountsErrorText(const QString &dbusError, const QString &message);
+
+/* The Home Folder sheet: where the person's home is now, the Linux data
+ * disks that can hold it, and Move / Cancel Move / Restart.  A data disk
+ * is listed only when it is mounted at start-up from /etc/fstab and uses
+ * a file system that can hold a home. */
+class HomeFolderWindow : public QWidget {
+public:
+	HomeFolderWindow(QWidget *parent, const Account &account, std::function<void()> changed);
+	~HomeFolderWindow() override;
+
+	/* For tests: the state the helper reported, the disk rows, choosing
+	 * one, and the buttons' work. */
+	QString state() const;
+	QStringList disks() const;
+	void selectDisk(int row);
+	void accept();
+	void cancelMove();
+	void restart();
+
+protected:
+	void paintEvent(QPaintEvent *) override;
+	void mousePressEvent(QMouseEvent *) override;
+	void mouseMoveEvent(QMouseEvent *) override;
+	void mouseReleaseEvent(QMouseEvent *) override;
+	void mouseDoubleClickEvent(QMouseEvent *) override;
+	void wheelEvent(QWheelEvent *) override;
+	void keyPressEvent(QKeyEvent *) override;
+
+private:
+	struct Parts;
+	std::unique_ptr<Parts> d;
+	void load();
+	void updateButtons();
+	QStringList statusLines() const;
+};
 
 /* accountsservice, asynchronously: an administrator's password may be
  * asked for while a call waits. (No change signals: the panel reads the
@@ -197,5 +235,6 @@ private:
 	struct Parts;
 	std::unique_ptr<Parts> d;
 	QString problem() const;
+	void chooseHome();
 	void apply(const QString &path, QStringList steps);
 };
