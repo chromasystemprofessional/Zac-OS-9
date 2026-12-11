@@ -638,8 +638,9 @@ int main(int argc, char **argv) {
 			"and close up again when it goes");
 	}
 	{
-		/* A disk and a file whose remembered places overlap: the disk must
-		 * take a free cell instead of disappearing under the file. */
+		/* A disk and a file may share a remembered spot: the person put
+		 * them there, so both stay, and the disk is drawn in front. A
+		 * disk dragged to any point keeps exactly that point. */
 		fixtureVolumes.clear();
 		LocalVolume dataDisk;
 		dataDisk.name = "ZacData";
@@ -663,14 +664,25 @@ int main(int argc, char **argv) {
 			desktop.m_state.icons.insert(file->key(), QPoint(200, 200));
 			desktop.m_state.icons.insert(volume->key(), QPoint(208, 223));
 			desktop.placeIcons();
-			const int w = tightGrid() ? 64 : 80;
-			const int inset = (w - PL_ICON_LARGE) / 2;
-			const auto footprint = [&](const Item &item) {
-				return QRect(item.pos.x() - inset, item.pos.y(),
-					w, desktop.cellH());
-			};
-			check(!footprint(*volume).intersects(footprint(*file)),
-				"a disk whose saved place overlaps a file's takes a free cell");
+			check(volume->pos == QPoint(208, 223) && file->pos == QPoint(200, 200),
+				"a disk keeps a remembered place even when it overlaps a file");
+			desktop.selectByName(QString());
+			volume->selected = true;
+			const QPoint dropped(196, 214);
+			desktop.placeSelection(dropped - volume->pos, Qt::NoModifier);
+			check(volume->pos == dropped &&
+					desktop.m_state.icons.value(volume->key()) == dropped,
+				"a disk can be dragged to any point on the desktop and stays there");
+			desktop.placeIcons();
+			check(volume->pos == dropped,
+				"and a later refresh leaves it exactly there");
+			/* Drawn last, the Trash is in front where a volume overlaps it. */
+			desktop.m_state.icons.insert(volume->key(), desktop.m_trash->pos);
+			desktop.placeIcons();
+			check(desktop.itemAt(desktop.m_trash->pos +
+					QPoint(PL_ICON_LARGE / 2, PL_ICON_LARGE / 2)) == desktop.m_trash.get(),
+				"the Trash is clicked where a volume overlaps it");
+			desktop.selectByName(QString());
 			desktop.m_state.icons = saved;
 			desktop.placeIcons();
 		}
