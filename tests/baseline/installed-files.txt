@@ -422,6 +422,7 @@
 {prefix}/share/zacos9/whatsnew/1.18.64.txt
 {prefix}/share/zacos9/whatsnew/1.18.65.txt
 {prefix}/share/zacos9/whatsnew/1.18.66.txt
+{prefix}/share/zacos9/whatsnew/1.18.67.txt
 {prefix}/share/zacos9/whatsnew/1.18.6.txt
 {prefix}/share/zacos9/whatsnew/1.18.7.txt
 {prefix}/share/zacos9/whatsnew/1.18.8.txt

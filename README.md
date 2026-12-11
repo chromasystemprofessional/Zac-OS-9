@@ -51,6 +51,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.67 keeps small theme fonts readable:** bitmap font strikes from a
+  theme's System Folder now honor the font's kernMax offset, so labels,
+  list rows and dialogs no longer lose their left strokes. Re-import a
+  theme built by an older extractor to repair its stored views font. See
+  [Themes and sound sets](docs/themes.md).
 - **1.18.66 adds Disc Burner:** write ISO/UDF images to a blank CD or DVD
   with `xorriso`, CUE/BIN images with `cdrdao`, or ISO/IMG images to a USB
   disk through the disk helper with optional verification. Choose an image

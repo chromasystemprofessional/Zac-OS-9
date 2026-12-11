@@ -1,0 +1,8 @@
+ZacOS 9 1.18.67 keeps small text in Mac OS 9 themes readable. Bitmap font
+strikes from the System Folder now honor the font's kernMax offset, so
+labels, list rows, dialogs and icon names no longer lose their left strokes
+and crossbars.
+
+A theme installed by an older ZacOS 9 can be imported again from the
+Appearance panel to rewrite its stored views font. Themes that already have
+rasterized theme fonts use them as before.
