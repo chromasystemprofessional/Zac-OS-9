@@ -129,10 +129,16 @@ test('mac-hfs-malformed', find_program('python3'),
   args: [files('tests/tools/test_mac_hfs_malformed.py'),
     meson.project_source_root() / 'tools' / 'mac-hfs.py'])
 
+# The font reader behind Font Case: Type 1 POST resources to PFB.
+test('mac-fonts', find_program('python3'),
+  args: [files('tests/tools/test_mac_fonts.py'),
+    meson.project_source_root() / 'tools' / 'mac-fonts.py'])
+
 # The extractor the Theme Installer runs, and its decoder modules.
 install_data(
   'tools/extract-macos9-theme.py',
   'tools/mac-hfs.py',
+  'tools/mac-fonts.py',
   'tools/macicons.py',
   'tools/cursors/build_cursors.py',
   'tools/macfont.py',
@@ -141,7 +147,12 @@ install_data(
   'tools/macpat.py',
   'tools/macfont.py',
   'tools/pngwrite.py',
+  'tools/fonts/t1_to_ttf.py',
   install_dir: get_option('datadir') / 'zacos9' / 'tools')
+
+install_data('tools/fonts/zacos9-type1-to-ttf',
+  install_dir: get_option('datadir') / 'zacos9' / 'tools',
+  install_mode: 'rwxr-xr-x')
 
 install_data(
   'tools/ai9/ai9-assets.py',

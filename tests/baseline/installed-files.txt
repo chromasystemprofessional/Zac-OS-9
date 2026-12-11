@@ -28,6 +28,7 @@
 {prefix}/bin/zacos9-filesharing
 {prefix}/bin/zacos9-finder
 {prefix}/bin/zacos9-finder-ctl
+{prefix}/bin/zacos9-fontcase
 {prefix}/bin/zacos9-fontsettings
 {prefix}/bin/zacos9-gpu-report
 {prefix}/bin/zacos9-help
@@ -140,6 +141,7 @@
 {prefix}/share/applications/zacos9-filesharing-collar.desktop
 {prefix}/share/applications/zacos9-filesharing.desktop
 {prefix}/share/applications/zacos9-finder.desktop
+{prefix}/share/applications/zacos9-fontcase.desktop
 {prefix}/share/applications/zacos9-fontsettings.desktop
 {prefix}/share/applications/zacos9-general.desktop
 {prefix}/share/applications/zacos9-help.desktop
@@ -338,6 +340,7 @@
 {prefix}/share/zacos9/tools/hypercard2/extract_hypercard2.py
 {prefix}/share/zacos9/tools/hypercard2/hc2_assets.py
 {prefix}/share/zacos9/tools/hypercard2/install-hypercard2.sh
+{prefix}/share/zacos9/tools/mac-fonts.py
 {prefix}/share/zacos9/tools/mac-hfs.py
 {prefix}/share/zacos9/tools/macfont.py
 {prefix}/share/zacos9/tools/macicons.py
@@ -352,6 +355,8 @@
 {prefix}/share/zacos9/tools/photoshop6/themes/Photoshop6/gimp-light.css
 {prefix}/share/zacos9/tools/photoshop6/toolrc-template
 {prefix}/share/zacos9/tools/pngwrite.py
+{prefix}/share/zacos9/tools/t1_to_ttf.py
+{prefix}/share/zacos9/tools/zacos9-type1-to-ttf
 {prefix}/share/zacos9/whatsnew/1.11.0.txt
 {prefix}/share/zacos9/whatsnew/1.12.0.txt
 {prefix}/share/zacos9/whatsnew/1.13.0.txt

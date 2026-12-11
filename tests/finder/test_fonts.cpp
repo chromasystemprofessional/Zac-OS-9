@@ -9,6 +9,7 @@
 #include <QThread>
 #include <QDataStream>
 #include <QDir>
+#include <QDirIterator>
 #include <QDropEvent>
 #include <QDragEnterEvent>
 #include <QElapsedTimer>
@@ -162,6 +163,19 @@ int main(int argc, char **argv) {
 	check(fontItem(window, home + "/system/System.ttf") != nullptr,
 		"Fonts lists available system fonts, not just the writable directory");
 	check(!fontCanRemove(home + "/system/System.ttf"), "system fonts are protected");
+	{
+		/* A Type 1 font copied with a .pfb name is installable, as the
+		 * Font Case's rebuilt Mac fonts are. Skip when this machine
+		 * has no Type 1 fonts to borrow. */
+		QDirIterator type1("/usr/share/fonts/type1", { "*.t1", "*.pfb", "*.pfa" },
+			QDir::Files, QDirIterator::Subdirectories);
+		if (type1.hasNext()) {
+			const QString copy = home + "/out/Installed.pfb";
+			check(QFile::copy(type1.next(), copy), "copy a Type 1 test font");
+			QString error;
+			check(fontCanInstall(copy, &error), "a PostScript Type 1 font can be installed");
+		}
+	}
 	{
 		const QString kits = vfsPathFor("system-folder/fonts/language-kits");
 		const auto backings = [](const QString &path) {

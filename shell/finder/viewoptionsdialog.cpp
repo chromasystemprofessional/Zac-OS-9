@@ -380,7 +380,8 @@ public:
 		char autoplay[16];
 		m_autoplay.on = !(pl_setting("media-autoplay", autoplay, sizeof(autoplay)) &&
 			strcmp(autoplay, "false") == 0);
-		m_autoplay.hint = tr9("Starts the program that plays the disc. Programs on a disc never start by themselves.");
+		m_autoplay.hint = tr9("Starts the program that plays the disc, and offers to open a font "
+			"disc in Font Case. Programs on a disc never start by themselves.");
 		m_autoplay.toggled = [](bool on) { pl_setting_set("media-autoplay", on ? nullptr : "false"); };
 
 		/* Views. */

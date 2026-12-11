@@ -14,6 +14,9 @@
 #include "items.h"
 #include "labeleditor.h"
 
+#include <vector>
+
+struct LocalVolume;
 class QInputMethodEvent;
 
 /*
@@ -126,6 +129,9 @@ private:
 	 * discs, SD cards). Updated via GVolumeMonitor signals. */
 	std::vector<std::unique_ptr<Item>> m_localVolumes;
 	void refreshLocalVolumes();
+	/* Optical discs and mounted images checked for a font collection. */
+	QSet<QString> m_fontDiscs;
+	void checkFontDiscs(const std::vector<LocalVolume> &found);
 
 	std::vector<std::unique_ptr<Item>> m_files; /* ~/Desktop */
 	QFileSystemWatcher m_watcher;
