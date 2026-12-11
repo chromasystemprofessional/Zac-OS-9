@@ -12,6 +12,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QDragEnterEvent>
+#include <QFile>
 #include <QGuiApplication>
 #include <QInputMethod>
 #include <QInputMethodEvent>
@@ -31,6 +32,7 @@
 #include "folderwindow.h"
 #include "menudraw.h"
 #include "localvolumes.h"
+#include "fontdisc.h"
 #include "netvolumes.h"
 #include "patterns.h"
 #include "custompatterns.h"
@@ -281,8 +283,76 @@ void Desktop::networkDisconnected(const QString &path) {
 	Finder::instance().notifyState();
 }
 
+void Desktop::checkFontDiscs(const std::vector<LocalVolume> &found) {
+	char autoplay[16];
+	if (pl_setting("media-autoplay", autoplay, sizeof(autoplay)) &&
+			QByteArray(autoplay) == "false") {
+		m_fontDiscs.clear();
+		return;
+	}
+	/* Forget discs that have gone, so reinserting one asks again. */
+	QSet<QString> present;
+	for (const LocalVolume &volume : found) {
+		if (volume.kind != MediaKind::OpticalData && volume.kind != MediaKind::LoopImage) {
+			continue;
+		}
+		present.insert(volume.device.isEmpty() ? volume.path : volume.device);
+	}
+	const QStringList drives = QDir("/dev").entryList({ "sr*" }, QDir::System | QDir::Files, QDir::Name);
+	for (const QString &drive : drives) {
+		QFile size("/sys/class/block/" + drive + "/size");
+		if (size.open(QIODevice::ReadOnly) && size.readAll().trimmed().toLongLong() > 0) {
+			present.insert("/dev/" + drive);
+		}
+	}
+	m_fontDiscs.intersect(present);
+
+	const auto look = [this](const QString &mountPath, const QString &device, const QString &fallback) {
+		const QString key = device.isEmpty() ? mountPath : device;
+		if (key.isEmpty() || m_fontDiscs.contains(key)) {
+			return;
+		}
+		/* Marked before the look: a drive whose contents are not fonts
+		 * must not be probed again on every mount change. */
+		m_fontDiscs.insert(key);
+		FontDisc disc;
+		if (!fontDiscLook(mountPath, device, &disc)) {
+			return;
+		}
+		if (disc.name.isEmpty()) {
+			disc.name = fallback;
+		}
+		const QString open = disc.openPath();
+		if (open.isEmpty()) {
+			return;
+		}
+		const QString name = disc.name.isEmpty() ? tr9("This disc") : disc.name;
+		const QString message = disc.fontCount >= 10
+			? tr9("“%1” contains at least %2 fonts. Open Font Case to preview and install them?")
+				.arg(name).arg(disc.fontCount)
+			: tr9("“%1” contains a font collection. Open Font Case to preview and install the fonts?")
+				.arg(name);
+		QTimer::singleShot(0, this, [message, open] {
+			if (Alert::ask(message, tr9("Open Font Case"), tr9("Not Now"))) {
+				platinumStartApplication(siblingProgram("zacos9-fontcase"), { open });
+			}
+		});
+	};
+	for (const LocalVolume &volume : found) {
+		if (volume.kind == MediaKind::OpticalData || volume.kind == MediaKind::LoopImage) {
+			look(volume.path, volume.device, volume.name);
+		}
+	}
+	for (const QString &drive : drives) {
+		if (present.contains("/dev/" + drive)) {
+			look({}, "/dev/" + drive, "Disc in " + drive);
+		}
+	}
+}
+
 void Desktop::refreshLocalVolumes() {
 	const std::vector<LocalVolume> found = localVolumes();
+	checkFontDiscs(found);
 	std::vector<VfsZacosVolume> zacos;
 	for (const LocalVolume &volume : found) {
 		if (volume.zacos) {

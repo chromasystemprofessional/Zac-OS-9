@@ -14,7 +14,7 @@ finder_fonts_dep = declare_dependency(link_with: finder_fonts,
 # Extensions Manager sets, desktop printers, file associations, thumbnails
 # and resource forks.
 shell_files = static_library('zacos9-files',
-  'alias.cpp', 'localvolumes.cpp', 'mediakind.cpp', 'mediaeject.cpp', 'cueimage.cpp', 'floppypoll.cpp', 'autoplay.cpp', 'mountpolicy.cpp',
+  'alias.cpp', 'localvolumes.cpp', 'mediakind.cpp', 'mediaeject.cpp', 'cueimage.cpp', 'floppypoll.cpp', 'autoplay.cpp', 'fontdisc.cpp', 'mountpolicy.cpp',
   'netvolumes.cpp', 'smbclient.cpp', 'vfs.cpp',
   'resources.cpp', 'autostart.cpp', 'startupmounts.cpp', 'extensioncatalog.cpp',
   'appdb.cpp', 'apptrash.cpp', 'items.cpp', 'macicons.cpp', 'clippings.cpp',
@@ -29,6 +29,14 @@ shell_files = static_library('zacos9-files',
 shell_files_dep = declare_dependency(link_with: [shell_files, panelkit],
   include_directories: include_directories('.'),
   dependencies: [shell_common_dep, gio, gio_unix, finder_fonts_dep, controlpanels_dep, collarmodules_dep],
+)
+
+test('font-disc', executable('test-font-disc',
+    '../../tests/finder/test_fontdisc.cpp',
+    dependencies: [shell_files_dep, shell_common_dep, qt6],
+    build_by_default: false,
+  ),
+  timeout: 30,
 )
 
 test('search-sites', executable('test-search-sites',

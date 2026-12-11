@@ -66,6 +66,12 @@ physical optical media are considered. VLC's NoDisplay entries are preferred;
 the configured default, other handlers, and finally a prompt to install VLC
 are fallbacks. Programs on a disc are never started.
 
+A disc or mounted image that looks like a font collection instead asks
+whether to open **Font Case** ([Font Case](font-case.md)): a mounted data
+disc is checked for font files, and an unmounted Mac disc by its HFS volume
+label (its suitcases have no data fork to count). The prompt is under the
+same Media setting, once per insertion.
+
 `share/xdg/zacos9-mimeapps.list` sets the disc defaults. `vlc` is installed
 on the ISO and recommended by the `zacos9` package. Commercial movie DVDs
 are usually CSS-encrypted; Debian main does not include `libdvdcss`. Enable
@@ -130,7 +136,7 @@ cartridge.
 |---|---|
 | Volume list, mounting, opening, polling, eject | `shell/files/localvolumes.cpp` |
 | Media classification | `shell/files/mediakind.cpp` |
-| AutoPlay | `shell/files/autoplay.cpp` |
+| AutoPlay | `shell/files/autoplay.cpp`, `shell/files/fontdisc.cpp` |
 | Eject decision table | `shell/files/mediaeject.cpp` |
 | CUE/BIN parsing | `shell/files/cueimage.cpp` |
 | Floppy and SCSI media polling | `shell/files/floppypoll.cpp` |
@@ -140,5 +146,5 @@ cartridge.
 | USB image writing | `system/disks/zacos9-disk-helper` (`write-image`) |
 
 Tests: `media-kind`, `media-eject`, `media-autoplay`, `local-volume-hotplug`,
-`finder-vfs`, `finder-desktop`, `burner-command`, `burner-window`, and
-`disk-helper`.
+`finder-vfs`, `finder-desktop`, `font-disc`, `burner-command`, `burner-window`,
+and `disk-helper`.

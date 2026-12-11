@@ -1,0 +1,8 @@
+#!/bin/sh
+# Convert Type 1 fonts in the user's Fonts folder to TrueType, then
+# refresh fontconfig. Pango/GTK cannot use bare .pfb/.pfa fonts.
+set -u
+script=$(dirname "$0")/t1_to_ttf.py
+[ -f "$script" ] || script=/usr/share/zacos9/tools/t1_to_ttf.py
+python3 "$script" --scan "${1:-$HOME/.local/share/fonts}" || exit 1
+fc-cache -f "${1:-$HOME/.local/share/fonts}" >/dev/null 2>&1 || true
