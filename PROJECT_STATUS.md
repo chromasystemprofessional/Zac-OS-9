@@ -195,6 +195,17 @@ because Base cannot be embedded. `.cwk` round-trip saving remains open; a
 text-only writer was prototyped, but Classic AppleWorks 6 rejects its output
 ([AppleWorks](docs/appleworks.md)).
 
+**Home folder on another disk**: the Users panel's **Home Folder…** sheet
+lists the Linux data disks mounted at start-up with their free space, and
+moves a person's home while keeping `/home/NAME`, through a bind mount
+written to fstab. It shows **Move scheduled**, **on ZacData** and **move
+failed**, with **Cancel Move** and **Restart Now**. `zacos9-home-move.service`
+copies and checks the home before the login window; a PAM profile and the
+login window refuse a missing or read-only disk with a message instead of
+starting an empty home. The helper, guard, sheet, detach and
+account-deletion paths are in place; Setup Assistant/installer choice and
+one-click move back remain ([Home on another disk](docs/home-disk.md)).
+
 **Themes**: the Appearance panel's Themes tab has **New Theme…** and **Edit
 Theme…**, and the built-in **Silver Coat Dark** alongside Silver Coat. The
 Theme Editor writes a user bundle and preset with window, menu, accent and
