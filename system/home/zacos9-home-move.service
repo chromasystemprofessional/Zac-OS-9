@@ -1,0 +1,16 @@
+[Unit]
+Description=ZacOS 9 moves home folders to their data disks
+After=local-fs.target
+Before=greetd.service display-manager.service
+ConditionDirectoryNotEmpty=/var/lib/zacos9/home-move
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/zacos9/zacos9-home-helper apply
+# A home folder can take a while; the login window waits for it, so the
+# move is finished before anyone can open a file in the old copy.
+TimeoutStartSec=infinity
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

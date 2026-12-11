@@ -74,6 +74,11 @@ bool localVolumePathShown(const QString &path) {
 	if (path == "/") {
 		return false;
 	}
+	/* Home has its own icon, and a home on another disk is a bind mount
+	 * at /home/NAME (system/home/zacos9-home-helper): not a second disk. */
+	if (path == "/home" || path.startsWith("/home/")) {
+		return false;
+	}
 	if (path.startsWith("/run/media/")) {
 		return true;
 	}
