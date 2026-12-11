@@ -115,6 +115,8 @@ private:
 	void buildUnixDisk();
 	std::vector<Item *> fixedItems() const;
 	bool isFixed(const Item *item) const;
+	/* A local or network volume is selected: a drop on the Trash ejects it. */
+	bool selectedVolume() const;
 	int m_vfsToken = 0;
 
 	/* Volumes mounted from the Network Browser: polled (nothing watches
