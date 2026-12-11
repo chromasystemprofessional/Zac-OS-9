@@ -1,3 +1,20 @@
+zacos9 (1.18.68) trixie; urgency=medium
+
+  * Font Case reads the fonts on a Mac OS 9 font disc such as Adobe Font
+    Folio: browse families and styles, preview a face, and install the
+    chosen Type 1 or TrueType/OpenType fonts into the user Fonts folder. A
+    disc that looks like a font collection offers to open Font Case under
+    the Media preference. Home on another disk moves a person's home to a
+    data disk while it stays at /home/NAME, with a planned move in Users, a
+    checked start-up swap, a login guard, and detach. Desktop disk and file
+    icons stay exactly where they are dropped; an open folder gets Mac OS
+    9's black-dot marker instead of showing the desktop through it, icon
+    names stay on one line, and clicking a selected name then moving the
+    mouse starts renaming. The Photoshop 6 workspace gains the missing
+    Photoshop tool shortcuts.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 11 Dec 2026 10:47:31 -0500
+
 zacos9 (1.18.67) trixie; urgency=medium
 
   * Small text in Mac OS 9 themes keeps its strokes: the theme extractor
