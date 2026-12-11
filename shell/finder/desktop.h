@@ -106,6 +106,7 @@ private:
 	LabelEditor m_editor{ [this] { update(); } };
 	QTimer m_renameTimer;
 	Item *m_renameItem = nullptr;
+	QPoint m_renamePressPos;
 	bool renamable(const Item *item) const;
 	void beginRename(Item *item);
 

@@ -259,8 +259,8 @@ int main(int argc, char **argv) {
 				differs, "archives get their own zipped-page icon");
 	}
 	{
-		/* Mac OS 9 shows the desktop pattern through alternate pixels of
-		 * an open volume's icon until its window closes. */
+		/* Mac OS 9 marks an open item's icon with black dots on alternate
+		 * pixels; the icon's own colours stay behind them. */
 		Pixels solid(48, 48), open(48, 48);
 		pl_fill(&solid.c, 0, 0, 47, 47, 0xFF808080u);
 		pl_fill(&open.c, 0, 0, 47, 47, 0xFF808080u);
@@ -269,13 +269,15 @@ int main(int argc, char **argv) {
 		int mismatches = 0;
 		for (int y = 8; y < 8 + PL_ICON_LARGE; y++) {
 			for (int x = 8; x < 8 + PL_ICON_LARGE; x++) {
-				const QRgb want = (((x - 8) + (y - 8)) & 1) == 0
-					? solid.img.pixel(x, y) : 0xFF808080u;
+				const QRgb base = solid.img.pixel(x, y);
+				const bool covered = base != 0xFF808080u;
+				const QRgb want = covered && (((x - 8) + (y - 8)) & 1) != 0
+					? 0xFF000000u : base;
 				mismatches += open.img.pixel(x, y) != want;
 			}
 		}
 		check(mismatches == 0,
-			"an open volume's desktop icon shows the pattern through alternate pixels");
+			"an open desktop icon keeps its colours and gets black dots");
 	}
 	for (bool selected : { false, true }) {
 		Pixels desktopDisk(PL_ICON_LARGE, PL_ICON_LARGE);
@@ -627,15 +629,54 @@ int main(int argc, char **argv) {
 		desktop.m_disk->isVirtual && !desktop.m_trash->path.isEmpty(),
 		"startup disk and Trash remain separate from real Desktop files");
 	{
-		/* A long name wraps whole under its icon; the rows make room. */
+		/* Mac OS 9 keeps an icon's name on one line, however long; the
+		 * white box may run past the icon and the grid rows stay put. */
 		const int rows = desktop.cellH();
-		const QString longName = "A desktop file with a rather long name that wraps";
+		const QString longName = "A desktop file with a rather long name that stays on one line";
 		write(path + "/" + longName);
-		check(waitFor([&] { return hasFile(desktop, longName); }) && desktop.cellH() > rows,
-			"a long name on the desktop wraps and its rows grow to fit");
+		check(waitFor([&] { return hasFile(desktop, longName); }) && desktop.cellH() == rows,
+			"a long name on the desktop stays on one line and the rows do not grow");
+		Item *item = nullptr;
+		for (auto &candidate : desktop.m_files) {
+			if (candidate->name == longName) {
+				item = candidate.get();
+			}
+		}
+		const Text whole(longName, 100000, PL_FONT_VIEWS);
+		check(item && item->label.lines == 1 &&
+				item->labelText().inkWidth() == whole.inkWidth(),
+			"the whole name is drawn, not wrapped or shortened");
 		QFile::remove(path + "/" + longName);
 		check(waitFor([&] { return !hasFile(desktop, longName); }) && desktop.cellH() == rows,
-			"and close up again when it goes");
+			"and the rows stay put when it goes");
+	}
+	{
+		/* A click on a selected name, then a move with the button up,
+		 * starts renaming as Mac OS 9 did; no hold or second click. */
+		desktop.selectByName("External file");
+		Item *item = nullptr;
+		for (auto &candidate : desktop.m_files) {
+			if (candidate->name == "External file") {
+				item = candidate.get();
+			}
+		}
+		check(item && item->selected, "select a desktop file name for renaming");
+		if (item) {
+			const QPoint label(item->pos.x() + PL_ICON_LARGE / 2,
+				item->pos.y() + PL_ICON_LARGE + 6);
+			QMouseEvent press(QEvent::MouseButtonPress, QPointF(label), QPointF(label),
+				Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+			desktop.mousePressEvent(&press);
+			desktop.mouseReleaseEvent(nullptr);
+			const QPoint moved = label + QPoint(QApplication::startDragDistance() + 4, 0);
+			QMouseEvent move(QEvent::MouseMove, QPointF(moved), QPointF(moved),
+				Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+			desktop.mouseMoveEvent(&move);
+			check(desktop.m_editor.active() && desktop.m_editor.item() == item,
+				"clicking a selected name and moving the mouse starts renaming");
+			desktop.m_editor.cancel();
+			desktop.selectByName(QString());
+		}
 	}
 	{
 		/* A disk and a file may share a remembered spot: the person put
