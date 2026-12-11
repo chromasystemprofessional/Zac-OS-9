@@ -28,6 +28,7 @@ usr/bin/zacos9-fileexchange
 usr/bin/zacos9-filesharing
 usr/bin/zacos9-finder
 usr/bin/zacos9-finder-ctl
+usr/bin/zacos9-fontcase
 usr/bin/zacos9-fontsettings
 usr/bin/zacos9-gpu-report
 usr/bin/zacos9-help
@@ -117,6 +118,7 @@ usr/share/applications/zacos9-fileexchange.desktop
 usr/share/applications/zacos9-filesharing-collar.desktop
 usr/share/applications/zacos9-filesharing.desktop
 usr/share/applications/zacos9-finder.desktop
+usr/share/applications/zacos9-fontcase.desktop
 usr/share/applications/zacos9-fontsettings.desktop
 usr/share/applications/zacos9-general.desktop
 usr/share/applications/zacos9-help.desktop
@@ -232,6 +234,7 @@ usr/share/zacos9/themes/Default/theme.conf
 usr/share/zacos9/themes/Silver?Coat?Dark
 usr/share/zacos9/tools/build_cursors.py
 usr/share/zacos9/tools/extract-macos9-theme.py
+usr/share/zacos9/tools/mac-fonts.py
 usr/share/zacos9/tools/mac-hfs.py
 usr/share/zacos9/tools/macfont.py
 usr/share/zacos9/tools/macicons.py
@@ -239,6 +242,8 @@ usr/share/zacos9/tools/macpat.py
 usr/share/zacos9/tools/macpict.py
 usr/share/zacos9/tools/macsnd.py
 usr/share/zacos9/tools/pngwrite.py
+usr/share/zacos9/tools/t1_to_ttf.py
+usr/share/zacos9/tools/zacos9-type1-to-ttf
 usr/share/zacos9/tools/appleworks/appleworks-starting-points.py
 usr/share/zacos9/tools/appleworks/aw-assets.py
 usr/share/zacos9/tools/appleworks/configure-profile.py

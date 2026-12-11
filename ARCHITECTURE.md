@@ -103,6 +103,7 @@ rather than reimplementing them.
 | Native workspaces for Classic applications (Illustrator 9, Photoshop 6, Claris Emailer 2.0) | `share/zacos9/classic-apps.json`, `shell/classicbridge/`, `tools/ai9/`, `tools/photoshop6/`, `tools/claris-emailer/` | [Classic applications](docs/classic-apps.md) |
 | How other programs look (GTK theme, Qt style) | `share/themes/ZacOS9/`, `shell/qtstyle/` | [Other programs](docs/app-integration.md) |
 | Drawing, fonts, icons, patterns shared by everything | `lib/`; masters in `assets/` | Generated headers: `tools/` |
+| Fonts on a Mac font disc (Font Case) | `shell/fontcase/`; `tools/mac-fonts.py` | [Font Case](docs/font-case.md) |
 | Start-up: splash, GRUB, the hand-over to the desktop | `boot/` | [Boot](docs/boot.md) |
 | Logging in, the session | `session/`, `shell/greeter/` | |
 | Hardware quirks | `hardware/` | [Hardware](docs/hardware.md) |
