@@ -1,0 +1,20 @@
+ZacOS 9 1.18.68 adds Font Case and Home on another disk.
+
+Font Case reads the fonts on a Mac OS 9 font disc such as Adobe Font Folio.
+Browse the disc's families and styles, preview a face, and install the ones
+you want into your Fonts folder; Type 1 and TrueType/OpenType resources both
+work. A disc that looks like a font collection offers to open it under the
+Media preference.
+
+Home on another disk moves a person's home folder to a data disk while it
+stays at /home/NAME. Users ▸ Home Folder… plans the move and shows a
+pending, active or failed state; the start-up service copies and checks the
+home before the login window, and a missing disk stops that login rather
+than starting an empty home.
+
+The Sniffer's desktop keeps disk and file icons exactly where they are
+dropped, including over another icon. An open folder's icon gets Mac OS 9's
+black-dot marker instead of showing the desktop through it, icon names stay
+on one line, and clicking a selected name then moving the mouse starts
+renaming. The Photoshop 6 workspace also gains the missing Photoshop tool
+shortcuts.

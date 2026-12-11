@@ -51,6 +51,16 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.68 adds Font Case and Home on another disk:** Font Case reads the
+  fonts on a Mac OS 9 font disc, previews them, and installs the faces you
+  choose into your Fonts folder. The Users panel's **Home Folder…** moves a
+  person's home to a data disk while keeping `/home/NAME`, with a start-up
+  copy, a login guard, and detach. Desktop disk and file icons stay exactly
+  where they are dropped, an open folder gets Mac OS 9's dotted marker, icon
+  names stay on one line, and clicking a selected name then moving the mouse
+  starts renaming. See [Font Case](docs/font-case.md),
+  [Home on another disk](docs/home-disk.md) and
+  [Themes and sound sets](docs/themes.md).
 - **1.18.67 keeps small theme fonts readable:** bitmap font strikes from a
   theme's System Folder now honor the font's kernMax offset, so labels,
   list rows and dialogs no longer lose their left strokes. Re-import a

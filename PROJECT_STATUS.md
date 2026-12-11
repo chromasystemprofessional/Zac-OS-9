@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-11. Latest release: **1.18.67**
+Updated: 2026-12-11. Latest release: **1.18.68**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -205,6 +205,14 @@ login window refuse a missing or read-only disk with a message instead of
 starting an empty home. The helper, guard, sheet, detach and
 account-deletion paths are in place; Setup Assistant/installer choice and
 one-click move back remain ([Home on another disk](docs/home-disk.md)).
+
+**Font Case**: the Application menu's **Font Case** reads the fonts on a
+Mac OS 9 font disc such as Adobe Font Folio through its resource forks,
+lists families and styles, previews a face, and installs the chosen faces
+into the user's Fonts folder. A disc or image that looks like a font
+collection offers to open it under the Media preference; Type 1 fonts
+become PFB and TrueType/OpenType resources become TTF/OTF. See
+[Font Case](docs/font-case.md).
 
 **Themes**: the Appearance panel's Themes tab has **New Theme…** and **Edit
 Theme…**, and the built-in **Silver Coat Dark** alongside Silver Coat. The
