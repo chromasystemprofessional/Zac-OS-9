@@ -12,6 +12,10 @@ It walks the tree and, for each file, extracts artwork and sounds:
 
 Usage:
     tools/extract-macos9-theme.py --output ~/.config/zacos9/themes/MyTheme
+
+Revision 2: NFNT strikes honor kernMax, so views.pfont keeps its strokes
+(issue 349). The Appearance panel rebuilds a bundle when this file's hash
+changes, so bump this note when a helper (macfont.py) changes the bundle.
 """
 
 import argparse

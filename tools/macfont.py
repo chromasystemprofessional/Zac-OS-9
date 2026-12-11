@@ -77,12 +77,18 @@ def strike_glyphs(body):
     """Decode an NFNT strike: {code: (advance, top_offset, rows)} with rows as
     lists of 0/1 per column, top relative to the baseline (negative = above).
 
-    The offset/width table gives each glyph's pen advance (low byte) and its
-    left bearing (high byte, columns of blank space before the ink). Rows are
-    advance-wide: bearing blanks, then ink, then trailing blanks. A glyph with
-    no ink (space) is all blank; a missing glyph (ow 0xFFFF) is skipped."""
-    (_ftype, first, last, _wmax, _kmax, _ndesc, _frw, frh, owt, ascent,
+    The offset/width table gives each glyph's pen advance (low byte) and the
+    distance from the glyph origin to the left edge of its bit image (high
+    byte), measured *after* the font's maximum kerning adjustment: Apple's
+    NFNT stores the offset plus kernMax, and kernMax is commonly negative
+    (Geneva 9's is -2). Ignoring it shifts those strikes right and clips
+    their left strokes. Rows are advance-wide: the bit image at its left
+    edge, clipped to the pen cell. A glyph with no ink (space) is all blank;
+    a missing glyph (ow 0xFFFF) is skipped."""
+    (_ftype, first, last, _wmax, kern_max, _ndesc, _frw, frh, owt, ascent,
      _descent, _leading, row_words) = struct.unpack(">13H", body[:26])
+    if kern_max >= 0x8000:
+        kern_max -= 0x10000
     strike_bytes = row_words * 2 * frh
     image = body[26:26 + strike_bytes]
     loc_at = 26 + strike_bytes
@@ -90,6 +96,7 @@ def strike_glyphs(body):
     loc = struct.unpack(">%dH" % count, body[loc_at:loc_at + 2 * count])
     ow_at = 16 + 2 * owt
     ow = struct.unpack(">%dH" % count, body[ow_at:ow_at + 2 * count])
+    image_bits = row_words * 16
     glyphs = {}
     for k in range(count - 1):
         code = first + k
@@ -100,17 +107,20 @@ def strike_glyphs(body):
         advance = ow[k] & 0xFF
         if advance <= 0 or advance > 32:
             continue
-        bearing = min((ow[k] >> 8) & 0xFF, advance)
-        x0, x1 = loc[k], loc[k + 1]
+        left = ((ow[k] >> 8) & 0xFF) + kern_max
+        x0, x1 = loc[k], min(loc[k + 1], image_bits)
         if x1 < x0:
             continue
         rows = []
         for y in range(frh):
             bits = [0] * advance
-            for x in range(x0, min(x1, x0 + advance - bearing)):
+            for x in range(max(0, x0), x1):
+                col = left + (x - x0)
+                if col < 0 or col >= advance:
+                    continue
                 word = image[(y * row_words * 2) + (x // 16) * 2:(y * row_words * 2) + (x // 16) * 2 + 2]
                 v = struct.unpack(">H", word)[0] if len(word) == 2 else 0
-                bits[bearing + (x - x0)] = (v >> (15 - (x % 16))) & 1
+                bits[col] = (v >> (15 - (x % 16))) & 1
             rows.append(bits)
         glyphs[code] = (advance, -ascent, rows)
     return glyphs
