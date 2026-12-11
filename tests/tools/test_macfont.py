@@ -7,10 +7,11 @@ macfont = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(macfont)
 
 
-def strike(first, last, frh, row_words, ascent, image, loc, ow):
+def strike(first, last, frh, row_words, ascent, image, loc, ow, kern_max=0):
     """An NFNT strike: header, bitmap image, location table, offset/width table."""
     owt = (26 + len(image) + 2 * len(loc) - 16) // 2
-    head = struct.pack(">13H", 0, first, last, 1, 0, 0, 1, frh, owt, ascent, 0, 0, row_words)
+    head = struct.pack(">13H", 0, first, last, 1, kern_max & 0xFFFF, 0, 1, frh, owt,
+        ascent, 0, 0, row_words)
     return head + image + struct.pack(">%dH" % len(loc), *loc) + struct.pack(">%dH" % len(ow), *ow)
 
 
@@ -38,6 +39,19 @@ def test_strike_bearing():
     print("ok    strike bearing")
 
 
+def test_strike_kern_max():
+    # Geneva 9's kernMax is -2. The offset/width table's high byte is the
+    # distance after that adjustment, so a glyph with offset 2 sits at the
+    # pen (2 + -2), not two columns right of it; the old code shifted it and
+    # clipped its left strokes (issue 349).
+    image = struct.pack(">HH", 0x8000, 0x8000)
+    glyphs = macfont.strike_glyphs(
+        strike(65, 65, 2, 1, 1, image, [0, 1, 2], [0x0205, 0xFFFF, 0xFFFF], kern_max=-2))
+    assert glyphs[65][0] == 5, glyphs[65]
+    assert glyphs[65][2] == [[1, 0, 0, 0, 0], [1, 0, 0, 0, 0]], glyphs[65][2]
+    print("ok    strike kernMax")
+
+
 def test_pfont_text():
     image = struct.pack(">HH", 0x8000, 0x8000)
     text = macfont.pfont_text("Test", 12, strike(65, 65, 2, 1, 1, image, [0, 1, 2], [0x0003, 0xFFFF, 0xFFFF]))
@@ -48,6 +62,7 @@ def test_pfont_text():
 
 test_strike_glyph()
 test_strike_bearing()
+test_strike_kern_max()
 test_pfont_text()
 print("OK")
 

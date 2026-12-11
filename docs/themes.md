@@ -120,7 +120,8 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   size, and the system font at 12 points. A family's bitmap strike is used
   when it has one for that size (NFNT); otherwise its TrueType font is
   rasterised at that size (Charcoal, for example). Bitmap strikes keep their
-  offset/width-table advances and side bearings, including the space width.
+  offset/width-table advances and side bearings (the table's offset plus the
+  strike's kernMax, which is often negative), including the space width.
   Alongside them, `fonts/*.ttf` holds the decoded TrueType faces and
   `fonts/theme-*.pfont` the window-chrome bitmaps rasterized from them: the
   theme's system font at text sizes (`theme-system-12/15/18/21`, covering 1x

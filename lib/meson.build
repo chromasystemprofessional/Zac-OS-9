@@ -135,6 +135,12 @@ test('menudraw',
 test('text', executable('test-text', '../tests/lib/test_text.c', dependencies: [platinum_dep],
   build_by_default: false,
 ))
+test('theme-fonts', executable('test-theme-fonts', '../tests/lib/test_theme_fonts.c',
+    dependencies: [platinum_dep],
+    build_by_default: false,
+  ),
+  timeout: 10,
+)
 test('draw', executable('test-draw', '../tests/lib/test_draw.c', dependencies: [platinum_dep],
   build_by_default: false,
 ))
