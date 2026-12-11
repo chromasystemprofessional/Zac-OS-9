@@ -1,0 +1,341 @@
+/* Photoshop 6 workspace theme for GIMP 3.0
+ *
+ * A light Mac OS 9 Platinum-inspired theme: #dddddd surfaces, black text,
+ * white fields, and compact bevelled controls.  It is based on GIMP's
+ * Default light theme so all of GIMP's normal widgets keep working.
+ */
+
+@define-color fg-color               #000000;
+@define-color bg-color               #dddddd;
+@define-color border-color           #888888;
+
+@define-color dimmed-fg-color        #444444;
+@define-color disabled-fg-color      #777777;
+@define-color disabled-button-color  #b8b8b8;
+
+@define-color hover-color            #ffffff;
+@define-color widget-bg-color        #d4d4d4;
+@define-color selected-color         #ffffff;
+
+@define-color extreme-bg-color       #ffffff;
+@define-color extreme-selected-color #d4d4d4;
+
+@define-color strong-border-color    #888888;
+@define-color stronger-border-color  #555555;
+@define-color edge-border-color      #000000;
+
+@define-color scrollbar-slider-color #b8b8b8;
+@define-color scrollbar-trough-color #dddddd;
+@define-color ruler-color            rgba(221, 221, 221, 0.65);
+
+@import url("common-light.css");
+
+/* Use the Mac UI faces when the user has them installed. */
+* {
+    font-family: "Geneva", "Helvetica Neue", "Helvetica", sans-serif;
+
+    outline-color: #000000;
+    outline-style: solid;
+    outline-width: 0;
+}
+
+/* Platinum window and dock surfaces. */
+GimpDock,
+GimpDockbook,
+GimpDockable,
+GimpToolPalette,
+GimpEditor,
+GimpToolOptionsEditor,
+GimpImageWindow,
+GimpDisplayShell {
+    background-color: @bg-color;
+    color: @fg-color;
+}
+
+GimpDock,
+GimpDockbook {
+    border: 1px solid @stronger-border-color;
+}
+
+/* The menu bar is deliberately flat, like the Mac OS 9 menu bar. */
+GtkMenuBar,
+GtkMenuBar > menuitem {
+    background-color: @bg-color;
+    color: @fg-color;
+    border: 0;
+    padding: 1px 6px;
+    box-shadow: none;
+}
+
+GtkMenuBar > menuitem:hover,
+GtkMenuBar > menuitem:selected {
+    background-color: #000000;
+    color: #ffffff;
+}
+
+/* Menus are white pop-up sheets with a hard black edge. */
+menu,
+.menu,
+GtkMenu {
+    background-color: #ffffff;
+    color: #000000;
+    border: 1px solid #000000;
+    padding: 1px;
+    box-shadow: none;
+}
+
+menuitem,
+GtkMenuItem {
+    background-color: transparent;
+    border: 0;
+    padding: 2px 18px 2px 8px;
+}
+
+menuitem:hover,
+menuitem:selected,
+GtkMenuItem:hover,
+GtkMenuItem:selected {
+    background-color: #000000;
+    color: #ffffff;
+}
+
+/* Buttons and tool buttons: thin raised Platinum bevels. */
+button,
+GimpButton,
+GimpToolButton {
+    background-color: @bg-color;
+    background-image: none;
+    border: 1px solid @strong-border-color;
+    border-radius: 0;
+    box-shadow: inset 1px 1px 0 #ffffff,
+                inset -1px -1px 0 #777777;
+    color: @fg-color;
+    padding: 1px 4px;
+}
+
+button:hover,
+GimpButton:hover,
+GimpToolButton:hover {
+    background-color: #e8e8e8;
+}
+
+button:active,
+button:checked,
+GimpButton:active,
+GimpButton:checked,
+GimpToolButton:active,
+GimpToolButton:checked {
+    background-color: #c4c4c4;
+    box-shadow: inset 1px 1px 0 #555555,
+                inset -1px -1px 0 #ffffff;
+}
+
+button:disabled,
+GimpButton:disabled,
+GimpToolButton:disabled {
+    color: @disabled-fg-color;
+    background-color: @disabled-button-color;
+}
+
+/* Tool palette: two compact columns, bevelled cells. */
+GimpToolPalette {
+    padding: 2px;
+}
+
+GimpToolPalette GimpToolButton {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 1px;
+    margin: 0;
+    border: 1px solid #888888;
+    box-shadow: inset 1px 1px 0 #ffffff,
+                inset -1px -1px 0 #666666;
+}
+
+GimpToolPalette GimpToolButton:hover {
+    background-color: #ffffff;
+}
+
+GimpToolPalette GimpToolButton:active,
+GimpToolPalette GimpToolButton:checked {
+    background-color: #b8b8b8;
+    box-shadow: inset 1px 1px 0 #444444,
+                inset -1px -1px 0 #ffffff;
+}
+
+/* Dock tabs: small text tabs, white when active. */
+notebook > header {
+    background-color: @bg-color;
+    border: 0;
+    padding: 0;
+}
+
+notebook > header > tabs > tab {
+    background-color: #b8b8b8;
+    background-image: none;
+    border: 1px solid #555555;
+    border-bottom: 0;
+    border-radius: 0;
+    color: #000000;
+    min-height: 15px;
+    padding: 0 6px;
+    margin: 1px 1px 0 0;
+    box-shadow: inset 1px 1px 0 #ffffff;
+}
+
+notebook > header > tabs > tab:hover {
+    background-color: #e8e8e8;
+}
+
+notebook > header > tabs > tab:checked {
+    background-color: #ffffff;
+    color: #000000;
+}
+
+notebook > stack {
+    background-color: @extreme-bg-color;
+    border: 1px solid #555555;
+}
+
+/* Compact entries and spin buttons. */
+entry,
+spinbutton,
+GimpSpinButton,
+GimpUnitComboBox {
+    background-color: #ffffff;
+    background-image: none;
+    border: 1px solid #888888;
+    border-radius: 0;
+    box-shadow: inset 1px 1px 0 #555555;
+    color: #000000;
+    min-height: 18px;
+    padding: 0 3px;
+}
+
+entry:focus,
+spinbutton:focus {
+    border-color: #000000;
+}
+
+/* Lists, layer trees, and palette grids sit on white. */
+treeview.view,
+iconview,
+GimpContainerTreeView,
+GimpContainerListView {
+    background-color: #ffffff;
+    color: #000000;
+}
+
+treeview.view:selected,
+iconview:selected {
+    background-color: #000000;
+    color: #ffffff;
+}
+
+treeview.view header button {
+    background-color: @bg-color;
+    border: 1px solid #888888;
+    border-radius: 0;
+    box-shadow: inset 1px 1px 0 #ffffff;
+    min-height: 17px;
+    padding: 0 3px;
+}
+
+/* Scrollbars: square Platinum thumbs. */
+scrollbar {
+    background-color: @scrollbar-trough-color;
+    border: 1px solid #888888;
+    border-radius: 0;
+}
+
+scrollbar slider {
+    background-color: @scrollbar-slider-color;
+    border: 1px solid #555555;
+    border-radius: 0;
+    min-width: 12px;
+    min-height: 12px;
+}
+
+scrollbar button {
+    background-color: @bg-color;
+    border: 1px solid #888888;
+    border-radius: 0;
+    box-shadow: none;
+    min-width: 13px;
+    min-height: 13px;
+    padding: 0;
+}
+
+/* Separators and status bars. */
+separator {
+    background-color: #888888;
+    min-width: 1px;
+    min-height: 1px;
+}
+
+GimpStatusBar {
+    background-color: @bg-color;
+    color: @fg-color;
+    border-top: 1px solid #888888;
+}
+
+GimpStatusBar label {
+    color: @fg-color;
+}
+
+/* Tool options get a white content area like a PS6 options palette. */
+GimpToolOptionsEditor {
+    background-color: #ffffff;
+}
+
+GimpToolOptionsEditor GimpEditor {
+    background-color: #ffffff;
+}
+
+/* Tooltips use the PS6 pale-yellow sheet. */
+tooltip,
+tooltip.background {
+    background-color: #ffffe1;
+    color: #000000;
+    border: 1px solid #000000;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 2px 4px;
+}
+
+/* Progress and selection accents. */
+progressbar trough {
+    background-color: #ffffff;
+    border: 1px solid #888888;
+    border-radius: 0;
+}
+
+progressbar progress {
+    background-color: #000000;
+    border-radius: 0;
+}
+
+*:selected,
+*:selected:focus {
+    background-color: #000000;
+    color: #ffffff;
+}
+
+/* Keep GIMP's custom colour widgets legible on the light surface. */
+GimpColorNotebook,
+GimpColorSelection,
+GimpColorScales {
+    background-color: @bg-color;
+}
+
+GimpColorNotebook tab {
+    min-height: 15px;
+    padding: 0 4px;
+}
+
+/* The empty image-window background should look like PS6's work area. */
+GimpDisplayShell {
+    background-color: #808080;
+}
+
+/* End of Photoshop 6 theme. */

@@ -595,6 +595,23 @@ bool isDiskImage(const QString &path) {
 	return false;
 }
 
+bool isOpticalImage(const QString &path) {
+	const QFileInfo info(path);
+	if (info.suffix().compare("cue", Qt::CaseInsensitive) == 0) {
+		const CueImage cue = cueImageInfo(path);
+		return cue.hasTracks && cue.error.isEmpty();
+	}
+	if (!info.isFile() || info.size() < 34 * 1024) {
+		return false;
+	}
+	if (fileHeader(path, 32769, 5) == "CD001") {
+		return true;
+	}
+	return fileHeader(path, 32768, 5) == "BEA01" ||
+		fileHeader(path, 34816, 5) == "NSR02" ||
+		fileHeader(path, 34816, 5) == "NSR03";
+}
+
 bool isMacDiskImage(const QString &path) {
 	static const QStringList suffixes = {
 		"dsk", "img", "hfv", "hda", "toast", "iso", "cdr", "image",

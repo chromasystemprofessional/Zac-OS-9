@@ -177,6 +177,10 @@ subdir('qtstyle')
 subdir('finder')
 subdir('gtkmenu')
 subdir('themeinstaller')
+subdir('ai9setup')
+subdir('classicbridge')
+subdir('fontcase')
+subdir('burner')
 test('fullscreen-protocols', find_program('python3'),
   args: [files('../tests/compositor/test_fullscreen.py'),
     meson.project_build_root() / 'compositor/zacos9-wm', fullscreen_client],
@@ -367,6 +371,12 @@ test('window-tricks', find_program('python3'),
 # ⌘Q, ⌘H and ⌘M in every program but the Sniffer (compositor/src/input.c, view.c).
 test('app-shortcuts', find_program('python3'),
   args: [files('../tests/compositor/test_app_shortcuts.py'), compositor_exe, idle_client,
+    vptr_exe],
+  timeout: 60,
+)
+# AI9's document, toolbox and palettes stack as one program (view.c).
+test('ai9-group', find_program('python3'),
+  args: [files('../tests/compositor/test_ai9_group.py'), compositor_exe, idle_client,
     vptr_exe],
   timeout: 60,
 )

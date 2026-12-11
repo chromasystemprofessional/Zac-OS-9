@@ -4,8 +4,9 @@ usage: make_patterns.py [--sheet OUT.png | --check]
 
 Every pattern is original and reproducible: seamless 64x64 tiles made from
 seeded noise, embossed under a top-left light and quantised to a small
-palette (as Mac OS 8's 8-bit patterns were), plus 8x8 two-colour classics.
-The list lives in PATTERNS, in menu order, the first being the default.
+palette (as Mac OS 8's 8-bit patterns were), plus 8x8 two-colour classics
+and the 256x256 Happy Zac outline tile cut from its vector art. The list
+lives in PATTERNS, in menu order, the first being the default.
 Writes assets/patterns/*.png (for viewing and the Appearance panel) and
 lib/patterns_data.h (palette-indexed tiles, used by lib/patterns.c).
 """
@@ -136,7 +137,14 @@ def classic(rows, colors):
     return img
 
 
+def image_tile(name):
+    """A committed seamless tile, quantised to the 62-colour pattern limit."""
+    img = Image.open(os.path.join(OUT, name)).convert("RGB")
+    return img.quantize(colors=32, method=Image.MEDIANCUT).convert("RGB")
+
+
 PATTERNS = [
+    ("Happy Zac", lambda: image_tile("happy-zac.png")),
     ("Pewter", lambda: textured(1, (0x66, 0x66, 0xCC), "crumple", 10, 0.45, 5.0)),
     ("Ocean Ripple", lambda: textured(2, (0x22, 0x99, 0xAA), "ripple", 10, 0.6, 3.0)),
     ("Slate", lambda: textured(3, (0x88, 0x88, 0x90), "stone", 12, 0.8, 4.0)),

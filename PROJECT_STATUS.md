@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-11-18. Latest release: **1.18.20**
+Updated: 2026-12-09. Latest release: **1.18.20**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -20,8 +20,11 @@ This page is what's true now and what's next. What changed and when is in
 - **Removable media is built**: data and audio CDs/DVDs, blank discs, PC and
   USB floppy drives, Iomega Zip/Jaz, generic and Mac disk images,
   single-data-track CUE/BIN images, one eject path, and VLC AutoPlay
-  ([Removable media](docs/removable-media.md)). Hardware validation remains
-  (see Next).
+  ([Removable media](docs/removable-media.md)).
+- **Disc Burner writes images to optical and USB media**: ISO/UDF images
+  with `xorriso`, CUE/BIN with `cdrdao`, and raw ISO/IMG images to USB whole
+  disks through the disk helper, with optional verification. Hardware
+  validation remains (see Next) ([Burning](docs/burning.md)).
 - **Installing next to another system** (Windows, Haiku, another Linux) came
   in 1.0.21, with a partition map in Disk Setup and the installer
   ([Installer](docs/installer.md)). It was tested in virtual machines with
@@ -35,8 +38,9 @@ This page is what's true now and what's next. What changed and when is in
   icons and kind names), and the Game Player extra (in ZacOS Extras) runs them
   through RetroArch, mednafen and mupen64plus.
 - **1.5 to 1.7 add Mac OS 9 theming.** The Theme Installer builds a theme from
-  your own Mac OS 9 System Folder (Apple menu icon, window chrome, desktop
-  picture, alert sounds, fonts), a theme file dropped on the System Folder
+  your own Mac OS 9 System Folder (Apple menu and standard desktop icons from
+  System Resources, window chrome, desktop picture, alert sounds, fonts), a
+  theme file dropped on the System Folder
   files itself into Appearance ▸ Theme Files, and the Appearance panel wears
   Mac OS 9's six tabs with a gallery of previews. A one-time What's New window
   explains the drop after an update.
@@ -96,6 +100,37 @@ This page is what's true now and what's next. What changed and when is in
 
 ## Being worked on
 
+**Font Case**: a new reader for the fonts on a Mac font disc (Font
+Folio and the like). It reads the disc's block device directly for the
+resource forks a mounted HFS volume does not show, rebuilds Type 1 `POST`
+resources as installable `.pfb` files, previews families and styles, and
+installs a style or a whole family into the user's Fonts folder; its
+files can also be dragged out to Fonts. A disc or mounted image that looks
+like a font collection is offered when it appears, using the Media AutoPlay
+setting. The catalog scan survives a broken catalog leaf chain and skips
+bad sectors. Bitmap-only Mac suits are counted, not installable
+([Font Case](docs/font-case.md)).
+
+**AppleWorks Workspace**: a LibreOffice profile and Starting Points shell for
+AppleWorks 5 or 6, using the user's own splash, button bars, icons and
+templates. The installer can read an installed or extracted AppleWorks in Old
+Dog, an `AppleWorks_6.sit` in `~/Classic`, or the Macintosh HD image; the
+workspace then opens Writer, Calc, Base, Draw and Impress from an
+AppleWorks-shaped window. Painting maps to Draw, `.cwk` documents import
+through LibreOffice's libmwaw filter, and the converter writes matching ODF
+files or PDFs; all 36 AppleWorks 6 Starting Points templates convert
+(26 word-processing, 4 spreadsheet and 6 presentation documents).  The
+LibreOffice profile uses Single Toolbar mode, the light Colibre icons, a
+Letter/one-inch/Helvetica Writer default template and AppleWorks-shaped menu
+bars (File, Edit, Format, Arrange, Tools, Window, Help), with the first-run
+wizard and tip suppressed.  New Document opens a Writer page with live
+embedded Spreadsheet, Database (list), Drawing, Painting and Presentation
+frames, and **Tools > Frames** inserts or deletes them.  Database is still a
+Calc list because Base cannot be embedded.  A text-only `.cwk` writer was
+prototyped and LibreOffice re-imports its output, but Classic AppleWorks 6
+rejects it as damaged, so it is not installed; `.cwk` round-trip saving
+remains open ([AppleWorks](docs/appleworks.md)).
+
 **Bloodhound (Search)**: 1.4 shipped in 1.18.9. The later ideas — optional
 local channels, Smart Folders, a global hotkey and local semantic search —
 are not scheduled ([Bloodhound](docs/bloodhound.md)).
@@ -118,6 +153,17 @@ enforcement through the file chooser portal is still to come
 **The System Folder**, made to work the way Mac OS 7 to 9's did, item by
 item: [`docs/system-folder.md`](docs/system-folder.md) has every item, what
 ZacOS has for it, and the order. All six items are done.
+
+**Home folder on another disk**: the Users panel's **Home Folder…** sheet
+lists the Linux data disks mounted at start-up with their free space, and
+moves a person's home while keeping `/home/NAME`, through a bind mount
+written to fstab. It shows **Move scheduled**, **on ZacData** and **move
+failed**, with **Cancel Move** and **Restart Now**. `zacos9-home-move.service`
+copies and checks the home before the login window; a PAM profile and the
+login window refuse a missing or read-only disk with a message instead of
+starting an empty home. The helper, guard, sheet, detach and
+account-deletion paths are in place; Setup Assistant/installer choice and
+one-click move back remain ([Home on another disk](docs/home-disk.md)).
 
 **Themes**: the Appearance panel's Themes tab has **New Theme…** and **Edit
 Theme…**, and the built-in **Silver Coat Dark** alongside Silver Coat. The
@@ -251,16 +297,18 @@ All of them are [on GitHub](https://github.com/chromasystemprofessional/Zac-OS-9
 - **Get Info** on a curated folder (System Folder, Applications) opens
   nothing: there's no file behind it to describe.
 - **Removable media hardware checks**: PC/USB floppy and Zip media-change
-  polling, loop-image teardown, and real-disc AutoPlay have not been verified
-  on hardware. Audio and multi-track CUE/BIN images and Blu-ray are not
-  supported ([Removable media](docs/removable-media.md)).
+  polling, loop-image teardown, real-disc AutoPlay, and real optical and USB
+  image writing have not been verified on hardware. Audio and multi-track
+  CUE/BIN images and Blu-ray are not supported
+  ([Removable media](docs/removable-media.md), [Burning](docs/burning.md)).
 
 ## Next
 
 1. **Check on real hardware** what was tested only headless or in a VM:
    Mirror Displays switched on and off, a Limited account logging in, a disc
    in a USB drive (AutoPlay), a floppy and a Zip disk (insertion and Put
-   Away), a UDF DVD and a FAT floppy image, Disk Setup's partition map and
+   Away), a UDF DVD and a FAT floppy image, Disc Burner on a CD-R/RW and a
+   DVD±R/RW and writing an ISO to a USB stick, Disk Setup's partition map and
    the installer's "next to what's on it" on a real disk, and a real Windows
    starting after its partition was made smaller.
 2. **SMB**: a server to test against, then the share-list dialog.

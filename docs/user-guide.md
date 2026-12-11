@@ -245,6 +245,25 @@ to the built-in default, retaining its selection ID if the file returns.
 Limits are 16 MiB per source, 1 megapixel per tile, and 512 tiles/16 megapixels
 per catalog. No Apple artwork is included.
 
+## Home folder on another disk
+
+A data disk can hold a person's home folder while it stays at
+`/home/NAME`, so every program and file-sharing home share keeps working.
+Open **Control Panels > Users**, choose the person, click **Open…**, then
+**Home Folder…** and choose the data disk from the sheet (for example
+ZacData, mounted at `/mnt/data`); the sheet shows each disk's free space.
+The move happens at the next start-up, before the login window, and the
+old folder is kept until the copy has been checked. Caches and the Trash
+are left behind. The sheet shows **Move scheduled**, **on ZacData** or
+**move failed**, with **Cancel Move** and **Restart Now** while a move is
+scheduled.
+
+The data disk must use a Linux file system (ext4, btrfs, XFS or F2FS) and be mounted at start-up from `/etc/fstab`. If it is missing at
+start-up, the person's login is refused with a message rather than
+starting an empty home folder. See [Home folder on another
+disk](home-disk.md) for detaching, deleting an account, the helper's
+commands and what happens if the copy fails.
+
 ## Desktop wallpaper
 
 Place photos or user-created PICT desktop pictures in **System Folder >

@@ -263,9 +263,9 @@ Zacintosh HD
 │   ├── Fonts               (generated: available font faces; drop in to install, move out to uninstall)
 │   └── Preferences       → ~/.config
 ├── Applications            (generated: user-installed applications)
-│   ├── Utilities           (generated: shipped tools such as balenaEtcher and
-│   │                        Disk Setup, and the utilities and system tools
-│   │                        installed since the system)
+│   ├── Utilities           (generated: shipped tools such as Disc Burner,
+│   │                        balenaEtcher and Disk Setup, and the utilities
+│   │                        and system tools installed since the system)
 │   └── Mousepad
 │       ├── Mousepad        launches it
 │       └── Preferences     one of its Desktop Actions
@@ -420,7 +420,7 @@ is how installing a metapackage or a transitional package works:
 Dependencies from another source package stay out.
 
 **Applications > Utilities** lists the tools ZacOS 9 ships (`X-ZacOS9-Utility`,
-such as Disk Setup and balenaEtcher) and the utilities and system tools
+such as Disk Setup, Disc Burner and balenaEtcher) and the utilities and system tools
 installed since the system. It is a folder inside Applications, pinned first,
 and none of these appear loose in Applications too. A system tool on the
 installation image — `System`, `Settings` or `FileManager` categories such as

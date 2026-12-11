@@ -201,6 +201,8 @@ struct finder_state {
 	int documents;        /* the selection has documents to print */
 	int clipboard;        /* the Clipboard holds files Paste can use */
 	int cuttable;         /* the selection can be cut (real items, not disks) */
+	int burn_image;       /* exactly one selected burnable disk image */
+	int burn_disc;        /* exactly one selected blank optical disc */
 };
 
 bool finder_connect(void);

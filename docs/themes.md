@@ -67,14 +67,14 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   double-lower-right) and `scroll-bar-thumb` (normal or proportional). The raw `scen` resources are kept under
   `theme/` for later decoding of scroll-bar geometry.
 - `menu-icon.png` — 20×15, replaces the Zac menu icon: Mac OS 9's Apple
-  menu icon when the user's System file supplied one, else the theme
-  file's own icon.
-- `apple-menu.png` — 16×16, the System file's menu-bar Apple icon
-  (`ics8`/`ics4` id -16386), decoded when the user's own Mac OS 9 System
-  file is present (single-file mode reads it from the System file above
-  the theme file, else `~/Classic`); kept separate so a theme can use it
-  explicitly. The menubar shows it centred in the logo slot while the theme
-  is active, falling back to `menu-icon.png`.
+  menu icon when the user's System Resources or System file supplied one,
+  else the theme file's own icon.
+- `apple-menu.png` — 16×16, the menu-bar Apple icon (`ics` id -16386),
+  decoded when the user's own Mac OS 9 System Folder is present
+  (single-file mode reads it from System Resources or the System file
+  above the theme file, else `~/Classic`); kept separate so a theme can
+  use it explicitly. The menubar shows it centred in the logo slot while
+  the theme is active, falling back to `menu-icon.png`.
 - `file-icon.png` — 32x32, the theme file's own Finder icon (family 1024)
   where it has one; the Sniffer stamps it onto the dropped file.
 - `index.theme` and `cursors/` — the pointers as Xcursor themes, each
@@ -89,11 +89,14 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   hand-placed art (like the ROM-only arrow) folded in — which the compositor
   prefers while the theme is active. The compositor reads the bundle at
   start-up, so changes apply the next time the desktop starts.
-- `boot/happy-zac-1x..6x.png` and `boot/zacos-logo-1x..6x.png` — optional
-  hand-placed overrides for the boot and Welcome artwork. The extractor
-  writes none: the theme file's own icon is its Finder icon, not startup
-  art. When a Mac OS 9 theme is active without them, Happy Zac and the
-  Welcome logo stay.
+- `boot/happy-zac-1x..6x.png`, `boot/zacos-logo-1x..6x.png` and
+  `boot/zacos-wordmark-1x..6x.png` — optional hand-placed overrides for the
+  boot logo, the dog in the startup panel and its wordmark. Happy Zac is
+  32 px square times N; the dog 72 px square times N; the wordmark 156 x 44
+  times N. The extractor writes none: the theme file's own icon is its
+  Finder icon, not startup art. When a Mac OS 9 theme is active without
+  them, the built-in artwork stays. An override at another size is scaled
+  to fit.
 - `wallpapers/desktop-wallpaper.jpg|.png` — the desktop picture the theme names
   (`scen` `dpnm`), found under `Appearance/Desktop Pictures` in your Mac OS 9
   System Folder (a JPEG data fork is copied as-is, otherwise the `.rsrc`
@@ -107,16 +110,17 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
 - `patterns/desktop-pattern.png` — the desktop pattern, stored inside the
   `scen` collection (`patt` tag), plus the monochrome `PAT` tiles as
   `pattern-N.png`. The theme file's colour `ppat` resources are scroll-bar,
-  window-border and button skins as well as Kaleidoscope tiles, so both
-  `colour-pattern-N.png` files and numbered `pattern-N.png` tiles are kept;
-  the installer only files the desktop pattern and the mono tiles as desktop
-  art.
+  window-border and button skins (Kaleidoscope draws its chrome from them
+  too), kept as `colour-pattern-N.png` for the bundle and auto-colour
+  analysis; the installer files only the desktop pattern and the mono tiles
+  as desktop art.
 - `fonts/views.pfont` and `fonts/system.pfont` — the theme's fonts from your
   Mac OS 9 System file and Fonts folder: the views font at the theme's views
   size, and the system font at 12 points. A family's bitmap strike is used
   when it has one for that size (NFNT); otherwise its TrueType font is
   rasterised at that size (Charcoal, for example). Bitmap strikes keep their
-  offset/width-table advances and side bearings, including the space width.
+  offset/width-table advances and side bearings (the table's offset plus the
+  strike's kernMax, which is often negative), including the space width.
   Alongside them, `fonts/*.ttf` holds the decoded TrueType faces and
   `fonts/theme-*.pfont` the window-chrome bitmaps rasterized from them: the
   theme's system font at text sizes (`theme-system-12/15/18/21`, covering 1x
@@ -227,34 +231,37 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   list, so a theme's set appears once, in Sound Sets. Theme `snd`s without
   an event identity stay in `sounds/` as alert sounds.
 - `icons/<kind>-32.png` and `icons/<kind>-16.png` — the desktop's icons,
-  decoded at both sizes against the user's System palette, through one
-  resolver: the theme's icon suite (`icns`) first, then the colour family
-  (`icl8`/`ics8`), then 4-bit, each with its 1-bit mask; the Apple menu
-  icon uses the same order. A theme
-  file's own art wins where it supplies a family (Kaleidoscope schemes
-  draw against the palette they display through), and the System and
-  Finder files fill the kinds it lacks: folder, the System Folder,
-  trash empty and full, document, hard disk, network disk, disk
-  image and the caution sign. The Sniffer and
+  decoded at both sizes through one resolver: the theme's icon suite
+  (`icns`) first, then the colour family (`icl8`/`ics8`), then 4-bit,
+  each with its 1-bit mask; the Apple menu icon uses the same order. A
+  theme file's own art wins where it supplies a family (Kaleidoscope
+  schemes draw against the palette they display through), and the
+  System Folder's **System Resources** file supplies the icon suites
+  Mac OS 9 actually draws; the System and Finder files fill the kinds it
+  lacks: folder, the System Folder, trash empty and full, document, hard
+  disk, network disk, disk image and the caution sign. The Sniffer and
   the alert box use them while the theme is active; every other icon
   keeps ZacOS's own art. Custom folders (System Folder, Applications,
   Home, Control Panels and the System Folder's emblem folders) keep
   their built-in center symbols, drawn over the theme's folder shape.
-  8-bit Mac icons index the ROM's default palette,
-  which survives in no resource fork: entries checked pixel-against-pixel
-  with a running Mac OS 9 are corrected in the extractor
-  (`CALIBRATED_SYSTEM_COLORS` in `tools/macicons.py`). The raw resources
-  stay under `icons/` (`<type>_<id>.bin`) for reference.
+  8-bit and 4-bit Mac icons index the standard 256- and 16-colour system
+  tables, which survive in no resource fork; the extractor generates the
+  same tables as `shell/files/macicons.cpp` rather than reading the
+  nearby `clut` resources, whose colours belong to the theme's chrome
+  (reading an icon through one turns the Apple menu's stripes olive and
+  the hard disk blank). The raw resources stay under `icons/`
+  (`<type>_<id>.bin`) for reference.
 - `cursors/<name>-16.png` and `cursors/cursors.json` — the pointer
   shapes decoded from the user's own System and Finder files (I-beam,
   crosshair, move, watch, two hands), 16x16 with hot spots recorded in
   the JSON (see the `cursors/` Xcursor sets above for how they are used).
   Hand-placed files (`arrow-16.png` plus a `cursors.json` entry) are picked
   up on the next import, which regenerates the theme without dropping them.
-- `wallpapers/`, `patterns/` and `sounds/` — decoded desktop pictures, pattern
-  tiles and alert sounds, copied into the Appearance folders when the theme is
-  installed. Only screen-sized PICTs (128 px or more on each side) become
-  wallpapers; smaller icon-sized pictures are left out.
+- `wallpapers/`, `patterns/` and `sounds/` — decoded desktop pictures, desktop
+  patterns and alert sounds, copied into the Appearance folders when the theme
+  is installed. The colour `ppat` tiles stay in the bundle and are not
+  installed as desktop patterns. Only screen-sized PICTs (128 px or more on
+  each side) become wallpapers; smaller icon-sized pictures are left out.
 
 The extractor (`tools/extract-macos9-theme.py`) decodes the classic icon,
 PICT, pattern and sound resources (`macpict.py`, `macpat.py`, `macsnd.py`); `--list-cluts` prints the colour tables and
@@ -281,9 +288,10 @@ The Theme Installer finds the System Folder at `~/Classic/System Folder`
 Old Dog's Unix volume lands) or at `$ZACOS9_CLASSIC_DIR/System Folder`. It
 also accepts `~/Classic/System` and a `System` or `._System` file directly
 in `~/Classic`, and reads a copy whose fork is kept as `System/rsrc` by Old
-Dog's Unix volume. It reads the Apple menu icon, the busy pointers, the
-alert sounds, the desktop pictures and the fonts from it; without one, the
-theme still installs but keeps ZacOS's Apple, pointers, sounds and fonts,
+Dog's Unix volume. It reads the Apple menu icon and standard desktop
+icons from System Resources, and the busy pointers, alert sounds, desktop
+pictures and fonts from the System Folder; without one, the theme still
+installs but keeps ZacOS's Apple, pointers, sounds and fonts,
 and takes no desktop picture. It also copies every sound set from
 `Appearance/Sound Sets` (or `Appearance add-ons/Sound Sets`) into Sound
 Themes, taking the set's resource fork from a `.rsrc/NAME` companion,
@@ -295,8 +303,9 @@ Sound Sets without replacing the current set.
 When there is none, the installer copies it out of Old Dog's startup disk.
 It reads the disk image directly (`tools/mac-hfs.py`) and keeps every file's
 resource fork as its `.rsrc` companion; the kernel's HFS driver exposes only
-data forks, so a mounted copy would lose the System file's Apple menu icon
-and its standard folder, disk, Trash and document icons. If the image is not
+data forks, so a mounted copy would lose the System Resources icon suites —
+the Apple menu icon and the standard folder, disk, Trash and document art
+Mac OS 9 actually draws — along with the System file's pointers. If the image is not
 one the small reader handles, it falls back to mounting
 the disk read-only (`zacos9-mac-disks`, which may ask for an administrator's
 password) and copies the data forks it can. The desktop's automatic drop

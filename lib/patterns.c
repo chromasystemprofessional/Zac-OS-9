@@ -64,3 +64,19 @@ void pl_pattern_fill(struct pl_canvas *c, int index, int x0, int y0, int x1, int
 		}
 	}
 }
+
+void pl_pattern_preview(struct pl_canvas *c, int index, int x0, int y0, int w, int h) {
+	if (index < 0 || index >= N_PATTERNS) {
+		index = 0;
+	}
+	const struct pattern *p = &patterns[index];
+	const int sx = p->width > w ? (p->width - w) / 2 : 0;
+	const int sy = p->height > h ? (p->height - h) / 2 : 0;
+	for (int y = 0; y < h; y++) {
+		const char *row = p->rows[(sy + y) % p->height];
+		for (int x = 0; x < w; x++) {
+			pl_put_raw(c, x0 + x, y0 + y,
+				p->palette[palette_index(row[(sx + x) % p->width])]);
+		}
+	}
+}

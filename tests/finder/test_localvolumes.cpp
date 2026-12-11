@@ -144,6 +144,9 @@ int main(int argc, char **argv) {
 	assert(localVolumePathShown("/run/media/adam/Untitled"));
 	assert(localVolumePathShown("/media/adam/Untitled"));
 	assert(localVolumePathShown("/runner/files"));
+	assert(localVolumePathShown("/mnt/data"));
+	assert(!localVolumePathShown("/home/adam"));
+	assert(!localVolumePathShown("/home"));
 	assert(!localVolumePathShown("/"));
 	assert(!localVolumePathShown("/run/user/1000/gvfs"));
 	assert(!localVolumePathShown("/proc"));

@@ -1084,6 +1084,136 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(json.loads(output.getvalue()), {"version": 1, "disks": []})
 
 
+class WriteImageTests(unittest.TestCase):
+    def test_copy_stream_writes_every_byte_and_verifies(self):
+        data = b"zacos9" * (helper.CHUNK // 6 + 17)
+        source, target, phases = io.BytesIO(data), io.BytesIO(), []
+        helper.copy_stream(source, target, len(data), True,
+                           lambda *args: phases.append(args))
+        self.assertEqual(target.getvalue(), data)
+        self.assertEqual(phases[0], ("writing", 0, len(data)))
+        self.assertEqual(phases[-1], ("verifying", len(data), len(data)))
+        self.assertIn(("writing", len(data), len(data)), phases)
+
+    def test_copy_stream_syncs_the_target_before_verifying(self):
+        data = b"zacos9" * 1024
+        events = []
+
+        def progress(phase, done, total):
+            events.append(phase)
+
+        def sync():
+            events.append("sync")
+
+        helper.copy_stream(io.BytesIO(data), io.BytesIO(), len(data), True,
+                           progress, sync)
+        self.assertIn("sync", events)
+        self.assertGreater(events.index("sync"), events.index("writing"))
+        self.assertLess(events.index("sync"), events.index("verifying"))
+
+    def test_copy_stream_rejects_a_short_source_and_a_bad_read_back(self):
+        with self.assertRaisesRegex(helper.Failure, "reported size"):
+            helper.copy_stream(io.BytesIO(b"abc"), io.BytesIO(), 4, False,
+                               lambda *args: None)
+
+        class Corrupt(io.BytesIO):
+            def write(self, data):
+                return super().write(b"x" * len(data))
+
+        with self.assertRaisesRegex(helper.Failure, "does not match"):
+            helper.copy_stream(io.BytesIO(b"abcd"), Corrupt(), 4, True,
+                               lambda *args: None)
+
+    def test_open_image_rejects_missing_empty_and_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "image.iso"
+            path.write_bytes(b"data")
+            fd = helper.open_image(path)
+            try:
+                self.assertEqual(os.fstat(fd).st_size, 4)
+            finally:
+                os.close(fd)
+            (Path(directory) / "empty").write_bytes(b"")
+            with self.assertRaisesRegex(helper.Failure, "empty"):
+                helper.open_image(Path(directory) / "empty")
+            with self.assertRaisesRegex(helper.Failure, "file"):
+                helper.open_image(directory)
+            with self.assertRaisesRegex(helper.Failure, "Cannot open"):
+                helper.open_image(Path(directory) / "missing")
+
+    def test_image_on_target_follows_the_disk_family(self):
+        system = (None, {"8:16": {}}, None, None)
+        with patch.object(helper.os, "fstat", return_value=SimpleNamespace(
+                st_dev=os.makedev(8, 17))), \
+                patch.object(helper, "connected", return_value={"8:16", "8:17"}):
+            self.assertTrue(helper.image_on_target(system, {"maj:min": "8:16"}, 4))
+        with patch.object(helper.os, "fstat", return_value=SimpleNamespace(
+                st_dev=os.makedev(8, 17))), \
+                patch.object(helper, "connected", return_value={"8:18"}):
+            self.assertFalse(helper.image_on_target(system, {"maj:min": "8:18"}, 4))
+
+    def test_write_image_requires_root_and_a_valid_identity_first(self):
+        for root, token in ((1000, TOKEN), (0, "bad"), (0, "b" * 64)):
+            with patch.object(helper.os, "geteuid", return_value=root):
+                with self.assertRaises(helper.Failure):
+                    helper.write_image("/dev/sdb", token, "/does/not/exist")
+
+    def test_write_image_copies_and_verifies_through_a_pinned_device(self):
+        with tempfile.NamedTemporaryFile(prefix="zacos9-image-") as image, \
+                tempfile.TemporaryFile(prefix="zacos9-target-") as target:
+            data = b"a disk image" * 4096
+            image.write(data)
+            image.flush()
+            item = disk()
+            system = state(item)
+            target_fd = target.fileno()
+
+            @contextlib.contextmanager
+            def opened(device, devno, exclusive=False, locked=False):
+                yield target_fd if exclusive else 44
+
+            output = io.StringIO()
+            with patch.object(helper.os, "geteuid", return_value=0), \
+                    patch.object(helper, "fresh", return_value=(system, item)), \
+                    patch.object(helper, "probe"), \
+                    patch.object(helper, "erase_topology", return_value=()), \
+                    patch.object(helper, "user_mounts", return_value=[]), \
+                    patch.object(helper, "read_text", return_value="7"), \
+                    patch.object(helper, "image_on_target", return_value=False), \
+                    patch.object(helper, "check_pinned"), \
+                    patch.object(helper, "opened", side_effect=opened), \
+                    patch.object(helper, "run") as command, \
+                    contextlib.redirect_stdout(output):
+                helper.write_image("/dev/sdb", TOKEN, image.name, True)
+            target.seek(0)
+            self.assertEqual(target.read(), data)
+            lines = [json.loads(line) for line in output.getvalue().splitlines()]
+            self.assertTrue(any(line.get("phase") == "writing" and
+                                line.get("done") == len(data) for line in lines))
+            self.assertTrue(any(line.get("phase") == "syncing" for line in lines))
+            self.assertTrue(any(line.get("phase") == "verifying" and
+                                line.get("done") == len(data) for line in lines))
+            self.assertTrue(any(line.get("phase") == "finishing" for line in lines))
+            self.assertEqual(lines[-1], {"version": 1, "device": "/dev/sdb",
+                                         "written": True, "verified": True,
+                                         "bytes": len(data)})
+            command.assert_called_once()
+            self.assertEqual(command.call_args.args[0][0], "/usr/bin/udevadm")
+
+    def test_main_accepts_write_image_and_only_the_verify_option(self):
+        with patch.object(helper, "write_image") as write:
+            self.assertEqual(helper.main(
+                ["write-image", "/dev/sdb", TOKEN, "/tmp/image.iso", "verify"]), 0)
+            write.assert_called_once_with("/dev/sdb", TOKEN, "/tmp/image.iso", True)
+        with patch.object(helper, "write_image") as write:
+            self.assertEqual(helper.main(
+                ["write-image", "/dev/sdb", TOKEN, "/tmp/image.iso"]), 0)
+            write.assert_called_once_with("/dev/sdb", TOKEN, "/tmp/image.iso", False)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(helper.main(
+                ["write-image", "/dev/sdb", TOKEN, "/tmp/image.iso", "yes"]), 1)
+
+
 class LabelImageTests(unittest.TestCase):
     @unittest.skipUnless(Path(helper.MKFS).is_file() and Path(helper.BLKID).is_file(),
                          "mkfs.fat and blkid are required for image label probes")

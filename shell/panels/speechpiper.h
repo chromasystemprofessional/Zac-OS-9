@@ -14,13 +14,20 @@ struct PiperVoice {
 	QString label; /* Amy */
 	QString gender; /* female */
 	qint64 onnxSize; /* expected bytes of the .onnx; 0 when unknown */
+	qint64 configSize; /* expected bytes of the .onnx.json; 0 when unknown */
 };
 
 /* The voices the panel fetches: Amy (female) and Ryan (male), medium
  * quality. Amy's dataset defers to mimic3-voices for its licence; Ryan's
  * dataset is CC BY-NC-SA 4.0 (roholazandie/ryanspeech). Both come from
  * rhasspy/piper-voices, whose per-voice MODEL_CARD files say the same.
- * Personal, opt-in fetching only: nothing here ships on the ISO. */
+ * Personal, opt-in fetching only: nothing here ships on the ISO.
+ *
+ * The downloads are pinned to a rhasspy/piper-voices revision, not main:
+ * upstream regenerated the voice configs in November 2026 with
+ * multi-codepoint phonemes, and the pinned Piper 2023.11.14-2 binary
+ * aborts on those ("Phonemes must be one codepoint"), which kills the
+ * module and makes speech-dispatcher fall back to Classic for good. */
 QList<PiperVoice> piperVoices();
 
 /* The static Piper binary (rhasspy/piper 2023.11.14-2: onnxruntime,
@@ -54,8 +61,8 @@ QString piperModuleConf(); /* .../modules/piper.conf */
 QString piperSpeechdConf(); /* ~/.config/speech-dispatcher/speechd.conf */
 QString piperSystemSpeechdConf(); /* /etc/speech-dispatcher/speechd.conf */
 
-/* True when the binary, the wrapper and every voice (model and config)
- * are in place and executable where needed. */
+/* True when the binary, the wrapper, the module file and every voice
+ * (model and config, at the pinned sizes) are in place. */
 bool piperVoicesPresent();
 
 /* The module for speech-dispatcher's generic backend: runs the wrapper,
@@ -65,7 +72,7 @@ bool piperVoicesPresent();
  * what `spd-say -L` lists and `-y` takes. */
 QString piperConfText();
 
-/* The wrapper: synthesizes $1 with the $3rd voice at the $6th rate to a
+/* The wrapper: synthesizes $1 with the $3rd voice at the $4th rate to a
  * WAV file (whose header carries the voice's own sample rate), then plays
  * it with whatever is around. Never waits (CLAUDE.md): speech-dispatcher
  * runs it and moves on when it exits. */

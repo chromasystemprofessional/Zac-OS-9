@@ -229,7 +229,14 @@ def scan():
     for path, interfaces in managed_objects().items():
         block = interfaces.get("org.freedesktop.UDisks2.Block", {})
         filesystem = interfaces.get("org.freedesktop.UDisks2.Filesystem", {})
-        if (block.get("IdType") in MAC_TYPES and not block.get("HintIgnore")
+        partition = interfaces.get("org.freedesktop.UDisks2.Partition", {})
+        # Classic HFS on an Apple partition map may fail UDisks' filesystem
+        # probe (its boot blocks are unreadable on old media) while the
+        # partition map itself still names the partition. The helper reads
+        # the volume header and mounts it read-only.
+        mac = (block.get("IdType") in MAC_TYPES or
+               str(partition.get("Type", "")).startswith("Apple_HFS"))
+        if (mac and not block.get("HintIgnore")
                 and not filesystem.get("MountPoints")):
             # Mounted helper volumes are suppressed by the Finder's device set.
             result.append(device_name(block))

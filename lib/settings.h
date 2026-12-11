@@ -20,7 +20,9 @@ extern "C" {
 /* Copies the value of `key` into out; false if it isn't set. The file is
  * re-read whenever it changes, so callers can ask on every paint. */
 bool pl_setting(const char *key, char *out, size_t size);
-/* Set `key` (writes the file; NULL value removes the key). */
+/* Set `key` (writes the file; NULL value removes the key). A value that is
+ * already set (or a key already absent) is left alone, so watchers don't
+ * redraw for a no-op. */
 bool pl_setting_set(const char *key, const char *value);
 
 /* Accent colours (scroll thumbs, menu highlights, progress bars). Index 0
@@ -95,8 +97,10 @@ bool pl_smart_scrolling(void);
  * lists; empty for the default) and rate ("speech-rate", -100..100).
  * "speech-voice" is the previous single voice, kept as the Classic
  * fallback. pl_speech_args fills argv with spd-say and them, ready for the
- * text: returns the count (at most 9), the strings in buf. The Neural list
- * speaks through the panel's own "piper" output module (-o). */
+ * text: returns the count (at most 9), the strings in buf. Modern and
+ * Neural speak through their own output modules (-o rhvoice, -o piper),
+ * since speech-dispatcher ignores a synthesis voice the default module
+ * doesn't know. */
 bool pl_speech_modern(void);
 bool pl_speech_neural(void);
 int pl_speech_rate(void);

@@ -4,10 +4,11 @@ What the screen shows from power-on to the desktop, and which part draws it.
 
 1. **GRUB** (`boot/09_zacos9`, `boot/zacos9-bootlogo`): white, Happy Zac.
 2. **Boot splash** (Plymouth theme `boot/plymouth/`): Happy Zac on white for
-   half a second, then the **Welcome to Zacintosh.** box over the desktop
-   pattern. Extensions join the row along the bottom of the screen as
-   their kernel modules load.
-3. **Desktop** (`compositor/src/startup.c`): the same Welcome box, carried
+   half a second, then the **Mac OS 9-style startup panel** over the desktop
+   pattern: the dog, **Zac OS 9**, "Starting up..." and a progress bar.
+   Extensions join the row along the bottom of the screen as their kernel
+   modules load.
+3. **Desktop** (`compositor/src/startup.c`): the same panel, its bar carried
    on until the menu bar and Finder are up.
 
 On shutdown the splash shows Happy Zac and a progress bar instead.
@@ -15,22 +16,34 @@ On shutdown the splash shows Happy Zac and a progress bar instead.
 ## The pictures
 
 The boot art lives in `assets/boot/`: `happy-zac.png` (the boot logo) and
-`zacos-logo.png` (the logo in the Welcome box), as 512 px masters plus
-copies at 32, 64 ... 192 px (`happy-zac-Nx.png`, `zacos-logo-Nx.png`).
-`tools/boot/make-boot-art.py` makes those copies and the live medium's
-GRUB/isolinux pictures; run it after changing a master. They install to
-`/usr/share/zacos9/boot`.
+`zacos-logo.png` (the dog in the startup panel), as 512 px masters, and
+`zacos-wordmark.png` (the "Zac OS 9" lettering, drawn by the tool). There
+are copies at each scale: `happy-zac-Nx.png` (32 px square times N),
+`zacos-logo-Nx.png` (72 px square) and `zacos-wordmark-Nx.png`
+(156 x 44 times N).
+`tools/boot/make-boot-art.py` makes the wordmark master, those copies and
+the live medium's GRUB/isolinux pictures; run it after changing a master.
+They install to `/usr/share/zacos9/boot` and Plymouth's theme folder.
 
-The Welcome box copies the 1984 Macintosh's welcome box, measured on its
-512x342 screen: a 448x126 box at (32, 64) with a 1 px line and a 2 px solid
-shadow, the 32 px logo at (24, 25) inside it and the title centred on
-x = 236 with its baseline on row 42 (`lib/welcome.h`). There is no progress
-bar or status line. On a real display everything is scaled by the largest
-whole number that fits a 512x342 screen into it (1 to 6;
-`pl_welcome_scale`), with that screen centred: 1920x1080 is 3x, so a
-1344x378 box and a 96 px logo, and Happy Zac is 96 px in the middle. GRUB,
-the splash and the compositor all use this rule, so nothing moves between
-them.
+The startup panel copies the Mac OS 9 "Starting up..." screen, measured
+from a screenshot of it: a 272x241 light grey panel (the original's
+856:759) at (120, 20) on a 512x342 stage, a 1 px black line round it, and a
+228x166 white box at (22, 17) from the panel's corner, also in a 1 px line.
+The dog is 72 px square, centred at the top of the white box 22 px down;
+"Zac OS 9" is 156x44 at y 104 (Zac black, OS 9 blue). Below the white box,
+"Starting up..." has its baseline on row 202 of the panel and the 104x9
+progress bar sits at (84, 212). `lib/welcome.h` is the only place these
+measurements live in the drawing code; the pictures at the top of
+`boot/plymouth/zacos9.script` repeat them for Plymouth.
+
+On a real display everything is scaled by the largest whole number that
+fits a 512x342 stage into it (1 to 6; `pl_welcome_scale`), with that stage
+centred: 1920x1080 is 3x, so an 816x723 panel, a 216 px dog, a 468x132
+wordmark and a 312x27 bar, and Happy Zac is 96 px in the middle. GRUB, the
+splash and the compositor all use this rule, so nothing moves between
+them. The extension icons are 32 px at scale 1 and grow with the stage, so
+they keep their place beside the panel, and the splash and the compositor
+place them with the same `pl_parade_slot` rule.
 
 ## Rotated screens
 
@@ -77,13 +90,14 @@ minutes. Each time a module of a new extension loads, it:
 
 - adds the extension's key to `/run/zacos9/parade`, in load order, and
 - sends `plymouth update --status=zacos9-ext:INDEX` (the index into
-  `lib/extensions.c`). The splash crops that icon out of `parade.png`.
+  `lib/extensions.c`). The splash crops that icon out of its scale's
+  `parade-Nx.png`.
 
 Modules that were already loaded in the initramfs (graphics, disks) appear
 first, together. After the handover, the compositor re-reads
 `/run/zacos9/parade` as it grows. Started without that record (no splash,
 or after a log out), it shows what `/proc/modules` lists, marching in
-while the Welcome box is up.
+while the startup panel is up.
 
 ### Changing an extension's icon
 
@@ -103,11 +117,12 @@ same from the command line.
 ## Splash art from the compositor's code
 
 `boot/make-splash.c` runs at build time. It draws the splash's pictures with
-the same `lib/welcome.c` code the compositor uses: `welcome-Nx.png` (the box
-and its shadow at each scale), `pattern.png` and `parade.png`. The script
-places them where `pl_welcome_box_origin` and `pl_parade_slot` would.
-Changing the box's layout in `lib/welcome.h` means changing the constants
-at the top of `zacos9.script` too. `boot-splash-welcome` checks
+the same `lib/welcome.c` code the compositor uses: `startup-Nx.png` (the
+panel, dog, wordmark, status line and empty bar at each scale),
+`startup-fill-Nx.png` (the bar's dark fill), `pattern.png` and
+`parade-Nx.png` (the extension icons at each scale). The script places them
+where `pl_startup_box_origin` and `pl_parade_slot` would. Changing the panel's layout in `lib/welcome.h` means changing the
+constants at the top of `zacos9.script` too. `boot-splash-startup` checks
 the positions in Plymouth's own interpreter.
 
 The splash always uses the default pattern and accent colour; it can't
@@ -127,7 +142,8 @@ repaints the screen (all white) until the compositor draws. Instead:
 - `plymouth-quit-wait.service` returns at once once handed over (`wait`),
   so greetd and the autologin start.
 - The compositor sees a handoff less than 60 s old. It skips the logo,
-  draws the Welcome box straight away, and uses the boot's parade record.
+  draws the startup panel straight away, uses the boot's parade record, and
+  carries the bar on from the 90% where the splash left it.
 - The watcher (`watch`) ends the splash for good:
   - with `plymouth quit --retain-splash` half a second after another
     process opens `/dev/dri/card*`;

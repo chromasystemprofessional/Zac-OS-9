@@ -4,6 +4,9 @@ shell/barkrecorder/barkrecorder.cpp
 shell/barkrecorder/main.cpp
 shell/bloodhound/bloodhoundwindow.cpp
 shell/bloodhound/main.cpp
+shell/burner/burn.cpp
+shell/burner/burnerwindow.cpp
+shell/burner/main.cpp
 shell/calculator/main.cpp
 shell/common/alert.cpp
 shell/disksetup/main.cpp

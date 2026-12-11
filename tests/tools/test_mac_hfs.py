@@ -38,7 +38,13 @@ def main():
         assert stream.read() == b"OLD!", "merge keeps the existing data fork"
     with open(os.path.join(merged, ".rsrc", "System"), "rb") as stream:
         assert stream.read() == b"RSRC", "merge adds the missing resource fork"
-    print("ok    HFS data and resource forks copy out of an image")
+
+    result = subprocess.run([sys.executable, tool, "--image", image, "--list",
+                             "--list-folder", "System Folder"],
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert "System" in result.stdout.splitlines(), result.stdout
+    print("ok    HFS data and resource forks copy out of an image; a folder lists")
 
 
 main()

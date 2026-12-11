@@ -98,7 +98,9 @@ after the package job passes:
 One-time setup: enable GitHub Pages for the repository, with **Deploy from a
 branch**, branch `repo`, folder `/ (root)`. The site is then
 `https://OWNER.github.io/REPO/`. Do not protect the `repo` branch; CI writes
-it. The first tag creates it.
+it. The first tag creates it. Do not create branches under `repo/`: a Git ref
+cannot be both a branch and a directory, so `repo` and `repo/foo` cannot
+coexist.
 
 If the signing secret is missing, the job fails before it publishes anything.
 The package job still publishes the GitHub release assets, so the two paths

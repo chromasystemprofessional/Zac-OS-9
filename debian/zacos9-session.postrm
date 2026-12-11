@@ -1,0 +1,17 @@
+#!/bin/sh
+# The session package: remove its PAM profile's line when the package goes,
+# or common-account would keep running a helper that is no longer there and
+# nobody could log in.
+set -e
+
+case "$1" in
+	remove | purge | abort-install | abort-upgrade | disappear)
+		if [ -x /usr/sbin/pam-auth-update ]; then
+			pam-auth-update --package >/dev/null 2>&1 || true
+		fi
+		;;
+esac
+
+#DEBHELPER#
+
+exit 0

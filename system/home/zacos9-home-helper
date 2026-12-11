@@ -1,0 +1,852 @@
+#!/usr/bin/python3 -I
+"""Move a person's home folder to another disk, keeping /home/NAME.
+
+The home stays at /home/NAME, so every path, AppArmor profile, AFP/Samba
+home share and program that asks for $HOME keeps working.  The files live
+on a data disk under MOUNT/Users/NAME, and /home/NAME is a bind mount to
+that folder, made at start-up from /etc/fstab.
+
+  zacos9-home-helper status
+      one line per configured person, tab-separated:
+        user  state  home  mount  target  uuid  mounted  free
+  zacos9-home-helper info USER
+      one person's state for the Users panel, key/value lines:
+        state (local, pending, active, failed or unsupported), home,
+        mount, target, uuid, mounted, free, error
+  zacos9-home-helper plan USER MOUNT [--skip-cache]
+      checks a move without changing anything; key/value lines:
+        user, home, target, mount, uuid, size, free, needed
+  zacos9-home-helper move USER MOUNT [--skip-cache]
+      schedules the move for the next start-up (as root, through pkexec).
+      Nothing is copied now: zacos9-home-move.service does it before the
+      login window, when no session can have the files open.
+  zacos9-home-helper cancel USER
+      forgets a scheduled move
+  zacos9-home-helper apply
+      at start-up (zacos9-home-move.service): does the scheduled moves
+  zacos9-home-helper check [USER]
+      the login guard: 0 if the person's home-backing disk is connected
+      and mounted read-write, 1 (with the reason on stderr) if not.  It
+      uses PAM_USER when USER is left out.
+  zacos9-home-helper detach USER
+      stops using the data disk but keeps its files (for moving the home
+      back by hand).  The person must be logged out.
+  zacos9-home-helper remove USER --keep-data|--delete-data
+      stops using the data disk when an account is deleted; --delete-data
+      also removes the marked copy on the disk.
+
+A move copies with rsync into a staging folder on the data disk, checks
+the copy, renames it into place, swaps the old /home/NAME for the bind
+mount, and only then deletes the old folder.  A failure before the swap
+leaves the old home untouched.  A failure after it puts the old home back
+and removes the fstab line.  The state is in /etc/zacos9/home/USER and a
+scheduled move in /var/lib/zacos9/home-move/USER, both key=value files.
+
+The data disk must be a POSIX file system (ext2/3/4, btrfs, XFS or
+F2FS), mounted read-write from /etc/fstab, so it is there before anyone logs
+in.  The login guard refuses a person whose disk is missing: otherwise an
+empty mount point on the main disk would quietly become their home.
+
+For tests (ZACOS9_HOME_TEST=1): ZACOS9_HOME_ROOT is the root the files are
+under, ZACOS9_HOME_TEST_USER and ZACOS9_HOME_TEST_UID/GID stand in for the
+account, ZACOS9_HOME_DISK_FREE is the data disk's free space and
+ZACOS9_HOME_SIZE the home's size; findmnt, mount, umount and loginctl are
+found on PATH.
+"""
+import os
+import pwd
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import time
+
+MB = 1024 * 1024
+TESTING = os.environ.get("ZACOS9_HOME_TEST") == "1"
+ROOT = os.environ.get("ZACOS9_HOME_ROOT", "/") if TESTING else "/"
+# PAM and the login window run this with a small environment; findmnt,
+# mount and rsync must still be found.  Tests keep their stand-ins' PATH.
+if not TESTING:
+    os.environ["PATH"] = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+USER_RE = re.compile(r"[a-z][a-z0-9_-]{0,31}\Z")
+POSIX_FILESYSTEMS = ("ext2", "ext3", "ext4", "btrfs", "xfs", "f2fs")
+
+
+class Fail(Exception):
+    pass
+
+
+def at(path):
+    """The real path of a logical one (a test root can stand in for /)."""
+    return path if ROOT == "/" else os.path.join(ROOT, path.lstrip("/"))
+
+
+def die(message):
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+
+def run(*command, check=True):
+    try:
+        result = subprocess.run(list(command), capture_output=True, text=True)
+    except FileNotFoundError:
+        if check:
+            raise Fail(f"{command[0]} isn't installed.")
+        return None
+    if check and result.returncode != 0:
+        lines = result.stderr.strip().splitlines() or result.stdout.strip().splitlines()
+        raise Fail(lines[-1] if lines else f"{command[0]} failed.")
+    return result
+
+
+def setting(name, default):
+    return os.environ.get(name, default) if TESTING else default
+
+
+def root_only():
+    if not TESTING and os.geteuid() != 0:
+        die("Run this through pkexec, from the Users control panel.")
+
+
+def guest_account():
+    try:
+        with open(at("/etc/zacos9/guest-account"), encoding="utf-8") as f:
+            return f.read().strip()
+    except FileNotFoundError:
+        return ""
+
+
+def user_info(user):
+    """(user, uid, gid, /home/NAME) for a person, refusing system accounts."""
+    if not USER_RE.match(user or ""):
+        raise Fail(f"There is no account named \"{user}\".")
+    if user == "root":
+        raise Fail("The root account's home folder stays where it is.")
+    if user == guest_account():
+        raise Fail("The Guest account's home folder is emptied at each login; it stays "
+                   "on this computer.")
+    if TESTING and os.environ.get("ZACOS9_HOME_TEST_USER"):
+        if user != os.environ["ZACOS9_HOME_TEST_USER"]:
+            raise Fail(f"There is no account named \"{user}\".")
+        uid = int(setting("ZACOS9_HOME_TEST_UID", "1234"))
+        gid = int(setting("ZACOS9_HOME_TEST_GID", "1234"))
+        return user, uid, gid, "/home/" + user
+    try:
+        person = pwd.getpwnam(user)
+    except KeyError:
+        raise Fail(f"There is no account named \"{user}\".")
+    if person.pw_uid < 1000 or person.pw_uid >= 60000:
+        raise Fail(f"\"{user}\" is a system account, not a person.")
+    home = "/home/" + user
+    if person.pw_dir != home:
+        raise Fail(f"\"{user}\"'s home folder is {person.pw_dir}, not {home}.")
+    return user, person.pw_uid, person.pw_gid, home
+
+
+def read_key_file(path):
+    values = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                key, sep, value = line.partition("=")
+                if sep:
+                    values[key.strip()] = value.strip()
+    except FileNotFoundError:
+        pass
+    return values
+
+
+def write_key_file(path, values, mode=0o644, header=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    temporary = path + ".new"
+    with open(temporary, "w", encoding="utf-8") as f:
+        if header:
+            f.write(header.rstrip("\n") + "\n")
+        for key in sorted(values):
+            if values[key] is None or values[key] == "":
+                continue
+            f.write(f"{key}={values[key]}\n")
+    os.chmod(temporary, mode)
+    if not TESTING:
+        os.chown(temporary, 0, 0)
+    os.replace(temporary, path)
+
+
+def config_path(user):
+    return at(f"/etc/zacos9/home/{user}")
+
+
+def request_path(user):
+    return at(f"/var/lib/zacos9/home-move/{user}")
+
+
+def old_home(user):
+    """The old home while the swap happens; hidden from the Sniffer."""
+    return f"/home/.{user}.zacos9-old"
+
+
+def fstab_lines():
+    try:
+        with open(at("/etc/fstab"), encoding="utf-8") as f:
+            return f.read().splitlines()
+    except FileNotFoundError:
+        return []
+
+
+def bind_line(user, mount, home):
+    return (f"{mount}/Users/{user} {home} none "
+            f"bind,nofail,x-systemd.requires-mounts-for={mount} 0 0")
+
+
+def set_fstab(user, mount, home, present):
+    """One marked block per person; no duplicate bind line."""
+    start = f"# zacos9 home: {user}"
+    end = f"# end zacos9 home: {user}"
+    source = f"{mount}/Users/{user}"
+    lines, out, skipping = fstab_lines(), [], False
+    for line in lines:
+        if line.strip() == start:
+            skipping = True
+            continue
+        if line.strip() == end:
+            skipping = False
+            continue
+        if skipping:
+            continue
+        fields = line.split()
+        if len(fields) >= 4 and fields[0] == source and fields[1] == home and "bind" in fields[3]:
+            continue
+        out.append(line)
+    if present:
+        out += [start, bind_line(user, mount, home), end]
+    temporary = at("/etc/fstab") + ".new"
+    with open(temporary, "w", encoding="utf-8") as f:
+        f.write("\n".join(out).rstrip("\n") + "\n")
+    os.replace(temporary, at("/etc/fstab"))
+
+
+def disk_free(path):
+    size = setting("ZACOS9_HOME_DISK_FREE", "")
+    if size.isdigit():
+        return int(size)
+    return shutil.disk_usage(path).free
+
+
+def home_size(home):
+    size = setting("ZACOS9_HOME_SIZE", "")
+    if size.isdigit():
+        return int(size)
+    result = run("du", "-sx", "-B1", at(home), check=False)
+    if result is None or result.returncode != 0 or not result.stdout.strip():
+        raise Fail(f"The size of {home} couldn't be measured.")
+    return int(result.stdout.split()[0])
+
+
+def disk_info(mount):
+    """What the chosen data disk is, after checking it can hold a home."""
+    if not os.path.isabs(mount) or any(c.isspace() for c in mount):
+        raise Fail("Choose a disk mounted at a folder without spaces, such as /mnt/data.")
+    if not os.path.isdir(at(mount)):
+        raise Fail(f"There is no folder at {mount}.")
+    if mount == "/" or mount == "/boot" or mount.startswith("/boot/") or \
+            mount == "/home" or mount.startswith("/home/"):
+        raise Fail(f"{mount} is part of the system's own disk, not a data disk.")
+    result = run("findmnt", "-n", "-o", "SOURCE,FSTYPE,OPTIONS", "-M", at(mount), check=False)
+    if result is None or result.returncode != 0 or not result.stdout.strip():
+        raise Fail(f"There is no disk mounted at {mount}.")
+    fields = result.stdout.split()
+    if len(fields) < 2:
+        raise Fail(f"The disk at {mount} couldn't be read.")
+    source, fstype = fields[0], fields[1]
+    options = fields[2] if len(fields) > 2 else ""
+    if not source.startswith("/dev/"):
+        raise Fail(f"{mount} isn't a disk; choose the folder a data disk is mounted at.")
+    if fstype not in POSIX_FILESYSTEMS:
+        raise Fail(f"{mount} is {fstype}. A home folder needs a Linux file system "
+                   "(ext4, btrfs, XFS or F2FS); use the disk for documents instead.")
+    if "rw" not in options.split(","):
+        raise Fail(f"The disk at {mount} is read-only.")
+    in_fstab = False
+    for line in fstab_lines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        fields = line.split()
+        if len(fields) >= 2 and fields[1] == mount:
+            in_fstab = True
+            break
+    if not in_fstab:
+        raise Fail(f"The disk at {mount} isn't mounted at start-up. Add it to /etc/fstab "
+                   "(Disk Setup can), then try again.")
+    uuid = run("findmnt", "-n", "-o", "UUID", "-M", at(mount), check=False)
+    uuid = uuid.stdout.strip() if uuid is not None and uuid.returncode == 0 else ""
+    if not uuid:
+        raise Fail(f"The disk at {mount} has no file system number (UUID), so it can't be "
+                   "found at start-up.")
+    return {
+        "mount": mount,
+        "source": source,
+        "fstype": fstype,
+        "uuid": uuid,
+        "free": disk_free(at(mount)),
+    }
+
+
+def home_info(user, home):
+    real = at(home)
+    if os.path.islink(real):
+        raise Fail(f"{home} is a link; it can't be moved as a home folder.")
+    if not os.path.isdir(real):
+        raise Fail(f"There is no home folder at {home}.")
+    if os.path.ismount(real):
+        raise Fail(f"{home} is already on another disk.")
+    if not TESTING and os.stat(real).st_uid != user_info(user)[1]:
+        raise Fail(f"{home} isn't owned by {user}; it can't be moved safely.")
+    result = run("findmnt", "-R", "-n", "-o", "TARGET", real, check=False)
+    if result is not None and result.returncode == 0:
+        inside = [line.strip() for line in result.stdout.splitlines()
+                  if line.strip() and line.strip() != real]
+        if inside:
+            raise Fail(f"Disks are mounted inside {home} ({', '.join(inside)}). Put them "
+                       "away first; their files aren't part of the home folder.")
+    old = old_home(user)
+    if os.path.lexists(at(old)):
+        raise Fail(f"An old copy is already at {old}. Remove it, then try again.")
+    return home_size(home)
+
+
+def base_values(user, mount, skip_cache):
+    user, uid, gid, home = user_info(user)
+    mount = mount.rstrip("/") or "/"
+    disk = disk_info(mount)
+    return {
+        "user": user,
+        "uid": uid,
+        "gid": gid,
+        "home": home,
+        "target": f"{mount}/Users/{user}",
+        "staging": f"{mount}/Users/.zacos9-new-{user}",
+        "mount": mount,
+        "uuid": disk["uuid"],
+        "free": disk["free"],
+        "skip-cache": "yes" if skip_cache else "no",
+    }
+
+
+def plan_values(user, mount, skip_cache):
+    values = base_values(user, mount, skip_cache)
+    target = at(values["target"])
+    if os.path.lexists(target):
+        marker = read_key_file(target + "/.zacos9-home") if os.path.isdir(target) else {}
+        if marker.get("user") != user or marker.get("uuid") != values["uuid"]:
+            raise Fail(f"There is already a folder at {values['target']}. Choose another "
+                       "disk, or move that folder away first.")
+    size = home_info(user, values["home"])
+    needed = size + max(256 * MB, size // 100)
+    if values["free"] < needed:
+        raise Fail(f"{mount} has {values['free'] // MB} MB free; {values['home']} needs "
+                   f"{needed // MB} MB (its {size // MB} MB plus a little room).")
+    values.update({"size": size, "needed": needed})
+    return values
+
+
+def write_pending(values):
+    config = {
+        "user": values["user"],
+        "home": values["home"],
+        "mount": values["mount"],
+        "target": values["target"],
+        "uuid": values["uuid"],
+        "state": "pending",
+    }
+    write_key_file(config_path(values["user"]), config,
+                   header="# ZacOS 9 home folder on another disk (zacos9-home-helper).")
+    request = {
+        "user": values["user"],
+        "mount": values["mount"],
+        "skip-cache": values["skip-cache"],
+    }
+    write_key_file(request_path(values["user"]), request, mode=0o600)
+
+
+def mark_failed(user, values, message):
+    config = read_key_file(config_path(user))
+    config.update({"user": user, "state": "failed", "error": message.replace("\n", " ")})
+    for key in ("home", "mount", "target", "uuid"):
+        if values.get(key):
+            config[key] = values[key]
+    write_key_file(config_path(user), config,
+                   header="# ZacOS 9 home folder on another disk (zacos9-home-helper).")
+
+
+def write_active(user, values, old=""):
+    config = {
+        "user": user,
+        "home": values["home"],
+        "mount": values["mount"],
+        "target": values["target"],
+        "uuid": values["uuid"],
+        "state": "active",
+    }
+    if old:
+        config["old"] = old
+    write_key_file(config_path(user), config,
+                   header="# ZacOS 9 home folder on another disk (zacos9-home-helper).")
+
+
+def mount_uuid(home):
+    result = run("findmnt", "-n", "-o", "UUID", "-M", at(home), check=False)
+    if result is None or result.returncode != 0:
+        return ""
+    return result.stdout.strip()
+
+
+def mount_options(home):
+    result = run("findmnt", "-n", "-o", "OPTIONS", "-M", at(home), check=False)
+    if result is None or result.returncode != 0:
+        return ""
+    return result.stdout.strip()
+
+
+def check_mount(home, uuid):
+    if mount_uuid(home) != uuid:
+        raise Fail(f"{home} isn't on the disk it was moved to.")
+    if "rw" not in mount_options(home).split(","):
+        raise Fail(f"The disk holding {home} is read-only.")
+
+
+def remove_staging(path):
+    if not os.path.lexists(path):
+        return
+    if os.path.islink(path):
+        os.unlink(path)
+    elif os.path.isdir(path):
+        shutil.rmtree(path)
+    else:
+        os.unlink(path)
+
+
+def users_dir(mount):
+    path = at(f"{mount}/Users")
+    if os.path.lexists(path):
+        if os.path.islink(path) or not os.path.isdir(path):
+            raise Fail(f"{mount}/Users isn't a folder; remove it, then try again.")
+        if not TESTING and os.stat(path).st_uid != 0:
+            raise Fail(f"{mount}/Users isn't owned by the system; it can't hold home folders.")
+        return path
+    os.makedirs(path, mode=0o755)
+    if not TESTING:
+        os.chown(path, 0, 0)
+    os.chmod(path, 0o755)
+    return path
+
+
+def rsync_excludes(values):
+    # The desktop's Trash is ~/.local/share/Trash; older homes also have a
+    # top-level .Trash or .Trash-UID.  "Leave caches and Trash behind"
+    # must mean all of them.
+    return ["--exclude=/.cache/", "--exclude=/.local/share/Trash/",
+            "--exclude=/.Trash/", "--exclude=/.Trash-*/"] \
+        if values["skip-cache"] == "yes" else []
+
+
+def verify_home(values, target):
+    verify = ["rsync", "-aHAXn", "--delete", "--itemize-changes", "--numeric-ids",
+              "--omit-dir-times", "--exclude=.zacos9-home"]
+    verify += rsync_excludes(values)
+    verify += [at(values["home"]) + "/", target + "/"]
+    result = run(*verify, check=False)
+    if result is None or result.returncode != 0 or result.stdout.strip():
+        raise Fail("The copy didn't check out; the old home folder was kept.")
+
+
+def copy_home(values):
+    user, home = values["user"], values["home"]
+    staging = at(values["staging"])
+    remove_staging(staging)
+    os.makedirs(staging, mode=0o700)
+    try:
+        command = ["rsync", "-aHAXS", "--numeric-ids", "--omit-dir-times", "--info=progress2"]
+        command += rsync_excludes(values)
+        command += [at(home) + "/", staging + "/"]
+        result = run(*command, check=False)
+        if result is None or result.returncode not in (0, 24):
+            lines = result.stderr.strip().splitlines() if result is not None else []
+            raise Fail(lines[-1] if lines else "The copy failed.")
+        # rsync copies the contents, not the home folder's own mode and
+        # owner; take them from the old home so the check below compares
+        # like with like, and the new home keeps them.
+        mode = stat.S_IMODE(os.stat(at(home)).st_mode)
+        if not TESTING:
+            os.chown(staging, values["uid"], values["gid"])
+        os.chmod(staging, mode)
+        write_key_file(staging + "/.zacos9-home",
+                       {"user": user, "uuid": values["uuid"], "mount": values["mount"],
+                        "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())},
+                       header=f"# ZacOS 9: {user}'s home folder on another disk.")
+        verify_home(values, staging)
+    except Exception:
+        remove_staging(staging)
+        raise
+
+
+def sync_home(values, target):
+    """Bring a copy left by an earlier failed start-up up to date."""
+    command = ["rsync", "-aHAXS", "--numeric-ids", "--omit-dir-times", "--delete",
+               "--info=progress2", "--exclude=.zacos9-home"]
+    command += rsync_excludes(values)
+    command += [at(values["home"]) + "/", target + "/"]
+    result = run(*command, check=False)
+    if result is None or result.returncode not in (0, 24):
+        lines = result.stderr.strip().splitlines() if result is not None else []
+        raise Fail(lines[-1] if lines else "The copy failed.")
+    mode = stat.S_IMODE(os.stat(at(values["home"])).st_mode)
+    if not TESTING:
+        os.chown(target, values["uid"], values["gid"])
+    os.chmod(target, mode)
+    verify_home(values, target)
+
+
+def cleanup_old(user):
+    old = at(old_home(user))
+    if os.path.lexists(old):
+        try:
+            shutil.rmtree(old)
+        except OSError:
+            return old_home(user)
+    return ""
+
+
+def apply_one(user, request):
+    values = base_values(user, request["mount"], request.get("skip-cache") == "yes")
+    users_dir(values["mount"])
+    home, target = values["home"], at(values["target"])
+    old = old_home(user)
+    mountpoint = at(home)
+
+    # Already switched (perhaps a previous start-up was interrupted after
+    # the mount): finish the bookkeeping and take the old copy away.
+    if mount_uuid(home) == values["uuid"]:
+        kept = cleanup_old(user)
+        write_active(user, values, kept)
+        return
+    if os.path.ismount(mountpoint):
+        raise Fail(f"{home} is mounted, but not from {values['mount']}.")
+
+    # A completed copy may be waiting from an interrupted start-up; its
+    # marker says it is ours.  Bring it up to date, because the person may
+    # have used the old home after a failed start-up.
+    old_exists = os.path.lexists(at(old))
+    marker = read_key_file(target + "/.zacos9-home") if os.path.isdir(target) else {}
+    if os.path.isdir(target):
+        if marker.get("user") != user or marker.get("uuid") != values["uuid"]:
+            raise Fail(f"{values['target']} already exists and isn't this move's copy.")
+        if not old_exists:
+            if not os.path.isdir(mountpoint):
+                raise Fail(f"There is no home folder at {home}.")
+            sync_home(values, target)
+    else:
+        if old_exists:
+            raise Fail(f"An old copy is already at {old}; it wasn't touched.")
+        if not os.path.isdir(mountpoint):
+            raise Fail(f"There is no home folder at {home}.")
+        copy_home(values)
+        os.rename(at(values["staging"]), target)
+
+    # Swap the real home for a mount point.  If the old home is still here,
+    # rename it; if a previous run already renamed it, finish that swap.
+    if os.path.lexists(mountpoint):
+        if old_exists:
+            try:
+                os.rmdir(mountpoint)  # the empty mount point an interrupted swap left
+            except OSError:
+                raise Fail(f"An old copy is already at {old}; it wasn't touched.")
+        else:
+            os.rename(mountpoint, at(old))
+    elif not old_exists:
+        raise Fail(f"There is no home folder at {home}, and no old copy to put back.")
+    try:
+        os.mkdir(mountpoint, 0o755)
+        os.chmod(mountpoint, 0o755)
+        if not TESTING:
+            os.chown(mountpoint, 0, 0)
+        set_fstab(user, values["mount"], home, True)
+        # Mount the bind directly: the fstab line's nofail and
+        # x-systemd.requires-mounts-for are for systemd at the next boot,
+        # and plain mount would pass them to the kernel.
+        run("mount", "-o", "bind", target, mountpoint)
+        check_mount(home, values["uuid"])
+    except Exception:
+        run("umount", mountpoint, check=False)
+        set_fstab(user, values["mount"], home, False)
+        if os.path.ismount(mountpoint):
+            run("umount", mountpoint, check=False)
+        if os.path.isdir(mountpoint) and not os.path.islink(mountpoint):
+            try:
+                os.rmdir(mountpoint)
+            except OSError:
+                pass
+        if os.path.lexists(at(old)) and not os.path.lexists(mountpoint):
+            os.rename(at(old), mountpoint)
+        raise
+    kept = cleanup_old(user)
+    write_active(user, values, kept)
+
+
+def user_active(user):
+    result = run("loginctl", "show-user", user, "--property=State", "--value", check=False)
+    if result is None or result.returncode != 0:
+        return False
+    return result.stdout.strip() in ("active", "online", "closing")
+
+
+# ---- commands ------------------------------------------------------------
+
+def cmd_status():
+    directory = at("/etc/zacos9/home")
+    try:
+        names = sorted(os.listdir(directory))
+    except FileNotFoundError:
+        return
+    for name in names:
+        path = os.path.join(directory, name)
+        if not os.path.isfile(path) or not USER_RE.match(name):
+            continue
+        config = read_key_file(path)
+        if not config:
+            continue
+        home = config.get("home", "/home/" + name)
+        mounted = "yes" if mount_uuid(home) == config.get("uuid", "") else "no"
+        free = "0"
+        mount = config.get("mount", "")
+        if mount and os.path.isdir(at(mount)):
+            free = str(disk_free(at(mount)))
+        print(f"{name}\t{config.get('state', '')}\t{home}\t{mount}\t"
+              f"{config.get('target', '')}\t{config.get('uuid', '')}\t{mounted}\t{free}")
+
+
+def cmd_info(user):
+    home = "/home/" + (user or "")
+    if not USER_RE.match(user or ""):
+        # A name this feature can't manage (a dot, say) is not an error the
+        # Users panel should show as a broken helper.
+        print("state\tunsupported")
+        print(f"home\t{home}")
+        return
+    config = read_key_file(config_path(user))
+    state = config.get("state", "local")
+    home = config.get("home", home)
+    mount = config.get("mount", "")
+    target = config.get("target", "")
+    uuid = config.get("uuid", "")
+    mounted = "yes" if uuid and mount_uuid(home) == uuid else "no"
+    free = str(disk_free(at(mount))) if mount and os.path.isdir(at(mount)) else "0"
+    error = config.get("error", "").replace("\n", " ")
+    values = {
+        "state": state,
+        "home": home,
+        "mount": mount,
+        "target": target,
+        "uuid": uuid,
+        "mounted": mounted,
+        "free": free,
+        "error": error,
+    }
+    for key in ("state", "home", "mount", "target", "uuid", "mounted", "free", "error"):
+        print(f"{key}\t{values[key]}")
+
+
+def cmd_plan(user, mount, skip_cache):
+    values = plan_values(user, mount, skip_cache)
+    for key in ("user", "home", "target", "mount", "uuid", "size", "free", "needed"):
+        print(f"{key}\t{values[key]}")
+
+
+def cmd_move(user, mount, skip_cache):
+    root_only()
+    if read_key_file(config_path(user)).get("state") == "active":
+        die(f"{user}'s home folder is already on another disk.")
+    values = plan_values(user, mount, skip_cache)
+    write_pending(values)
+    print("scheduled")
+
+
+def valid_user_name(user):
+    if not USER_RE.match(user or ""):
+        die(f"There is no account named \"{user}\".")
+
+
+def cmd_cancel(user):
+    root_only()
+    valid_user_name(user)
+    config = read_key_file(config_path(user))
+    if config.get("state") == "active":
+        die(f"{user}'s home folder has already moved; use detach to stop using the disk.")
+    for path in (request_path(user), config_path(user)):
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+    print("cancelled")
+
+
+def cmd_apply():
+    root_only()
+    directory = at("/var/lib/zacos9/home-move")
+    try:
+        names = sorted(os.listdir(directory))
+    except FileNotFoundError:
+        return
+    for name in names:
+        path = os.path.join(directory, name)
+        if not os.path.isfile(path) or not USER_RE.match(name):
+            continue
+        request = read_key_file(path)
+        if not request:
+            continue
+        values = {"user": name, "mount": request.get("mount", ""),
+                  "home": "/home/" + name, "target": "", "uuid": "", "skip-cache": "no"}
+        try:
+            apply_one(name, request)
+        except Exception as error:
+            message = str(error) or "The move failed."
+            mark_failed(name, values, message)
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
+            print(f"failed\t{name}\t{message}", file=sys.stderr)
+        else:
+            try:
+                os.remove(path)
+            except FileNotFoundError:
+                pass
+            print(f"moved\t{name}")
+
+
+def cmd_check(user=None):
+    user = user or os.environ.get("PAM_USER", "")
+    if not user:
+        die("usage: zacos9-home-helper check [USER]")
+    if not USER_RE.match(user):
+        return  # a name this feature can't manage has no moved home
+    config = read_key_file(config_path(user))
+    if not config:
+        return
+    home = config.get("home", "/home/" + user)
+    if config.get("state") != "active":
+        # Pending: the old home is still in use and is allowed.  Failed:
+        # the old home is allowed too, but never an empty folder where a
+        # half-finished move (or a failed restore) left the home missing.
+        if config.get("uuid") and mount_uuid(home) == config["uuid"]:
+            return
+        if os.path.isdir(at(home)) and not os.path.ismount(at(home)):
+            return
+        if os.path.lexists(at(old_home(user))):
+            die(f"The move of {user}'s home folder didn't finish. An administrator must "
+                f"put {old_home(user)} back at {home}.")
+        die(f"There is no home folder at {home}.")
+    if mount_uuid(home) != config.get("uuid", ""):
+        die(f"The disk that holds {user}'s home folder isn't connected. Connect it and "
+            "try again.")
+    if "rw" not in mount_options(home).split(","):
+        die(f"The disk that holds {user}'s home folder is read-only.")
+
+
+def cmd_detach(user):
+    root_only()
+    valid_user_name(user)
+    config = read_key_file(config_path(user))
+    if config.get("state") == "active":
+        home = config.get("home", "/home/" + user)
+        if user_active(user):
+            die(f"{user} is logged in. Log out first; then detach the home folder.")
+        run("umount", at(home), check=False)
+        if mount_uuid(home) == config.get("uuid", ""):
+            die(f"{home} is still mounted; nothing was changed.")
+        set_fstab(user, config.get("mount", ""), home, False)
+    for path in (request_path(user), config_path(user)):
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+    print("detached")
+
+
+def cmd_remove(user, delete_data):
+    root_only()
+    valid_user_name(user)
+    config = read_key_file(config_path(user))
+    target = config.get("target", "")
+    delete_copy = bool(delete_data and config and os.path.lexists(at(target)))
+    if delete_copy:
+        mount = config.get("mount", "")
+        expected = f"{mount}/Users/{user}"
+        if target != expected or os.path.islink(at(target)):
+            die(f"{target or 'The home folder'} isn't the copy this helper made; "
+                "nothing was changed.")
+        marker = read_key_file(at(target) + "/.zacos9-home")
+        if marker.get("user") != user:
+            die(f"{target} isn't marked as {user}'s home; nothing was changed.")
+    if config.get("state") == "active":
+        home = config.get("home", "/home/" + user)
+        if user_active(user):
+            die(f"{user} is logged in. Log out first; then delete the account.")
+        run("umount", at(home), check=False)
+        if mount_uuid(home) == config.get("uuid", ""):
+            die(f"{home} is still mounted; nothing was changed.")
+        set_fstab(user, config.get("mount", ""), home, False)
+    if delete_copy:
+        shutil.rmtree(at(target))
+    for path in (request_path(user), config_path(user)):
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+    print("removed")
+
+
+def usage():
+    die("usage: zacos9-home-helper status | info USER | plan USER MOUNT [--skip-cache] | "
+        "move USER MOUNT [--skip-cache] | cancel USER | apply | check [USER] | "
+        "detach USER | remove USER --keep-data|--delete-data")
+
+
+def main(argv):
+    if not argv:
+        usage()
+    command, args = argv[0], argv[1:]
+    skip_cache = "--skip-cache" in args
+    args = [arg for arg in args if arg != "--skip-cache"]
+    if command == "status" and not args:
+        cmd_status()
+    elif command == "info" and len(args) == 1:
+        cmd_info(args[0])
+    elif command == "plan" and len(args) == 2:
+        cmd_plan(args[0], args[1], skip_cache)
+    elif command == "move" and len(args) == 2:
+        cmd_move(args[0], args[1], skip_cache)
+    elif command == "cancel" and len(args) == 1:
+        cmd_cancel(args[0])
+    elif command == "apply" and not args:
+        cmd_apply()
+    elif command == "check" and len(args) <= 1:
+        cmd_check(args[0] if args else None)
+    elif command == "detach" and len(args) == 1:
+        cmd_detach(args[0])
+    elif command == "remove" and len(args) == 2 and args[1] in ("--keep-data", "--delete-data"):
+        cmd_remove(args[0], args[1] == "--delete-data")
+    else:
+        usage()
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except Fail as error:
+        die(str(error))

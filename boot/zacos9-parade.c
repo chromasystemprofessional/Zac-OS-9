@@ -5,7 +5,7 @@
  * extensions (lib/extensions.c) loads, tells the boot splash to show that
  * extension's icon ("plymouth update --status=zacos9-ext:INDEX", see
  * boot/plymouth/zacos9.script) and adds its key to /run/zacos9/parade,
- * from which the compositor's Welcome screen carries the parade on
+ * from which the compositor's startup panel carries the parade on
  * (compositor/src/startup.c). It stops after a couple of minutes.
  *
  * For tests: ZACOS9_PARADE_MODULES (the module list to read),

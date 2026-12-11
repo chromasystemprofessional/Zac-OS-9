@@ -252,6 +252,24 @@ void desktopPatternFill(pl_canvas *canvas, int index, int x0, int y0, int x1, in
 	}
 }
 
+void desktopPatternPreview(pl_canvas *canvas, int index, int x0, int y0, int w, int h) {
+	const int custom = index - pl_pattern_count();
+	if (custom < 0 || custom >= catalog().tiles.size()) {
+		pl_pattern_preview(canvas, index, x0, y0, w, h);
+		return;
+	}
+	const QImage &image = catalog().tiles[custom].image;
+	const int sx = image.width() > w ? (image.width() - w) / 2 : 0;
+	const int sy = image.height() > h ? (image.height() - h) / 2 : 0;
+	for (int y = 0; y < h; ++y) {
+		const auto *row = reinterpret_cast<const QRgb *>(
+			image.constScanLine((sy + y) % image.height()));
+		for (int x = 0; x < w; ++x) {
+			pl_put(canvas, x0 + x, y0 + y, row[(sx + x) % image.width()]);
+		}
+	}
+}
+
 QStringList desktopPatternErrors() {
 	return catalog().errors;
 }

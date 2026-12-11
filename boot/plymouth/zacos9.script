@@ -1,18 +1,19 @@
 # The boot splash. At boot: Happy Zac on white, as GRUB showed it, then the
-# Welcome to Zacintosh box over the desktop pattern - drawn ahead of time by
-# the compositor's own code (boot/make-splash.c) - with each extension's
+# Mac OS 9-style startup panel over the desktop pattern - drawn ahead of time
+# by the compositor's own code (boot/make-splash.c) - with each extension's
 # icon added along the bottom as its kernel module loads (boot/zacos9-parade
-# sends "zacos9-ext:INDEX"). The compositor's own Welcome screen takes over
+# sends "zacos9-ext:INDEX"). The compositor's own startup screen takes over
 # from this frame (compositor/src/startup.c, boot/zacos9-boot-handoff), so
 # the positions here are the same as there (lib/welcome.h). Shutting down:
 # Happy Zac and a bar. Every display gets its own complete, centred copy.
 Window.SetBackgroundTopColor(1, 1, 1);
 Window.SetBackgroundBottomColor(1, 1, 1);
 
-box_image = Image("progress-box.png");
-fill_source = Image("progress-fill.png");
-fill_inner = box_image.GetWidth() - 4;
+progress_box = Image("progress-box.png");
+progress_fill = Image("progress-fill.png");
+progress_inner = progress_box.GetWidth() - 4;
 progress_width = 0;
+boot_progress = 0;
 password_image = NULL;
 screens = [];
 screen_count = 0;
@@ -22,19 +23,26 @@ screen_count = 0;
 SCREEN_W = 512;
 SCREEN_H = 342;
 MAX_SCALE = 6;
-BOX_X = 32;
-BOX_Y = 64;
-BOX_H = 126;
-SHADOW = 2;
+BOX_X = 120;
+BOX_Y = 20;
+BOX_H = 241;
+BAR_X = 84;
+BAR_Y = 212;
+BAR_INNER_W = 102;
+BAR_INNER_H = 7;
 ICON_SIZE = 32;
 happy_images = [];
-welcome_images = [];
+startup_images = [];
+startup_fill_images = [];
 for (n = 1; n <= MAX_SCALE; n++) {
   happy_images[n] = Image("happy-zac-" + n + "x.png");
-  welcome_images[n] = Image("welcome-" + n + "x.png");
+  startup_images[n] = Image("startup-" + n + "x.png");
+  startup_fill_images[n] = Image("startup-fill-" + n + "x.png");
 }
 pattern_image = Image("pattern.png");
-parade_sheet = Image("parade.png");
+parade_sheets = [];
+for (n = 1; n <= MAX_SCALE; n++)
+  parade_sheets[n] = Image("parade-" + n + "x.png");
 LOGO_SECONDS = 0.5;
 ICON = 32;
 ICON_STEP = 40;
@@ -57,12 +65,15 @@ fun scale_for(width, height) {
   return sc;
 }
 
-fun parade_slot(width, height, i) {
-  per_row = Math.Int((width - 2 * ICON_LEFT + ICON_STEP - ICON) / ICON_STEP);
+fun parade_slot(width, height, sc, i) {
+  step = ICON_STEP * sc;
+  size = ICON * sc;
+  left = ICON_LEFT * sc;
+  per_row = Math.Int((width - 2 * left + step - size) / step);
   if (per_row < 1)
     per_row = 1;
-  slot.x = ICON_LEFT + (i % per_row) * ICON_STEP;
-  slot.y = height - ICON - ICON_BOTTOM - Math.Int(i / per_row) * ICON_STEP;
+  slot.x = left + (i % per_row) * step;
+  slot.y = height - size - ICON_BOTTOM * sc - Math.Int(i / per_row) * step;
   return slot;
 }
 
@@ -84,15 +95,19 @@ fun refresh_callback() {
     Window.SetY(i, 0);
     if (screens[i] == NULL) {
       screens[i].logo = Sprite();
-      screens[i].box = Sprite(box_image);
+      screens[i].box = Sprite(progress_box);
       screens[i].fill = Sprite();
+      screens[i].bootfill = Sprite();
       screens[i].password = Sprite();
       screens[i].shown = -1;
+      screens[i].startup_shown = -1;
+      screens[i].startup_scale = -1;
       screens[i].pattern = Sprite();
-      screens[i].welcome = Sprite();
+      screens[i].startup = Sprite();
       screens[i].scale = -1;
       screens[i].icons = [];
       screens[i].icon_count = 0;
+      screens[i].icon_scale = -1;
       screens[i].pattern_w = -1;
       screens[i].pattern_h = -1;
     }
@@ -101,54 +116,73 @@ fun refresh_callback() {
     sc = scale_for(width, height);
     if (s.scale != sc) {
       s.logo.SetImage(happy_images[sc]);
-      s.welcome.SetImage(welcome_images[sc]);
+      s.startup.SetImage(startup_images[sc]);
       s.scale = sc;
+      s.startup_shown = -1;
     }
 
     # Happy Zac, and when shutting down a bar under it.
     size = ICON_SIZE * sc;
     logo_x = x + Math.Int((width - size) / 2);
     logo_y = Math.Int((height - size) / 2);
-    box_x = cx - Math.Int(box_image.GetWidth() / 2);
+    box_x = cx - Math.Int(progress_box.GetWidth() / 2);
     box_y = logo_y + size + 40;
     s.logo.SetPosition(logo_x, logo_y, 0);
     s.box.SetPosition(box_x, box_y, 1);
     s.fill.SetPosition(box_x + 2, box_y + 2, 2);
     if (s.shown != progress_width) {
       if (progress_width > 0)
-        s.fill.SetImage(fill_source.Scale(progress_width, fill_source.GetHeight()));
+        s.fill.SetImage(progress_fill.Scale(progress_width, progress_fill.GetHeight()));
       s.shown = progress_width;
     }
     show(s.logo, !welcome);
     show(s.box, !boot);
     show(s.fill, !boot && progress_width > 0);
 
-    # The Welcome screen.
+    # The startup panel and its bar.
     if (s.pattern_w != width || s.pattern_h != height) {
       s.pattern.SetImage(pattern_image.Tile(width, height));
       s.pattern_w = width;
       s.pattern_h = height;
     }
     s.pattern.SetPosition(x, 0, 10);
-    wx = x + Math.Int((width - SCREEN_W * sc) / 2) + BOX_X * sc;
-    wy = Math.Int((height - SCREEN_H * sc) / 2) + BOX_Y * sc;
-    s.welcome.SetPosition(wx, wy, 11);
+    sx = x + Math.Int((width - SCREEN_W * sc) / 2) + BOX_X * sc;
+    sy = Math.Int((height - SCREEN_H * sc) / 2) + BOX_Y * sc;
+    s.startup.SetPosition(sx, sy, 11);
+    fill_w = Math.Int(boot_progress * BAR_INNER_W * sc);
+    if (fill_w > BAR_INNER_W * sc)
+      fill_w = BAR_INNER_W * sc;
+    s.bootfill.SetPosition(sx + (BAR_X + 1) * sc, sy + (BAR_Y + 1) * sc, 12);
+    if (s.startup_shown != fill_w || s.startup_scale != sc) {
+      if (fill_w > 0)
+        s.bootfill.SetImage(startup_fill_images[sc].Crop(0, 0, fill_w, BAR_INNER_H * sc));
+      s.startup_shown = fill_w;
+      s.startup_scale = sc;
+    }
+    show(s.bootfill, welcome && fill_w > 0);
+    if (s.icon_scale != sc) {
+      for (j = 0; j < s.icon_count; j++)
+        s.icons[j] = Sprite(parade_sheets[sc].Crop(parade[j] * ICON * sc, 0,
+                                                  ICON * sc, ICON * sc));
+      s.icon_scale = sc;
+    }
     for (j = s.icon_count; j < parade_count; j++)
-      s.icons[j] = Sprite(parade[j]);
+      s.icons[j] = Sprite(parade_sheets[sc].Crop(parade[j] * ICON * sc, 0,
+                                                ICON * sc, ICON * sc));
     s.icon_count = parade_count;
     for (j = 0; j < s.icon_count; j++) {
-      slot = parade_slot(width, height, j);
-      s.icons[j].SetPosition(x + slot.x, slot.y, 12);
+      slot = parade_slot(width, height, sc, j);
+      s.icons[j].SetPosition(x + slot.x, slot.y, 13);
       show(s.icons[j], welcome);
     }
     show(s.pattern, welcome);
-    show(s.welcome, welcome);
+    show(s.startup, welcome);
 
     s.password.SetImage(password_image);
     if (password_image != NULL) {
       if (welcome)
         s.password.SetPosition(cx - Math.Int(password_image.GetWidth() / 2),
-                               wy + (BOX_H + SHADOW) * sc + 16, 20);
+                               sy + BOX_H * sc + 12, 20);
       else
         s.password.SetPosition(cx - Math.Int(password_image.GetWidth() / 2), box_y + 30, 20);
     }
@@ -164,9 +198,14 @@ Plymouth.SetRefreshFunction(refresh_callback);
 refresh_callback();
 
 fun boot_progress_callback(duration, progress) {
-  w = Math.Int(progress * fill_inner);
-  if (w > fill_inner)
-    w = fill_inner;
+  if (progress > boot_progress)
+    boot_progress = progress;
+  # The compositor carries the last tenth on from its handoff.
+  if (boot_progress > 0.9)
+    boot_progress = 0.9;
+  w = Math.Int(progress * progress_inner);
+  if (w > progress_inner)
+    w = progress_inner;
   if (w > progress_width)
     progress_width = w;
   if (boot && duration >= LOGO_SECONDS)
@@ -190,9 +229,9 @@ fun update_status_callback(status) {
       return;
     index = index * 10 + d;
   }
-  if ((index + 1) * ICON > parade_sheet.GetWidth())
+  if ((index + 1) * ICON > parade_sheets[1].GetWidth())
     return;
-  parade[parade_count] = parade_sheet.Crop(index * ICON, 0, ICON, ICON);
+  parade[parade_count] = index;
   parade_count++;
   if (boot)
     welcome = 1;

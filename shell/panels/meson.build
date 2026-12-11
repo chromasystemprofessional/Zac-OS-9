@@ -188,6 +188,19 @@ test('users-panel', find_program('dbus-run-session'),
   depends: users_panel,
   timeout: 60,
 )
+# The Home Folder sheet's local/pending/active/failed states, with a fake
+# helper and no accountsservice.
+home_folder_test = executable('test-home-folder-sheet',
+  '../../tests/users/test_homefolder.cpp', users_sources,
+  link_with: panelkit,
+  include_directories: include_directories('../finder'),
+  dependencies: [shell_files_dep, shell_common_dep, platinum_dep, qt6, wayland_client, crypt, gio_unix],
+  build_by_default: false,
+)
+test('home-folder-sheet', home_folder_test,
+  env: ['QT_QPA_PLATFORM=offscreen'],
+  timeout: 30,
+)
 # The Sound panel's Alert Sound menu, with the panel as it is built.
 test('sound-panel',
   executable('test-sound-panel', '../../tests/panels/test_soundpanel.cpp',

@@ -4,8 +4,8 @@
 <policyconfig>
   <vendor>ZacOS 9</vendor>
   <action id="org.zacos9.disks.initialize">
-    <description>Initialize a USB disk</description>
-    <message>Authentication is required to erase and initialize this USB disk</message>
+    <description>Initialize, erase or write to a USB disk</description>
+    <message>Authentication is required to erase, initialize or write an image to this USB disk</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>

@@ -12,6 +12,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QDragEnterEvent>
+#include <QFile>
 #include <QGuiApplication>
 #include <QInputMethod>
 #include <QInputMethodEvent>
@@ -31,6 +32,7 @@
 #include "folderwindow.h"
 #include "menudraw.h"
 #include "localvolumes.h"
+#include "fontdisc.h"
 #include "netvolumes.h"
 #include "patterns.h"
 #include "custompatterns.h"
@@ -260,8 +262,76 @@ void Desktop::networkDisconnected(const QString &path) {
 	Finder::instance().notifyState();
 }
 
+void Desktop::checkFontDiscs(const std::vector<LocalVolume> &found) {
+	char autoplay[16];
+	if (pl_setting("media-autoplay", autoplay, sizeof(autoplay)) &&
+			QByteArray(autoplay) == "false") {
+		m_fontDiscs.clear();
+		return;
+	}
+	/* Forget discs that have gone, so reinserting one asks again. */
+	QSet<QString> present;
+	for (const LocalVolume &volume : found) {
+		if (volume.kind != MediaKind::OpticalData && volume.kind != MediaKind::LoopImage) {
+			continue;
+		}
+		present.insert(volume.device.isEmpty() ? volume.path : volume.device);
+	}
+	const QStringList drives = QDir("/dev").entryList({ "sr*" }, QDir::System | QDir::Files, QDir::Name);
+	for (const QString &drive : drives) {
+		QFile size("/sys/class/block/" + drive + "/size");
+		if (size.open(QIODevice::ReadOnly) && size.readAll().trimmed().toLongLong() > 0) {
+			present.insert("/dev/" + drive);
+		}
+	}
+	m_fontDiscs.intersect(present);
+
+	const auto look = [this](const QString &mountPath, const QString &device, const QString &fallback) {
+		const QString key = device.isEmpty() ? mountPath : device;
+		if (key.isEmpty() || m_fontDiscs.contains(key)) {
+			return;
+		}
+		/* Marked before the look: a drive whose contents are not fonts
+		 * must not be probed again on every mount change. */
+		m_fontDiscs.insert(key);
+		FontDisc disc;
+		if (!fontDiscLook(mountPath, device, &disc)) {
+			return;
+		}
+		if (disc.name.isEmpty()) {
+			disc.name = fallback;
+		}
+		const QString open = disc.openPath();
+		if (open.isEmpty()) {
+			return;
+		}
+		const QString name = disc.name.isEmpty() ? tr9("This disc") : disc.name;
+		const QString message = disc.fontCount >= 10
+			? tr9("“%1” contains at least %2 fonts. Open Font Case to preview and install them?")
+				.arg(name).arg(disc.fontCount)
+			: tr9("“%1” contains a font collection. Open Font Case to preview and install the fonts?")
+				.arg(name);
+		QTimer::singleShot(0, this, [message, open] {
+			if (Alert::ask(message, tr9("Open Font Case"), tr9("Not Now"))) {
+				platinumStartApplication(siblingProgram("zacos9-fontcase"), { open });
+			}
+		});
+	};
+	for (const LocalVolume &volume : found) {
+		if (volume.kind == MediaKind::OpticalData || volume.kind == MediaKind::LoopImage) {
+			look(volume.path, volume.device, volume.name);
+		}
+	}
+	for (const QString &drive : drives) {
+		if (present.contains("/dev/" + drive)) {
+			look({}, "/dev/" + drive, "Disc in " + drive);
+		}
+	}
+}
+
 void Desktop::refreshLocalVolumes() {
 	const std::vector<LocalVolume> found = localVolumes();
+	checkFontDiscs(found);
 	std::vector<VfsZacosVolume> zacos;
 	for (const LocalVolume &volume : found) {
 		if (volume.zacos) {
@@ -343,6 +413,20 @@ bool Desktop::isFixed(const Item *item) const {
 	}
 	for (auto &v : m_netVolumes) {
 		if (v.get() == item) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool Desktop::selectedVolume() const {
+	for (const auto &item : m_localVolumes) {
+		if (item->selected) {
+			return true;
+		}
+	}
+	for (const auto &item : m_netVolumes) {
+		if (item->selected) {
 			return true;
 		}
 	}
@@ -458,37 +542,7 @@ void Desktop::placeIcons() {
 		}
 	}
 	items.insert(items.end(), files.begin(), files.end());
-	/* Remembered places can overlap: a file was dropped on a disk, or the
-	 * grid's rows grew when a long name wrapped. placeIcons() keeps saved
-	 * places as they are, and a file paints over a disk, so a disk under
-	 * one would disappear. A local or network volume whose saved place
-	 * meets another saved place takes the nearest free cell instead. */
-	const int w = cellW(), h = cellH();
-	const int inset = (w - PL_ICON_LARGE) / 2;
-	const auto footprint = [&](const QPoint &p) {
-		return QRect(p.x() - inset, p.y(), w, h);
-	};
-	for (Item *item : items) {
-		if (!item->isLocalVolume && !item->isNetworkVolume) {
-			continue;
-		}
-		auto own = placed.find(item->key());
-		if (own == placed.end()) {
-			continue;
-		}
-		const QRect mine = footprint(*own);
-		for (Item *other : items) {
-			if (other == item) {
-				continue;
-			}
-			auto theirs = placed.find(other->key());
-			if (theirs != placed.end() && footprint(*theirs).intersects(mine)) {
-				placed.remove(item->key());
-				break;
-			}
-		}
-	}
-	::placeIcons(items, placed, gridSlot(nullptr), w, h);
+	::placeIcons(items, placed, gridSlot(nullptr), cellW(), cellH());
 	/* Every icon keeps the place it now has: a refresh, a new file or a
 	 * drag only fills free cells; it never reflows the icons around one
 	 * that moved. Kept arranged, the files stay in that order instead. */
@@ -606,10 +660,13 @@ bool Desktop::iconsShown() const {
 QImage Desktop::printImage() {
 	Pixels px(width(), height());
 	px.img.fill(Qt::white);
-	std::vector<Item *> all = fixedItems();
+	/* The same order as the desktop: files, then the disks and the Trash. */
+	std::vector<Item *> all;
 	for (auto &item : m_files) {
 		all.push_back(item.get());
 	}
+	std::vector<Item *> fixed = fixedItems();
+	all.insert(all.end(), fixed.begin(), fixed.end());
 	std::vector<std::pair<bool, bool>> flags;
 	for (Item *item : all) {
 		flags.push_back({ item->selected, item->dropTarget });
@@ -644,6 +701,13 @@ void Desktop::paintEvent(QPaintEvent *) {
 		px.blit(p);
 		return;
 	}
+	/* Desktop files first, then the disks, then the Trash: an icon can be
+	 * put anywhere, so a disk may sit over a file, and it stays in front
+	 * of it rather than disappearing under it. */
+	for (auto &item : m_files) {
+		const bool editing = m_editor.editing(item.get());
+		paintIconItem(c, *item, item->pos.x(), item->pos.y(), true, !editing);
+	}
 	/* An open volume's icon is dimmed until its window closes, as Mac
 	 * OS 9's Finder did. */
 	const auto openWindow = [](const std::unique_ptr<Item> &item) {
@@ -659,21 +723,22 @@ void Desktop::paintEvent(QPaintEvent *) {
 	for (auto &item : m_netVolumes) {
 		paintIconItem(c, *item, item->pos.x(), item->pos.y(), true, true, openWindow(item));
 	}
+	paintIconItem(c, *m_trash, m_trash->pos.x(), m_trash->pos.y(), true);
 	for (auto &item : m_files) {
-		const bool editing = m_editor.editing(item.get());
-		paintIconItem(c, *item, item->pos.x(), item->pos.y(), true, !editing);
-		if (editing) {
+		if (m_editor.editing(item.get())) {
 			m_editor.paint(c, item->pos.x(), item->pos.y());
 		}
 	}
-	paintIconItem(c, *m_trash, m_trash->pos.x(), m_trash->pos.y(), true);
-	/* Selected icons' whole names, over their neighbours. */
-	std::vector<Item *> all = fixedItems();
+	/* Selected icons' whole names, over their neighbours, in the same
+	 * order as the icons themselves. */
+	std::vector<Item *> all;
 	for (auto &item : m_files) {
 		if (!m_editor.editing(item.get())) {
 			all.push_back(item.get());
 		}
 	}
+	std::vector<Item *> selectedFixed = fixedItems();
+	all.insert(all.end(), selectedFixed.begin(), selectedFixed.end());
 	for (Item *item : all) {
 		if (item->selected) {
 			paintIconLabel(c, *item, item->pos.x(), item->pos.y(), true);
@@ -687,7 +752,11 @@ void Desktop::paintEvent(QPaintEvent *) {
 }
 
 Item *Desktop::itemAt(QPoint pos) {
-	for (Item *item : fixedItems()) {
+	/* Topmost first, as they are painted: the Trash, then the volumes,
+	 * then the startup disk, then the files. */
+	std::vector<Item *> fixed = fixedItems();
+	for (auto it = fixed.rbegin(); it != fixed.rend(); ++it) {
+		Item *item = *it;
 		if (iconItemContains(*item, item->pos.x(), item->pos.y(), pos, width())) {
 			return item;
 		}
@@ -861,15 +930,15 @@ void Desktop::mouseMoveEvent(QMouseEvent *e) {
 	}
 	std::vector<Item *> items;
 	std::vector<QPoint> origins;
-	/* Every icon moves about the desktop, as on a Mac. The startup disk,
-	 * the Trash and the Unix volume go nowhere else: with any of them, the
-	 * drag only places icons (dropped in a window, it does nothing).
-	 * Other disks still eject when dragged to the Trash. */
+	/* Every icon moves about the desktop, as on a Mac. Disks and the Trash
+	 * go nowhere else: with any of them, the drag only places icons (over
+	 * a folder or dropped in a window, it does nothing). A local or network
+	 * volume still ejects when it is dropped on the Trash. */
 	bool placeOnly = false;
 	for (Item *item : selectedItems()) {
 		items.push_back(item);
 		origins.push_back(item->pos);
-		placeOnly |= item == m_disk.get() || item == m_trash.get() || item == m_unix.get();
+		placeOnly |= isFixed(item);
 	}
 	m_pressItem = nullptr;
 	m_renameTimer.stop();
@@ -920,8 +989,15 @@ void Desktop::dragEnterEvent(QDragEnterEvent *e) {
 }
 
 void Desktop::dragMoveEvent(QDragMoveEvent *e) {
-	Item *target = e->mimeData()->hasFormat(PLACE_ONLY_MIME) ? nullptr :
-		dropTargetAt(e->position().toPoint(), draggedPaths(e->mimeData()));
+	/* Icons that only move about the desktop take no folder as a target;
+	 * the Trash still lights up for a volume that can be put away. */
+	Item *target = nullptr;
+	if (!e->mimeData()->hasFormat(PLACE_ONLY_MIME)) {
+		target = dropTargetAt(e->position().toPoint(), draggedPaths(e->mimeData()));
+	} else if (e->source() == this && selectedVolume() &&
+			itemAt(e->position().toPoint()) == m_trash.get()) {
+		target = m_trash.get();
+	}
 	for (Item *item : allItems()) {
 		item->dropTarget = item == target;
 	}
@@ -942,8 +1018,15 @@ void Desktop::dropEvent(QDropEvent *e) {
 		e->ignore();
 		return;
 	}
-	Item *target = placeOnly ? nullptr :
-		dropTargetAt(e->position().toPoint(), draggedPaths(e->mimeData()));
+	/* A place-only drag stays on the desktop; only the Trash is a
+	 * destination, for a volume it can put away. */
+	Item *target = nullptr;
+	if (!placeOnly) {
+		target = dropTargetAt(e->position().toPoint(), draggedPaths(e->mimeData()));
+	} else if (e->source() == this && selectedVolume() &&
+			itemAt(e->position().toPoint()) == m_trash.get()) {
+		target = m_trash.get();
+	}
 	clearDropTarget();
 	/* A disk dragged to the Trash is ejected; anything else dropped
 	 * there goes in it, below. */

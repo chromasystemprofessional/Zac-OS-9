@@ -76,6 +76,10 @@ so the Mac starts up from the installed system and only falls back to a CD.
 - The emulator window gets a Platinum frame from zacos9-wm.
 - Your home folder appears on the Mac's desktop as the "Unix" volume. Copy
   files across through it.
+- A Zip cartridge inserted while Old Dog is running is not hot-plugged into
+  the Mac. Old Dog sees the disks attached when it started and the home
+  folder as the Unix volume; to use a cartridge as a Mac volume, image it
+  and attach the image at the next launch.
 - RAM is 256 MB for SheepShaver and 64 MB for Basilisk II. Old Dog opens
   **full screen at the desktop's resolution**, read from the compositor's
   output list. Run `zacos9-classic --windowed` (or put `screen=window` in

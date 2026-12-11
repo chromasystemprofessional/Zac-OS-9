@@ -61,6 +61,12 @@ inline QString macHfsToolPath() {
 	return themeToolPath("mac-hfs.py");
 }
 
+/* tools/mac-fonts.py: reads the fonts out of a Mac disc's resource forks,
+ * which a mounted volume does not show. */
+inline QString macFontsToolPath() {
+	return themeToolPath("mac-fonts.py");
+}
+
 /* A root helper, zacos9-NAME-helper: $ZACOS9_NAME_HELPER for a test's
  * stand-in, else installed beside this program's prefix (libexec/zacos9),
  * else, from a build tree, the source tree's system/SOURCEDIR/zacos9-NAME-helper,

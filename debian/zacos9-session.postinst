@@ -31,10 +31,21 @@ guest_seat() {
 	done
 }
 
+# The login guard for a home folder on another disk is a PAM profile
+# (share/pam-configs/zacos9-home); make common-account use it.  A system
+# with local PAM changes is left alone, as pam-auth-update says.
+home_pam() {
+	[ -x /usr/sbin/pam-auth-update ] || return 0
+	if ! pam-auth-update --package; then
+		echo "zacos9: could not add the home-folder check to PAM; run pam-auth-update." >&2
+	fi
+}
+
 case "$1" in
 	configure)
 		grant_rawio
 		guest_seat
+		home_pam
 		;;
 	triggered)
 		grant_rawio

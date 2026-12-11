@@ -146,6 +146,25 @@ class ImageTests(unittest.TestCase):
         with patch.object(images, "managed_objects", return_value=records):
             self.assertEqual(images.scan(), ["/dev/sdz2"])
 
+    def test_scan_apple_partition_map_hfs_without_id_type(self):
+        records = {
+            "/p4": {"org.freedesktop.UDisks2.Block": {
+                        "Device": list(b"/dev/sdz4\0"), "IdType": ""},
+                    "org.freedesktop.UDisks2.Partition": {"Type": "Apple_HFS"}},
+            "/p3": {"org.freedesktop.UDisks2.Block": {
+                        "Device": list(b"/dev/sdz3\0")},
+                    "org.freedesktop.UDisks2.Partition": {"Type": "Apple_Driver43"}},
+            "/p5": {"org.freedesktop.UDisks2.Block": {
+                        "Device": list(b"/dev/sdz5\0")},
+                    "org.freedesktop.UDisks2.Partition": {"Type": "Apple_HFS"},
+                    "org.freedesktop.UDisks2.Filesystem": {
+                        "MountPoints": ["/media/mounted"]}},
+            "/p6": {"org.freedesktop.UDisks2.Block": {
+                        "Device": list(b"/dev/sdz6\0"), "IdType": "hfs"}},
+        }
+        with patch.object(images, "managed_objects", return_value=records):
+            self.assertEqual(images.scan(), ["/dev/sdz4", "/dev/sdz6"])
+
     def test_loop_setup_passes_readonly_fd_and_option(self):
         from gi.repository import Gio, GLib
         image = self.root / "HD.img"
@@ -330,6 +349,56 @@ class PrivilegedTests(unittest.TestCase):
                     options = args[args.index("-X" if kind == "apfs" else "-o") + 1].split(",")
                     self.assertTrue({"ro", "nodev", "nosuid", "noexec"} <= set(options))
                     self.assertEqual(json.loads((Path(directory) / "8-17.json").read_text()), result)
+
+    def test_mount_uses_volume_header_when_blkid_cannot_probe(self):
+        with tempfile.TemporaryDirectory() as directory:
+            @contextlib.contextmanager
+            def root(uid):
+                yield Path(directory)
+
+            calls = []
+
+            def run(args, pass_fds=()):
+                calls.append((args, pass_fds))
+                if len(calls) == 1:
+                    raise ValueError("blkid: Input/output error")
+                return ""
+
+            with patch.object(helper.os, "open", return_value=3), \
+                    patch.object(helper.os, "fstat", return_value=SimpleNamespace(
+                        st_mode=stat.S_IFBLK, st_rdev=os.makedev(8, 17))), \
+                    patch.object(helper.os, "pread", return_value=b"BD") as pread, \
+                    patch.object(helper.os, "close"), \
+                    patch.object(helper, "mount_root", root), \
+                    patch.object(helper, "root_directory"), \
+                    patch.object(helper, "container_mounts", return_value=[]), \
+                    patch.object(helper, "mounted_paths",
+                                 return_value={str(Path(directory) / "8-17")}), \
+                    patch.object(helper, "run", side_effect=run):
+                result = helper.mount_device("mount", "/dev/sdb1", 1001)
+            self.assertEqual(result["device"], "/dev/sdb1")
+            pread.assert_called_once_with(3, 2, 1024)
+            args, descriptors = calls[1]
+            self.assertEqual(args[1:4], ["-t", "hfs", "-o"])
+            self.assertEqual(descriptors, (3,))
+
+    def test_mount_rejects_unreadable_header_after_empty_probe(self):
+        with tempfile.TemporaryDirectory() as directory:
+            @contextlib.contextmanager
+            def root(uid):
+                yield Path(directory)
+
+            with patch.object(helper.os, "open", return_value=3), \
+                    patch.object(helper.os, "fstat", return_value=SimpleNamespace(
+                        st_mode=stat.S_IFBLK, st_rdev=os.makedev(8, 17))), \
+                    patch.object(helper.os, "pread", return_value=b"\x00\x00"), \
+                    patch.object(helper.os, "close"), \
+                    patch.object(helper, "mount_root", root), \
+                    patch.object(helper, "root_directory"), \
+                    patch.object(helper, "container_mounts", return_value=[]), \
+                    patch.object(helper, "run", return_value=""):
+                with self.assertRaisesRegex(ValueError, "Not an HFS"):
+                    helper.mount_device("mount", "/dev/sdb1", 1001)
 
     def test_apfs_uses_numeric_indexes_for_every_volume(self):
         with tempfile.TemporaryDirectory() as directory:

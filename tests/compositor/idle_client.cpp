@@ -15,6 +15,7 @@
  *                           test-field-client, it says so as ZacOS's own
  *                           programs do (platinumShellInit)
  *   ... --app-id ID         with that Wayland app id (test_app_switch.py)
+ *   ... --title TEXT        with that window title (test_ai9_group.py)
  *   ... --color #RRGGBB     with that background (test_frontdesk_switch.py) */
 #include <QApplication>
 #include <QKeyEvent>
@@ -54,11 +55,14 @@ protected:
 int main(int argc, char **argv) {
 	QApplication app(argc, argv);
 	const char *color = "#00aa00";
+	const char *title = "Idle test film";
 	for (int i = 1; i + 1 < argc; i++) {
 		if (std::strcmp(argv[i], "--app-id") == 0) {
 			QGuiApplication::setDesktopFileName(argv[i + 1]);
 		} else if (std::strcmp(argv[i], "--color") == 0) {
 			color = argv[i + 1];
+		} else if (std::strcmp(argv[i], "--title") == 0) {
+			title = argv[i + 1];
 		}
 	}
 	const bool dbus = argc > 1 && std::strcmp(argv[1], "--dbus") == 0;
@@ -90,7 +94,7 @@ int main(int argc, char **argv) {
 		return app.exec();
 	}
 	KeyWindow window;
-	window.setWindowTitle("Idle test film");
+	window.setWindowTitle(title);
 	window.setAttribute(Qt::WA_StyledBackground, true); /* a subclass, so the style sheet paints */
 	window.setStyleSheet(QStringLiteral("background-color: %1;").arg(color));
 	window.resize(320, 200);

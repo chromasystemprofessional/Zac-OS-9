@@ -40,62 +40,65 @@ def gray_ramp(n):
     return [(int(255 * i / max(1, n - 1)),) * 3 for i in range(n)]
 
 
-# Screenshot-calibrated system palette entries: index -> (r, g, b).
-# Mac icons index the ROM's default 8-bit system table, which survives in
-# no resource fork; the file cluts are theme or photo tables that get some
-# indices wrong (gray folders instead of periwinkle). Entries marked sampled
-# were matched pixel-against-pixel with a running Mac OS 9 desktop and must
-# keep working: the extractor's tests cover the folder, the caution sign
-# and the Apple icon. The rest are the Mac's own certain whites and grays,
-# or keep the lavender family's relative order (estimated).
-CALIBRATED_SYSTEM_COLORS = {
-    42: (204, 204, 255),  # sampled: desktop folder fill
-    23: (255, 255, 0),  # sampled: caution-sign yellow
-    5: (255, 255, 0),  # sampled: caution-sign dither pair
-    245: (255, 255, 255),  # documents are white
-    253: (221, 221, 221),  # trash body and other light-gray parts
-    248: (192, 192, 192),  # trash and drive shading
-    84: (153, 153, 221),  # folder back panel and side
-    170: (170, 170, 238),  # folder edge detail
-    213: (119, 119, 187),  # folder edge lines
-}
+# The standard Macintosh colour tables. Icon families (icl8/icl4 and their
+# 16 px ics8/ics4 members) index these tables, not a clut stored beside
+# them: the System file's clut resources describe chrome, photos and the
+# Appearance theme, and reading an icon through one turns the Apple menu's
+# yellow and orange into olive and dark red. Generated here from the layout
+# in Inside Macintosh, as shell/files/macicons.cpp does for the Finder.
+def _standard_8_palette():
+    """The 256-colour system table: a 6x6x6 cube with white at 0, then red,
+    green and blue ramps, then the gray ramp, with black last."""
+    table = []
+    for i in range(215):
+        r = 5 - i // 36
+        g = 5 - (i // 6) % 6
+        b = 5 - i % 6
+        table.append((r * 51, g * 51, b * 51))
+    shades = (0xEE, 0xDD, 0xBB, 0xAA, 0x88, 0x77, 0x55, 0x44, 0x22, 0x11)
+    for shade in shades:
+        table.append((shade, 0, 0))
+    for shade in shades:
+        table.append((0, shade, 0))
+    for shade in shades:
+        table.append((0, 0, shade))
+    for shade in shades:
+        table.append((shade, shade, shade))
+    table.append((0, 0, 0))
+    return table
 
 
-def resolve_palette(cluts, calibrate=True):
-    """The icon palette: the largest file clut, with calibrated system
-    colours applied. Used for icons decoded from the user's own Mac OS 9
-    install (never for the theme file's own icon, which keeps its gray
-    ramp rule). Pass calibrate=False for art from a third-party theme
-    file: Apple's samples describe Apple's icons, not its.
+# The 16-colour system table used by icl4/ics4.
+STANDARD_4_COLORS = (
+    (255, 255, 255), (255, 255, 0), (255, 102, 0), (221, 0, 0),
+    (255, 0, 153), (51, 0, 153), (0, 0, 221), (0, 153, 255),
+    (0, 187, 0), (0, 102, 0), (102, 51, 0), (153, 102, 51),
+    (204, 204, 204), (136, 136, 136), (68, 68, 68), (0, 0, 0),
+)
+STANDARD_8_COLORS = tuple(_standard_8_palette())
+
+
+def resolve_palette(cluts=None, calibrate=True):
+    """The icon palette: the standard Mac 256-colour system table.
+
+    `cluts` is accepted for callers that still pass a file's colour tables,
+    but is ignored. An icon family carries no palette of its own; it is
+    drawn through the system table, which survives in no resource fork.
     """
-    best = None
-    for _res_id, cols in cluts:
-        if cols and (best is None or len(cols) > len(best)):
-            best = cols
-    lookup = clut_lookup(best)
-    if lookup is None:
-        lookup = list(gray_ramp(256))
-    else:
-        lookup = list(lookup)
-        while len(lookup) < 256:
-            lookup.append(lookup[-1] if lookup else (0, 0, 0))
-    if calibrate:
-        for index, rgb in CALIBRATED_SYSTEM_COLORS.items():
-            if 0 <= index < len(lookup):
-                lookup[index] = rgb
-    # As (index, rgb) pairs, so the decoders' clut_lookup keeps them.
-    return list(enumerate(lookup))
+    return list(enumerate(STANDARD_8_COLORS))
+
+
+def standard_4_palette():
+    """The standard 16-colour table as (index, rgb) pairs."""
+    return list(enumerate(STANDARD_4_COLORS))
 
 
 def decode_icl8(data, clut=None, size=32):
     """Decode an 8-bit indexed icon to a list of rows of (r, g, b, a)."""
-    lookup = clut_lookup(clut)
+    lookup = clut_lookup(clut) if clut and len(clut) >= 256 else None
     if lookup is None or len(lookup) < 256:
-        # icl8 always indexes a full 256-entry table; fill with a ramp.
-        ramp = gray_ramp(256)
-        if lookup:
-            ramp[:len(lookup)] = lookup
-        lookup = ramp
+        # icl8 always indexes the full 256-entry system table.
+        lookup = list(STANDARD_8_COLORS)
     if len(data) < size * size:
         raise ValueError("icl8 is too short for %dx%d" % (size, size))
     rows = []
@@ -111,12 +114,12 @@ def decode_icl8(data, clut=None, size=32):
 
 def decode_icl4(data, clut=None, size=32):
     """Decode a 4-bit indexed icon (two pixels per byte, high nibble first)."""
-    lookup = clut_lookup(clut)
+    # A 256-entry table cannot stand in for this icon: its nibbles index
+    # the 16-colour system table, not the first 16 entries of the 8-bit
+    # one. Only an explicit 16-entry table is used.
+    lookup = clut_lookup(clut) if clut and len(clut) == 16 else None
     if lookup is None or len(lookup) < 16:
-        ramp = gray_ramp(16)
-        if lookup:
-            ramp[:len(lookup)] = lookup
-        lookup = ramp
+        lookup = list(STANDARD_4_COLORS)
     if len(data) < (size * size + 1) // 2:
         raise ValueError("icl4 is too short for %dx%d" % (size, size))
     rows = []

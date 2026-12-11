@@ -2,7 +2,10 @@
 
 Sniffer mounts recognized **HFS, HFS+ (including HFSX) and APFS** volumes
 read-only. Physical disks are discovered at startup and when connected;
-double-click a disk image to mount it and open its contents. Mounted volumes
+a cartridge with an Apple partition map is found by its `Apple_HFS`
+partition even when UDisks cannot probe the HFS boot blocks, because the
+helper reads the volume header directly. Double-click a disk image to mount
+it and open its contents. Mounted volumes
 appear as desktop disk icons. Active local administrators (members of the
 `sudo` group) can mount and eject read-only Mac disks without entering a
 password, including at startup after reboot. This uses the same polkit mount

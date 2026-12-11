@@ -4,6 +4,10 @@
 #include "frame.h"
 #include "server.h"
 
+static bool ai9_palette_title(const char *title);
+static bool is_ai9_app(const char *app_id);
+static void view_set_ai9_active(struct plat_server *server, bool active);
+
 /* Default minimum content size when the client doesn't state one. */
 #define VIEW_MIN_W 100
 #define VIEW_MIN_H 50
@@ -222,7 +226,9 @@ void view_update_frame(struct plat_view *view) {
 	const bool popup = hint == DECOR_STYLE_POPUP;
 	const bool shell = view->server->frontdesk && view->app_id &&
 		strcmp(view->app_id, "zacos9-frontdesk") == 0;
-	frame_set_style(view->frame, shell ? DECOR_STYLE_NONE
+	const bool ai9_palette = view->frame->title_str &&
+		ai9_palette_title(view->frame->title_str);
+	frame_set_style(view->frame, (shell || ai9_palette) ? DECOR_STYLE_NONE
 		: popup ? DECOR_STYLE_POPUP
 		: dialog ? DECOR_STYLE_MOVABLE_MODAL : DECOR_STYLE_DOCUMENT);
 	if (popup != view->popup) {
@@ -259,6 +265,9 @@ void view_set_title(struct plat_view *view, const char *title) {
 	}
 	if (view->toplevel_handle) {
 		wlr_foreign_toplevel_handle_v1_set_title(view->toplevel_handle, title ? title : "");
+	}
+	if (view->mapped && ai9_palette_title(title)) {
+		view_update_frame(view);
 	}
 }
 
@@ -326,6 +335,121 @@ static bool places_own_windows(const char *app_id) {
 	return false;
 }
 
+/* Illustrator 9's workspace: a narrow tool palette at the left, the document
+ * beside it, and the palette groups down the right edge. Inkscape asks for
+ * these windows itself; Wayland leaves the final say to the compositor. */
+static bool is_ai9_app(const char *app_id) {
+	return app_id && (strcmp(app_id, "org.inkscape.Inkscape") == 0 ||
+		strcmp(app_id, "inkscape") == 0 || strcmp(app_id, "Inkscape") == 0);
+}
+
+static bool ai9_palette_title(const char *title) {
+	static const char *const names[] = {
+		"Fill and Stroke", "Swatches", "Paint Servers", "Layers and Objects",
+		"Align and Distribute", "Text and Font", "Unicode Characters",
+		"Document Properties", "Document Resources", "Selectors and CSS",
+		"Object Properties", "Undo History", "Symbols", "Transform",
+	};
+	if (!title) {
+		return false;
+	}
+	for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++) {
+		size_t n = strlen(names[i]);
+		if (strncmp(title, names[i], n) == 0 && (title[n] == '\0' || title[n] == ' ')) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static bool view_ai9_place(struct plat_view *view, const char *app_id, int *x, int *y) {
+	if (!is_ai9_app(app_id) || !view->frame || !view->frame->title_str) {
+		return false;
+	}
+	const char *title = view->frame->title_str;
+	struct plat_server *server = view->server;
+	struct wlr_box area = output_usable_area(server, server->cursor->x, server->cursor->y);
+	if (wlr_box_empty(&area)) {
+		return false;
+	}
+	if (strcmp(title, "Tools") == 0) {
+		/* AI9 leaves a gap below the menu bar; the title bar accounts for
+		 * most of it on ZacOS. */
+		*x = area.x + 24;
+		*y = area.y + 30;
+		return true;
+	}
+	if (strstr(title, " - Inkscape")) {
+		/* Leave room for the scaled AI9 tool palette. */
+		*x = area.x + 128;
+		*y = area.y + 30;
+		return true;
+	}
+	return false;
+}
+
+static void view_ai9_map(struct plat_view *view) {
+	if (!is_ai9_app(view->app_id) || !view->frame) {
+		return;
+	}
+	const char *title = view->frame->title_str;
+	struct plat_server *server = view->server;
+	struct wlr_box area = output_usable_area(server, server->cursor->x, server->cursor->y);
+	if (wlr_box_empty(&area)) {
+		return;
+	}
+	if (title && strstr(title, " - Inkscape")) {
+		/* Fill the workspace between the tool palette and the palette
+		 * groups, as AI9's document window does. */
+		int width = area.width - 128 - 438 - 10;
+		int height = area.height - 30 - 10;
+		if (width > 600 && height > 400) {
+			struct wlr_box box = {
+				.x = area.x + 128,
+				.y = area.y + 30,
+				.width = width,
+				.height = height,
+			};
+			view_resize_frame(view, box);
+		}
+		return;
+	}
+	if (!ai9_palette_title(title)) {
+		return;
+	}
+	/* Inkscape's stock dialogs are much taller than AI9's 90 px palettes,
+	 * so lay the six groups out as a grid down the right edge. */
+	int slot = 0;
+	struct plat_view *other;
+	wl_list_for_each(other, &server->views, link) {
+		if (other->mapped && other->frame && ai9_palette_title(other->frame->title_str)) {
+			slot++;
+		}
+	}
+	/* The document window is sized to stop just short of this column, so
+	 * the palettes sit immediately to its right. */
+	int base_x = area.x + area.width - 438;
+	int base_y = area.y + 30;
+
+	/* Inkscape's stock dialogs have a content minimum of roughly 430 x 320;
+	 * stay at that size and wrap into another column instead of letting
+	 * them overlap. */
+	const int pitch = 330, width = 430, height = 320, column_pitch = 440;
+	int rows = (area.height - 8) / pitch;
+	if (rows < 1) {
+		rows = 1;
+	}
+	int column = slot / rows;
+	int row = slot % rows;
+	struct wlr_box box = {
+		.x = base_x - column * column_pitch,
+		.y = base_y + row * pitch,
+		.width = width,
+		.height = height,
+	};
+	view_resize_frame(view, box);
+}
+
 /* How far from the usable area's edges a new main window opens. */
 static void default_place_in(struct wlr_box area, int *x, int *y) {
 	int mx = VIEW_DEFAULT_MARGIN_X, my = VIEW_DEFAULT_MARGIN_Y;
@@ -349,6 +473,9 @@ static void default_place_in(struct wlr_box area, int *x, int *y) {
 bool view_default_place(struct plat_view *view, const char *app_id, int *x, int *y) {
 	struct wlr_surface *surface = view->impl->get_surface(view);
 	int hx, hy;
+	if (view_ai9_place(view, app_id, x, y)) {
+		return true;
+	}
 	if (view->fullscreen || view->impl->has_parent(view) || !view_resizable(view) ||
 			places_own_windows(app_id) ||
 			platinum_shell_style_for(surface) >= 0 ||
@@ -413,7 +540,11 @@ void view_clear_focus(struct plat_server *server) {
 		wl_list_insert(&server->views, &finder[i]->link);
 	}
 	if (server->focused_view) {
-		set_active(server->focused_view, false);
+		if (is_ai9_app(server->focused_view->app_id)) {
+			view_set_ai9_active(server, false);
+		} else {
+			set_active(server->focused_view, false);
+		}
 		server->focused_view = NULL;
 	}
 	view_popups_close(server, NULL);
@@ -720,6 +851,74 @@ void view_hide_app(struct plat_server *server, const char *app_id) {
 	}
 }
 
+
+static bool ai9_document_window(struct plat_view *view) {
+	return is_ai9_app(view->app_id) && view->frame && view->frame->title_str &&
+		strstr(view->frame->title_str, " - Inkscape");
+}
+
+/* AI9's workspace is one window as far as stacking is concerned: clicking
+ * the document, the toolbox or any palette brings the whole set forward,
+ * with the palettes above the document. The clicked window stays first in
+ * its own group, so clicking a palette also focuses that palette. */
+static void view_raise_ai9_group(struct plat_server *server,
+		struct plat_view *clicked) {
+	if (!is_ai9_app(clicked->app_id)) {
+		return;
+	}
+	struct plat_view *palettes[64], *documents[16], *order[80];
+	int np = 0, nd = 0, n = 0;
+	struct plat_view *view;
+	wl_list_for_each(view, &server->views, link) {
+		if (!view->mapped || view->hidden || !is_ai9_app(view->app_id)) {
+			continue;
+		}
+		if (ai9_document_window(view)) {
+			if (nd < (int)(sizeof(documents) / sizeof(documents[0]))) {
+				documents[nd++] = view;
+			}
+		} else if (np < (int)(sizeof(palettes) / sizeof(palettes[0]))) {
+			palettes[np++] = view;
+		}
+	}
+	/* Palettes and toolboxes first, then documents. The clicked window
+	 * leads its own kind so it is the topmost of its kind. */
+	bool clicked_is_document = ai9_document_window(clicked);
+	if (!clicked_is_document) {
+		order[n++] = clicked;
+	}
+	for (int i = 0; i < np; i++) {
+		if (palettes[i] != clicked) {
+			order[n++] = palettes[i];
+		}
+	}
+	if (clicked_is_document) {
+		order[n++] = clicked;
+	}
+	for (int i = 0; i < nd; i++) {
+		if (documents[i] != clicked) {
+			order[n++] = documents[i];
+		}
+	}
+	/* server->views is front first; raise from the back of the desired
+	 * order so the group ends up in front, in that order. */
+	for (int i = n - 1; i >= 0; i--) {
+		wlr_scene_node_raise_to_top(&order[i]->scene_tree->node);
+		wl_list_remove(&order[i]->link);
+		wl_list_insert(&server->views, &order[i]->link);
+	}
+}
+
+/* The group is active as a whole; only the keyboard goes to one window. */
+static void view_set_ai9_active(struct plat_server *server, bool active) {
+	struct plat_view *view;
+	wl_list_for_each(view, &server->views, link) {
+		if (view->mapped && is_ai9_app(view->app_id)) {
+			set_active(view, active);
+		}
+	}
+}
+
 void view_focus(struct plat_view *view) {
 	if (!view) {
 		return;
@@ -748,11 +947,21 @@ void view_focus(struct plat_view *view) {
 
 	struct plat_view *prev = server->focused_view;
 	if (prev != view) {
-		if (prev) {
+		bool const ai9_view = is_ai9_app(view->app_id);
+		bool const ai9_prev = prev && is_ai9_app(prev->app_id);
+		if (prev && !(ai9_prev && ai9_view)) {
 			set_active(prev, false);
 		}
 		server->focused_view = view;
-		set_active(view, true);
+		if (ai9_view) {
+			/* Every window of the workspace is active together. */
+			view_set_ai9_active(server, true);
+		} else {
+			if (ai9_prev) {
+				view_set_ai9_active(server, false);
+			}
+			set_active(view, true);
+		}
 		if (!is_finder(view) && !prefs_show_desktop()) {
 			view_hide_app(server, "zacos9-finder");
 		}
@@ -774,6 +983,9 @@ void view_focus(struct plat_view *view) {
 	}
 	if (!fl) {
 		input_keyboard_enter(server, view->impl->get_surface(view));
+	}
+	if (!view->fullscreen) {
+		view_raise_ai9_group(server, view);
 	}
 }
 
@@ -1158,6 +1370,9 @@ void view_handle_map(struct plat_view *view) {
 	}
 	if (server->frontdesk_each_screen && is_frontdesk(view)) {
 		frontdesk_place_panel(view);
+	}
+	if (!view->fullscreen && !view->popup) {
+		view_ai9_map(view);
 	}
 	wl_list_remove(&view->link); /* never in the list twice */
 	wl_list_insert(&view->server->views, &view->link);

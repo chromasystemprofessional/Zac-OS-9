@@ -204,6 +204,30 @@ def mount_root(uid):
         os.close(fd)
 
 
+def volume_type(source, fd):
+    """The Mac filesystem type, from blkid or the volume header at 1024.
+
+    Old cartridges can have unreadable boot blocks. blkid then reports
+    nothing even though the master directory block (HFS) or volume header
+    (HFS+) at offset 1024 is fine and mount(8) can use it.
+    """
+    try:
+        filesystem = run(["/usr/sbin/blkid", "-p", "-s", "TYPE", "-o", "value",
+                          source], (fd,))
+    except ValueError:
+        filesystem = ""
+    if not filesystem:
+        try:
+            signature = os.pread(fd, 2, 1024)
+        except OSError:
+            signature = b""
+        if signature == b"BD":
+            filesystem = "hfs"
+        elif signature in (b"H+", b"HX"):
+            filesystem = "hfsplus"
+    return filesystem
+
+
 def mount_device(operation, device, uid):
     if not DEVICE.fullmatch(device):
         raise ValueError("Specify a canonical Mac block device, not an arbitrary path")
@@ -243,8 +267,7 @@ def mount_device(operation, device, uid):
                 raise ValueError("This Mac container has leftover mounts; eject it before mounting again")
             root_directory(target)
             source = f"/proc/self/fd/{fd}"
-            filesystem = run(["/usr/sbin/blkid", "-p", "-s", "TYPE", "-o", "value",
-                              source], (fd,))
+            filesystem = volume_type(source, fd)
             if filesystem not in FILESYSTEMS:
                 raise ValueError("Not an HFS, HFS+ or APFS volume")
             if filesystem == "apfs":

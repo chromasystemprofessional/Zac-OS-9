@@ -178,6 +178,7 @@ static void add_finder_menus(struct mb_menu *menus, int *n) {
 	struct mb_menu *const first = m;
 	add(m, _("New Folder"), 'N', up, ACT_FINDER, "new-folder");
 	add(m, _("Open"), 'O', sel, ACT_FINDER, "open");
+	add(m, _("Burn Image…"), 0, up && fs->burn_image, ACT_FINDER, "burn-image");
 	add(m, _("Print"), 'P', sel, ACT_FINDER, "print");
 	add(m, _("Encrypt…"), 0, sel, ACT_FINDER, "encrypt");
 	add(m, _("Decrypt…"), 0, sel, ACT_FINDER, "decrypt");
@@ -235,6 +236,10 @@ static void add_finder_menus(struct mb_menu *menus, int *n) {
 	m = new_menu(menus, n, _("Special"));
 	add(m, empty_trash_title(), 0, up && fs->trash, ACT_FINDER, "empty-trash");
 	add(m, _("Eject"), 'E', up && (fs->network || fs->unmount), ACT_FINDER, "eject");
+	/* Both kinds of writing sit together: an image to any disc/USB, or a
+	 * blank disc after choosing its image in Disc Burner. */
+	add(m, _("Burn Image…"), 0, up && fs->burn_image, ACT_FINDER, "burn-image");
+	add(m, _("Burn Disc…"), 0, up && fs->burn_disc, ACT_FINDER, "burn-disc");
 	add(m, _("Erase Disk…"), 0, up && fs->erase && fs->selection == 1, ACT_FINDER, "erase-disk");
 	/* Restore legacy hidden overrides, not applications queued in Trash. */
 	add(m, _("Show All Applications"), 0, up, ACT_FINDER, "show-hidden-applications");
@@ -705,6 +710,9 @@ void menus_context(struct mb_menu *m, const char *kind) {
 	const bool sel = fs->selection > 0;
 	if (strcmp(kind, "icon") == 0 && sel) {
 		add(m, _("Open"), 0, true, ACT_FINDER, "open");
+		if (fs->burn_image) {
+			add(m, _("Burn Image…"), 0, true, ACT_FINDER, "burn-image");
+		}
 		/* As the File menu: Print after Open, when there's a document. */
 		if (fs->documents) {
 			add(m, _("Print"), 0, true, ACT_FINDER, "print");
@@ -721,6 +729,9 @@ void menus_context(struct mb_menu *m, const char *kind) {
 	} else if (strcmp(kind, "disk") == 0 && sel) {
 		add(m, _("Open"), 0, true, ACT_FINDER, "open");
 		add(m, _("Get Info"), 0, true, ACT_FINDER, "get-info");
+		if (fs->burn_disc) {
+			add(m, _("Burn Disc…"), 0, true, ACT_FINDER, "burn-disc");
+		}
 		add_label_submenu(m, true, fs->label);
 		if (fs->network || fs->unmount) {
 			/* A real disk; the startup disk is the Macintosh view. */

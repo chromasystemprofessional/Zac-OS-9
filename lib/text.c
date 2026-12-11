@@ -889,9 +889,20 @@ struct plat_text *text_render_scaled(const struct plat_text *text, int quarters)
 	return scaled;
 }
 
+/* Whether the active theme bundle has a file. */
+static bool theme_asset(const char *relative) {
+	char path[4096];
+	return zac_theme_asset(relative, path, sizeof(path));
+}
+
 /* The active theme's own system and views fonts (its fonts folder's .pfont files)
  * replace ZacOS's at 1x, loaded once per program; a missing or malformed file
- * keeps ZacOS's font. The scaled fonts stay ZacOS's. */
+ * keeps ZacOS's font. The rasterized faces (theme-system/views) are the
+ * theme's own and win at draw time; the old Mac OS 9 bitmap strikes
+ * (system.pfont/views.pfont) are only the fallback when a bundle has no
+ * rasterized face. A strike can be damaged (the 9-point views strikes lost
+ * their left strokes), so it must not shadow a rasterized face that the
+ * drawer is about to use anyway. The scaled fonts stay ZacOS's. */
 static void theme_fonts_once(void) {
 	static bool done = false;
 	if (done) {
@@ -899,13 +910,15 @@ static void theme_fonts_once(void) {
 	}
 	done = true;
 	char path[4096];
-	if (zac_theme_asset("fonts/system.pfont", path, sizeof(path))) {
+	if (!theme_asset("fonts/theme-system-12.pfont") &&
+			zac_theme_asset("fonts/system.pfont", path, sizeof(path))) {
 		struct pl_bitmap_font *f = pfont_load(path);
 		if (f) {
 			styles[PL_FONT_SYSTEM].font = f;
 		}
 	}
-	if (zac_theme_asset("fonts/views.pfont", path, sizeof(path))) {
+	if (!theme_asset("fonts/theme-views-11.pfont") &&
+			zac_theme_asset("fonts/views.pfont", path, sizeof(path))) {
 		struct pl_bitmap_font *f = pfont_load(path);
 		if (f) {
 			styles[PL_FONT_VIEWS].font = f;

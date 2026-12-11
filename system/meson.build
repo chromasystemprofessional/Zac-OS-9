@@ -4,6 +4,7 @@
 subdir('sharing')
 subdir('appstore')
 subdir('accounts')
+subdir('home')
 subdir('startupdisk')
 subdir('modules')
 subdir('memory')

@@ -1,21 +1,24 @@
 #!/usr/bin/python3
-"""List USB disks, or initialize/erase DEVICE EXPECTED_ID [LABEL] as MBR/FAT32.
+"""List USB disks, initialize/erase one, or write a disk image to it.
 
 list eligibility remains restricted to unmounted disks. list-erasable uses the
 same JSON schema but permits ordinary mounts strictly below /media/ and /run/media/.
-erase requires frontend confirmation and administrator authentication through
-the existing pkexec action. It unmounts only pinned, revalidated user volumes;
-busy, bind, nested, system and changed mounts abort without formatting.
+initialize and erase format as MBR/FAT32. write-image copies a file byte for
+byte. All three require frontend confirmation and administrator authentication
+through the existing pkexec action. They unmount only pinned, revalidated user
+volumes; busy, bind, nested, system and changed mounts abort without writing.
 Eject/power-off belongs to UDisks2, not this helper.
 """
 
 import contextlib
+import ctypes
 import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
+import signal
 import stat
 import struct
 import subprocess
@@ -42,6 +45,14 @@ KNOWN_FILESYSTEMS = {
 
 class Failure(Exception):
     pass
+
+
+def set_parent_death_signal():
+    """Stop a long write if pkexec (or the program that ran us) goes away."""
+    try:
+        ctypes.CDLL(None).prctl(1, signal.SIGTERM)  # PR_SET_PDEATHSIG
+    except (AttributeError, OSError):
+        pass
 
 
 def run(argv, *, input=None, pass_fds=(), allowed=(0,)):
@@ -579,7 +590,198 @@ def initialize_locked(device, expected, label):
     return partition["maj:min"]
 
 
+CHUNK = 4 * 1024 * 1024
+PROGRESS_SECONDS = 0.25
+
+
+def report_progress(phase, done, total):
+    print(json.dumps({"version": 1, "phase": phase, "done": done, "total": total}),
+          flush=True)
+
+
+def write_stream(stream, data):
+    view = memoryview(data)
+    while view:
+        written = stream.write(view)
+        if written is None:
+            return
+        if written <= 0:
+            raise Failure("Could not write to the disk")
+        view = view[written:]
+
+
+def read_exact(stream, size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = stream.read(size - len(data))
+        if not chunk:
+            raise Failure("The disk ended before the image could be verified")
+        data += chunk
+    return bytes(data)
+
+
+def copy_stream(source, target, total, verify, progress, sync=None):
+    """Copy exactly `total` bytes, flush, then optionally read them back."""
+    source.seek(0)
+    target.seek(0)
+    done, reported = 0, time.monotonic()
+    progress("writing", 0, total)
+    while done < total:
+        chunk = source.read(min(CHUNK, total - done))
+        if not chunk:
+            raise Failure("The image ended before its reported size")
+        write_stream(target, chunk)
+        done += len(chunk)
+        now = time.monotonic()
+        if now - reported >= PROGRESS_SECONDS or done == total:
+            progress("writing", done, total)
+            reported = now
+    target.flush()
+    if sync:
+        sync()
+    if not verify:
+        return
+    source.seek(0)
+    target.seek(0)
+    done, reported = 0, time.monotonic()
+    progress("verifying", 0, total)
+    while done < total:
+        chunk = source.read(min(CHUNK, total - done))
+        if not chunk:
+            raise Failure("The image ended before its reported size")
+        if read_exact(target, len(chunk)) != chunk:
+            raise Failure("The written image does not match the file")
+        done += len(chunk)
+        now = time.monotonic()
+        if now - reported >= PROGRESS_SECONDS or done == total:
+            progress("verifying", done, total)
+            reported = now
+
+
+def format_size(value):
+    if value >= 1024**3:
+        return f"{value / 1024**3:.1f} GB"
+    if value >= 1024**2:
+        return f"{value / 1024**2:.0f} MB"
+    return f"{value} bytes"
+
+
+def open_image(path):
+    """Resolve and pin the image before the disk is touched."""
+    try:
+        real = Path(path).resolve(strict=True)
+        # Check the kind before opening: a FIFO would block in open().
+        if not stat.S_ISREG(os.stat(real, follow_symlinks=False).st_mode):
+            raise Failure("Choose a disk image file, not a device or folder")
+        fd = os.open(real, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+    except (OSError, RuntimeError) as error:
+        raise Failure(f"Cannot open the image: {error}") from error
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode):
+        os.close(fd)
+        raise Failure("Choose a disk image file, not a device or folder")
+    if info.st_size <= 0:
+        os.close(fd)
+        raise Failure("The image is empty")
+    return fd
+
+
+def image_on_target(state, item, image_fd):
+    """True when the image lives on any filesystem of the disk being written."""
+    info = os.fstat(image_fd)
+    devno = f"{os.major(info.st_dev)}:{os.minor(info.st_dev)}"
+    return devno in connected(state[1], item["maj:min"])
+
+
+def write_image(device, expected, image, verify=False):
+    if os.geteuid() != 0:
+        raise Failure("Writing an image requires administrator authentication via pkexec")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise Failure("Invalid disk identity; list disks again")
+    image_fd = open_image(image)
+    try:
+        total = os.fstat(image_fd).st_size
+        state, item = fresh(device, expected, allow_user_mounts=True)
+        probe(state, item)
+        if total > int(item["size"]):
+            raise Failure(f"The image is {format_size(total)}, larger than the "
+                          f"{format_size(int(item['size']))} disk")
+        if image_on_target(state, item, image_fd):
+            raise Failure("The image is on the disk being written; choose "
+                          "an image on another disk")
+        topology = erase_topology(state, item)
+        sequence = int(read_text(
+            Path(f"/sys/dev/block/{item['maj:min']}") / "diskseq",
+        ).strip())
+
+        def revalidate(disk_fd):
+            current, disk = fresh(device, expected, allow_user_mounts=True)
+            check_pinned(disk_fd, disk["maj:min"], sequence)
+            if erase_topology(current, disk) != topology:
+                raise Failure("Mounted disk topology changed; list disks again")
+            return current, disk
+
+        with opened(device, item["maj:min"], locked=True) as disk_fd:
+            revalidate(disk_fd)
+            while True:
+                current, disk = revalidate(disk_fd)
+                remaining = user_mounts(current, disk)
+                if not remaining:
+                    break
+                mount = remaining[0]
+                child = current[0][mount[2]]
+                if os.path.realpath(child["name"]) != child["name"]:
+                    raise Failure("Mounted block device changed; list disks again")
+                with opened(child["name"], mount[2]) as child_fd:
+                    current, disk = revalidate(disk_fd)
+                    check_pinned(child_fd, mount[2], sequence)
+                    probe(current, disk)
+                    with opened_mount(mount):
+                        revalidate(disk_fd)
+                    revalidate(disk_fd)
+                    check_pinned(child_fd, mount[2], sequence)
+                    run([UMOUNT, "--no-canonicalize", "--internal-only", "--",
+                         mount[4]])
+            # Strict check: O_EXCL refuses a volume mounted between the last
+            # unmount and the copy.
+            state, item = fresh(device, expected)
+            check_pinned(disk_fd, item["maj:min"], sequence)
+            with opened(device, item["maj:min"], exclusive=True) as write_fd:
+                state, item = fresh(device, expected)
+                check_pinned(write_fd, item["maj:min"], sequence)
+                if os.fstat(image_fd).st_size != total:
+                    raise Failure("The image changed while it was being written")
+
+                def sync_target():
+                    # The kernel accepts the writes into its page cache
+                    # quickly; this is where a USB drive catches up.
+                    report_progress("syncing", total, total)
+                    os.fsync(write_fd)
+
+                with os.fdopen(image_fd, "rb", buffering=0, closefd=False) as source, \
+                        os.fdopen(write_fd, "r+b", buffering=0, closefd=False) as target:
+                    copy_stream(source, target, total, verify, report_progress,
+                                sync_target)
+                # Best effort: an image without a partition table has nothing
+                # to reread, and the udev trigger below still refreshes it.
+                try:
+                    fcntl.ioctl(write_fd, BLKRRPART)
+                except OSError:
+                    pass
+        report_progress("finishing", total, total)
+        try:
+            run(["/usr/bin/udevadm", "trigger", "--action=change", "--settle",
+                 f"/sys/dev/block/{item['maj:min']}"])
+        except (Failure, OSError):
+            pass  # the bytes are on the disk; a replug refreshes the desktop
+        print(json.dumps({"version": 1, "device": device, "written": True,
+                          "verified": bool(verify), "bytes": total}))
+    finally:
+        os.close(image_fd)
+
+
 def main(args=None):
+    set_parent_death_signal()
     args = sys.argv[1:] if args is None else args
     try:
         if args == ["list"]:
@@ -590,10 +792,15 @@ def main(args=None):
             initialize(*args[1:])
         elif len(args) in (3, 4) and args[0] == "erase":
             erase(*args[1:])
+        elif len(args) in (4, 5) and args[0] == "write-image":
+            if len(args) == 5 and args[4] != "verify":
+                raise Failure("The last argument must be verify")
+            write_image(args[1], args[2], args[3], len(args) == 5)
         else:
             raise Failure("Usage: zacos9-disk-helper list | list-erasable | "
                           "initialize DEVICE EXPECTED_ID [LABEL] | "
-                          "erase DEVICE EXPECTED_ID [LABEL]")
+                          "erase DEVICE EXPECTED_ID [LABEL] | "
+                          "write-image DEVICE EXPECTED_ID IMAGE [verify]")
         return 0
     except (Failure, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         print(f"zacos9-disk-helper: {error}", file=sys.stderr)

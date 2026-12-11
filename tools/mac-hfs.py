@@ -57,6 +57,33 @@ def _extents16(data, offset, count):
 	return out
 
 
+def _stream_size(stream):
+	"""The stream's size; a block device reports 0 in stat, so ask it."""
+	size = os.fstat(stream.fileno()).st_size
+	if size:
+		return size
+	position = stream.tell()
+	try:
+		end = os.lseek(stream.fileno(), 0, os.SEEK_END)
+	except OSError:
+		end = 0
+	if not end:
+		# BLKGETSIZE64, which a CD/DVD drive answers even where lseek fails.
+		try:
+			import fcntl
+			raw = fcntl.ioctl(stream.fileno(), 0x80081272, b"\0" * 8)
+			end = struct.unpack("Q", raw)[0]
+		except (OSError, ImportError, struct.error):
+			end = 0
+	stream.seek(position)
+	return end
+
+
+def stream_size(stream):
+	"""The size of an open image or block-device stream."""
+	return _stream_size(stream)
+
+
 def _safe_name(name):
 	# Classic Mac names may contain a slash; the Finder and Linux's HFS
 	# driver show it as a colon. Use the same name in the copy.
@@ -72,7 +99,7 @@ class _Volume:
 	def __init__(self, stream, base):
 		self.stream = stream
 		self.base = base
-		self.image_size = os.fstat(stream.fileno()).st_size
+		self.image_size = _stream_size(stream)
 		self.children = {}
 		self.overflows = {}
 		self._read_tree()
@@ -170,7 +197,7 @@ class HFSVolume(_Volume):
 	def __init__(self, stream, base):
 		self.stream = stream
 		self.base = base
-		self.image_size = os.fstat(stream.fileno()).st_size
+		self.image_size = _stream_size(stream)
 		self.stream.seek(base + 1024)
 		mdb = self.stream.read(162)
 		if len(mdb) != 162 or mdb[:2] != b"BD":
@@ -256,7 +283,7 @@ class HFSPlusVolume(_Volume):
 	def __init__(self, stream, base):
 		self.stream = stream
 		self.base = base
-		self.image_size = os.fstat(stream.fileno()).st_size
+		self.image_size = _stream_size(stream)
 		self.stream.seek(base + 1024)
 		header = self.stream.read(512)
 		if len(header) != 512 or header[:2] not in (b"H+", b"HX"):
@@ -365,11 +392,19 @@ def _volume_at(stream, base):
 
 
 def open_volume(path):
-	"""Return an HFS or HFS+ volume reader for `path`."""
-	try:
-		stream = open(path, "rb")
-	except OSError as error:
-		raise MacVolumeError(str(error)) from error
+	"""Return an HFS or HFS+ volume reader for `path`.
+
+	`path` may also be an open binary stream (a reader that survives bad
+	sectors, say); the caller keeps ownership of it then.
+	"""
+	owns_stream = not hasattr(path, "read")
+	if owns_stream:
+		try:
+			stream = open(path, "rb")
+		except OSError as error:
+			raise MacVolumeError(str(error)) from error
+	else:
+		stream = path
 	try:
 		stream.seek(0)
 		head = stream.read(1026)
@@ -393,7 +428,8 @@ def open_volume(path):
 			raise MacVolumeError("no HFS volume in the partition map")
 		raise MacVolumeError("not an HFS or HFS+ volume")
 	except Exception:
-		stream.close()
+		if owns_stream:
+			stream.close()
 		raise
 
 
@@ -406,11 +442,16 @@ def main():
 	parser.add_argument("--merge", action="store_true",
 		help="keep existing data files and add/repair their resource forks")
 	parser.add_argument("--list", action="store_true", help="list the volume instead of copying")
+	parser.add_argument("--list-folder", metavar="FOLDER",
+		help="with --list, list this folder instead of the volume root")
 	args = parser.parse_args()
 	try:
 		volume = open_volume(args.image)
 		if args.list:
-			for entry in sorted(volume.children.get(2, []), key=lambda item: item["name"].casefold()):
+			folder = 2
+			if args.list_folder:
+				folder = volume.find_folder(args.list_folder)
+			for entry in sorted(volume.children.get(folder, []), key=lambda item: item["name"].casefold()):
 				print(entry["name"])
 			return 0
 		if not args.destination:

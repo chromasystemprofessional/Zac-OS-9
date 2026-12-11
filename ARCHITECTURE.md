@@ -20,7 +20,7 @@ flowchart TB
         other["other programs<br/>Firefox, LibreOffice, Krita (Wayland or X11)"]
     end
     subgraph root["As root, through polkit"]
-        helpers["helpers in /usr/libexec/zacos9<br/><i>accounts/ appstore/ disks/ installer/<br/>memory/ modules/ setup/ sharing/ startupdisk/</i>"]
+        helpers["helpers in /usr/libexec/zacos9<br/><i>accounts/ appstore/ disks/ home/ installer/<br/>memory/ modules/ setup/ sharing/ startupdisk/</i>"]
     end
     subgraph system["The system's own services"]
         services["UDisks2, NetworkManager, BlueZ,<br/>accountsservice, CUPS, logind, apt"]
@@ -90,17 +90,19 @@ rather than reimplementing them.
 | Bloodhound, the search app | `shell/bloodhound/`; the Find engine in `shell/files/` (`findcriteria.cpp`, `findindex.cpp`) | [Bloodhound](docs/bloodhound.md) |
 | The Open and Save dialogs other programs get (xdg-desktop-portal) | `shell/fileportal/` | |
 | Files as the Sniffer shows them, which other programs share: items and their icons, volumes and when to mount them, the Macintosh view, aliases, the Applications database, file associations, thumbnails, desktop printers | `shell/files/` (`libzacos9-files`) | [The Macintosh view](docs/vfs.md) |
-| Removable media: CDs/DVDs, audio CDs, floppy/Zip, disk images, mounts and AutoPlay | `shell/files/` (`localvolumes`, `mediakind`, `mediaeject`, `autoplay`, `cueimage`, `floppypoll`); `shell/finder/` | [Removable media](docs/removable-media.md) |
+| Removable media: CDs/DVDs, audio CDs, floppy/Zip, disk images, mounts and AutoPlay; burning images to CD/DVD/USB | `shell/files/` (`localvolumes`, `mediakind`, `mediaeject`, `autoplay`, `cueimage`, `floppypoll`); `shell/finder/`; `shell/burner/`; `system/disks/` | [Removable media](docs/removable-media.md), [Burning](docs/burning.md) |
 | What nearly every desktop program uses: window hints to `zacos9-wm` (`platinumshell`), the alert box, drawing Platinum images in Qt (`pixels.h`), Shut Down and Restart (`power`) | `shell/common/` (`libzacos9-shell`) | |
 | A control panel | `shell/panels/`, a file each (`mouse.cpp`, `sound.cpp`…; `panelregistry.h` says how to add one) | e.g. [Bluetooth](docs/bluetooth.md), [Memory](docs/memory.md) |
 | Appearance: themes, themes editor, desktop patterns, sound sets | `shell/panels/appearance.cpp`, `shell/panels/themeeditor.cpp` | [Themes and sound sets](docs/themes.md) |
 | Software (installing programs), Software Update | `shell/store/`, `shell/update/`; `system/appstore/` | [Software](docs/appstore.md), [Updates](docs/updates.md) |
 | The installer, Disk Setup | `shell/installer/`, `shell/disksetup/`; `system/installer/` | [Installer](docs/installer.md) |
+| A person's home folder on another disk | `system/home/`; the Users panel's **Home Folder…** (`shell/panels/users.cpp`) | [Home on another disk](docs/home-disk.md) |
 | File sharing, networking with Macs and Windows | `shell/network/`, `network/afp/`; `system/sharing/` | [Networking](docs/network.md) |
 | Screen Sharing | `shell/screenshare/`, `shell/panels/screensharing.cpp` | [Screen Sharing](docs/screen-sharing.md) |
 | Classic Mac programs (SheepShaver) | `shell/classic/`, `emulation/` | [Classic](docs/classic-seamless.md) |
 | How other programs look (GTK theme, Qt style) | `share/themes/ZacOS9/`, `shell/qtstyle/` | [Other programs](docs/app-integration.md) |
 | Drawing, fonts, icons, patterns shared by everything | `lib/`; masters in `assets/` | Generated headers: `tools/` |
+| Fonts on a Mac font disc (Font Case) | `shell/fontcase/`; `tools/mac-fonts.py` | [Font Case](docs/font-case.md) |
 | Start-up: splash, GRUB, the hand-over to the desktop | `boot/` | [Boot](docs/boot.md) |
 | Logging in, the session | `session/`, `shell/greeter/` | |
 | Hardware quirks | `hardware/` | [Hardware](docs/hardware.md) |

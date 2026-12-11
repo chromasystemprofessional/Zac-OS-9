@@ -64,6 +64,17 @@ def make_snd(samples=b"\x80\x40\xc0\x80"):
     return head + header + samples
 
 
+def make_ppat():
+    """An 8x8 8-bit ppat: a black/white checkerboard colour pattern."""
+    pixmap = struct.pack(">H4HHHI", 0x8008, 0, 0, 8, 8, 0, 0, 0)
+    pixmap += struct.pack(">IIHHHHIII", 0x00480000, 0x00480000, 0, 8, 1, 8, 0, 142, 0)
+    pixels = bytes((x + y) % 2 for y in range(8) for x in range(8))
+    clut = struct.pack(">IHH", 0, 0, 1) + struct.pack(">HHHH", 0, 0, 0, 0) + \
+        struct.pack(">HHHH", 1, 0xFFFF, 0xFFFF, 0xFFFF)
+    return struct.pack(">H", 1) + struct.pack(">I", 28) + struct.pack(">I", 78) + b"\x00" * 10 + \
+        b"\x00" * 8 + b"\x00" * 4 + pixmap + pixels + clut
+
+
 def make_theme_file(directory):
     icl8 = b"\x00" * 1024
     icn = b"\xff" * 128 + b"\xff" * 128
@@ -459,6 +470,42 @@ with open(os.path.join(config4, "zacos9", "desktop.conf")) as f:
 assert re.fullmatch(r"user:[0-9a-f]{64}:image", desktop.get("pattern", "") or ""), \
     f"installing applies the theme's desktop pattern by catalog id: {desktop}"
 print("ok    raw dumps stay out of the installed assets")
+
+# 4b. A theme's ppat colour tiles are window/menu skins, not desktop art:
+# only its scen patt and mono PAT tiles install into Desktop Patterns.
+srcP = tempfile.mkdtemp()
+patP = b"\xaa" * 8
+ppatP = make_ppat()
+scenP = build_scen([(b"name", b"\x0cPattern Test"), (b"patt", ppatP)])
+forkP = build_fork([
+    (b"icl8", 1024, b"\x00" * 1024),
+    (b"ICN#", 1024, b"\xff" * 128 + b"\xff" * 128),
+    (b"clut", 200, struct.pack(">I", 0) + struct.pack(">HH", 0, 0) +
+               struct.pack(">HHHH", 0, 0, 0, 0)),
+    (b"PAT ", 100, patP),
+    (b"ppat", 1000, ppatP),
+    (b"scen", 2000, scenP),
+])
+themeP = os.path.join(srcP, "Pattern Test")
+with open(themeP, "wb") as f:
+    f.write(forkP)
+envP = dict(os.environ)
+configP = tempfile.mkdtemp()
+dataP = tempfile.mkdtemp()
+envP["XDG_CONFIG_HOME"] = configP
+envP["XDG_DATA_HOME"] = dataP
+envP["HOME"] = tempfile.mkdtemp()
+envP["QT_QPA_PLATFORM"] = "offscreen"
+r = subprocess.run([binary, "--file", themeP], env=envP,
+                   capture_output=True, text=True, timeout=120)
+assert r.returncode == 0, r.stderr
+installedP = sorted(os.listdir(os.path.join(dataP, "zacos9", "appearance", "Desktop Patterns")))
+assert len(installedP) == 2, installedP
+assert any(p.endswith("-desktop-pattern.png") for p in installedP), installedP
+assert any(p.endswith("-pattern-1.png") for p in installedP), installedP
+assert not any("colour-pattern" in p or p.endswith("-pattern-2.png") for p in installedP), \
+    installedP
+print("ok    ppat window skins stay out of Desktop Patterns")
 
 # The installer applies the desktop settings itself: theme.conf and
 # desktop.conf agree, and the background falls back to pattern.

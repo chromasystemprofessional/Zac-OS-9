@@ -13,11 +13,16 @@ read-only FUSE helper.
 - **Audio CDs** — a GIO `cdda://` volume with no native filesystem path, so
   the Finder gives it its own icon and opening it starts the disc player.
 - **Blank CDs and DVDs** — shown on the desktop; opening one explains that
-  it is blank, and Put Away ejects it. ZacOS has no burning program.
+  it is blank, and Put Away ejects it. **File ▸ Burn Image…**, **Special ▸
+  Burn Image…**, **Special ▸ Burn Disc…** and Disc Burner write an image to
+  it ([Burning](burning.md)).
 - **PC floppy drives** — a disk is mounted when inserted and the icon
   disappears when it is removed.
 - **USB floppy and Iomega Zip/Jaz drives** — polled as SCSI media; their
-  partitions are mounted and unmounted as one cartridge.
+  partitions are mounted and unmounted as one cartridge. A Mac cartridge
+  whose Apple partition map names an `Apple_HFS` partition is mounted
+  read-only by the Mac disk helper even when UDisks cannot probe the HFS
+  boot blocks; the helper reads the volume header directly.
 - **Disk images** — read-only loop devices, described below.
 - **USB sticks, SD cards and extra drives** — the existing UDisks/GIO path,
   with a USB badge.
@@ -63,6 +68,12 @@ video DVD plays in VLC. The content-type guess is asynchronous, and only
 physical optical media are considered. VLC's NoDisplay entries are preferred;
 the configured default, other handlers, and finally a prompt to install VLC
 are fallbacks. Programs on a disc are never started.
+
+A disc or mounted image that looks like a font collection instead asks
+whether to open **Font Case** ([Font Case](font-case.md)): a mounted data
+disc is checked for font files, and an unmounted Mac disc by its HFS volume
+label (its suitcases have no data fork to count). The prompt is under the
+same Media setting, once per insertion.
 
 `share/xdg/zacos9-mimeapps.list` sets the disc defaults. `vlc` is installed
 on the ISO and recommended by the `zacos9` package. Commercial movie DVDs
@@ -116,9 +127,11 @@ cartridge.
 - MFS 400K/800K Mac floppy images are not supported.
 - APFS, HFS and other Mac images remain the Mac helper's read-only scope;
   encrypted images and FileVault are not unlocked.
-- Blu-ray/AACS is out of scope.
-- The PC/USB floppy and Zip polling and real optical AutoPlay still need
-  hardware validation.
+- Disc Burner writes ISO/UDF and CUE/BIN images to optical media and raw
+  ISO/IMG images to USB; Mac images, audio CD and DVD-Video authoring, and
+  Blu-ray are not supported ([Burning](burning.md)).
+- The PC/USB floppy and Zip polling, real optical AutoPlay, and real optical
+  and USB writing still need hardware validation.
 
 ## Code and tests
 
@@ -126,12 +139,15 @@ cartridge.
 |---|---|
 | Volume list, mounting, opening, polling, eject | `shell/files/localvolumes.cpp` |
 | Media classification | `shell/files/mediakind.cpp` |
-| AutoPlay | `shell/files/autoplay.cpp` |
+| AutoPlay | `shell/files/autoplay.cpp`, `shell/files/fontdisc.cpp` |
 | Eject decision table | `shell/files/mediaeject.cpp` |
 | CUE/BIN parsing | `shell/files/cueimage.cpp` |
 | Floppy and SCSI media polling | `shell/files/floppypoll.cpp` |
 | Desktop icons and opening | `shell/finder/desktop.cpp`, `shell/finder/finder.cpp` |
 | Image recognition | `shell/files/items.cpp` |
+| Disc Burner | `shell/burner/` ([Burning](burning.md)) |
+| USB image writing | `system/disks/zacos9-disk-helper` (`write-image`) |
 
 Tests: `media-kind`, `media-eject`, `media-autoplay`, `local-volume-hotplug`,
-`finder-vfs`, and `finder-desktop`.
+`finder-vfs`, `finder-desktop`, `burner-command`, `burner-window`, and
+`disk-helper`.

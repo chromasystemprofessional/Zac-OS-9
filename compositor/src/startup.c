@@ -1,12 +1,12 @@
 /*
- * The startup screen, as the Macintosh of 1984 started up: first Happy Zac
- * on white (the boot before it is all white too, see iso/kernel-params and
- * boot/plymouth, and GRUB shows Happy Zac in the same place before either),
- * then, while the menu bar and the Finder start, the "Welcome to
- * Zacintosh." box with the ZacOS logo over the desktop pattern
- * (lib/welcome.c), with the extensions' icons along the bottom of the
- * screen, as Mac OS 9 showed while it loaded. It lifts once both shell
- * components have put up their surfaces (or after STARTUP_MAX_MS).
+ * The startup screen, as Mac OS 9 started up: first Happy Zac on white (the
+ * boot before it is all white too, see iso/kernel-params and boot/plymouth,
+ * and GRUB shows Happy Zac in the same place before either), then, while the
+ * menu bar and the Finder start, the Mac OS 9-style startup panel - the dog,
+ * "Zac OS 9", "Starting up..." and a progress bar over the desktop pattern
+ * (lib/welcome.c) - with the extensions' icons along the bottom of the
+ * screen. It lifts once both shell components have put up their surfaces
+ * (or after STARTUP_MAX_MS).
  *
  * At boot the splash has shown all this already: boot/zacos9-parade adds
  * each extension's icon as its kernel module loads, both to the splash and
@@ -38,13 +38,13 @@
 #include "widgets.h"
 
 #define TICK_MS 40
-#define LOGO_MS 500 /* Happy Zac on white, before the Welcome box */
+#define LOGO_MS 500 /* Happy Zac on white, before the startup panel */
 #define MAX_PARADE 64
 #define HANDOFF_FRESH_S 60 /* a handoff record older than this is a past boot's */
-#define WELCOME_MIN_MS 1500 /* the Welcome box shows at least this long */
+#define WELCOME_MIN_MS 1500 /* the startup panel shows at least this long */
 #define HANDOFF_MIN_MS 500   /* ... or this, when the splash showed it already */
-#define STARTUP_MAX_MS 6000 /* from the Welcome box */
-#define FILL_MS 2500 /* time to reach 90% of the march-in while waiting */
+#define STARTUP_MAX_MS 6000 /* from the startup panel */
+#define FILL_MS 2500 /* time for the startup bar to reach 90% while waiting */
 #define FINISH_MS 300 /* from "ready" to the last icon */
 #define HOLD_MS 250   /* the finished screen stays up this long */
 static struct {
@@ -60,7 +60,7 @@ static struct {
 	int n_parade;
 	off_t parade_size;
 	int pattern;
-	struct plat_text *title;
+	struct plat_text *status;
 } st;
 
 static long now_ms(void) {
@@ -155,9 +155,11 @@ static bool handed_off(void) {
 	return ok && at >= 0 && now - at >= 0 && now - at < HANDOFF_FRESH_S;
 }
 
-/* How far the extensions have marched in, from 0 to 1. */
+/* How far the startup bar has filled, from 0 to 1. */
 static double progress(long t) {
-	double p = (double)(t - st.welcome_ms) / FILL_MS * 0.9;
+	/* The splash leaves its bar 90% full; carry on from there rather than
+	 * starting the compositor's copy again at zero. */
+	double p = st.handoff ? 0.9 : (double)(t - st.welcome_ms) / FILL_MS * 0.9;
 	if (p > 0.9) {
 		p = 0.9;
 	}
@@ -182,8 +184,10 @@ static void draw(struct wlr_scene_buffer *buffer, int w, int h, double fraction)
 	struct pl_canvas c = { .px = buf->data, .stride = w, .width = w, .height = h };
 	pl_pattern_fill(&c, st.pattern, 0, 0, w - 1, h - 1);
 	int bx, by;
-	pl_welcome_box_origin(w, h, &bx, &by);
-	pl_welcome_box_paint(&c, bx, by, pl_welcome_scale(w, h), st.title);
+	const int s = pl_welcome_scale(w, h);
+	pl_startup_box_origin(w, h, &bx, &by);
+	pl_startup_box_paint(&c, bx, by, s, st.status);
+	pl_startup_bar_paint(&c, bx, by, s, fraction);
 
 	/* Live from the boot's record, or one more at each step of the march. */
 	int shown = st.n_parade;
@@ -193,7 +197,7 @@ static void draw(struct wlr_scene_buffer *buffer, int w, int h, double fraction)
 			shown = st.n_parade;
 		}
 	}
-	pl_parade_paint(&c, w, h, st.parade, shown);
+	pl_parade_paint(&c, w, h, s, st.parade, shown);
 
 	wlr_scene_buffer_set_buffer(buffer, &buf->base);
 	wlr_buffer_drop(&buf->base);
@@ -205,7 +209,7 @@ static void finish(void) {
 	wl_list_for_each(output, &st.server->outputs, link) {
 		startup_output_destroy(output);
 	}
-	text_destroy(st.title);
+	text_destroy(st.status);
 	st.active = false;
 }
 
@@ -289,7 +293,7 @@ void startup_begin(struct plat_server *server) {
 		read_loaded_modules();
 	}
 	st.pattern = chosen_pattern();
-	st.title = text_render_font(PL_WELCOME_TITLE, 1000, PL_FONT_SYSTEM);
+	st.status = text_render_font(PL_STARTUP_STATUS, 1000, PL_FONT_SYSTEM);
 	st.timer = wl_event_loop_add_timer(wl_display_get_event_loop(server->display), tick, NULL);
 	wl_event_source_timer_update(st.timer, 1);
 }

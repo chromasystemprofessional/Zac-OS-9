@@ -14,6 +14,9 @@
 #include "items.h"
 #include "labeleditor.h"
 
+#include <vector>
+
+struct LocalVolume;
 class QInputMethodEvent;
 
 /*
@@ -107,6 +110,8 @@ private:
 	void buildUnixDisk();
 	std::vector<Item *> fixedItems() const;
 	bool isFixed(const Item *item) const;
+	/* A local or network volume is selected: a drop on the Trash ejects it. */
+	bool selectedVolume() const;
 	int m_vfsToken = 0;
 
 	/* Volumes mounted from the Network Browser: polled (nothing watches
@@ -121,6 +126,9 @@ private:
 	 * discs, SD cards). Updated via GVolumeMonitor signals. */
 	std::vector<std::unique_ptr<Item>> m_localVolumes;
 	void refreshLocalVolumes();
+	/* Optical discs and mounted images checked for a font collection. */
+	QSet<QString> m_fontDiscs;
+	void checkFontDiscs(const std::vector<LocalVolume> &found);
 
 	std::vector<std::unique_ptr<Item>> m_files; /* ~/Desktop */
 	QFileSystemWatcher m_watcher;

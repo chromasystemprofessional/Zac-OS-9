@@ -68,16 +68,27 @@ usr/share/plymouth/themes/zacos9/happy-zac-3x.png
 usr/share/plymouth/themes/zacos9/happy-zac-4x.png
 usr/share/plymouth/themes/zacos9/happy-zac-5x.png
 usr/share/plymouth/themes/zacos9/happy-zac-6x.png
-usr/share/plymouth/themes/zacos9/parade.png
+usr/share/plymouth/themes/zacos9/parade-1x.png
+usr/share/plymouth/themes/zacos9/parade-2x.png
+usr/share/plymouth/themes/zacos9/parade-3x.png
+usr/share/plymouth/themes/zacos9/parade-4x.png
+usr/share/plymouth/themes/zacos9/parade-5x.png
+usr/share/plymouth/themes/zacos9/parade-6x.png
 usr/share/plymouth/themes/zacos9/pattern.png
 usr/share/plymouth/themes/zacos9/progress-box.png
 usr/share/plymouth/themes/zacos9/progress-fill.png
-usr/share/plymouth/themes/zacos9/welcome-1x.png
-usr/share/plymouth/themes/zacos9/welcome-2x.png
-usr/share/plymouth/themes/zacos9/welcome-3x.png
-usr/share/plymouth/themes/zacos9/welcome-4x.png
-usr/share/plymouth/themes/zacos9/welcome-5x.png
-usr/share/plymouth/themes/zacos9/welcome-6x.png
+usr/share/plymouth/themes/zacos9/startup-1x.png
+usr/share/plymouth/themes/zacos9/startup-2x.png
+usr/share/plymouth/themes/zacos9/startup-3x.png
+usr/share/plymouth/themes/zacos9/startup-4x.png
+usr/share/plymouth/themes/zacos9/startup-5x.png
+usr/share/plymouth/themes/zacos9/startup-6x.png
+usr/share/plymouth/themes/zacos9/startup-fill-1x.png
+usr/share/plymouth/themes/zacos9/startup-fill-2x.png
+usr/share/plymouth/themes/zacos9/startup-fill-3x.png
+usr/share/plymouth/themes/zacos9/startup-fill-4x.png
+usr/share/plymouth/themes/zacos9/startup-fill-5x.png
+usr/share/plymouth/themes/zacos9/startup-fill-6x.png
 usr/share/plymouth/themes/zacos9/zacos9.plymouth
 usr/share/plymouth/themes/zacos9/zacos9.script
 usr/share/polkit-1/actions/org.zacos9.appstore.policy
@@ -140,8 +151,7 @@ The groups are:
   appstyle, update timer, What's New, polkit, desktop entries.
 
 `usr/share/zacos9/boot` does **not** move. The compositor uses it for the
-startup Welcome screen; only Plymouth's `usr/share/plymouth/themes/zacos9`
-moves.
+startup panel; only Plymouth's `usr/share/plymouth/themes/zacos9` moves.
 
 ## The greeter package
 

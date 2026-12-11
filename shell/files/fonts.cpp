@@ -251,19 +251,26 @@ std::vector<FontFace> fontInspect(const QString &file, QString *error) {
 }
 
 bool fontCanInstall(const QString &file, QString *error) {
-	if (!QStringList{ "ttf", "otf", "ttc", "otc" }.contains(QFileInfo(file).suffix().toLower())) {
+	const QString suffix = QFileInfo(file).suffix().toLower();
+	if (!QStringList{ "ttf", "otf", "ttc", "otc", "pfb", "pfa" }.contains(suffix)) {
 		if (error) {
 			*error = "Only TrueType/OpenType font files and collections (.ttf, .otf, .ttc, .otc) "
-				"can be installed: " + file;
+				"and PostScript Type 1 fonts (.pfb, .pfa) can be installed: " + file;
 		}
 		return false;
 	}
 	QFile source(file);
-	const QByteArray signature = source.open(QIODevice::ReadOnly) ? source.read(4) : QByteArray();
-	if (signature != QByteArray::fromHex("00010000") && signature != "OTTO" &&
-			signature != "ttcf" && signature != "true") {
+	const QByteArray signature = source.open(QIODevice::ReadOnly) ? source.read(16) : QByteArray();
+	const bool sfnt = signature.startsWith(QByteArray::fromHex("00010000")) ||
+		signature.startsWith("OTTO") || signature.startsWith("ttcf") || signature.startsWith("true");
+	/* A Mac disc's Type 1 font rebuilt by tools/mac-fonts.py is a PFB;
+	 * a loose PostScript font can also be a PFA. */
+	const bool pfb = signature.startsWith(QByteArray("\x80\x01", 2));
+	const bool pfa = signature.startsWith("%!PS-AdobeFont") ||
+		signature.startsWith("%!PS-Resource-Font");
+	if (!sfnt && !pfb && !pfa) {
 		if (error) {
-			*error = "The file does not contain a TrueType/OpenType font: " + file;
+			*error = "The file does not contain a TrueType/OpenType or PostScript Type 1 font: " + file;
 		}
 		return false;
 	}

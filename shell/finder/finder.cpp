@@ -303,11 +303,20 @@ QString Finder::stateLine() {
 		[](const Item *i) { return !isSpecial(i); });
 	/* Edit > Paste: the Clipboard holds files that are still there. */
 	const bool clipboard = clipboardHasFiles();
-	return QStringLiteral("state selection=%1 window=%2 trash=%3 view=%4 label=%5 erase=%6 network=%7 unmount=%8 sort=%9 columns=%10 custom=%11 popup=%12 popups=%13 documents=%14 clipboard=%15 cuttable=%16")
+	/* File > Burn Image… and Special > Burn Disc…: one file the burner
+	 * recognizes, or one blank optical volume. */
+	const bool burnImage = items.size() == 1 && !items[0]->isLocalVolume &&
+		!items[0]->isVirtual && QFileInfo(items[0]->path).isFile() &&
+		(isOpticalImage(items[0]->path) ||
+		 (isDiskImage(items[0]->path) && !isMacDiskImage(items[0]->path)));
+	const bool burnDisc = items.size() == 1 && items[0]->isLocalVolume &&
+		items[0]->mediaKind == MediaKind::OpticalBlank;
+	return QStringLiteral("state selection=%1 window=%2 trash=%3 view=%4 label=%5 erase=%6 network=%7 unmount=%8 sort=%9 columns=%10 custom=%11 popup=%12 popups=%13 documents=%14 clipboard=%15 cuttable=%16 burn_image=%17 burn_disc=%18")
 		.arg(selection).arg(window ? 1 : 0).arg(full ? 1 : 0).arg(list).arg(label).arg(erase ? 1 : 0)
 		.arg(network ? 1 : 0).arg(unmount ? 1 : 0).arg(sort).arg(columns).arg(custom ? 1 : 0)
 		.arg(popup ? 1 : 0).arg(platinumHasPopupWindows() ? 1 : 0).arg(documents ? 1 : 0)
-		.arg(clipboard ? 1 : 0).arg(cuttable ? 1 : 0);
+		.arg(clipboard ? 1 : 0).arg(cuttable ? 1 : 0).arg(burnImage ? 1 : 0)
+		.arg(burnDisc ? 1 : 0);
 }
 
 void Finder::notifyState() {
@@ -431,6 +440,27 @@ void Finder::command(const QString &name) {
 		clearSelection();
 	} else if (name == "empty-trash" || name == "empty-trash-option") {
 		emptyTrash(name == "empty-trash-option");
+	} else if (name == "burn-image" || name == "burn-disc") {
+		const auto items = front() ? front()->selectedItems() : std::vector<Item *>{};
+		QStringList arguments;
+		if (name == "burn-disc") {
+			if (items.size() != 1 || !items[0]->isLocalVolume ||
+					items[0]->mediaKind != MediaKind::OpticalBlank ||
+					items[0]->volumeDevice.isEmpty()) {
+				Alert::ask(tr9("Select one blank disc to burn."), "OK", QString());
+				return;
+			}
+			arguments = { "--device", items[0]->volumeDevice };
+		} else {
+			if (items.size() != 1 || items[0]->isLocalVolume || !QFileInfo(items[0]->path).isFile()) {
+				Alert::ask(tr9("Select one disk image to burn."), "OK", QString());
+				return;
+			}
+			arguments = { "--image", items[0]->path };
+		}
+		if (!platinumStartApplication(siblingProgram("zacos9-burner"), arguments)) {
+			Alert::ask(tr9("Disc Burner couldn’t be opened."), "OK", QString());
+		}
 	} else if (name == "erase-disk") {
 		const auto items = front() ? front()->selectedItems() : std::vector<Item *>{};
 		if (items.size() != 1 || !items[0]->isLocalVolume) {

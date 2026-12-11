@@ -78,6 +78,7 @@ private:
 	std::vector<uint32_t> m_highlightColors;
 	/* Themes gallery: first visible card and horizontal scroll bar. */
 	int m_themeFirst = 0;
+	int m_themeWheelRemainder = 0; /* smooth-scrolling deltas not yet a card */
 	pl_scrollbar m_themeBar{};
 	QRect m_galleryRect;
 	QRect m_galleryBarRect;
