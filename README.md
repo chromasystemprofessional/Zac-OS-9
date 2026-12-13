@@ -51,6 +51,10 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.69 fixes editing themes with large font sets:** a saved theme whose
+  imported bundle lists many fonts opens and saves in the Theme Editor again,
+  and Software's Extras calls the browser **Netzac Navigator**. See
+  [Themes and sound sets](docs/themes.md).
 - **1.18.68 adds Font Case and Home on another disk:** Font Case reads the
   fonts on a Mac OS 9 font disc, previews them, and installs the faces you
   choose into your Fonts folder. The Users panel's **Home Folder…** moves a
