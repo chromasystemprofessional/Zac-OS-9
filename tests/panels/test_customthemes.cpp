@@ -493,6 +493,38 @@ int main(int argc, char **argv) {
 	assert(aquaRestored >= 0 && applyAppearanceTheme(aquaRestored, &error));
 	/* ---- the Theme Editor's user themes ---- */
 	QString editorError;
+	/* An imported bundle names every font family it carries on one
+	 * theme.conf line. A big theme's list runs past the 400-character
+	 * limit for the editor's other settings; editing it must still save. */
+	QStringList manyFamilies;
+	for (int i = 1; i <= 40; ++i) {
+		manyFamilies << QString("Imported Theme Font Family Number %1").arg(i);
+	}
+	{
+		QFile conf(bundle + "/theme.conf");
+		assert(conf.open(QIODevice::ReadOnly));
+		const QByteArray text = conf.readAll();
+		conf.close();
+		write(bundle + "/theme.conf",
+			text + "font-families=" + manyFamilies.join(',').toUtf8() + "\n");
+	}
+	{
+		ThemeDraft fonts;
+		assert(themeDraftFromPreset(findThemeIndex("Aqua"), &fonts, &editorError));
+		assert(fonts.chrome.value("font-families") == manyFamilies.join(','));
+		fonts.name = "Many Fonts";
+		assert(themeDraftSave(&fonts, findThemeIndex("Aqua"), &editorError));
+		const QString fontsConf = root.path() +
+			"/config/zacos9/themes/Many Fonts/theme.conf";
+		QFile conf(fontsConf);
+		assert(conf.open(QIODevice::ReadOnly));
+		assert(QString::fromUtf8(conf.readAll()).contains(
+			"font-families=" + manyFamilies.join(',')));
+	}
+	assert(waitFor([] { return findThemeIndex("Many Fonts") >= 0; }));
+	const int manyFonts = findThemeIndex("Many Fonts");
+	assert(manyFonts >= 0 && themeDraftDelete(manyFonts, &editorError));
+	assert(waitFor([] { return findThemeIndex("Many Fonts") < 0; }));
 	ThemeDraft darkDraft;
 	darkDraft.name = "Dark Test";
 		darkDraft.settings = {
