@@ -21,7 +21,7 @@ zacos9 (1.18.71) trixie; urgency=medium
     list view reveal the complete name while the pointer rests on them; a
     name that isn't shortened shows no tooltip.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 14:19:26 -0500
 
 zacos9 (1.18.70) trixie; urgency=medium
 
@@ -32,7 +32,7 @@ zacos9 (1.18.70) trixie; urgency=medium
     instead of a tiled menu-bar pattern, and gradient push buttons render
     from the theme's own frame art.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 11:53:40 -0500
 
 zacos9 (1.18.69) trixie; urgency=medium
 
@@ -42,7 +42,7 @@ zacos9 (1.18.69) trixie; urgency=medium
     ordinary setting, and saves the theme. Software's Extras now calls the
     browser Netzac Navigator.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 12 Dec 2026 23:02:17 -0500
 
 zacos9 (1.18.68) trixie; urgency=medium
 
@@ -59,7 +59,7 @@ zacos9 (1.18.68) trixie; urgency=medium
     mouse starts renaming. The Photoshop 6 workspace gains the missing
     Photoshop tool shortcuts.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 11 Dec 2026 10:47:31 -0500
 
 zacos9 (1.18.67) trixie; urgency=medium
 
@@ -69,7 +69,7 @@ zacos9 (1.18.67) trixie; urgency=medium
     (issue #349). Re-import a theme built by an older ZacOS 9 to repair its
     stored views font.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 11 Dec 2026 01:18:06 -0500
 
 zacos9 (1.18.66) trixie; urgency=medium
 
@@ -79,7 +79,7 @@ zacos9 (1.18.66) trixie; urgency=medium
     or Special menu, or open Applications > Utilities > Disc Burner. A real
     DVD burn has been checked.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 10 Dec 2026 01:27:34 -0500
 
 zacos9 (1.18.65) trixie; urgency=medium
 
@@ -89,7 +89,7 @@ zacos9 (1.18.65) trixie; urgency=medium
   combined .ttc. The desktop shows the background through an open disk's
   icon as Mac OS 9 did, instead of fading it.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 09 Dec 2026 17:51:12 -0500
 
 zacos9 (1.18.64) trixie; urgency=medium
 
@@ -97,7 +97,7 @@ zacos9 (1.18.64) trixie; urgency=medium
   session fontconfig had hidden; emoji no longer appear as missing or
   monochrome glyphs, and Latin text keeps its chosen face.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 09 Dec 2026 12:17:12 -0500
 
 zacos9 (1.18.63) trixie; urgency=medium
 
@@ -107,7 +107,7 @@ zacos9 (1.18.63) trixie; urgency=medium
   Apple Platinum again after setting a complete System Folder. Batch
   builds print the same warning.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 08 Dec 2026 23:24:09 -0500
 
 zacos9 (1.18.62) trixie; urgency=medium
 
@@ -118,7 +118,7 @@ zacos9 (1.18.62) trixie; urgency=medium
   Apple Platinum in Appearance once after updating to rebuild an installed
   theme.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 08 Dec 2026 22:25:55 -0500
 
 zacos9 (1.18.61) trixie; urgency=medium
 
@@ -128,7 +128,7 @@ zacos9 (1.18.61) trixie; urgency=medium
   theme gallery keeps its cached previews while themes rebuild and no
   longer scrolls back to the current theme while you browse.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 08 Dec 2026 21:19:48 -0500
 
 zacos9 (1.18.60) trixie; urgency=medium
 
@@ -140,7 +140,7 @@ zacos9 (1.18.60) trixie; urgency=medium
     drive icon, and no longer aborts without Pillow. About This Computer
     and Thanks and Credits now credit Lucas Guimarães (G3Pix) for Netzac.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 08 Dec 2026 17:00:05 -0500
 
 zacos9 (1.18.59) trixie; urgency=medium
 
@@ -152,7 +152,7 @@ zacos9 (1.18.59) trixie; urgency=medium
     release also includes the latest HyperCard 2.4 workspace and ZacCard
     0.4.1.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 08 Dec 2026 15:22:12 -0500
 
 zacos9 (1.18.58) trixie; urgency=medium
 
@@ -162,7 +162,7 @@ zacos9 (1.18.58) trixie; urgency=medium
     FileChooser portal and returns the chosen path. Other GTK 3 programs
     can opt in with ZACOS9_GTK_PORTAL=1.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 18:06:58 -0500
 
 zacos9 (1.18.57) trixie; urgency=medium
 
@@ -171,7 +171,7 @@ zacos9 (1.18.57) trixie; urgency=medium
     FileChooser portal and returns the chosen path. Other GTK 3 programs
     can opt in with ZACOS9_GTK_PORTAL=1.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 17:03:42 -0500
 
 zacos9 (1.18.56) trixie; urgency=medium
 
@@ -181,7 +181,7 @@ zacos9 (1.18.56) trixie; urgency=medium
     HyperCard uses the Player's icons and opens stacks without a document
     page.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 16:30:22 -0500
 
 zacos9 (1.18.55) trixie; urgency=medium
 
@@ -193,7 +193,7 @@ zacos9 (1.18.55) trixie; urgency=medium
     notch. The startup screen's chosen desktop pattern is now covered by a
     regression test.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 14:50:06 -0500
 
 zacos9 (1.18.54) trixie; urgency=medium
 
@@ -201,7 +201,7 @@ zacos9 (1.18.54) trixie; urgency=medium
     folder: the startup check looks only at ROM- and disk-sized files
     instead of every file, and the Finder allows 30 seconds for it.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 03:11:28 -0500
 
 zacos9 (1.18.53) trixie; urgency=medium
 
@@ -209,7 +209,7 @@ zacos9 (1.18.53) trixie; urgency=medium
     ZacOS dog, "Zac OS 9", "Starting up..." and a progress bar over the
     desktop pattern, with the extension icons along the bottom.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 01:25:29 -0500
 
 zacos9 (1.18.52) trixie; urgency=medium
 
@@ -225,7 +225,7 @@ zacos9 (1.18.52) trixie; urgency=medium
     panel: the ZacOS dog, "Zac OS 9", "Starting up..." and a progress bar
     in a grey panel over the desktop pattern.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 00:30:00 -0500
 
 zacos9 (1.18.51) trixie; urgency=medium
 
@@ -241,7 +241,7 @@ zacos9 (1.18.51) trixie; urgency=medium
     Platinum look from the user's own System Folder: Silver Coat's chrome,
     the Pewter desktop, and their own Apple menu icon, icons and sounds.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 07 Dec 2026 00:15:00 -0500
 
 zacos9 (1.18.50) trixie; urgency=medium
 
@@ -253,7 +253,7 @@ zacos9 (1.18.50) trixie; urgency=medium
   * The GitHub release returns to the split package layout after the 1.18.49
     transition monolith.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 21:35:00 -0500
 
 zacos9 (1.18.49) trixie; urgency=medium
 
@@ -262,7 +262,7 @@ zacos9 (1.18.49) trixie; urgency=medium
     Updates can install it where the split packages fail with "[no choices]".
     No other changes; the next release returns to the split layout.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 15:30:00 -0500
 
 zacos9 (1.18.48) trixie; urgency=medium
 
@@ -271,7 +271,7 @@ zacos9 (1.18.48) trixie; urgency=medium
     the Home, Help, Tour and stack folders into ZacCard and puts a
     HyperCard 2.4 Workspace in Applications. No Apple software is included.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 14:22:27 -0500
 
 zacos9 (1.18.47) trixie; urgency=medium
 
@@ -282,7 +282,7 @@ zacos9 (1.18.47) trixie; urgency=medium
     WhiteGate's firewall (with ad and tracker blocking) or ClamAV's virus
     check, each installed only when it is turned on.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 11:29:35 -0500
 
 zacos9 (1.18.46) trixie; urgency=medium
 
@@ -301,7 +301,7 @@ zacos9 (1.18.46) trixie; urgency=medium
     release's split packages for computers whose updater is older than
     1.18.30.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 06 Dec 2026 00:46:18 -0500
 
 zacos9 (1.18.45) trixie; urgency=medium
 
@@ -322,7 +322,7 @@ zacos9 (1.18.44) trixie; urgency=medium
     dialog stay out of LXQt and IceWM sessions. Old Dog comes to the front
     when it starts instead of hiding behind the Classic Windows controller.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 01 Dec 2026 10:09:43 -0500
 
 zacos9 (1.18.43) trixie; urgency=medium
 
@@ -333,7 +333,7 @@ zacos9 (1.18.43) trixie; urgency=medium
     keeps apostrophes and other shell characters as text, handles every
     English locale as UTF-8, and applies the chosen rate.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 01 Dec 2026 05:25:51 -0500
 
 zacos9 (1.18.42) trixie; urgency=medium
 
@@ -345,7 +345,7 @@ zacos9 (1.18.42) trixie; urgency=medium
     release's split packages for computers whose updater is older than
     1.18.30.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 20:51:05 -0500
 
 zacos9 (1.18.41) trixie; urgency=medium
 
@@ -356,7 +356,7 @@ zacos9 (1.18.41) trixie; urgency=medium
     "Permission denied". An unwritable PREFIX now falls back to ~/.local as
     well.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 17:06:32 -0500
 
 zacos9 (1.18.40) trixie; urgency=medium
 
@@ -373,7 +373,7 @@ zacos9 (1.18.40) trixie; urgency=medium
     replace split packages at the same version, so a repository install can
     convert cleanly.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 15:46:24 -0500
 
 zacos9 (1.18.39) trixie; urgency=medium
 
@@ -381,7 +381,7 @@ zacos9 (1.18.39) trixie; urgency=medium
     atomic commits cannot leave nouveau's display worker spinning and use
     a third of the CPU (issue #234). The login window gets the same fix.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 17:52:00 -0500
 
 zacos9 (1.18.38) trixie; urgency=medium
 
@@ -391,7 +391,7 @@ zacos9 (1.18.38) trixie; urgency=medium
     missing and keeps the offer until the user's own AI9 artwork is in the
     profile.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 30 Nov 2026 17:17:00 -0500
 
 zacos9 (1.18.37) trixie; urgency=medium
 
@@ -405,7 +405,7 @@ zacos9 (1.18.37) trixie; urgency=medium
     sandbox; Old Dog starts again instead of stopping before the Mac boots.
     Basilisk II keeps the sandbox (issue #232).
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 29 Nov 2026 18:35:24 -0500
 
 zacos9 (1.18.36) trixie; urgency=medium
 
@@ -419,7 +419,7 @@ zacos9 (1.18.36) trixie; urgency=medium
     reproducible, and adds the emulator package and its source plus signed
     SBOM checksums to the release assets.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 29 Nov 2026 08:59:41 -0500
 
 zacos9 (1.18.35) trixie; urgency=medium
 
@@ -433,7 +433,7 @@ zacos9 (1.18.35) trixie; urgency=medium
     release's split packages for computers whose updater is older than
     1.18.30.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 26 Nov 2026 12:37:48 -0500
 
 zacos9 (1.18.34) trixie; urgency=medium
 
@@ -444,7 +444,7 @@ zacos9 (1.18.34) trixie; urgency=medium
     release's split packages for computers whose updater is older than
     1.18.30.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 23 Nov 2026 17:25:27 -0500
 
 zacos9 (1.18.33) trixie; urgency=medium
 
@@ -456,7 +456,7 @@ zacos9 (1.18.33) trixie; urgency=medium
   * The GitHub release is another monolith built from this release's split
     packages for computers that skipped 1.18.31 or 1.18.32.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 23 Nov 2026 14:30:00 -0500
 
 zacos9 (1.18.32) trixie; urgency=medium
 
@@ -468,7 +468,7 @@ zacos9 (1.18.32) trixie; urgency=medium
     The signed repository carries the split packages. A later release returns
     to the split layout.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 23 Nov 2026 09:00:00 -0500
 
 zacos9 (1.18.31) trixie; urgency=medium
 
@@ -477,7 +477,7 @@ zacos9 (1.18.31) trixie; urgency=medium
     zacos9_1.18.31_amd64.deb is a one-release monolith built from the 1.18.30
     packages; the source tree stays split, and 1.18.32 returns to it.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 22 Nov 2026 22:17:11 -0500
 
 zacos9 (1.18.30) trixie; urgency=medium
 
@@ -487,7 +487,7 @@ zacos9 (1.18.30) trixie; urgency=medium
     published, without waiting for the signed repository, which fixes the
     "[no choices]" dependency error after the 1.18.28 package split.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 22 Nov 2026 18:47:00 -0500
 
 zacos9 (1.18.29) trixie; urgency=medium
 
@@ -497,7 +497,7 @@ zacos9 (1.18.29) trixie; urgency=medium
     Old Dog and the rest—instead of only About This Computer. It is off
     by default because the full menu is a way out of the panel.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 22 Nov 2026 17:35:09 -0500
 
 zacos9 (1.18.28) trixie; urgency=medium
 
@@ -510,7 +510,7 @@ zacos9 (1.18.28) trixie; urgency=medium
     Update Front Desk in Software > Extras (0.1.4 or later) for the
     panel's original click sounds.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 22 Nov 2026 15:45:00 -0500
 
 zacos9 (1.18.27) trixie; urgency=medium
 
@@ -521,7 +521,7 @@ zacos9 (1.18.27) trixie; urgency=medium
     its own: it fetches the pinned source and patch, builds into
     ~/.local/libexec/zacos9, and Old Dog finds it (issue #195).
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 21 Nov 2026 14:16:02 -0500
 
 zacos9 (1.18.26) trixie; urgency=medium
 
@@ -531,7 +531,7 @@ zacos9 (1.18.26) trixie; urgency=medium
     helpers. Update Front Desk in Software > Extras (0.1.3 or later) for
     the same list in Front Desk Setup and the panel.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 19 Nov 2026 22:35:52 -0500
 
 zacos9 (1.18.25) trixie; urgency=medium
 
@@ -546,7 +546,7 @@ zacos9 (1.18.25) trixie; urgency=medium
     panels, installers and system programs. Choosing programs still works
     when the old list cannot be read.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 19 Nov 2026 20:22:33 -0500
 
 zacos9 (1.18.24) trixie; urgency=medium
 
@@ -554,7 +554,7 @@ zacos9 (1.18.24) trixie; urgency=medium
     with no time limit, so typing the password slowly no longer stops it
     mounting at login.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 19 Nov 2026 12:52:11 -0500
 
 zacos9 (1.18.23) trixie; urgency=medium
 
@@ -562,7 +562,7 @@ zacos9 (1.18.23) trixie; urgency=medium
     Sounds as well. Re-import a theme imported before this version to
     remove the duplicate alerts (issue #190).
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 19 Nov 2026 12:15:16 -0500
 
 zacos9 (1.18.22) trixie; urgency=medium
 
@@ -572,7 +572,7 @@ zacos9 (1.18.22) trixie; urgency=medium
     when the last program closes. Update Front Desk in Software > Extras
     (0.1.1 or later) for the panel side.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 18 Nov 2026 23:00:59 -0500
 
 zacos9 (1.18.21) trixie; urgency=medium
 
@@ -580,7 +580,7 @@ zacos9 (1.18.21) trixie; urgency=medium
     press Return, to edit it just as in icon view and on the desktop (issue
     #187).
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 18 Nov 2026 21:55:54 -0500
 
 zacos9 (1.18.20) trixie; urgency=medium
 
@@ -589,7 +589,7 @@ zacos9 (1.18.20) trixie; urgency=medium
     readable white text. The Theme Editor's Dark Palette and Qt
     applications follow it.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 18 Nov 2026 17:51:53 -0500
 
 zacos9 (1.18.19) trixie; urgency=medium
 
@@ -599,7 +599,7 @@ zacos9 (1.18.19) trixie; urgency=medium
     Finder access, and the login window wears the Front Desk welcome.
     Install it from Software > Extras after updating.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 18 Nov 2026 12:55:02 -0500
 
 zacos9 (1.18.18) trixie; urgency=medium
 
@@ -617,7 +617,7 @@ zacos9 (1.18.18) trixie; urgency=medium
     time, and the right and bottom rails are anchored to the edges, so
     existing theme bundles line up without re-importing.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 18 Nov 2026 00:13:49 -0500
 
 zacos9 (1.18.17) trixie; urgency=medium
 
@@ -633,7 +633,7 @@ zacos9 (1.18.17) trixie; urgency=medium
   * The App Store's .deb install lets apt remove a stale zacos9-dbgsym,
     so an update no longer stops with "try apt --fix-broken install".
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 17 Nov 2026 19:47:39 -0500
 
 zacos9 (1.18.16) trixie; urgency=medium
 
@@ -642,7 +642,7 @@ zacos9 (1.18.16) trixie; urgency=medium
     transparent gap along the window's bottom. A pxm# left or right rail is
     extracted the same way.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 17 Nov 2026 18:20:00 -0500
 
 zacos9 (1.18.15) trixie; urgency=medium
 
@@ -651,7 +651,7 @@ zacos9 (1.18.15) trixie; urgency=medium
     folders. Theme folders imported by earlier versions are repaired when
     Appearance opens.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 17 Nov 2026 18:08:00 -0500
 
 zacos9 (1.18.14) trixie; urgency=medium
 
@@ -664,7 +664,7 @@ zacos9 (1.18.14) trixie; urgency=medium
   * Dropping a sound set into Appearance > Sound Sets keeps it there instead
     of sending it to Theme Files as an appearance theme.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 17 Nov 2026 17:38:00 -0500
 
 zacos9 (1.18.13) trixie; urgency=medium
 
@@ -676,7 +676,7 @@ zacos9 (1.18.13) trixie; urgency=medium
   * The desktop pattern catalog holds up to 8192 images instead of 512, so
     a theme's own pattern is not dropped after several themes are installed.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 17 Nov 2026 17:16:00 -0500
 
 zacos9 (1.18.12) trixie; urgency=medium
 
@@ -686,7 +686,7 @@ zacos9 (1.18.12) trixie; urgency=medium
     without putting it on the Clipboard. The items follow the selection and
     the Clipboard, including files copied in another file manager.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 17 Nov 2026 16:24:02 -0500
 
 zacos9 (1.18.11) trixie; urgency=medium
 
@@ -698,7 +698,7 @@ zacos9 (1.18.11) trixie; urgency=medium
     already running, so an installed LXpolkit no longer triggers a
     duplicate-agent error.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 17 Nov 2026 12:59:21 -0500
 
 zacos9 (1.18.10) trixie; urgency=medium
 
@@ -714,7 +714,7 @@ zacos9 (1.18.10) trixie; urgency=medium
     here) and plain launches leave the Classic bridge dormant, so Old Dog
     stays up.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 17 Nov 2026 12:44:28 -0500
 
 zacos9 (1.18.9) trixie; urgency=medium
 
@@ -732,7 +732,7 @@ zacos9 (1.18.9) trixie; urgency=medium
   * A theme's scrollbar thumb stretches its middle slice instead of repeating
     it, so the Aqua theme's gel thumb runs once.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 15 Nov 2026 22:55:42 -0500
 
 zacos9 (1.18.8) trixie; urgency=medium
 
@@ -744,7 +744,7 @@ zacos9 (1.18.8) trixie; urgency=medium
     and wraps them to the panel, so long lines are not cut off and a
     paragraph break is a blank row rather than a box.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 15 Nov 2026 21:30:36 -0500
 
 zacos9 (1.18.7) trixie; urgency=medium
 
@@ -752,7 +752,7 @@ zacos9 (1.18.7) trixie; urgency=medium
     dragged. Pressing the new icon releases the earlier selection at once;
     dragging a group that is already selected still moves the whole group.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 13 Nov 2026 19:39:05 -0500
 
 zacos9 (1.18.6) trixie; urgency=medium
 
@@ -761,7 +761,7 @@ zacos9 (1.18.6) trixie; urgency=medium
     Reader, which used to show none, now lists them. Restart a Flatpak
     program that was already open.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 13 Nov 2026 12:54:03 -0500
 
 zacos9 (1.18.5) trixie; urgency=medium
 
@@ -772,7 +772,7 @@ zacos9 (1.18.5) trixie; urgency=medium
     and zacos9-netmount mounts it at login. Dragging the entry to the Trash
     stops the mount; dragging it back restores it.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 12 Nov 2026 16:20:13 -0500
 
 zacos9 (1.18.4) trixie; urgency=medium
 
@@ -783,7 +783,7 @@ zacos9 (1.18.4) trixie; urgency=medium
     screen or looks up the palette for every pixel, so a 640x480 module on
     a 4K display costs about a fifth of what it did.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 12 Nov 2026 15:05:46 -0500
 
 zacos9 (1.18.3) trixie; urgency=medium
 
@@ -794,7 +794,7 @@ zacos9 (1.18.3) trixie; urgency=medium
     now reset the mask, and stopping a helper is bounded and ends with
     SIGKILL if it still will not leave.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 12 Nov 2026 01:54:00 -0500
 
 zacos9 (1.18.2) trixie; urgency=medium
 
@@ -803,7 +803,7 @@ zacos9 (1.18.2) trixie; urgency=medium
     frame that arrives in several pieces is no longer mistaken for a whole
     one.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 12 Nov 2026 01:22:00 -0500
 
 zacos9 (1.18.1) trixie; urgency=medium
 
@@ -819,7 +819,7 @@ zacos9 (1.18.1) trixie; urgency=medium
     The After Dark helper now builds when Debian sets CC="ccache gcc"
     (and when AR is unset), so the package build includes it in CI.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 12 Nov 2026 00:48:38 -0500
 
 zacos9 (1.18.0) trixie; urgency=medium
 
@@ -836,7 +836,7 @@ zacos9 (1.18.0) trixie; urgency=medium
     Fetch Updates, Bloodhound (Search), Old Dog, Screen Snapshot and the
     other newer menu items have hints too.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 11 Nov 2026 23:19:21 -0500
 
 zacos9 (1.17.1) trixie; urgency=medium
 
@@ -847,7 +847,7 @@ zacos9 (1.17.1) trixie; urgency=medium
     legal Mac colon names or non-ASCII names expand again, and the Finder
     shows classic icons stored in Mac OS 8.5 icns icon suites.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 10 Nov 2026 21:22:23 -0500
 
 zacos9 (1.17.0) trixie; urgency=medium
 
@@ -858,7 +858,7 @@ zacos9 (1.17.0) trixie; urgency=medium
     and video discs are refused. A picture set through Get Info still takes
     precedence over an item's classic icon.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 10 Nov 2026 08:47:35 -0500
 
 zacos9 (1.16.2) trixie; urgency=medium
 
@@ -868,7 +868,7 @@ zacos9 (1.16.2) trixie; urgency=medium
     through Get Info and refreshes at once, and dragging an icon between
     Get Info windows still works.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 10 Nov 2026 07:38:50 -0500
 
 zacos9 (1.16.1) trixie; urgency=medium
 
@@ -876,7 +876,7 @@ zacos9 (1.16.1) trixie; urgency=medium
     without the .bin extension, and renaming the track renames the hidden
     .cue with it so the pair stays matched.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 10 Nov 2026 06:45:01 -0500
 
 zacos9 (1.16.0) trixie; urgency=medium
 
@@ -887,7 +887,7 @@ zacos9 (1.16.0) trixie; urgency=medium
     Sniffer or Collar if one crashes, and the Finder follows the primary
     screen when displays are hot-plugged.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 10 Nov 2026 01:15:39 -0500
 
 zacos9 (1.15.0) trixie; urgency=medium
 
@@ -899,7 +899,7 @@ zacos9 (1.15.0) trixie; urgency=medium
     prints the static-unit warnings, and seatd gives the login window its
     seat after Log Out.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 09 Nov 2026 22:10:25 -0500
 
 zacos9 (1.14.3) trixie; urgency=medium
 
@@ -913,7 +913,7 @@ zacos9 (1.14.3) trixie; urgency=medium
     The startup disk and the Trash keep their places, and files are never
     moved.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 09 Nov 2026 18:21:16 -0500
 
 zacos9 (1.14.2) trixie; urgency=medium
 
@@ -933,7 +933,7 @@ zacos9 (1.14.2) trixie; urgency=medium
     does
     not list.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 09 Nov 2026 14:17:48 -0500
 
 zacos9 (1.14.1) trixie; urgency=medium
 
@@ -946,7 +946,7 @@ zacos9 (1.14.1) trixie; urgency=medium
 
     The disk is not ejectable and opens like any other disk icon.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 09 Nov 2026 13:34:33 -0500
 
 zacos9 (1.14.0) trixie; urgency=medium
 
@@ -962,7 +962,7 @@ zacos9 (1.14.0) trixie; urgency=medium
     and
     Make Alias — and is never quit, as the Mac's Finder wasn't.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 09 Nov 2026 12:28:01 -0500
 
 zacos9 (1.13.0) trixie; urgency=medium
 
@@ -971,7 +971,7 @@ zacos9 (1.13.0) trixie; urgency=medium
     collapsible Preview pane. It remembers whether Live Search was on and
     which channel was open.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 09 Nov 2026 10:23:53 -0500
 
 zacos9 (1.12.0) trixie; urgency=medium
 
@@ -982,7 +982,7 @@ zacos9 (1.12.0) trixie; urgency=medium
     called Bloodhound (Search) in Applications and the Zac menu, and
     DuckDuckGo, Google and Bing ship as seed search sites.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 08 Nov 2026 23:14:35 -0500
 
 zacos9 (1.11.0) trixie; urgency=medium
 
@@ -1000,7 +1000,7 @@ zacos9 (1.11.0) trixie; urgency=medium
     same search engine. Criteria, contents and the Internet channels are
     next.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 08 Nov 2026 20:36:17 -0500
 
 zacos9 (1.10.0) trixie; urgency=medium
 
@@ -1018,7 +1018,7 @@ zacos9 (1.10.0) trixie; urgency=medium
     Hardware validation continues for real optical drives, floppy/Zip media
     changes, loop-image teardown and DVD playback.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 08 Nov 2026 01:29:26 -0500
 
 zacos9 (1.9.8) trixie; urgency=medium
 
@@ -1027,7 +1027,7 @@ zacos9 (1.9.8) trixie; urgency=medium
     state is checked by mode, and locked-Trash and unreadable-file
     scenarios skip under root.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 18:04:33 -0500
 
 zacos9 (1.9.7) trixie; urgency=medium
 
@@ -1035,14 +1035,14 @@ zacos9 (1.9.7) trixie; urgency=medium
     configuration even when package tests run as root, so the ISO build no
     longer stops at startupdisk-helper.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 16:46:32 -0500
 
 zacos9 (1.9.6) trixie; urgency=medium
 
   * The memory helper's test now uses its temporary root even when package
     tests run as root, so the ISO build no longer stops at memory-helper.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 16:04:25 -0500
 
 zacos9 (1.9.5) trixie; urgency=medium
 
@@ -1051,7 +1051,7 @@ zacos9 (1.9.5) trixie; urgency=medium
     every completed language. The installer also restarts with the chosen
     LANG as well as LANGUAGE.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 15:18:39 -0500
 
 zacos9 (1.9.4) trixie; urgency=medium
 
@@ -1061,7 +1061,7 @@ zacos9 (1.9.4) trixie; urgency=medium
     names. The Speech panel also gains Classic, Modern and Neural voice
     lists.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 14:56:42 -0500
 
 zacos9 (1.9.3) trixie; urgency=medium
 
@@ -1070,7 +1070,7 @@ zacos9 (1.9.3) trixie; urgency=medium
     (United Kingdom) are selectable locales, and the installer and Text
     panel show a country flag beside every language.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 14:03:54 -0500
 
 zacos9 (1.9.2) trixie; urgency=medium
 
@@ -1079,7 +1079,7 @@ zacos9 (1.9.2) trixie; urgency=medium
     Folder > Appearance > Theme Files; existing profiles have the old menu
     alias removed once.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 13:09:32 -0500
 
 zacos9 (1.9.1) trixie; urgency=medium
 
@@ -1087,7 +1087,7 @@ zacos9 (1.9.1) trixie; urgency=medium
     ¡) in the same bitmap faces as the rest of the interface, so they no
     longer fall back to DejaVu Sans.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 12:47:49 -0500
 
 zacos9 (1.9.0) trixie; urgency=medium
 
@@ -1096,7 +1096,7 @@ zacos9 (1.9.0) trixie; urgency=medium
     all 20 help pages are in each language. Japanese remains a display
     preview; Japanese input is not available yet.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 12:22:39 -0500
 
 zacos9 (1.8.0) trixie; urgency=medium
 
@@ -1105,7 +1105,7 @@ zacos9 (1.8.0) trixie; urgency=medium
     Monitors panel. Italian is complete; Japanese and Russian are previews,
     and Japanese input is still to come.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 05 Nov 2026 10:19:31 -0500
 
 zacos9 (1.7.6) trixie; urgency=medium
 
@@ -1121,7 +1121,7 @@ zacos9 (1.7.6) trixie; urgency=medium
     Themes already installed rebuild themselves the next time the
     Appearance panel is opened.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 04 Nov 2026 10:58:32 -0500
 
 zacos9 (1.7.5) trixie; urgency=medium
 
@@ -1131,7 +1131,7 @@ zacos9 (1.7.5) trixie; urgency=medium
     Platinum now get their Apple menu icon instead of the theme file's
     document icon.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 04 Nov 2026 09:37:34 -0500
 
 zacos9 (1.7.4) trixie; urgency=medium
 
@@ -1140,7 +1140,7 @@ zacos9 (1.7.4) trixie; urgency=medium
     theme without its own Apple icon, such as Apple Platinum, no longer
     falls back to the theme thumbnail.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 04 Nov 2026 08:25:07 -0500
 
 zacos9 (1.7.3) trixie; urgency=medium
 
@@ -1149,7 +1149,7 @@ zacos9 (1.7.3) trixie; urgency=medium
     theme clears icons it no longer supplies. The menu-bar Apple uses the
     fitted 20x15 icon, so it is no longer clipped.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 03 Nov 2026 23:06:16 -0500
 
 zacos9 (1.7.2) trixie; urgency=medium
 
@@ -1162,7 +1162,7 @@ zacos9 (1.7.2) trixie; urgency=medium
     Also: a click on one of several selected icons selects only it, Night
     Mode is gone from Extras, and Fetch Updates now includes ZacOS Extras.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 03 Nov 2026 19:49:56 -0500
 
 zacos9 (1.7.1) trixie; urgency=medium
 
@@ -1174,7 +1174,7 @@ zacos9 (1.7.1) trixie; urgency=medium
     nothing from the previous theme is left underneath. Also: a disk's
     desktop icon dims while its window is open, as in Mac OS 9.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 03 Nov 2026 15:52:53 -0500
 
 zacos9 (1.7.0) trixie; urgency=medium
 
@@ -1188,7 +1188,7 @@ zacos9 (1.7.0) trixie; urgency=medium
     fixed: the System 12 capital S, Jigsaw's mating pieces and the busy
     pointer when no theme is installed.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 03 Nov 2026 11:33:42 -0500
 
 zacos9 (1.6.3) trixie; urgency=medium
 
@@ -1196,20 +1196,20 @@ zacos9 (1.6.3) trixie; urgency=medium
     #111): Printer Picker skips its implicitclass queues, which stopped
     with no destination, as CUPS finds the same printers itself.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 31 Oct 2026 19:50:06 -0400
 
 zacos9 (1.6.2) trixie; urgency=medium
 
   * Store: fetch all ZacOS Extras releases so Turntable, Hue and Phone are
     offered.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 30 Oct 2026 20:12:31 -0400
 
 zacos9 (1.6.1) trixie; urgency=medium
 
   * Theme Installer asks for the theme file and inherits its name.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 30 Oct 2026 15:39:28 -0400
 
 zacos9 (1.6.0) trixie; urgency=medium
 
@@ -1217,39 +1217,39 @@ zacos9 (1.6.0) trixie; urgency=medium
     window colours, wallpapers, patterns and sounds from your own Mac OS 9
     install.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 30 Oct 2026 14:33:08 -0400
 
 zacos9 (1.5.2) trixie; urgency=medium
 
   * Theme Installer installs into Appearance > Themes and applies the
     theme's colours.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 30 Oct 2026 12:55:21 -0400
 
 zacos9 (1.5.1) trixie; urgency=medium
 
   * Seed the Theme Installer into the Zac menu for existing users.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 30 Oct 2026 11:20:33 -0400
 
 zacos9 (1.5.0) trixie; urgency=medium
 
   * Add the theming feature: theme bundles, a Mac OS 9 theme extractor and
     installer, and window chrome theming.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 30 Oct 2026 10:33:18 -0400
 
 zacos9 (1.4.6) trixie; urgency=medium
 
   * Offer the Android Mirror (Scrcpy) and Steam extras in Software.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 30 Oct 2026 08:04:41 -0400
 
 zacos9 (1.4.5) trixie; urgency=medium
 
   * Offer the Android Mirror (Scrcpy) and Steam extras in Software.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 30 Oct 2026 08:02:24 -0400
 
 zacos9 (1.4.4) trixie; urgency=medium
 
@@ -1257,7 +1257,7 @@ zacos9 (1.4.4) trixie; urgency=medium
     (PNG, JPEG, GIF, BMP, TIFF, WebP, ICO), and drag an icon to copy it to
     another Get Info window. Copy and Paste of icons already worked.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 29 Oct 2026 17:30:00 -0400
 
 zacos9 (1.4.3) trixie; urgency=medium
 
@@ -1266,7 +1266,7 @@ zacos9 (1.4.3) trixie; urgency=medium
     dragging them to the Desktop; opening an alias opens the item. The
     AppleTalk extension has a redrawn icon.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 29 Oct 2026 18:11:10 -0400
 
 zacos9 (1.4.2) trixie; urgency=medium
 
@@ -1274,7 +1274,7 @@ zacos9 (1.4.2) trixie; urgency=medium
     windows (games and others).
   * debian: skip dh_dwz, which fails on some binaries in this tree.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 29 Oct 2026 16:30:00 -0400
 
 zacos9 (1.4.1) trixie; urgency=medium
 
@@ -1283,7 +1283,7 @@ zacos9 (1.4.1) trixie; urgency=medium
     tools. Open resource windows such as Sounds > User stay open when they
     refresh. Also includes 1.4.0's console game files and Game Player extra.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 29 Oct 2026 12:36:24 -0400
 
 zacos9 (1.4.0) trixie; urgency=medium
 
@@ -1294,7 +1294,7 @@ zacos9 (1.4.0) trixie; urgency=medium
   * Software: the Game Player extra is offered under Extras; it plays those
     game files in ZacOS 9 through RetroArch, mednafen and mupen64plus.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 28 Oct 2026 21:35:00 -0400
 
 zacos9 (1.3.6) trixie; urgency=medium
 
@@ -1304,7 +1304,7 @@ zacos9 (1.3.6) trixie; urgency=medium
   * Software catalog: Night Mode extra (KDE Connect + Syncthing already
     there as Phone).
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 28 Oct 2026 23:45:00 -0400
 
 zacos9 (1.3.5) trixie; urgency=medium
 
@@ -1319,7 +1319,7 @@ zacos9 (1.3.5) trixie; urgency=medium
   * Installer: the live installer medium is removed from apt's sources
     on install and update, so fetching updates no longer fails.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 28 Oct 2026 23:00:00 -0400
 
 zacos9 (1.3.4) trixie; urgency=medium
 
@@ -1331,7 +1331,7 @@ zacos9 (1.3.4) trixie; urgency=medium
     desktop icons and the menu bar's home, and the main screen's bar is
     drawn solid in the arrangement so it is clear at a glance.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 28 Oct 2026 21:30:00 -0400
 
 zacos9 (1.3.3) trixie; urgency=medium
 
@@ -1341,7 +1341,7 @@ zacos9 (1.3.3) trixie; urgency=medium
     that glitches comes back on the next frame instead of staying dark
     until reboot.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 28 Oct 2026 21:00:00 -0400
 
 zacos9 (1.3.2) trixie; urgency=medium
 
@@ -1349,7 +1349,7 @@ zacos9 (1.3.2) trixie; urgency=medium
     compositor allows to choose its output, so clicking a monitor flashes
     its number on the correct screen instead of always the main one.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 28 Oct 2026 20:30:00 -0400
 
 zacos9 (1.3.1) trixie; urgency=medium
 
@@ -1358,7 +1358,7 @@ zacos9 (1.3.1) trixie; urgency=medium
     screen). Screen matching uses name, geometry, size and index, with
     setScreen() to place the overlay on the right display.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 28 Oct 2026 18:00:00 -0400
 
 zacos9 (1.3.1) trixie; urgency=medium
 
@@ -1369,7 +1369,7 @@ zacos9 (1.3.1) trixie; urgency=medium
     be shown are turned off once instead of retried every frame; cursor-plane
     errors are reported once; the Monitors panel uses the main screen's scale.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 28 Oct 2026 18:00:00 -0400
 
 zacos9 (1.3.0) trixie; urgency=medium
 
@@ -1382,7 +1382,7 @@ zacos9 (1.3.0) trixie; urgency=medium
     Collar come back as layer surfaces after a monitor is unplugged and
     replugged.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 28 Oct 2026 06:00:00 -0400
 
 zacos9 (1.2.0) trixie; urgency=medium
 
@@ -1393,7 +1393,7 @@ zacos9 (1.2.0) trixie; urgency=medium
     Voices, Keyboard Layouts and Keychains folders, and Clipboard, Stash
     and Notepad files in the System Folder.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 27 Oct 2026 14:00:00 -0400
 
 zacos9 (1.1.0) trixie; urgency=medium
 
@@ -1406,7 +1406,7 @@ zacos9 (1.1.0) trixie; urgency=medium
     setting and test now has one home, and Control Panels and the Zac
     menu's Control Panels list the panels from what's installed.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 27 Oct 2026 12:51:12 -0400
 
 zacos9 (1.0.22) trixie; urgency=medium
 
@@ -1417,7 +1417,7 @@ zacos9 (1.0.22) trixie; urgency=medium
     programs when a monitor you had arranged in Monitors isn't connected:
     the screens now always start at the top left, as they're arranged.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 26 Oct 2026 12:22:14 -0400
 
 zacos9 (1.0.21) trixie; urgency=medium
 
@@ -1431,7 +1431,7 @@ zacos9 (1.0.21) trixie; urgency=medium
     asks for an administrator's password when it opens another system's
     disk by itself.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 26 Oct 2026 00:51:10 -0400
 
 zacos9 (1.0.20) trixie; urgency=medium
 
@@ -1440,7 +1440,7 @@ zacos9 (1.0.20) trixie; urgency=medium
     stopped the desktop. Windows that switch between ordinary and pop-up
     after they're made are now handled properly.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 25 Oct 2026 20:16:17 -0400
 
 zacos9 (1.0.19) trixie; urgency=medium
 
@@ -1450,7 +1450,7 @@ zacos9 (1.0.19) trixie; urgency=medium
     the desk accessories, a Disabled folder and their own icons, and it now
     includes Jigsaw Puzzle (with its sound) and Plotter.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 25 Oct 2026 19:09:26 -0400
 
 zacos9 (1.0.18) trixie; urgency=medium
 
@@ -1460,7 +1460,7 @@ zacos9 (1.0.18) trixie; urgency=medium
     right-click, and an on-screen keyboard appears for a text field when no
     keyboard is attached.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 25 Oct 2026 14:43:48 -0400
 
 zacos9 (1.0.17) trixie; urgency=medium
 
@@ -1471,7 +1471,7 @@ zacos9 (1.0.17) trixie; urgency=medium
     work again in the login window, and Restart in the installer (issue
     #38).
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 25 Oct 2026 11:20:27 -0400
 
 zacos9 (1.0.16) trixie; urgency=medium
 
@@ -1485,7 +1485,7 @@ zacos9 (1.0.16) trixie; urgency=medium
     disk from the installer, Software Update's checks, the lock screen and
     Slow Keys.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 25 Oct 2026 00:06:41 -0400
 
 zacos9 (1.0.15) trixie; urgency=medium
 
@@ -1496,7 +1496,7 @@ zacos9 (1.0.15) trixie; urgency=medium
     Installing over another system's partitions works: the installer frees
     a disk the live session or another system left mounted.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 24 Oct 2026 18:17:05 -0400
 
 zacos9 (1.0.14) trixie; urgency=medium
 
@@ -1504,7 +1504,7 @@ zacos9 (1.0.14) trixie; urgency=medium
     any size (Firefox, Chromium, GTK 4, Qt 6) stay sharp at them, while
     ZacOS's own windows are drawn at 2× and shown smaller.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 23 Oct 2026 15:45:39 -0400
 
 zacos9 (1.0.13) trixie; urgency=medium
 
@@ -1513,7 +1513,7 @@ zacos9 (1.0.13) trixie; urgency=medium
     mounted ZacOS disks as Mac volumes; touchscreens work as touch in apps
     that take wl_touch and as the mouse elsewhere.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 23 Oct 2026 12:02:38 -0400
 
 zacos9 (1.0.12) trixie; urgency=medium
 
@@ -1521,7 +1521,7 @@ zacos9 (1.0.12) trixie; urgency=medium
     About This Computer shows GPU hardware with its driver; Finder shows
     mounted ZacOS disks as Mac volumes.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 23 Oct 2026 11:43:18 -0400
 
 zacos9 (1.0.11) trixie; urgency=medium
 
@@ -1534,7 +1534,7 @@ zacos9 (1.0.11) trixie; urgency=medium
     A program quitting or crashing no longer brings down the desktop and
     logs you out.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 22 Oct 2026 18:25:49 -0400
 
 zacos9 (1.0.10) trixie; urgency=medium
 
@@ -1544,7 +1544,7 @@ zacos9 (1.0.10) trixie; urgency=medium
     a wrench on Utilities. The Memory control panel gains Compressed
     Memory, and the RAM Disk counts what's on it from its files.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 21 Oct 2026 22:08:32 -0400
 
 zacos9 (1.0.9) trixie; urgency=medium
 
@@ -1555,14 +1555,14 @@ zacos9 (1.0.9) trixie; urgency=medium
     late. The Control Panels folder shows every control panel, each with
     its own icon.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 20 Oct 2026 17:59:21 -0400
 
 zacos9 (1.0.8) trixie; urgency=medium
 
   * The Open and Save dialogs' list of disks and desktop folders shows
     whole names on more than one line instead of cutting them short.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 20 Oct 2026 11:55:25 -0400
 
 zacos9 (1.0.7) trixie; urgency=medium
 
@@ -1574,7 +1574,7 @@ zacos9 (1.0.7) trixie; urgency=medium
     cups-browsed, whose queues stopped with no destination: CUPS finds the
     printers itself, and the leftover queues are removed.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 20 Oct 2026 10:13:25 -0400
 
 zacos9 (1.0.6) trixie; urgency=medium
 
@@ -1584,7 +1584,7 @@ zacos9 (1.0.6) trixie; urgency=medium
     uses Nimbus Roman, Times's stand-in. ZacOS now installs Linux Libertine
     and Comic Neue with the rest of that set.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 19 Oct 2026 22:39:31 -0400
 
 zacos9 (1.0.5) trixie; urgency=medium
 
@@ -1597,7 +1597,7 @@ zacos9 (1.0.5) trixie; urgency=medium
     read-only, with Repair in Disk Setup; Disk Setup has a Mount
     automatically checkbox for each drive.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 19 Oct 2026 19:52:31 -0400
 
 zacos9 (1.0.4) trixie; urgency=medium
 
@@ -1605,14 +1605,14 @@ zacos9 (1.0.4) trixie; urgency=medium
     Extras category that installs ZacOS Extras, starting with Hue Lights.
     ⌘-dragging The Collar now goes the whole way.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 19 Oct 2026 15:21:47 -0400
 
 zacos9 (1.0.3) trixie; urgency=medium
 
   * Desktop icons left off the edge of the screen after a change of
     resolution or scale come back onto it, and can be clicked again.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 19 Oct 2026 07:28:02 -0400
 
 zacos9 (1.0.2) trixie; urgency=medium
 
@@ -1624,7 +1624,7 @@ zacos9 (1.0.2) trixie; urgency=medium
     menus. Fixes a Sniffer crash when a script sent it a command and
     disconnected straight away.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 18 Oct 2026 23:52:19 -0400
 
 zacos9 (1.0.0) trixie; urgency=medium
 
@@ -1634,7 +1634,7 @@ zacos9 (1.0.0) trixie; urgency=medium
     program asking it to do something quit while an alert was open, and the
     MacIP gateway no longer shows as a failed service at start-up.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 18 Oct 2026 19:22:30 -0400
 
 zacos9 (0.2.1) trixie; urgency=medium
 
@@ -1645,7 +1645,7 @@ zacos9 (0.2.1) trixie; urgency=medium
     fonts, collection confirmation, automatic cache refresh and
     external-change monitoring.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 18 Oct 2026 01:30:49 -0400
 
 zacos9 (0.2.0) trixie; urgency=medium
 
@@ -1657,14 +1657,14 @@ zacos9 (0.2.0) trixie; urgency=medium
     icons in the Zac menu, Tricks Manager sets, scheduled start-up and
     shut-down, daily update checks, styled text in Scribble and much more.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 18 Oct 2026 00:28:14 -0400
 
 zacos9 (0.1.64) trixie; urgency=medium
 
   * The Network Browser no longer lists this computer's own file server,
     and won't connect to it: its shared folders are already in the Sniffer.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 16 Oct 2026 20:37:25 -0400
 
 zacos9 (0.1.63) trixie; urgency=medium
 
@@ -1672,7 +1672,7 @@ zacos9 (0.1.63) trixie; urgency=medium
     (Mac OS 8.6 and earlier, such as a Power Mac 7500): they are listed as
     NAME (AppleTalk), and log in and mount like any other server.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 16 Oct 2026 19:59:55 -0400
 
 zacos9 (0.1.62) trixie; urgency=medium
 
@@ -1680,7 +1680,7 @@ zacos9 (0.1.62) trixie; urgency=medium
     of their own, and the Chooser lists this computer over AppleTalk. The
     Network Browser no longer lists printers as Windows computers.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 16 Oct 2026 18:32:56 -0400
 
 zacos9 (0.1.61) trixie; urgency=medium
 
@@ -1694,7 +1694,7 @@ zacos9 (0.1.61) trixie; urgency=medium
     Classic updates are host-side feasibility groundwork only; production
     color capture and direct guest app launching remain gated.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 15 Oct 2026 21:53:36 -0400
 
 zacos9 (0.1.60) trixie; urgency=medium
 
@@ -1703,14 +1703,14 @@ zacos9 (0.1.60) trixie; urgency=medium
     services, so advertised servers are found within the scan deadline.
     Direct-IP connections are unchanged.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 15 Oct 2026 19:50:10 -0400
 
 zacos9 (0.1.59) trixie; urgency=medium
 
   * Milestone 3: Smart Scrolling, Mouse Tracks, Recent in Open/Save, Trash
     locked items, and more.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 15 Oct 2026 18:25:41 -0400
 
 zacos9 (0.1.58) trixie; urgency=medium
 
@@ -1719,7 +1719,7 @@ zacos9 (0.1.58) trixie; urgency=medium
     it and who can log in. Changes to other accounts ask for an
     administrator's password. ZacOS now uses accountsservice for this.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 15 Oct 2026 12:01:07 -0400
 
 zacos9 (0.1.57) trixie; urgency=medium
 
@@ -1730,7 +1730,7 @@ zacos9 (0.1.57) trixie; urgency=medium
     LibreOffice installed from Software gets its GTK backend, so its menus
     work in the menu bar.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 15 Oct 2026 11:38:29 -0400
 
 zacos9 (0.1.56) trixie; urgency=medium
 
@@ -1740,7 +1740,7 @@ zacos9 (0.1.56) trixie; urgency=medium
     Internet locations, Show Clipboard, and new media and file-sharing
     modules in The Collar.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 14 Oct 2026 21:45:07 -0400
 
 zacos9 (0.1.55) trixie; urgency=medium
 
@@ -1752,7 +1752,7 @@ zacos9 (0.1.55) trixie; urgency=medium
     menu off into a palette. Trackpad and Accessibility panels: tap to
     click, Sticky Keys, Slow Keys, Mouse Keys and Zoom.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 14 Oct 2026 19:14:18 -0400
 
 zacos9 (0.1.54) trixie; urgency=medium
 
@@ -1777,13 +1777,13 @@ zacos9 (0.1.54) trixie; urgency=medium
     names and colours. Some features now carry ZacOS names in place of
     Apple's.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 13 Oct 2026 22:17:29 -0400
 
 zacos9 (0.1.53) trixie; urgency=medium
 
   * Update project status and assets
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 12 Oct 2026 23:44:06 -0400
 
 zacos9 (0.1.52) trixie; urgency=medium
 
@@ -1795,7 +1795,7 @@ zacos9 (0.1.52) trixie; urgency=medium
     sleep. Optionally, Ask for my password to wake locks the screens when
     they go idle and before the computer sleeps.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 11 Oct 2026 20:26:10 -0400
 
 zacos9 (0.1.51) trixie; urgency=medium
 
@@ -1805,7 +1805,7 @@ zacos9 (0.1.51) trixie; urgency=medium
     (such as a/b and a-b) no longer share a place, and a disk that's
     already connected is reused only if it really is the one asked for.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 11 Oct 2026 16:27:45 -0400
 
 zacos9 (0.1.50) trixie; urgency=medium
 
@@ -1814,7 +1814,7 @@ zacos9 (0.1.50) trixie; urgency=medium
     menu turns on its native title bar, unless a title bar style was chosen
     already.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 10 Oct 2026 23:00:30 -0400
 
 zacos9 (0.1.49) trixie; urgency=medium
 
@@ -1822,7 +1822,7 @@ zacos9 (0.1.49) trixie; urgency=medium
     only, so computers no longer drop out of the list after connecting, and
     names like "Adam’s Computer" show correctly.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 10 Oct 2026 21:47:39 -0400
 
 zacos9 (0.1.48) trixie; urgency=medium
 
@@ -1830,14 +1830,14 @@ zacos9 (0.1.48) trixie; urgency=medium
     home folder instead of "NAME's home"), and reconnecting no longer adds
     (2), (3) and so on.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 10 Oct 2026 21:20:48 -0400
 
 zacos9 (0.1.47) trixie; urgency=medium
 
   * Apple menu: the Software catalog is now New Tricks and Software Update
     is Fetch Updates, and the Apple-menu icon is a close-up of Happy Zac.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 10 Oct 2026 20:30:19 -0400
 
 zacos9 (0.1.46) trixie; urgency=medium
 
@@ -1846,7 +1846,7 @@ zacos9 (0.1.46) trixie; urgency=medium
     start-up picture follows upgrades, so installed systems show Happy Zac
     from the first moment.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 10 Oct 2026 19:46:35 -0400
 
 zacos9 (0.1.45) trixie; urgency=medium
 
@@ -1854,7 +1854,7 @@ zacos9 (0.1.45) trixie; urgency=medium
     now a 1984 Macintosh-style 'Welcome to Zacintosh.' box with the ZacOS
     logo.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 10 Oct 2026 01:47:42 -0400
 
 zacos9 (0.1.44) trixie; urgency=medium
 
@@ -1865,7 +1865,7 @@ zacos9 (0.1.44) trixie; urgency=medium
     coordinates on multi-monitor desktops. Document setup, local tests
     and remaining second-computer validation.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 09 Oct 2026 23:32:15 -0400
 
 zacos9 (0.1.43) trixie; urgency=medium
 
@@ -1875,7 +1875,7 @@ zacos9 (0.1.43) trixie; urgency=medium
     attended setup and experimental hosting limitations; video delivery
     and remote input are not yet verified between computers.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 09 Oct 2026 21:49:57 -0400
 
 zacos9 (0.1.42) trixie; urgency=medium
 
@@ -1883,7 +1883,7 @@ zacos9 (0.1.42) trixie; urgency=medium
     device numbers change. Track filesystem identity and migrate unchanged
     legacy aliases automatically, while still confirming genuine replacements.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 09 Oct 2026 20:49:05 -0400
 
 zacos9 (0.1.41) trixie; urgency=medium
 
@@ -1895,7 +1895,7 @@ zacos9 (0.1.41) trixie; urgency=medium
     can open. New Picture Viewer opens image files fitted to the screen
     with zoom in and out.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 09 Oct 2026 10:04:41 -0400
 
 zacos9 (0.1.40) trixie; urgency=medium
 
@@ -1908,7 +1908,7 @@ zacos9 (0.1.40) trixie; urgency=medium
     layer-shell popup attachment and keeps Debian package tests serial
     while compiling in parallel.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 09 Oct 2026 07:34:26 -0400
 
 zacos9 (0.1.39) trixie; urgency=medium
 
@@ -1917,7 +1917,7 @@ zacos9 (0.1.39) trixie; urgency=medium
     prompt during startup. No stored passwords or keyrings are changed.
     Full pre-release tests: 63 passed, 3 skipped, no failures.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 08 Oct 2026 15:45:28 -0400
 
 zacos9 (0.1.38) trixie; urgency=medium
 
@@ -1931,7 +1931,7 @@ zacos9 (0.1.38) trixie; urgency=medium
     login settings. Full pre-release tests: 63 passed, 3 skipped, no
     failures.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 08 Oct 2026 06:27:37 -0400
 
 zacos9 (0.1.37) trixie; urgency=medium
 
@@ -1944,7 +1944,7 @@ zacos9 (0.1.37) trixie; urgency=medium
     into System Folder > Startup Items to open it at login, and drag a
     startup item to the Trash to stop it.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 08 Oct 2026 05:08:38 -0400
 
 zacos9 (0.1.36) trixie; urgency=medium
 
@@ -1952,14 +1952,14 @@ zacos9 (0.1.36) trixie; urgency=medium
     startup-disk and About This Computer information, and improved Platinum
     styling for GTK and Qt dialogs.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 08 Oct 2026 02:15:00 -0400
 
 zacos9 (0.1.35) trixie; urgency=medium
 
   * Startup Items now launch after login; Finder aliases reconnect safely;
     Extensions Manager refresh and service management are more reliable.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 08 Oct 2026 00:39:44 -0400
 
 zacos9 (0.1.34) trixie; urgency=medium
 
@@ -1969,14 +1969,14 @@ zacos9 (0.1.34) trixie; urgency=medium
     views with safe, user-level controls. Get Info explains virtual versus
     physical items.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 07 Oct 2026 23:09:13 -0400
 
 zacos9 (0.1.33) trixie; urgency=medium
 
   * Desktop-first saving with an isolated per-user Zacintosh HD workspace;
     mounted-disk places and USB drive badges.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 07 Oct 2026 20:00:28 -0400
 
 zacos9 (0.1.32) trixie; urgency=medium
 
@@ -1990,7 +1990,7 @@ zacos9 (0.1.32) trixie; urgency=medium
     The splash handoff is tested in software; hardware-specific flashing
     still needs confirmation.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 07 Oct 2026 19:04:57 -0400
 
 zacos9 (0.1.31) trixie; urgency=medium
 
@@ -1998,7 +1998,7 @@ zacos9 (0.1.31) trixie; urgency=medium
     catalog download now always finishes in the background, and the
     Featured page no longer waits for it.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 07 Oct 2026 17:16:20 -0400
 
 zacos9 (0.1.30) trixie; urgency=medium
 
@@ -2007,7 +2007,7 @@ zacos9 (0.1.30) trixie; urgency=medium
     groundwork plan and test probe for future seamless Classic windows (not
     enabled yet).
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 07 Oct 2026 17:08:13 -0400
 
 zacos9 (0.1.29) trixie; urgency=medium
 
@@ -2015,7 +2015,7 @@ zacos9 (0.1.29) trixie; urgency=medium
     mid-stream: a background watchdog restarts the HDMI output within a few
     seconds instead of needing a restart or a switch to built-in audio.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 07 Oct 2026 16:33:06 -0400
 
 zacos9 (0.1.28) trixie; urgency=medium
 
@@ -2026,7 +2026,7 @@ zacos9 (0.1.28) trixie; urgency=medium
     allowlisted alias browsing. Applications continues to show
     user-installed apps rather than system utilities.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 21:36:54 -0400
 
 zacos9 (0.1.27) trixie; urgency=medium
 
@@ -2040,7 +2040,7 @@ zacos9 (0.1.27) trixie; urgency=medium
     dependencies are protected from Finder Trash uninstall. No packages are
     removed. Restart after updating to use the new Finder.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 19:57:51 -0400
 
 zacos9 (0.1.26) trixie; urgency=medium
 
@@ -2051,7 +2051,7 @@ zacos9 (0.1.26) trixie; urgency=medium
     uninstalls while preserving personal data. Failed removals remain
     queued for retry.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 18:03:52 -0400
 
 zacos9 (0.1.25) trixie; urgency=medium
 
@@ -2061,7 +2061,7 @@ zacos9 (0.1.25) trixie; urgency=medium
     and eject read-only Mac drives without repeated password prompts after
     reboot; no administrator password is stored.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 17:05:11 -0400
 
 zacos9 (0.1.24) trixie; urgency=medium
 
@@ -2071,7 +2071,7 @@ zacos9 (0.1.24) trixie; urgency=medium
     the complete catalog to load. Official URL checks and disabled-remote
     handling remain in place; no existing remote is replaced.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 16:24:50 -0400
 
 zacos9 (0.1.23) trixie; urgency=medium
 
@@ -2085,7 +2085,7 @@ zacos9 (0.1.23) trixie; urgency=medium
     automatically. Install and reboot to apply the change to existing
     mounts.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 15:52:05 -0400
 
 zacos9 (0.1.22) trixie; urgency=medium
 
@@ -2096,7 +2096,7 @@ zacos9 (0.1.22) trixie; urgency=medium
     safe image-cache cleanup. Mounting remains read-only; browsing the
     affected APFS volume still requires hardware verification.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 15:31:58 -0400
 
 zacos9 (0.1.21) trixie; urgency=medium
 
@@ -2107,7 +2107,7 @@ zacos9 (0.1.21) trixie; urgency=medium
     remains read-only; actual mounting of the reported drive still needs
     hardware verification.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 15:14:17 -0400
 
 zacos9 (0.1.20) trixie; urgency=medium
 
@@ -2119,7 +2119,7 @@ zacos9 (0.1.20) trixie; urgency=medium
     and some APFS features remain unsupported; physical-disk mounting still
     requires hardware verification.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 14:33:04 -0400
 
 zacos9 (0.1.19) trixie; urgency=medium
 
@@ -2127,7 +2127,7 @@ zacos9 (0.1.19) trixie; urgency=medium
     Mac OS sound sets, decode compressed (mu-law, IMA4, twos) samples,
     accept low-rate sounds, and import up to 256 sets.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 13:57:09 -0400
 
 zacos9 (0.1.18) trixie; urgency=medium
 
@@ -2137,7 +2137,7 @@ zacos9 (0.1.18) trixie; urgency=medium
     starts without a manual setcap step (requires the zacos9-emulators
     package).
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 13:33:20 -0400
 
 zacos9 (0.1.17) trixie; urgency=medium
 
@@ -2146,14 +2146,14 @@ zacos9 (0.1.17) trixie; urgency=medium
   * Test document and dialog content insets, nonzero geometry offsets,
     and fullscreen restoration; document the correct frame placement.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 12:49:29 -0400
 
 zacos9 (0.1.16) trixie; urgency=medium
 
   * Keep Platinum dialog windows above applications and show status while
     supported archives expand.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 12:27:53 -0400
 
 zacos9 (0.1.15) trixie; urgency=medium
 
@@ -2168,7 +2168,7 @@ zacos9 (0.1.15) trixie; urgency=medium
   * Document the administrator-authorized local Classic mapping fix and
     add focused menu, Desktop, transfer and screenshot regression tests.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 03:30:44 -0400
 
 zacos9 (0.1.14) trixie; urgency=medium
 
@@ -2179,7 +2179,7 @@ zacos9 (0.1.14) trixie; urgency=medium
     confirmation. Preserve spaces during label verification and add
     disposable-image and offscreen naming regression tests.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 06 Oct 2026 00:32:31 -0400
 
 zacos9 (0.1.13) trixie; urgency=medium
 
@@ -2190,7 +2190,7 @@ zacos9 (0.1.13) trixie; urgency=medium
     identity, and inhibit automount while erasing. Add mocked safety,
     menu-state and controller regression tests.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 19:17:04 -0400
 
 zacos9 (0.1.12) trixie; urgency=medium
 
@@ -2200,7 +2200,7 @@ zacos9 (0.1.12) trixie; urgency=medium
   * Register unreadable-disk reporting before automount and refresh disk
     icons after mount completion. Add hardware-free hot-plug regression tests.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 18:39:53 -0400
 
 zacos9 (0.1.11) trixie; urgency=medium
 
@@ -2210,7 +2210,7 @@ zacos9 (0.1.11) trixie; urgency=medium
   * Protect mounted, system, encrypted and other unsafe storage; recheck
     device identity before initialization and install the required tools.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 17:53:43 -0400
 
 zacos9 (0.1.10) trixie; urgency=medium
 
@@ -2220,7 +2220,7 @@ zacos9 (0.1.10) trixie; urgency=medium
   * Require unar at runtime so StuffIt .sit archives can expand beside
     themselves when double-clicked in Sniffer.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 17:18:26 -0400
 
 zacos9 (0.1.9) trixie; urgency=medium
 
@@ -2228,7 +2228,7 @@ zacos9 (0.1.9) trixie; urgency=medium
     software catalog with optional sources, add appearance presets and
     sound themes, and improve Finder archive and file handling.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 15:34:16 -0400
 
 zacos9 (0.1.8) trixie; urgency=medium
 
@@ -2237,7 +2237,7 @@ zacos9 (0.1.8) trixie; urgency=medium
     HDMI controller's link position. On Macs, mask ACPI events that fire
     nonstop and kept a CPU busy. Restart after updating.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 15:08:22 -0400
 
 zacos9 (0.1.7) trixie; urgency=medium
 
@@ -2247,7 +2247,7 @@ zacos9 (0.1.7) trixie; urgency=medium
   * Autoscroll list-window selection rectangles and add an offscreen test
     for selection gestures and moving several items with one drop.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 05:02:12 -0400
 
 zacos9 (0.1.6) trixie; urgency=medium
 
@@ -2261,7 +2261,7 @@ zacos9 (0.1.6) trixie; urgency=medium
   * Package archive and image decoding dependencies and add focused
     cursor, launch, extraction, background import and rendering tests.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 04:40:46 -0400
 
 zacos9 (0.1.5) trixie; urgency=medium
 
@@ -2272,7 +2272,7 @@ zacos9 (0.1.5) trixie; urgency=medium
   * Preview the selected alert sound after successful volume adjustments.
   * Add fullscreen protocol tests and sound feedback regression coverage.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 03:44:34 -0400
 
 zacos9 (0.1.4) trixie; urgency=medium
 
@@ -2282,7 +2282,7 @@ zacos9 (0.1.4) trixie; urgency=medium
     activate the initramfs update trigger when installing the theme.
   * Test multi-monitor startup, display changes and Plymouth scripting.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 03:21:05 -0400
 
 zacos9 (0.1.3) trixie; urgency=medium
 
@@ -2292,7 +2292,7 @@ zacos9 (0.1.3) trixie; urgency=medium
   * Use asynchronous sound-server commands with timeouts and visible
     errors; add sound-output regression tests.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 05 Oct 2026 02:58:11 -0400
 
 zacos9 (0.1.2) trixie; urgency=medium
 
@@ -2301,13 +2301,13 @@ zacos9 (0.1.2) trixie; urgency=medium
     Folder; zip files expand on double-click; balenaEtcher in Applications
     > Utilities.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 04 Oct 2026 20:06:05 -0400
 
 zacos9 (0.1.1) trixie; urgency=medium
 
   * Screen Snapshot in the Apple menu.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 04 Oct 2026 19:05:14 +0000
 
 zacos9 (0.1.0) trixie; urgency=medium
 
@@ -2315,11 +2315,11 @@ zacos9 (0.1.0) trixie; urgency=medium
     clicking the desktop brings the Finder forward; Cmd-C and Cmd-V copy
     and paste in Terminal.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sun, 04 Oct 2026 18:55:28 +0000
 
 zacos9 (0.0.1) trixie; urgency=medium
 
   * First packaged build: compositor, menu bar, Finder, control panels,
     Classic launcher, and the ZacOS 9 login session.
 
- -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 01 Oct 2026 12:00:00 +0000
