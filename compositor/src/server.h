@@ -423,6 +423,10 @@ pid_t spawn(const char *command);
 /* main.c: start a shell component (zacos9-menubar...) with extra arguments. */
 pid_t spawn_component(const char *env_var, const char *program, const char *args);
 
+/* main.c: restart once in the firmware's card order when every screen has
+ * failed (output.c calls this). */
+void render_fallback_restart(void);
+
 /* output.c */
 void output_init(struct plat_server *server);
 /* The main display: the one with the menu bar and the desktop icons (the
