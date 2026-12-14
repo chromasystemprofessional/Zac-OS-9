@@ -2327,6 +2327,22 @@ def write_theme_chrome(name, pxm, ppats, out, cluts=(), layo=None, plut=None, px
 				return [[rgb + (255,)] * 8 for _ in range(22)]
 			return None
 
+		def brush_fill(brush):
+			"""A brush's pattern tile and/or flat colour: (rows, None) for a
+			ppat brush, (None, rgb) for a solid plut colour."""
+			entries, idx = (plut_entries, ~brush) if brush < 0 else \
+				(plut_entries_386, brush - 1)
+			if not (0 <= idx < len(entries)):
+				return None, None
+			pid, rgb = entries[idx]
+			if pid and pid in patterns:
+				try:
+					_, _, rows = macpat.decode_ppat(patterns[pid])
+					return rows, None
+				except (ValueError, IndexError, struct.error):
+					pass
+			return None, rgb
+
 		def save_frame_sides(lid, layer, suffix):
 			"""Named frame strips beside the title bar: Gizmo's wiggly
 			left and right vines, and the equivalent edge art in other
@@ -2472,10 +2488,11 @@ def write_theme_chrome(name, pxm, ppats, out, cluts=(), layo=None, plut=None, px
 						keys["menu-bar"] = "%02x%02x%02x" % (r, g, b)
 
 		def save_menu_palette():
-			"""The pull-down menu's flat face from layo 257. A solid plut
-			entry is the fill behind the menu's border corners; recording
-			it as menu-background turns on the themed menu palette instead
-			of leaving the panel Platinum grey."""
+			"""The pull-down menu's face from layo 257. Its background is a
+			frme frame (Aqua's pinstripe texture, Paper's paper grain) or a
+			plut colour; the ppat named "menu background" is the menu-bar
+			skin and tiling it in a pull-down produced bands. Save the
+			layout's own brush tile, or its flat colour as menu-background."""
 			body = (layo or {}).get(257)
 			if not body:
 				return
@@ -2483,16 +2500,68 @@ def write_theme_chrome(name, pxm, ppats, out, cluts=(), layo=None, plut=None, px
 				_coords, items = decode_layo(body)
 			except (ValueError, IndexError, struct.error):
 				return
-			for item in items:
-				if item["type"] != b"plut" or item["visible"]:
+
+			def save_tile(rows):
+				if not rows or not rows[0]:
+					return False
+				os.makedirs(chrome_dir, exist_ok=True)
+				pngwrite.write_png(os.path.join(chrome_dir, "menu-background.png"),
+					len(rows[0]), len(rows), rows)
+				pngwrite.write_argb(os.path.join(chrome_dir, "menu-background.argb"), rows)
+				return True
+
+			def flat(rgb):
+				for ext in (".png", ".argb"):
+					try:
+						os.remove(os.path.join(chrome_dir, "menu-background" + ext))
+					except FileNotFoundError:
+						pass
+				keys["menu-background"] = "%02x%02x%02x" % rgb
+
+			candidates = [it for it in items
+				if not it["visible"] and it["attrs"] & 0x200]
+			if not candidates:
+				candidates = [it for it in items if not it["visible"]]
+			for item in candidates:
+				if item["type"] == b"fram":
+					frame_body = (frme or {}).get(item["id"] & 0xFFFF)
+					if not frame_body:
+						continue
+					try:
+						frame = decode_frme(frame_body)
+					except (ValueError, IndexError, struct.error):
+						continue
+					rows, rgb = brush_fill(frame["base"])
+					if save_tile(rows):
+						return
+					if rgb is not None:
+						flat(rgb)
+						return
+				if item["type"] == b"pxm#":
+					bodies = pxm.get(item["id"] & 0xFFFF)
+					if not bodies:
+						continue
+					try:
+						rows = decode_pxm(bodies[0], item["index"], clut_map)
+					except (ValueError, IndexError, struct.error):
+						continue
+					if save_tile(rows):
+						return
+				if item["type"] != b"plut":
 					continue
 				idx = ~item["id"]
 				if not (0 <= idx < len(plut_entries)):
 					continue
 				pid, rgb = plut_entries[idx]
-				if pid == 0:
-					keys["menu-background"] = "%02x%02x%02x" % rgb
-					return
+				if pid and pid in patterns:
+					try:
+						_, _, rows = macpat.decode_ppat(patterns[pid])
+					except (ValueError, IndexError, struct.error):
+						rows = None
+					if save_tile(rows):
+						return
+				flat(rgb)
+				return
 
 		def save_layout_rails(lid, layer):
 			"""The document frame's right and bottom rails.
@@ -3068,21 +3137,48 @@ def write_theme_chrome(name, pxm, ppats, out, cluts=(), layo=None, plut=None, px
 				save_tile(key, rows)
 
 		# The full frme frame, not just its face, so the button's bevel
-		# is the theme's own rather than Platinum's. Render one
-		# representative width; pl_button_paint() repeats the middle.
-		def button_brush(brush):
-			fill = resolve_rec(b"plut", brush, 0)
-			return fill[0][0] if fill and fill[0] else None
+		# and gradient are the theme's own rather than Platinum's. The
+		# layout names the frame per state (Aqua uses 600/601/602, not the
+		# standard 547/548/549); render the brushes at their own pattern
+		# scale so a gradient is not flattened or tiled in stripes.
+		def button_tile(brush):
+			rows, rgb = brush_fill(brush)
+			if rows:
+				return rows
+			if rgb is not None:
+				return [[rgb + (255,)]]
+			return None
 
-		for key, fid in (("button-frame", 547),
+		layout_frames = {}
+		body500 = (layo or {}).get(500)
+		if body500:
+			try:
+				_coords, bitems = decode_layo(body500)
+			except (ValueError, IndexError, struct.error):
+				bitems = []
+			for item in bitems:
+				if item["type"] != b"fram":
+					continue
+				fid = item["id"] & 0xFFFF
+				if item["visible"] == 0 and "button-frame" not in layout_frames:
+					layout_frames["button-frame"] = fid
+				if item["visible"] & 0x20 and "button-frame-pressed" not in layout_frames:
+					layout_frames["button-frame-pressed"] = fid
+				if item["visible"] & 0x1 and "button-frame-inactive" not in layout_frames:
+					layout_frames["button-frame-inactive"] = fid
+
+		for key, default in (("button-frame", 547),
 				("button-frame-pressed", 548),
 				("button-frame-inactive", 549)):
-			body = (frme or {}).get(fid)
-			if not body:
+			fid = layout_frames.get(key, default)
+			frame_body = (frme or {}).get(fid)
+			if not frame_body and fid != default:
+				frame_body = (frme or {}).get(default)
+			if not frame_body:
 				continue
 			try:
-				frame = decode_frme(body)
-				rows = render_frme(body, 80, 20, button_brush)
+				frame = decode_frme(frame_body)
+				rows = render_frme_tiled(frame_body, 80, 20, button_tile)
 			except (ValueError, IndexError, struct.error):
 				continue
 			save_tile(key, rows)

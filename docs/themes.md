@@ -135,12 +135,15 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
 - `chrome/*.png` — the window-frame skins, from the theme's named frame
   patterns (`document window top/bottom/left/right`, `Modal Top/...`,
   `document window tab center`, each with an `inactive` variant where the
-  theme ships one). The compositor tiles them over title bars and borders;
-  the menu bar, dropdown menus and the selected item use the `menu
-  background` / `menu highlight` skins. The root menu bar's own fill is
-  written separately as `menu-bar-image` from its layout; a dark fill also
-  records a dark `menu-bar` face so the bar titles pick white ink. Dropdown
-  menus keep `menu-background`. A frame's left rail is saved as
+  theme ships one). The compositor tiles them over title bars and borders.
+  The root menu bar's own fill is written separately as `menu-bar-image`
+  from its layout; a dark fill also records a dark `menu-bar` face so the
+  bar titles pick white ink. The pull-down menu face comes from `layo` 257's
+  own frame brush — a tiled pattern saved as `menu-background.png` or a flat
+  `menu-background` colour; the selected item uses the `menu-highlight`
+  skin. A ppat named `menu background` is the menu-bar skin and is not
+  tiled into pull-down menus, which produced horizontal bands. A frame's
+  left rail is saved as
   `document-left` with `frame-left`, alongside the right and bottom rails.
   A rail's fully transparent outer margin (the window's shadow: iBook's
   left strip has one clear column, its right four) is trimmed, and the
@@ -152,7 +155,10 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   and three-part `scroll-thumb-*` skins (caps with the stretch between,
   stretch alone when short); a theme's own `scroll-arrow-*` art is used
   when its arrow boxes match, else the arrows stay procedural.
-  Buttons tile the `button` face inside their rounded border
+  Push buttons render the full `frme` frame its `layo` 500 layout names for
+  each state, tiling each brush at its own pattern scale so gradients keep
+  their pattern; themes without one fall back to named `pxm#` 9-slice tiles
+  or the tiled `button` face inside their rounded border
   (`-inactive`/`-pressed` variants when the theme ships them). The
   determinate progress fill uses `progress-fill`. Kaleidoscope themes add
   their own set beside it, decoded from the frame layout: `bar-middle`

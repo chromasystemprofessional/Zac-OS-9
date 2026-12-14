@@ -1769,6 +1769,53 @@ def test_frme_button_face():
     print("ok    a push button's face comes from its frme frame")
 
 
+def test_button_frame_follows_layout_pattern():
+    # Aqua's push-button frames are frme 600/601/602 named by layo 500,
+    # not the standard 547/548/549, and their base brush is a ppat texture.
+    # The whole frame must keep that pattern rather than flatten it.
+    plut = {387: _plut_body({0: (9001, (0, 0, 0))})}
+    frme = {600: _frme_body([-1, -1]), 601: _frme_body([-1, -1]),
+            602: _frme_body([-1, -1])}
+    layo = {128: _layo_resource([], []),
+            500: _layo_resource([], [
+        (0, 0x21, 0x100, (1, -2, -1, -4), b"fram", 600, 1, 0),
+        (0x1, 0x20, 0x100, (1, -2, -1, -4), b"fram", 602, 1, 0),
+        (0x20, 0x1, 0x100, (1, -2, -1, -4), b"fram", 601, 1, 0),
+    ])}
+    out = tempfile.mkdtemp() + "/theme"
+    keys = tool.write_theme_chrome("Aqua-like", {}, [(9001, _ppat_body_wide(8, 8))],
+        out, [], layo, plut, {}, frme)
+    assert keys.get("button-frame-inset") == "2", keys
+    for key in ("button-frame", "button-frame-pressed", "button-frame-inactive"):
+        path = os.path.join(out, "chrome", key + ".png")
+        assert _png_size(path) == (80, 20), (key, _png_size(path))
+        with open(os.path.join(out, "chrome", key + ".argb"), "rb") as f:
+            data = f.read()
+        pixels = {data[i:i + 4] for i in range(8, len(data), 4)}
+        assert len(pixels) > 1, key + " lost its pattern"
+    print("ok    the layout's button frme and its ppat face are rendered tiled")
+
+
+def test_menu_background_from_layout_frame():
+    # A ppat named "Menu background" can be the menu-bar skin; layo 257's
+    # own frame names the pull-down face. Tiling the menu-bar pinstripe
+    # produced horizontal bands, so the layout's base brush must win.
+    layo = {128: _layo_resource([], []),
+            257: _layo_resource([], [
+        (0, 0, 0x300, (1, -2, -1, -4), b"fram", 700, 1, 0),
+    ])}
+    plut = {387: _plut_body({0: (4100, (0, 0, 0)),
+                             1: (4101, (255, 255, 255))})}
+    frme = {700: _frme_body([-1])}
+    ppats = [(4100, _ppat_body_wide(8, 4)), (4101, _ppat_body_wide(64, 16))]
+    out = tempfile.mkdtemp() + "/theme"
+    keys = tool.write_theme_chrome("Menu", {}, ppats, out, [], layo, plut, {}, frme)
+    assert _png_size(os.path.join(out, "chrome", "menu-background.png")) == (8, 4)
+    assert os.path.exists(os.path.join(out, "chrome", "menu-background.argb"))
+    assert "menu-background" not in keys, keys
+    print("ok    the pull-down menu face comes from layo 257's own brush")
+
+
 def test_control_faces():
     # Appearance control layouts: push button (layo 500), progress
     # (520), checkbox (pxm 300) and radio (pxm 310). The button face is
@@ -1919,6 +1966,8 @@ test_layo_title_items()
 test_control_faces()
 test_decode_frme()
 test_frme_button_face()
+test_button_frame_follows_layout_pattern()
+test_menu_background_from_layout_frame()
 test_scen()
 test_pointers()
 test_system_sounds()
