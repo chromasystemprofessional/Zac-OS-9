@@ -208,6 +208,7 @@ struct plat_server {
 
 	struct wlr_output_layout *output_layout;
 	struct wl_list outputs;
+	int failed_outputs; /* screens that could not get a first frame */
 	struct wl_listener new_output;
 
 	/* idle.c: screen saver, display and system sleep. */
@@ -424,8 +425,9 @@ pid_t spawn(const char *command);
 pid_t spawn_component(const char *env_var, const char *program, const char *args);
 
 /* main.c: restart once in the firmware's card order when every screen has
- * failed (output.c calls this). */
+ * failed, or with the pixman renderer when a multi-GPU copy fails. */
 void render_fallback_restart(void);
+void render_pixman_restart(void);
 
 /* output.c */
 void output_init(struct plat_server *server);

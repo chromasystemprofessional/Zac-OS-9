@@ -26,4 +26,14 @@ char *primary_gpu_devices_discrete(void);
  * False when no choice was ours to undo, or when this already happened. */
 bool render_fallback_begin(void);
 
+/* True with more than one /dev/dri card (the sysfs ZACOS9_DRM_ROOT is for
+ * tests). */
+bool primary_gpu_multiple(void);
+
+/* True after a multi-GPU screen failed and the environment now asks the next
+ * zacos9-wm start to use the pixman software renderer, whose CPU copy works
+ * where the EGL DMA-BUF import between two drivers does not. False on one
+ * GPU, when already tried, or when this isn't a DRM session. */
+bool render_pixman_begin(void);
+
 #endif
