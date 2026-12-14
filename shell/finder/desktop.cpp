@@ -22,6 +22,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QToolTip>
 #include <QWindow>
 
 #include <QHash>
@@ -95,6 +96,7 @@ Desktop::Desktop() {
 	watchCustomThemes(this, [this] { update(); });
 	watchDefaultPrinter(this, [this] { update(); });
 	setAttribute(Qt::WA_OpaquePaintEvent);
+	setMouseTracking(true);
 	setAcceptDrops(true);
 	m_editor.setEditingChanged([this](bool editing) { setImeEditing(editing); });
 	m_renameTimer.setSingleShot(true);
@@ -1003,6 +1005,11 @@ void Desktop::updateMarquee(QPoint pos) {
 }
 
 void Desktop::mouseMoveEvent(QMouseEvent *e) {
+	if (e->buttons() == Qt::NoButton) {
+		updateHoverTooltip(e->position().toPoint());
+	} else {
+		clearHoverTooltip();
+	}
 	if (m_marquee && (e->buttons() & Qt::LeftButton)) {
 		updateMarquee(e->position().toPoint());
 		return;
@@ -1042,6 +1049,27 @@ void Desktop::mouseMoveEvent(QMouseEvent *e) {
 	m_dragStart = m_pressPos;
 	startItemDrag(this, items, origins, m_pressPos, placeOnly);
 	Finder::instance().dragEnded();
+}
+
+void Desktop::leaveEvent(QEvent *e) {
+	clearHoverTooltip();
+	QWidget::leaveEvent(e);
+}
+
+void Desktop::updateHoverTooltip(QPoint pos) {
+	Item *item = itemAt(pos);
+	const QString tip = item && item->labelTruncated() ? item->name.toHtmlEscaped() : QString();
+	if (toolTip() != tip) {
+		setToolTip(tip);
+		QToolTip::hideText();
+	}
+}
+
+void Desktop::clearHoverTooltip() {
+	if (!toolTip().isEmpty()) {
+		setToolTip(QString());
+	}
+	QToolTip::hideText();
 }
 
 void Desktop::mouseReleaseEvent(QMouseEvent *) {

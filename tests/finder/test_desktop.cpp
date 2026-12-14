@@ -653,6 +653,18 @@ int main(int argc, char **argv) {
 				item->iconLabelInk + 4,
 			"the desktop label box stays inside its cell");
 		if (item) {
+			const QPoint onIcon = item->pos + QPoint(PL_ICON_LARGE / 2, PL_ICON_LARGE / 2);
+			QMouseEvent hover(QEvent::MouseMove, onIcon,
+				desktop.mapToGlobal(onIcon), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+			QApplication::sendEvent(&desktop, &hover);
+			check(desktop.toolTip() == longName,
+				"hovering a shortened desktop name shows the complete name");
+			const QPoint empty(20, desktop.height() / 2);
+			QMouseEvent away(QEvent::MouseMove, empty,
+				desktop.mapToGlobal(empty), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+			QApplication::sendEvent(&desktop, &away);
+			check(desktop.toolTip().isEmpty(),
+				"moving off the icon clears the name tooltip");
 			desktop.m_editor.begin(item);
 			check(desktop.m_editor.text() == longName,
 				"editing a long desktop name still shows the whole name");

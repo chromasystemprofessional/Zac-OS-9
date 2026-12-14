@@ -60,6 +60,7 @@ protected:
 	void keyPressEvent(QKeyEvent *) override;
 	void mouseMoveEvent(QMouseEvent *) override;
 	void mouseReleaseEvent(QMouseEvent *) override;
+	void leaveEvent(QEvent *) override;
 	void dragEnterEvent(QDragEnterEvent *) override;
 	void dragMoveEvent(QDragMoveEvent *) override;
 	void dragLeaveEvent(QDragLeaveEvent *) override;
@@ -82,6 +83,8 @@ private:
 	Item *itemAt(QPoint pos);
 	Item *dropTargetAt(QPoint pos, const QStringList &dragged);
 	void clearDropTarget();
+	void updateHoverTooltip(QPoint pos);
+	void clearHoverTooltip();
 	std::vector<Item *> allItems();
 
 	Item *m_pressItem = nullptr;

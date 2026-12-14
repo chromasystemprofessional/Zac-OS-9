@@ -228,10 +228,12 @@ static QString middleElided(const Item &item, const QString &name, int ink) {
 const Text &Item::labelText() {
 	const int ink = iconLabelInk > 0 ? iconLabelInk : ICON_LABEL_MAX_INK;
 	if (!label.text || label.width != ink) {
+		const QString full = visibleName();
+		const QString shown = middleElided(*this, full, ink);
 		label.width = ink;
 		label.lines = 1;
-		label.text = std::make_unique<Text>(
-			renderString(middleElided(*this, visibleName(), ink), ink));
+		label.elided = shown != full;
+		label.text = std::make_unique<Text>(renderString(shown, ink));
 	}
 	return *label.text;
 }
@@ -259,6 +261,14 @@ const Text &Item::fullLabelText() {
 
 Text Item::renderName(int maxWidth) const {
 	return renderString(visibleName(), maxWidth);
+}
+
+bool Item::nameTruncated(int maxWidth) const {
+	Text whole = renderName(100000);
+	Text shown = renderName(maxWidth);
+	const QString full = whole.t && whole.t->utf8 ? QString::fromUtf8(whole.t->utf8) : QString();
+	const QString text = shown.t && shown.t->utf8 ? QString::fromUtf8(shown.t->utf8) : QString();
+	return !full.isEmpty() && text != full;
 }
 
 Text Item::renderString(const QString &s, int maxWidth) const {
