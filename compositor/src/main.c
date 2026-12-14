@@ -227,6 +227,17 @@ static void share_our_data(void) {
 
 static char **main_argv;
 
+static void restart_self(const char *why) {
+	wlr_log(WLR_ERROR, "%s", why);
+	if (main_argv) {
+		execv("/proc/self/exe", main_argv);
+		if (main_argv[0]) {
+			execvp(main_argv[0], main_argv);
+		}
+	}
+	wlr_log(WLR_ERROR, "could not restart: %s", strerror(errno));
+}
+
 /* output.c calls this when every screen has been turned off. A chosen card
  * order that cannot cross-render leaves no output at all; restarting once in
  * the firmware's order brings the session up on the screens it knows. */
@@ -234,15 +245,17 @@ void render_fallback_restart(void) {
 	if (!render_fallback_begin()) {
 		return;
 	}
-	wlr_log(WLR_ERROR, "no screen could be shown; restarting with the firmware's card order");
-	if (main_argv) {
-		execv("/proc/self/exe", main_argv);
-		if (main_argv[0]) {
-			execvp(main_argv[0], main_argv);
-		}
+	restart_self("no screen could be shown; restarting with the firmware's card order");
+}
+
+/* When GLES2 cannot import one driver's buffer into the other, some screens
+ * still fail in the firmware's order. pixman copies on the CPU with DRM dumb
+ * buffers both drivers support, so the remaining monitors stay on. */
+void render_pixman_restart(void) {
+	if (!render_pixman_begin()) {
+		return;
 	}
-	wlr_log(WLR_ERROR, "could not restart with the firmware's card order: %s",
-		strerror(errno));
+	restart_self("multi-GPU frame copy failed; restarting with the pixman software renderer");
 }
 
 int main(int argc, char *argv[]) {
@@ -335,6 +348,9 @@ int main(int argc, char *argv[]) {
 	if (!server.allocator) {
 		wlr_log(WLR_ERROR, "failed to create wlr_allocator");
 		return 1;
+	}
+	if (getenv("ZACOS9_RENDER_PIXMAN")) {
+		fprintf(stderr, "zacos9-wm: using the pixman software renderer\n");
 	}
 
 	/* Which card that is, at any log level: the first card in
@@ -435,6 +451,9 @@ int main(int argc, char *argv[]) {
 	 * chosen card order means every one of them failed its first commit. */
 	if (server.session && wl_list_empty(&server.outputs)) {
 		render_fallback_restart();
+	}
+	if (server.session && server.failed_outputs > 0) {
+		render_pixman_restart();
 	}
 
 	setenv("WAYLAND_DISPLAY", socket, true);

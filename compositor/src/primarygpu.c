@@ -230,6 +230,35 @@ char *primary_gpu_devices_discrete(void) {
 	return primary_gpu_devices_impl(false, true);
 }
 
+static int primary_gpu_count(void) {
+	const char *root = env_or("ZACOS9_DRM_ROOT", "/sys/class/drm");
+	DIR *dir = opendir(root);
+	if (!dir) {
+		return 0;
+	}
+	int count = 0;
+	struct dirent *entry;
+	while ((entry = readdir(dir))) {
+		if (is_card(entry->d_name)) {
+			count++;
+		}
+	}
+	closedir(dir);
+	return count;
+}
+
+bool primary_gpu_multiple(void) {
+	return primary_gpu_count() > 1;
+}
+
+static void clear_display_env(void) {
+	/* The next start must open the DRM cards, not this session's own socket
+	 * or an X display it inherited. */
+	unsetenv("WAYLAND_DISPLAY");
+	unsetenv("WAYLAND_SOCKET");
+	unsetenv("DISPLAY");
+}
+
 /* A chosen card order that leaves every screen without a swapchain used to
  * leave a session with no outputs at all. Before restarting, drop our choice
  * and the linear-buffer request so the next start uses the firmware's order;
@@ -244,10 +273,25 @@ bool render_fallback_begin(void) {
 	setenv("ZACOS9_RENDER_GPU", "firmware", 1);
 	unsetenv("ZACOS9_RENDER_APPLIED");
 	unsetenv("WLR_DRM_DEVICES");
-	/* The next start must open the DRM cards, not this session's own socket
-	 * or an X display it inherited. */
-	unsetenv("WAYLAND_DISPLAY");
-	unsetenv("WAYLAND_SOCKET");
-	unsetenv("DISPLAY");
+	clear_display_env();
+	return true;
+}
+
+/* EGL cannot import one driver's DMA-BUF into the other's GL renderer here
+ * (Intel and NVIDIA both reject it). The pixman renderer uses CPU memory and
+ * DRM dumb buffers, which both drivers support, so it can still feed every
+ * screen. Only worth the CPU cost when there really are two cards. */
+bool render_pixman_begin(void) {
+	if (getenv("ZACOS9_RENDER_PIXMAN") || !primary_gpu_multiple()) {
+		return false;
+	}
+	if (setenv("ZACOS9_RENDER_PIXMAN", "1", 1) != 0) {
+		return false;
+	}
+	setenv("WLR_RENDERER", "pixman", 1);
+	setenv("ZACOS9_RENDER_GPU", "firmware", 1);
+	unsetenv("ZACOS9_RENDER_APPLIED");
+	unsetenv("WLR_DRM_DEVICES");
+	clear_display_env();
 	return true;
 }

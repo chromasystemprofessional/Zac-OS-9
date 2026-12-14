@@ -265,6 +265,16 @@ order`. A start that was already using the firmware's order, or a card
 order set by something else (`WLR_DRM_DEVICES` in the environment), is
 never changed this way.
 
+Some Intel + NVIDIA pairs cannot import each other's DMA-BUF into GL even
+after that: Intel renders its own screen but NVIDIA's output fails with
+`EGLImage not supported` and `Failed to begin render pass with multi-GPU
+destination buffer`. With two cards present, a screen that still fails its
+first frame restarts zacos9-wm once more with `WLR_RENDERER=pixman`
+(`ZACOS9_RENDER_PIXMAN=1` stops a loop). The pixman renderer composites on
+the CPU into DRM dumb buffers, which both drivers support, so both screens
+stay lit instead of leaving one dark; it is slower and only used on this
+path. A single-GPU system never takes either fallback.
+
 **Check:**
 
 ```sh
@@ -274,9 +284,11 @@ zacos9-wm -d 2>&1 | grep WLR_DRM_DEVICES   # render-gpu=largest: card1:card0, th
 The session log's `zacos9-wm: rendering on /dev/dri/card1` line says which
 card renders, whichever setting is in use. If the fallback ran, it also has
 `no screen could be shown; restarting with the firmware's card order`, and
-the next `rendering on` line names the firmware's card.
+the next `rendering on` line names the firmware's card. The pixman fallback
+adds `multi-GPU frame copy failed; restarting with the pixman software
+renderer` and `zacos9-wm: using the pixman software renderer`.
 
-Test: `primary-gpu` (card choice and the one-shot fallback), `log-filter`.
+Test: `primary-gpu` (card choice, firmware and pixman fallbacks), `log-filter`.
 
 ## PC floppy drives: media changes
 
