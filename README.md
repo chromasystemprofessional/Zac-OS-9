@@ -51,6 +51,12 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.70 tidies Finder labels and theme drawing:** long icon names stay on
+  one line, shortened in the middle with an ellipsis to fit their grid cell,
+  while the rename box and Get Info keep the whole name. Imported theme
+  pull-down menus take their face from the theme layout instead of a striped
+  menu-bar pattern, and gradient push buttons render from the theme's own
+  frame art. See [Themes and sound sets](docs/themes.md).
 - **1.18.69 fixes editing themes with large font sets:** a saved theme whose
   imported bundle lists many fonts opens and saves in the Theme Editor again,
   and Software's Extras calls the browser **Netzac Navigator**. See
