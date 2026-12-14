@@ -45,6 +45,7 @@ struct Item {
 	struct WrappedLabel {
 		std::unique_ptr<Text> text;
 		int width = 0, lines = 1;
+		bool elided = false; /* shortened with an ellipsis */
 	};
 	WrappedLabel label, sideLabel;
 	/* Maximum ink width of the under-icon label; 0 means the whole name.
@@ -120,6 +121,8 @@ struct Item {
 	int fontFaceIndex = 0;
 	Text renderName(int maxWidth) const;
 	Text renderString(const QString &s, int maxWidth) const;
+	/* Whether renderName(maxWidth) shortened the name with an ellipsis. */
+	bool nameTruncated(int maxWidth) const;
 
 	/* For list view. */
 	bool isDir = false;
@@ -138,6 +141,11 @@ struct Item {
 	/* Label below the icon, views font: one line, fitted to the grid cell
 	 * with a middle ellipsis when setIconLabelCell() gave it a width. */
 	const Text &labelText();
+	/* Whether that label was shortened; hover shows the full name then. */
+	bool labelTruncated() {
+		labelText();
+		return label.elided;
+	}
 	/* Beside a small icon, wrapped to `ink`. */
 	const Text &sideLabelText(int ink);
 	const Text &fullLabelText();

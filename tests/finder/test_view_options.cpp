@@ -52,6 +52,12 @@ static void drag(QWidget *w, QPoint from, QPoint to) {
 	mouse(w, QEvent::MouseButtonRelease, to);
 }
 
+static void hover(QWidget *w, QPoint p) {
+	QMouseEvent e(QEvent::MouseMove, p, w->mapToGlobal(p),
+		Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+	QApplication::sendEvent(w, &e);
+}
+
 static void write(const QString &path, int bytes) {
 	QFile f(path);
 	f.open(QIODevice::WriteOnly);
@@ -365,6 +371,15 @@ int main(int argc, char **argv) {
 		}
 	}
 	check(labelsApart, "long icon labels stay inside their cells without overlapping");
+	const auto iconCentre = [&](Item *item) {
+		return w->toWindow(QPoint(item->pos.x() + PL_ICON_LARGE / 2,
+			item->pos.y() + PL_ICON_LARGE / 2));
+	};
+	hover(w, iconCentre(named(w, spaced)));
+	check(w->toolTip() == spaced,
+		"hovering a shortened icon name shows the complete name");
+	hover(w, iconCentre(named(w, "short")));
+	check(w->toolTip().isEmpty(), "a short icon name needs no tooltip");
 	check(named(w, "short")->label.lines == 1 &&
 			named(w, "short")->labelBoxHeight(named(w, "short")->label, 13) == 13,
 		"a short name keeps its one-line box");
@@ -403,6 +418,23 @@ int main(int argc, char **argv) {
 			"button view elides a long name to its button cell");
 	}
 	check(!w->grab().isNull(), "elided button names draw");
+	hover(w, w->toWindow(w->buttonRect(named(w, spaced)).center()));
+	check(w->toolTip() == spaced,
+		"hovering a shortened button name shows the complete name");
+	w->setViewMode(FolderWindow::ViewMode::List);
+	int spacedRow = -1;
+	for (size_t r = 0; r < w->m_rows.size(); ++r) {
+		if (w->m_rows[r].item == named(w, spaced)) {
+			spacedRow = static_cast<int>(r);
+		}
+	}
+	check(spacedRow >= 0, "the long name has a list row");
+	if (spacedRow >= 0) {
+		const FolderWindow::ListMetrics m = w->metrics();
+		hover(w, w->toWindow(QPoint(m.nameX + 4, spacedRow * m.rowH + m.rowH / 2)));
+		check(w->toolTip() == spaced,
+			"hovering a shortened list name shows the complete name");
+	}
 
 	w->close();
 	settle();

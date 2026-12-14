@@ -22,6 +22,7 @@
 #include <QStorageInfo>
 #include <QDirIterator>
 #include <QThreadPool>
+#include <QToolTip>
 #include <algorithm>
 #include <cstdlib>
 #include <limits>
@@ -185,6 +186,7 @@ FolderWindow::FolderWindow(const QString &path) : m_path(path) {
 	m_saveTimer.callOnTimeout([this] { m_state.save(m_path); });
 	setAttribute(Qt::WA_DeleteOnClose);
 	setAttribute(Qt::WA_OpaquePaintEvent);
+	setMouseTracking(true);
 	setWindowTitle(displayName(path));
 	setAcceptDrops(true);
 	m_repeat.callOnTimeout([this] { scrollStep(); });
@@ -1793,6 +1795,11 @@ void FolderWindow::contextClick(QPoint pos) {
 }
 
 void FolderWindow::mouseMoveEvent(QMouseEvent *e) {
+	if (e->buttons() == Qt::NoButton) {
+		updateHoverTooltip(e->position().toPoint());
+	} else {
+		clearHoverTooltip();
+	}
 	if (m_grabPending) {
 		const QPoint pos = e->position().toPoint();
 		if (!m_grabbing && (pos - m_grabPress).manhattanLength() >= QApplication::startDragDistance()) {
@@ -1883,6 +1890,59 @@ void FolderWindow::mouseMoveEvent(QMouseEvent *e) {
 	} else {
 		scrollTo(thumb * scrollMaxX() / range, m_scrollY);
 	}
+}
+
+void FolderWindow::leaveEvent(QEvent *e) {
+	clearHoverTooltip();
+	QWidget::leaveEvent(e);
+}
+
+QString FolderWindow::hoverNameAt(QPoint pos) {
+	if (m_editor.active()) {
+		return {};
+	}
+	const int barX = width() - SB_WIDTH + 1, barY = height() - SB_WIDTH + 1;
+	if (pos.y() < contentTop() || pos.x() >= barX || pos.y() >= barY) {
+		return {};
+	}
+	bool onTriangle = false;
+	Item *item = itemAt(pos, &onTriangle);
+	if (!item || onTriangle) {
+		return {};
+	}
+	if (m_mode == ViewMode::List) {
+		const QPoint p = toContent(pos);
+		const ListMetrics m = metrics();
+		const int r = p.y() / m.rowH;
+		if (p.y() < 0 || r >= static_cast<int>(m_rows.size()) || p.x() >= listWidth()) {
+			return {};
+		}
+		const Row &row = m_rows[r];
+		if (row.item != item || p.x() >= columnWidth(COL_NAME)) {
+			return {};
+		}
+		const int nameW = columnWidth(COL_NAME) - m.nameX - row.depth * INDENT - 6;
+		return row.item->nameTruncated(std::max(8, nameW)) ? row.item->name : QString();
+	}
+	if (m_mode == ViewMode::Icons && smallIcons()) {
+		return {}; /* side labels wrap the whole name */
+	}
+	return item->labelTruncated() ? item->name : QString();
+}
+
+void FolderWindow::updateHoverTooltip(QPoint pos) {
+	const QString tip = hoverNameAt(pos).toHtmlEscaped();
+	if (toolTip() != tip) {
+		setToolTip(tip);
+		QToolTip::hideText();
+	}
+}
+
+void FolderWindow::clearHoverTooltip() {
+	if (!toolTip().isEmpty()) {
+		setToolTip(QString());
+	}
+	QToolTip::hideText();
 }
 
 void FolderWindow::mouseReleaseEvent(QMouseEvent *) {
