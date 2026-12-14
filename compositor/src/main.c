@@ -20,6 +20,7 @@
 #include <wlr/types/wlr_xdg_output_v1.h>
 #include <wlr/util/log.h>
 
+#include "linearalloc.h"
 #include "locate.h"
 #include "logfilter.h"
 #include "primarygpu.h"
@@ -249,8 +250,16 @@ void render_fallback_restart(void) {
 }
 
 /* When GLES2 cannot import one driver's buffer into the other, some screens
- * still fail in the firmware's order. pixman copies on the CPU with DRM dumb
- * buffers both drivers support, so the remaining monitors stay on. */
+ * still fail in the firmware's order. The Vulkan renderers can sample the
+ * other card's linear DMA-BUF, so try that next. */
+void render_vulkan_restart(void) {
+	if (!render_vulkan_begin()) {
+		return;
+	}
+	restart_self("multi-GPU frame copy failed; restarting with the Vulkan renderer");
+}
+
+/* Last resort: pixman keeps at least the primary card's screens on. */
 void render_pixman_restart(void) {
 	if (!render_pixman_begin()) {
 		return;
@@ -339,6 +348,9 @@ int main(int argc, char *argv[]) {
 
 	server.renderer = wlr_renderer_autocreate(server.backend);
 	if (!server.renderer) {
+		if (getenv("ZACOS9_RENDER_VULKAN") && render_pixman_begin()) {
+			restart_self("Vulkan renderer failed; restarting with the pixman software renderer");
+		}
 		wlr_log(WLR_ERROR, "failed to create wlr_renderer");
 		return 1;
 	}
@@ -346,11 +358,26 @@ int main(int argc, char *argv[]) {
 
 	server.allocator = wlr_allocator_autocreate(server.backend, server.renderer);
 	if (!server.allocator) {
+		if (getenv("ZACOS9_RENDER_VULKAN") && render_pixman_begin()) {
+			restart_self("Vulkan allocator failed; restarting with the pixman software renderer");
+		}
 		wlr_log(WLR_ERROR, "failed to create wlr_allocator");
 		return 1;
 	}
+	if (getenv("ZACOS9_RENDER_VULKAN") && !getenv("ZACOS9_RENDER_PIXMAN") &&
+			server.session && primary_gpu_multiple()) {
+		/* GBM may choose the primary card's tiled layout even when linear is
+		 * allowed; the other card's Vulkan renderer can only sample the
+		 * linear layout. */
+		struct wlr_allocator *linear = linear_allocator_wrap(server.allocator);
+		if (linear) {
+			server.allocator = linear;
+		}
+	}
 	if (getenv("ZACOS9_RENDER_PIXMAN")) {
 		fprintf(stderr, "zacos9-wm: using the pixman software renderer\n");
+	} else if (getenv("ZACOS9_RENDER_VULKAN")) {
+		fprintf(stderr, "zacos9-wm: using the Vulkan renderer\n");
 	}
 
 	/* Which card that is, at any log level: the first card in
@@ -453,6 +480,7 @@ int main(int argc, char *argv[]) {
 		render_fallback_restart();
 	}
 	if (server.session && server.failed_outputs > 0) {
+		render_vulkan_restart();
 		render_pixman_restart();
 	}
 

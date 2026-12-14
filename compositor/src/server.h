@@ -425,8 +425,9 @@ pid_t spawn(const char *command);
 pid_t spawn_component(const char *env_var, const char *program, const char *args);
 
 /* main.c: restart once in the firmware's card order when every screen has
- * failed, or with the pixman renderer when a multi-GPU copy fails. */
+ * failed; with Vulkan or, last, pixman when a multi-GPU copy fails. */
 void render_fallback_restart(void);
+void render_vulkan_restart(void);
 void render_pixman_restart(void);
 
 /* output.c */

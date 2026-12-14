@@ -31,9 +31,13 @@ bool render_fallback_begin(void);
 bool primary_gpu_multiple(void);
 
 /* True after a multi-GPU screen failed and the environment now asks the next
- * zacos9-wm start to use the pixman software renderer, whose CPU copy works
- * where the EGL DMA-BUF import between two drivers does not. False on one
- * GPU, when already tried, or when this isn't a DRM session. */
+ * zacos9-wm start to use the Vulkan renderer. Its drivers can sample the
+ * other card's linear DMA-BUF where EGL's can't. False on one GPU or when
+ * already tried. */
+bool render_vulkan_begin(void);
+
+/* Last resort: the pixman software renderer (primary card's screens only on
+ * wlroots' multi-GPU DRM backend). False on one GPU or when already tried. */
 bool render_pixman_begin(void);
 
 #endif

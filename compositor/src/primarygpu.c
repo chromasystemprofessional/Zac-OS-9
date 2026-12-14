@@ -277,10 +277,31 @@ bool render_fallback_begin(void) {
 	return true;
 }
 
-/* EGL cannot import one driver's DMA-BUF into the other's GL renderer here
- * (Intel and NVIDIA both reject it). The pixman renderer uses CPU memory and
- * DRM dumb buffers, which both drivers support, so it can still feed every
- * screen. Only worth the CPU cost when there really are two cards. */
+/* GLES2/EGL cannot import one driver's DMA-BUF into the other's renderer
+ * here (Intel and NVIDIA both reject it), and pixman cannot create a
+ * secondary DRM backend. The Vulkan renderers can sample the other card's
+ * linear DMA-BUF, so retry the session with Vulkan and the firmware's order.
+ * main.c also asks the primary allocator for linear buffers on this path. */
+bool render_vulkan_begin(void) {
+	if (getenv("ZACOS9_RENDER_VULKAN") || !primary_gpu_multiple()) {
+		return false;
+	}
+	if (setenv("ZACOS9_RENDER_VULKAN", "1", 1) != 0) {
+		return false;
+	}
+	setenv("WLR_RENDERER", "vulkan", 1);
+	setenv("ZACOS9_RENDER_GPU", "firmware", 1);
+	unsetenv("WLR_EGL_NO_MODIFIERS");
+	unsetenv("ZACOS9_RENDER_PIXMAN");
+	unsetenv("ZACOS9_RENDER_APPLIED");
+	unsetenv("WLR_DRM_DEVICES");
+	clear_display_env();
+	return true;
+}
+
+/* Last resort when Vulkan also fails: the pixman renderer uses CPU memory
+ * and DRM dumb buffers. On wlroots' multi-GPU DRM backend it cannot create
+ * the secondary card, but the primary card's screens still come up. */
 bool render_pixman_begin(void) {
 	if (getenv("ZACOS9_RENDER_PIXMAN") || !primary_gpu_multiple()) {
 		return false;
