@@ -29,11 +29,19 @@ write(home / ".local/state/zacos9/session.log", "FAKE session log line\n")
 worker = proc / "123"
 write(worker / "comm", "kworker/u8:13-events_unbound\n")
 write(worker / "stack", "[<0>] nv50_dmac_wait+0x1a0/0x200\n[<0>] process_one_work+0x1d0/0x580\n")
-write(sysfs / "class/drm/card0/status", "connected\n")
 write(sysfs / "class/drm/card0/device/uevent",
       "DRIVER=nouveau\nPCI_ID=10DE:0863\nPCI_SUBSYS_ID=106B:00B4\n")
+write(sysfs / "class/drm/card0/device/boot_vga", "1\n")
+write(sysfs / "class/drm/card0-HDMI-A-1/status", "connected\n")
+write(sysfs / "class/drm/card0-HDMI-A-1/enabled", "enabled\n")
+write(sysfs / "class/drm/card0-HDMI-A-1/dpms", "On\n")
+write(sysfs / "class/drm/card0-HDMI-A-1/modes", "1920x1080\n1280x720\n")
+write(sysfs / "class/drm/card1-DP-1/status", "disconnected\n")
 write(sysfs / "firmware/acpi/interrupts/gpe06", "49000  EN STS enabled\n")
 write(sysfs / "firmware/acpi/interrupts/gpe17", "3  EN STS enabled\n")
+runtime = root / "run"
+write(runtime / "zacos9-outputs-wayland-0",
+      "output HDMI-A-1 1920x1080 scale 1 nested 0 x 0 y 0 main 1 rotate 0\n")
 
 executable(bin_dir / "lspci", """#!/bin/sh
 echo '00:02.0 VGA compatible controller [0300]: NVIDIA Corporation MCP7A GeForce 9400M [10de:0863] (rev b1)'
@@ -48,7 +56,7 @@ echo 'zacos9 1.18.45'
 """)
 
 env = dict(os.environ, HOME=str(home), ZACOS9_PROC=str(proc),
-           ZACOS9_SYSFS=str(sysfs),
+           ZACOS9_SYSFS=str(sysfs), XDG_RUNTIME_DIR=str(runtime),
            PATH=str(bin_dir) + ":" + os.environ.get("PATH", ""))
 
 
@@ -65,12 +73,18 @@ assert "kworker/u8:13-events_unbound" in out
 assert "nv50_dmac_wait" in out
 assert "GeForce 9400M" in out
 assert "DRIVER=nouveau" in out
+assert "boot_vga: 1" in out
+assert "card0-HDMI-A-1: connected" in out
+assert "modes:\n    1920x1080\n    1280x720" in out
+assert "card1-DP-1: disconnected" in out
+assert str(runtime / "zacos9-outputs-wayland-0") in out
+assert "output HDMI-A-1 1920x1080 scale 1" in out
 assert "gpe06 49000" in out
 assert "gpe17 3" in out
 assert "FAKE journal" in out
 assert "FAKE session log line" in out
 assert "File: " + str(home / ".local/state/zacos9/session.log") in out
-print("ok    the report names the GPU, the worker, its stack, the GPE counts and the session log")
+print("ok    the report names the GPU, connectors, outputs, worker, GPE counts and session log")
 
 result = run("--help")
 assert result.returncode == 0 and "Usage: zacos9-gpu-report" in result.stdout

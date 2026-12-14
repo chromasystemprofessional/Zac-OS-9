@@ -310,9 +310,11 @@ unmount it before removal.
 
 `zacos9-gpu-report` collects the details a display or `events_unbound`
 investigation needs in one file: the kernel and ZacOS version, graphics
-devices and drivers, the session's rendering variables, the `zacos9-wm`
-process, the `events_unbound` workers and their stacks, the ACPI GPE
-counters, and the recent DRM and session log lines.
+cards and their drivers and boot-VGA flags, every connector's status,
+enabled/DPMS state and modes, the compositor's per-screen output list, the
+session's rendering variables, the `zacos9-wm` process, the
+`events_unbound` workers and their stacks, the ACPI GPE counters, and the
+recent DRM and session log lines.
 
 ```sh
 zacos9-gpu-report ~/gpu-report.txt
