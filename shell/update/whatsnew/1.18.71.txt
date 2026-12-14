@@ -1,0 +1,12 @@
+ZacOS 9 1.18.71 restores Old Dog after moving a home folder and shows full
+icon names on hover.
+
+A home folder on another disk is a bind mount, and it now keeps a normal
+home's exec and suid permissions. Programs and file capabilities in the home
+keep working even when the data disk itself is mounted noexec or nosuid: a
+standalone SheepShaver no longer loses the low-memory permission, and Old Dog
+starts again. Existing moved homes are repaired before the login window.
+
+Shortened icon names on the desktop, in folder and button views, and in list
+view now reveal the whole name while the pointer rests on them; names that are
+not shortened show no tooltip.

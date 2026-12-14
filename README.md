@@ -51,6 +51,13 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.71 keeps Old Dog working after a home move and reveals shortened
+  names:** a moved home's bind mount keeps the normal home's `exec` and `suid`
+  permissions, so a standalone SheepShaver keeps its low-memory permission
+  even when the data disk is mounted `noexec` or `nosuid`; existing moved
+  homes are repaired before the login window. Resting the pointer on a
+  shortened icon or list name shows the whole name. See
+  [Home on another disk](docs/home-disk.md).
 - **1.18.70 tidies Finder labels and theme drawing:** long icon names stay on
   one line, shortened in the middle with an ellipsis to fit their grid cell,
   while the rename box and Get Info keep the whole name. Imported theme
