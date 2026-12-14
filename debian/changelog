@@ -1,3 +1,14 @@
+zacos9 (1.18.70) trixie; urgency=medium
+
+  * Long icon names stay on one line and are shortened in the middle with an
+    ellipsis to fit their grid cell, so they no longer overlap their
+    neighbours; the rename box, Get Info and list view keep the full name.
+    Imported themes draw pull-down menus from the face their layout names
+    instead of a tiled menu-bar pattern, and gradient push buttons render
+    from the theme's own frame art.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 11:53:40 -0500
+
 zacos9 (1.18.69) trixie; urgency=medium
 
   * Editing a theme that carries a large imported font set no longer stops
