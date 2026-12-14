@@ -51,6 +51,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.74 lights both screens on Intel + NVIDIA two-GPU systems:** when GL
+  cannot copy between the cards, `zacos9-wm` tries the firmware card order
+  and then wlroots' Vulkan renderer with linear primary buffers, which both
+  drivers can share. Normal accelerated sessions keep the GL path. See
+  [Hardware quirks](docs/hardware.md).
 - **1.18.73 restores both screens on Intel + NVIDIA two-GPU systems:** when
   GL cannot copy between the cards, `zacos9-wm` tries the firmware's card
   order and then, if a screen still fails, the pixman software renderer over

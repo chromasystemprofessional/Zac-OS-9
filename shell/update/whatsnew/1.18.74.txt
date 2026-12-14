@@ -1,0 +1,9 @@
+ZacOS 9 1.18.74 lights both screens on Intel + NVIDIA two-GPU systems.
+
+When the GL renderer cannot copy a frame from one graphics card to the other,
+zacos9-wm tries the firmware's card order and then wlroots' Vulkan renderer.
+On that path the primary allocator is asked for linear buffers, which both
+Vulkan drivers can share, so the Intel and NVIDIA screens both come up instead
+of leaving one dark. Single-GPU systems and sessions whose GL copy works keep
+their existing accelerated path. If Vulkan cannot start, the pixman fallback
+still keeps the primary card's screens on.
