@@ -567,6 +567,12 @@ std::function<QPoint(int)> Desktop::gridSlot(int *slotCount) const {
 }
 
 void Desktop::placeIcons() {
+	for (auto &item : m_files) {
+		item->setIconLabelCell(cellW());
+	}
+	for (Item *item : fixedItems()) {
+		item->setIconLabelCell(cellW());
+	}
 	const int right = width() - ICON_MARGIN_RIGHT - PL_ICON_LARGE;
 	const QPoint trashHome(right, height() - ICON_MARGIN_BOTTOM - PL_ICON_LARGE - 16);
 	if (m_sized) {
@@ -805,8 +811,8 @@ void Desktop::paintEvent(QPaintEvent *) {
 			m_editor.paint(c, item->pos.x(), item->pos.y());
 		}
 	}
-	/* Selected icons' whole names, over their neighbours, in the same
-	 * order as the icons themselves. */
+	/* Selected icons' labels, over their neighbours, in the same order as
+	 * the icons themselves. */
 	std::vector<Item *> all;
 	for (auto &item : m_files) {
 		if (!m_editor.editing(item.get())) {
