@@ -1,7 +1,8 @@
 """zacos9-home-helper with stand-ins for findmnt, mount, umount and
 loginctl: planning, refusals, a scheduled move, the start-up move into a
-staging folder and a verified bind mount, the login guard, detach, and a
-failed mount putting the old home back so a later start-up can finish.
+staging folder and a verified bind mount, the login guard, detach, a
+failed mount putting the old home back so a later start-up can finish, and
+an active home from an older release getting exec and suid back.
 
 usage: test_helper.py HELPER
 """
@@ -31,6 +32,15 @@ with tempfile.TemporaryDirectory() as d:
     for path in (root / "etc/zacos9", home / "Documents", data, other, bin_, state):
         path.mkdir(parents=True)
     (home / "Documents/letter.txt").write_text("hello\n")
+    (home / "bin").mkdir()
+    tool = home / "bin/run-me"
+    tool.write_text("#!/bin/sh\nexit 0\n")
+    tool.chmod(0o755)
+    try:
+        os.setxattr(tool, "user.zacos9.test", b"kept")
+        xattr_supported = True
+    except OSError:
+        xattr_supported = False
     (home / ".cache").mkdir()
     (home / ".cache/big").write_text("cache\n")
     (home / ".Trash-1001").mkdir()
@@ -68,7 +78,12 @@ case "$path" in
 	[ -e "$STATE/bind" ] || exit 1
 	case "$*" in
 	*-o\ UUID*) echo "$UUID" ;;
-	*-o\ OPTIONS*) echo "rw" ;;
+	*-o\ OPTIONS*)
+		if [ -e "$STATE/home-flags" ]; then
+			echo "rw,exec,suid"
+		else
+			echo "rw,nosuid,noexec"
+		fi ;;
 	*) echo "$UUID" ;;
 	esac ;;
 *) exit 1 ;;
@@ -79,12 +94,15 @@ echo "mount $*" >> "$LOG"
 [ -e "$STATE/mountfail" ] && exit 1
 for last in "$@"; do path=$last; done
 [ "$path" = "$HOME_PATH" ] || exit 1
-/usr/bin/touch "$STATE/bind"
+case "$*" in
+*remount*) /usr/bin/touch "$STATE/home-flags" ;;
+*) /usr/bin/touch "$STATE/bind" "$STATE/home-flags" ;;
+esac
 ''',
         "umount": r'''
 echo "umount $*" >> "$LOG"
 [ -e "$STATE/umountfail" ] && exit 1
-/usr/bin/rm -f "$STATE/bind"
+/usr/bin/rm -f "$STATE/bind" "$STATE/home-flags"
 ''',
         "loginctl": r'''
 echo "loginctl $*" >> "$LOG"
@@ -208,14 +226,20 @@ if [ -e "$STATE/session" ]; then echo active; else echo inactive; fi
               f"--skip-cache leaves {skipped} behind")
     check(not home.exists() or not (home / "Documents/letter.txt").exists(),
           "the old home is gone after the copy checked out")
+    check(os.access(data / "Users/alice/bin/run-me", os.X_OK),
+          "an executable in the home is still executable in the copy")
+    if xattr_supported:
+        check(os.getxattr(data / "Users/alice/bin/run-me", "user.zacos9.test") == b"kept",
+              "extended attributes in the home are copied")
     check(fstab().count("# zacos9 home: alice") == 1 and
-          fstab().count("/mnt/data/Users/alice /home/alice none bind,nofail,"
+          fstab().count("/mnt/data/Users/alice /home/alice none bind,nofail,exec,suid,"
                         "x-systemd.requires-mounts-for=/mnt/data 0 0") == 1,
           "one marked fstab block makes the bind mount at start-up")
     check((state / "bind").exists() and "state=active" in config.read_text() and
           not request.exists(), "the bind is mounted and the move is finished")
-    check(f"mount -o bind {data}/Users/alice {home}" in calls,
-          "the helper binds the copy directly; the fstab line is for the next boot")
+    check(f"mount -o bind,exec,suid {data}/Users/alice {home}" in calls,
+          "the helper binds the copy directly with exec and suid; "
+          "the fstab line is for the next boot")
 
     code, rows = status()
     check(code == 0 and rows["alice"][0] == "active" and rows["alice"][5] == "yes",
@@ -225,6 +249,19 @@ if [ -e "$STATE/session" ]; then echo active; else echo inactive; fi
           f"info says the home is active and mounted {err}")
     code, _, err, _ = run("move", "alice", "/mnt/data", "--skip-cache")
     check(code == 1 and "already" in err, "a second move of the same home is refused")
+
+    # ---- an active home from an older release is repaired at start-up --
+    current_line = ("/mnt/data/Users/alice /home/alice none bind,nofail,exec,suid,"
+                    "x-systemd.requires-mounts-for=/mnt/data 0 0")
+    old_line = ("/mnt/data/Users/alice /home/alice none bind,nofail,"
+                "x-systemd.requires-mounts-for=/mnt/data 0 0")
+    (root / "etc/fstab").write_text(fstab().replace(current_line, old_line))
+    (state / "home-flags").unlink()
+    code, out, err, calls = run("apply")
+    check(code == 0 and fstab().count(current_line) == 1 and old_line not in fstab() and
+          f"mount -o remount,bind,exec,suid {home}" in calls and
+          (state / "home-flags").exists(),
+          f"apply gives an older active home exec and suid back before login {err}")
 
     # ---- the login guard -----------------------------------------------
     code, _, err, _ = run("check", "alice")
