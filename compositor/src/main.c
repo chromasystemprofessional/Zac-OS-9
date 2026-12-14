@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <getopt.h>
 #include <limits.h>
 #include <signal.h>
@@ -224,7 +225,28 @@ static void share_our_data(void) {
 	setenv("XDG_DATA_DIRS", dirs, 1);
 }
 
+static char **main_argv;
+
+/* output.c calls this when every screen has been turned off. A chosen card
+ * order that cannot cross-render leaves no output at all; restarting once in
+ * the firmware's order brings the session up on the screens it knows. */
+void render_fallback_restart(void) {
+	if (!render_fallback_begin()) {
+		return;
+	}
+	wlr_log(WLR_ERROR, "no screen could be shown; restarting with the firmware's card order");
+	if (main_argv) {
+		execv("/proc/self/exe", main_argv);
+		if (main_argv[0]) {
+			execvp(main_argv[0], main_argv);
+		}
+	}
+	wlr_log(WLR_ERROR, "could not restart with the firmware's card order: %s",
+		strerror(errno));
+}
+
 int main(int argc, char *argv[]) {
+	main_argv = argv;
 	enum wlr_log_importance log_level = WLR_ERROR;
 	char *startup_cmd = NULL;
 	float scale = prefs_parse_scale(getenv("ZACOS9_SCALE"), 1);
@@ -290,6 +312,7 @@ int main(int argc, char *argv[]) {
 		 * whichever way render-gpu puts them. */
 		setenv("WLR_EGL_NO_MODIFIERS", "1", 0);
 		setenv("WLR_DRM_DEVICES", gpus, 1);
+		setenv("ZACOS9_RENDER_APPLIED", "1", 1);
 		wlr_log(WLR_INFO, "WLR_DRM_DEVICES=%s", gpus);
 		free(gpus);
 	}
@@ -406,6 +429,12 @@ int main(int argc, char *argv[]) {
 		wlr_backend_destroy(server.backend);
 		wl_display_destroy(server.display);
 		return 1;
+	}
+
+	/* The DRM backend creates its outputs inside start. None at all after a
+	 * chosen card order means every one of them failed its first commit. */
+	if (server.session && wl_list_empty(&server.outputs)) {
+		render_fallback_restart();
 	}
 
 	setenv("WAYLAND_DISPLAY", socket, true);

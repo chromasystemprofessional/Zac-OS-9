@@ -229,3 +229,25 @@ char *primary_gpu_devices(bool largest) {
 char *primary_gpu_devices_discrete(void) {
 	return primary_gpu_devices_impl(false, true);
 }
+
+/* A chosen card order that leaves every screen without a swapchain used to
+ * leave a session with no outputs at all. Before restarting, drop our choice
+ * and the linear-buffer request so the next start uses the firmware's order;
+ * the marker keeps a second all-off failure from looping. */
+bool render_fallback_begin(void) {
+	if (!getenv("ZACOS9_RENDER_APPLIED") || getenv("ZACOS9_RENDER_FALLBACK")) {
+		return false;
+	}
+	if (setenv("ZACOS9_RENDER_FALLBACK", "1", 1) != 0) {
+		return false;
+	}
+	setenv("ZACOS9_RENDER_GPU", "firmware", 1);
+	unsetenv("ZACOS9_RENDER_APPLIED");
+	unsetenv("WLR_DRM_DEVICES");
+	/* The next start must open the DRM cards, not this session's own socket
+	 * or an X display it inherited. */
+	unsetenv("WAYLAND_DISPLAY");
+	unsetenv("WAYLAND_SOCKET");
+	unsetenv("DISPLAY");
+	return true;
+}

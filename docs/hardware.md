@@ -254,6 +254,17 @@ grew by a hundred megabytes in a few seconds and the session looked hung.
 `compositor/src/output.c` now turns such a screen off once, with one line
 saying so, and the session goes on drawing on its other screens.
 
+If a chosen order leaves *every* screen without a swapchain, there is no
+other screen to go on with. `zacos9-wm` then re-execs itself once with the
+firmware's card order: `ZACOS9_RENDER_FALLBACK=1` stops a second attempt,
+`ZACOS9_RENDER_GPU=firmware` makes main.c ignore the old choice, and the
+session's own `WAYLAND_DISPLAY`/`DISPLAY` are dropped so the next start
+opens the DRM cards rather than its old socket or an X display. The log
+says `no screen could be shown; restarting with the firmware's card
+order`. A start that was already using the firmware's order, or a card
+order set by something else (`WLR_DRM_DEVICES` in the environment), is
+never changed this way.
+
 **Check:**
 
 ```sh
@@ -261,9 +272,11 @@ zacos9-wm -d 2>&1 | grep WLR_DRM_DEVICES   # render-gpu=largest: card1:card0, th
 ```
 
 The session log's `zacos9-wm: rendering on /dev/dri/card1` line says which
-card renders, whichever setting is in use.
+card renders, whichever setting is in use. If the fallback ran, it also has
+`no screen could be shown; restarting with the firmware's card order`, and
+the next `rendering on` line names the firmware's card.
 
-Test: `primary-gpu`, `log-filter`.
+Test: `primary-gpu` (card choice and the one-shot fallback), `log-filter`.
 
 ## PC floppy drives: media changes
 

@@ -59,6 +59,11 @@ static void output_stop(struct plat_output *output) {
 	wlr_output_state_finish(&state);
 	/* ZacOS 9's own shell belongs on a screen that can show it. */
 	layers_pin_to_main(output->server);
+	/* With the last screen gone there is nothing to use: try the firmware's
+	 * card order once instead of leaving a session with no outputs. */
+	if (output->server->session && !output_main(output->server)) {
+		render_fallback_restart();
+	}
 }
 
 /* Zoom (the Accessibility panel): the frame the scene drew, magnified
