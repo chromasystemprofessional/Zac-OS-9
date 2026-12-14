@@ -1,0 +1,13 @@
+ZacOS 9 1.18.73 restores both screens on Intel + NVIDIA two-GPU systems.
+
+When the GL renderer cannot copy a frame from one graphics card to the other,
+zacos9-wm first falls back to the firmware's card order; if a screen still
+fails its first frame on a two-card system, it restarts once with wlroots'
+pixman software renderer. That composites on the CPU through DRM dumb
+buffers, which both Intel and NVIDIA support, so all connected screens come
+up instead of leaving one dark. Normal GPU-accelerated sessions never take
+this slower fallback.
+
+The session log names each fallback and the renderer in use. zacos9-gpu-report
+also lists both cards, their boot-VGA flags, every connector and its modes,
+and the compositor's output layout.

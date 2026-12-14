@@ -51,6 +51,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.73 restores both screens on Intel + NVIDIA two-GPU systems:** when
+  GL cannot copy between the cards, `zacos9-wm` tries the firmware's card
+  order and then, if a screen still fails, the pixman software renderer over
+  DRM dumb buffers. Normal GPU-accelerated sessions keep the GL path. See
+  [Hardware quirks](docs/hardware.md).
 - **1.18.72 recovers two-GPU sessions and sharpens display reports:** if a
   chosen render card cannot feed the other card's screens, `zacos9-wm` retries
   once in the firmware's card order instead of leaving the desktop with no
