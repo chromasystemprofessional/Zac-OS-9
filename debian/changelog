@@ -1,3 +1,15 @@
+zacos9 (1.18.71) trixie; urgency=medium
+
+  * A home folder moved to a data disk keeps the normal home's exec and suid
+    permissions, so a standalone SheepShaver keeps cap_sys_rawio and Old Dog
+    starts again even when the data disk is mounted noexec or nosuid; an
+    existing moved home is repaired before the login window.
+  * Shortened icon names on the desktop, in folder and button views, and in
+    list view reveal the complete name while the pointer rests on them; a
+    name that isn't shortened shows no tooltip.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 14:19:26 -0500
+
 zacos9 (1.18.70) trixie; urgency=medium
 
   * Long icon names stay on one line and are shortened in the middle with an
