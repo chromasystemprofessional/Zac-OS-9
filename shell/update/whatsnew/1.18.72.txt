@@ -1,0 +1,14 @@
+ZacOS 9 1.18.72 keeps the desktop alive on some two-GPU computers and
+improves display reports.
+
+When render-gpu=largest or render-gpu=discrete chooses a card whose buffers
+the other card cannot import, both screens failed their first frame and the
+session came up with no displays. zacos9-wm now retries once in the firmware's
+card order, so the desktop appears on the screens the firmware drives. The
+chosen setting stays in desktop.conf; the fallback is only for that start. A
+WLR_DRM_DEVICES set by the Mac graphics switch or by the person is never
+changed.
+
+zacos9-gpu-report now lists each card's driver, PCI ids and boot-VGA flag, and
+each connector's status, enabled/DPMS state and modes, plus the compositor's
+own output layout. That is the data a two-monitor or two-GPU report needs.

@@ -51,6 +51,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.72 recovers two-GPU sessions and sharpens display reports:** if a
+  chosen render card cannot feed the other card's screens, `zacos9-wm` retries
+  once in the firmware's card order instead of leaving the desktop with no
+  outputs. `zacos9-gpu-report` now names both cards, every connector and the
+  compositor's own layout. See [Hardware quirks](docs/hardware.md).
 - **1.18.71 keeps Old Dog working after a home move and reveals shortened
   names:** a moved home's bind mount keeps the normal home's `exec` and `suid`
   permissions, so a standalone SheepShaver keeps its low-memory permission
