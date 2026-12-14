@@ -779,17 +779,20 @@ FolderWindow::IconGrid FolderWindow::iconGrid() const {
 	if (smallIcons()) {
 		const int cellW = tight ? 104 : 128;
 		for (const auto &item : m_items) {
+			item->setIconLabelCell(cellW);
 			item->sideLabelText(sideLabelInk(cellW));
 			extra = std::max(extra, item->labelBoxHeight(item->sideLabel, 14) - 14);
 		}
 		return tight ? IconGrid{ cellW, 20 + extra, 0 } : IconGrid{ cellW, 24 + extra, 0 };
 	}
+	const int cellW = tight ? 64 : 80;
 	for (const auto &item : m_items) {
+		item->setIconLabelCell(cellW);
 		item->labelText();
 		extra = std::max(extra, item->labelBoxHeight(item->label, 13) - 13);
 	}
-	return tight ? IconGrid{ 64, 56 + extra, (64 - PL_ICON_LARGE) / 2 } :
-		IconGrid{ 80, 64 + extra, (80 - PL_ICON_LARGE) / 2 };
+	return tight ? IconGrid{ cellW, 56 + extra, (cellW - PL_ICON_LARGE) / 2 } :
+		IconGrid{ cellW, 64 + extra, (cellW - PL_ICON_LARGE) / 2 };
 }
 
 bool FolderWindow::smallIcons() const {
@@ -991,7 +994,7 @@ void FolderWindow::paintIcons(pl_canvas *content) {
 			}
 		}
 	}
-	/* Selected icons' whole names, over their neighbours. */
+	/* Selected icons' labels, over their neighbours. */
 	for (auto &item : m_items) {
 		if (item->selected && !m_editor.editing(item.get())) {
 			paintItemLabel(content, *item);
@@ -1007,17 +1010,20 @@ int FolderWindow::buttonSide() const {
 
 QSize FolderWindow::buttonCell() const {
 	const bool tight = tightGrid();
+	const bool small = m_state.options.buttons.size == IconSize::Small;
+	const int cellW = small ? (tight ? 64 : 72) : (tight ? 76 : 84);
 	int labelHeight = 13;
 	for (const auto &item : m_items) {
+		item->setIconLabelCell(cellW);
 		item->labelText();
 		labelHeight = std::max(labelHeight, item->labelBoxHeight(item->label, 13));
 	}
-	if (m_state.options.buttons.size == IconSize::Small) {
-		return tight ? QSize(64, std::max(42, SMALL_BUTTON + labelHeight + 4)) :
-			QSize(72, std::max(46, SMALL_BUTTON + labelHeight + 4));
+	if (small) {
+		return QSize(cellW, tight ? std::max(42, SMALL_BUTTON + labelHeight + 4) :
+			std::max(46, SMALL_BUTTON + labelHeight + 4));
 	}
-	return tight ? QSize(76, std::max(74, BUTTON + labelHeight + 4)) :
-		QSize(84, std::max(80, BUTTON + labelHeight + 4));
+	return QSize(cellW, tight ? std::max(74, BUTTON + labelHeight + 4) :
+		std::max(80, BUTTON + labelHeight + 4));
 }
 
 static int buttonIcon(int side) {

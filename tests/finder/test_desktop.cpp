@@ -629,8 +629,9 @@ int main(int argc, char **argv) {
 		desktop.m_disk->isVirtual && !desktop.m_trash->path.isEmpty(),
 		"startup disk and Trash remain separate from real Desktop files");
 	{
-		/* Mac OS 9 keeps an icon's name on one line, however long; the
-		 * white box may run past the icon and the grid rows stay put. */
+		/* Mac OS 9 keeps an icon's name on one line; the desktop cell
+		 * bounds it with a middle ellipsis so labels do not run over
+		 * their neighbours, and the grid rows stay put. */
 		const int rows = desktop.cellH();
 		const QString longName = "A desktop file with a rather long name that stays on one line";
 		write(path + "/" + longName);
@@ -643,9 +644,20 @@ int main(int argc, char **argv) {
 			}
 		}
 		const Text whole(longName, 100000, PL_FONT_VIEWS);
-		check(item && item->label.lines == 1 &&
-				item->labelText().inkWidth() == whole.inkWidth(),
-			"the whole name is drawn, not wrapped or shortened");
+		check(item && item->label.lines == 1 && item->iconLabelInk > 0 &&
+				item->labelText().inkWidth() <= item->iconLabelInk &&
+				item->labelText().inkWidth() < whole.inkWidth() &&
+				QString::fromUtf8(item->labelText().t->utf8).contains(QStringLiteral("…")),
+			"a long desktop name is elided within its cell, not wrapped");
+		check(item && iconItemRect(*item, item->pos.x(), item->pos.y(), desktop.width()).width() <=
+				item->iconLabelInk + 4,
+			"the desktop label box stays inside its cell");
+		if (item) {
+			desktop.m_editor.begin(item);
+			check(desktop.m_editor.text() == longName,
+				"editing a long desktop name still shows the whole name");
+			desktop.m_editor.cancel();
+		}
 		QFile::remove(path + "/" + longName);
 		check(waitFor([&] { return !hasFile(desktop, longName); }) && desktop.cellH() == rows,
 			"and the rows stay put when it goes");
