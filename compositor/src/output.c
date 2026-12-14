@@ -66,6 +66,7 @@ static void output_stop(struct plat_output *output) {
 		if (!output_main(output->server)) {
 			render_fallback_restart();
 		}
+		render_vulkan_restart();
 		render_pixman_restart();
 	}
 }
