@@ -1,3 +1,12 @@
+zacos9 (1.18.74) trixie; urgency=medium
+
+  * When GL cannot copy frames between an Intel and an NVIDIA card, zacos9-wm
+    now falls back to wlroots' Vulkan renderer with linear primary buffers,
+    which both Vulkan drivers can share, so both screens come up. If Vulkan
+    cannot start, the pixman fallback keeps the primary card's screens on.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 18:08:08 -0500
+
 zacos9 (1.18.73) trixie; urgency=medium
 
   * When GL cannot copy frames between an Intel and an NVIDIA card, zacos9-wm
