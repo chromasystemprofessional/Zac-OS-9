@@ -1,3 +1,13 @@
+zacos9 (1.18.73) trixie; urgency=medium
+
+  * When GL cannot copy frames between an Intel and an NVIDIA card, zacos9-wm
+    falls back to the firmware's card order, then to wlroots' pixman software
+    renderer over DRM dumb buffers when a screen still fails its first frame.
+    Both monitors come up; normal GPU-accelerated sessions never take the
+    slower path.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 16:59:04 -0500
+
 zacos9 (1.18.72) trixie; urgency=medium
 
   * When render-gpu=largest or discrete picks a card whose buffers the other
