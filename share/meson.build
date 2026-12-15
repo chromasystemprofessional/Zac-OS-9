@@ -18,9 +18,11 @@ install_data('zacos9/japanese/xdg/fcitx5/profile', 'zacos9/japanese/xdg/fcitx5/c
   install_dir: get_option('datadir') / 'zacos9' / 'japanese' / 'xdg' / 'fcitx5')
 # ZacOS 9's own fonts as TrueType, for programs and the Fonts folder; built
 # from the .pfont sources by tools/fonts/build_ttf.py (test fonts-ttf-current
-# in lib/ checks they're current).
+# in lib/ checks they're current). Cloecoal is a contributed outline UI font
+# offered beside them.
 install_data('../assets/fonts/ZacOS9System-Regular.ttf', '../assets/fonts/ZacOS9Views-Regular.ttf',
-  '../assets/fonts/ZacOS9Views-Italic.ttf',
+  '../assets/fonts/ZacOS9Views-Italic.ttf', '../assets/fonts/Cloecoal-Regular.ttf',
+  '../assets/fonts/Cloecoal-Italic.ttf',
   install_dir: get_option('datadir') / 'fonts' / 'truetype' / 'zacos9')
 # The fonts programs see in a ZacOS session (zacos9-session sets FONTCONFIG_FILE).
 install_data('fontconfig/zacos9-fonts.conf', install_dir: get_option('datadir') / 'zacos9' / 'fontconfig')
@@ -35,6 +37,10 @@ test('fonts-for-programs', find_program('python3'),
   args: [files('../tests/fonts/test_fonts_for_programs.py'), files('fontconfig/zacos9-fonts.conf'),
     files('../shell/files/fonts.cpp'), files('../shell/fontsettings/fontchoice.cpp')],
   timeout: 180)
+test('cloecoal-font', find_program('python3'),
+  args: [files('../tests/fonts/test_cloecoal.py'),
+    meson.project_source_root() / 'assets' / 'fonts'],
+  timeout: 60)
 
 # WhiteGate's first rules for the apps ZacOS ships, read at its first
 # start once the Security control panel has installed it (harmless

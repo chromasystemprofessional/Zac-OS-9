@@ -8,8 +8,10 @@ not, open an issue and I will remove it.
 
 - **Lucas Guimarães** ([@guimaraeslucas](https://github.com/guimaraeslucas),
   G3Pix) built [Netzac](https://github.com/guimaraeslucas/netzac), the
-  Navigator 4-style browser offered in Software ▸ Extras. ZacOS 9 packages
-  his browser, and its About box carries his credit. Thank you, Lucas.
+  Navigator 4-style browser offered in Software ▸ Extras, and Cloecoal, the
+  Charcoal/Chicago-inspired UI typeface offered in Appearance ▸ Fonts. ZacOS 9
+  packages his browser, and its About box carries his credit. Thank you,
+  Lucas.
 
 ## Brought ZacOS 9 to a wider audience
 

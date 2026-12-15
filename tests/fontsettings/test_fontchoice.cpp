@@ -52,6 +52,8 @@ int main(int argc, char **argv) {
 	QDir().mkpath(root);
 	QFile::copy(assets + "/ZacOS9System-Regular.ttf", root + "/ZacOS9System-Regular.ttf");
 	QFile::copy(assets + "/ZacOS9Views-Regular.ttf", root + "/ZacOS9Views-Regular.ttf");
+	QFile::copy(assets + "/Cloecoal-Regular.ttf", root + "/Cloecoal-Regular.ttf");
+	QFile::copy(assets + "/Cloecoal-Italic.ttf", root + "/Cloecoal-Italic.ttf");
 	QFile::copy(mono, root + "/DejaVuSansMono.ttf");
 	QFile conf(tmp.path() + "/fonts.conf");
 	conf.open(QIODevice::WriteOnly);
@@ -63,15 +65,21 @@ int main(int argc, char **argv) {
 	qputenv("XDG_CONFIG_HOME", (tmp.path() + "/config").toUtf8());
 
 	QList<FontFace> faces = facesNow(tmp.path() + "/cache");
-	check(faces.size() == 3, "each face installed, by family and style");
+	check(faces.size() == 5, "each face installed, by family and style");
 	const FontFace *system = find(faces, "ZacOS 9 System\tRegular");
 	const FontFace *dejavu = find(faces, "DejaVu Sans Mono\tBook");
+	const FontFace *cloecoal = find(faces, "Cloecoal\tRegular");
+	const FontFace *cloecoalItalic = find(faces, "Cloecoal\tItalic");
 	check(system && system->required && !system->mono, "ZacOS 9 System: required, not monospaced");
 	check(dejavu && !dejavu->required && dejavu->mono, "DejaVu Sans Mono: optional, monospaced");
+	check(cloecoal && cloecoalItalic && cloecoal->required && cloecoalItalic->required &&
+		!cloecoal->mono, "Cloecoal Regular and Italic: required, not monospaced");
 
 	/* Before any choice: what ZacOS accepted before, every face seen. */
 	FontChoice choice = loadFontChoice(faces);
-	check(choice.used.contains("DejaVu Sans Mono\tBook") && choice.seen.size() == 3,
+	check(choice.used.contains("DejaVu Sans Mono\tBook") &&
+		choice.used.contains("Cloecoal\tRegular") && choice.used.contains("Cloecoal\tItalic") &&
+		choice.seen.size() == 5,
 		"the shipped families are used at first, and all is seen");
 	QString error;
 	check(saveFontChoice(choice, faces, &error), "the choice is saved");
@@ -87,7 +95,7 @@ int main(int argc, char **argv) {
 	QFile::copy(monoBold, root + "/DejaVuSansMono-Bold.ttf");
 	faces = facesNow(tmp.path() + "/cache");
 	choice = loadFontChoice(faces);
-	check(faces.size() == 4 && !choice.seen.contains("DejaVu Sans Mono\tBold") &&
+	check(faces.size() == 6 && !choice.seen.contains("DejaVu Sans Mono\tBold") &&
 		!choice.used.contains("DejaVu Sans Mono\tBold"), "a face installed later is new and off");
 
 	/* Turned off, removed, installed again: new again. */
@@ -107,7 +115,8 @@ int main(int argc, char **argv) {
 
 	check(requiredFace("Noto Sans CJK JP", "Regular") && requiredFace("Noto Sans CJK JP", "Bold") &&
 		!requiredFace("Noto Sans CJK JP", "Thin") && requiredFace("DejaVu Sans", "Book") &&
-		requiredFace("Noto Sans Arabic", "Regular") && !requiredFace("Noto Serif CJK JP", "Regular"),
-		"the system font's Regular and Bold, DejaVu Sans and Noto Sans Arabic are required");
+		requiredFace("Noto Sans Arabic", "Regular") && requiredFace("Cloecoal", "Regular") &&
+		!requiredFace("Noto Serif CJK JP", "Regular"),
+		"the system font's Regular and Bold, DejaVu Sans, Noto Sans Arabic and Cloecoal are required");
 	return fails ? 1 : 0;
 }

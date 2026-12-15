@@ -1,12 +1,26 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: zacos9
-Comment: Fonts, icons, cursors, patterns and sounds are original works
- made for this project (see assets/ and tools/). No Apple artwork,
- fonts, sounds, ROMs or system software are included.
+Comment: Unless listed below, fonts, icons, cursors, patterns and sounds are
+ original works made for this project (see assets/ and tools/). No Apple
+ artwork, fonts, sounds, ROMs or system software are included.
 
 Files: *
 Copyright: 2026 adamjlawson-ctrl <adamjlawson@gmail.com>
 License: GPL-3.0-or-later
+
+Files: assets/fonts/Cloecoal-Regular.ttf
+       assets/fonts/Cloecoal-Italic.ttf
+Copyright: 2026 Lucas Guimarães - G3Pix
+License: MPL-2.0 or OFL-1.1
+Comment: Cloecoal, a Charcoal/Chicago-inspired UI typeface contributed in
+ issue #367. The font files' own name tables say MPL 2.0; the issue
+ describes the font as SIL Open Font License 1.1.
+License: MPL-2.0
+ On Debian systems the full text of the Mozilla Public License 2.0 can be
+ found in /usr/share/common-licenses/MPL-2.0.
+License: OFL-1.1
+ On Debian systems the full text of the SIL Open Font License 1.1 can be
+ found in /usr/share/common-licenses/OFL-1.1.
 
 Files: po/ja.po
        share/zacos9/help/ja/*
