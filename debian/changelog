@@ -1,3 +1,20 @@
+zacos9 (1.18.75) trixie; urgency=medium
+
+  * Imported Appearance themes now draw document and movable-modal frames
+    and title bars from their own layo layouts, including theme margins and
+    overhangs, transparent gaps, tiled patterns, title-variable placards
+    and the layout's buttons and grow box (Gizmo gets its wavy vine edge,
+    16 px title row/comb overhang, planter caps and blue corner resizer).
+    Adds the Cloecoal Regular and Italic UI typeface by Lucas Guimarães
+    (G3Pix) to Appearance > Fonts and the Fonts folder, with Portuguese
+    accents. Input methods now send a key's release to wherever its press
+    went and deactivate with a done, fixing stuck Fcitx 5 key repeat. Local
+    live installs reinstall the session, greeter and app packages together,
+    and the fractional-scale test no longer races the compositor's status
+    file.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 15 Dec 2026 14:19:48 -0500
+
 zacos9 (1.18.74) trixie; urgency=medium
 
   * When GL cannot copy frames between an Intel and an NVIDIA card, zacos9-wm
