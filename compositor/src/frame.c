@@ -7,6 +7,7 @@
 #include "pixbuf.h"
 #include "server.h"
 #include "text.h"
+#include "window_layout.h"
 
 /* Clicks on the transparent parts of a frame buffer (around the shadow)
  * fall through to whatever is below. */
@@ -15,7 +16,10 @@ static bool frame_accepts_input(struct wlr_scene_buffer *buffer,
 	struct plat_frame *frame = buffer->node.data;
 	int x = buffer->node.x + (int)*sx;
 	int y = buffer->node.y + (int)*sy;
-	return decor_hit(&frame->st, x, y) != DECOR_PART_NONE;
+	enum decor_part part = decor_hit(&frame->st, x, y);
+	/* Transparent client pixels and the outside of an overlay frame let
+	 * pointer input reach what is below (the client surface). */
+	return part != DECOR_PART_NONE && part != DECOR_PART_CLIENT;
 }
 
 static struct wlr_scene_buffer *make_part(struct plat_frame *frame,
@@ -44,6 +48,8 @@ struct plat_frame *frame_create(struct plat_view *view, struct wlr_scene_tree *p
 	frame->left = make_part(frame, frame->tree);
 	frame->right = make_part(frame, frame->tree);
 	frame->grow = make_part(frame, parent);
+	frame->overlay = make_part(frame, parent);
+	wlr_scene_node_set_enabled(&frame->overlay->node, false);
 	frame->st.has_close = true;
 	frame->st.has_collapse = true;
 	frame->st.has_zoom = true;
@@ -54,9 +60,11 @@ struct plat_frame *frame_create(struct plat_view *view, struct wlr_scene_tree *p
 
 void frame_raise_overlay(struct plat_frame *frame) {
 	wlr_scene_node_raise_to_top(&frame->grow->node);
+	wlr_scene_node_raise_to_top(&frame->overlay->node);
 }
 
 void frame_destroy(struct plat_frame *frame) {
+	wlr_scene_node_destroy(&frame->overlay->node);
 	wlr_scene_node_destroy(&frame->grow->node);
 	wlr_scene_node_destroy(&frame->tree->node);
 	text_destroy(frame->title);
@@ -159,12 +167,22 @@ void frame_commit(struct plat_frame *frame) {
 	if (frame->st.style == DECOR_STYLE_NONE) {
 		wlr_scene_node_set_enabled(&frame->tree->node, false);
 		wlr_scene_node_set_enabled(&frame->grow->node, false);
+		wlr_scene_node_set_enabled(&frame->overlay->node, false);
 		return;
 	}
 	update_title_text(frame);
 
 	const struct decor_state *st = &frame->st;
 	const int W = st->width, S = DECOR_SHADOW;
+	if (window_layout_for(st->style)) {
+		wlr_scene_node_set_enabled(&frame->tree->node, false);
+		wlr_scene_node_set_enabled(&frame->grow->node, false);
+		const int H = st->collapsed ? decor_frame_height(st) : st->height;
+		render_part(frame, frame->overlay, 0, 0, W + S, H + S);
+		return;
+	}
+	wlr_scene_node_set_enabled(&frame->tree->node, true);
+	wlr_scene_node_set_enabled(&frame->overlay->node, false);
 	if (st->collapsed) {
 		/* A pop-up's tab sits on the screen's edge: no shadow below it. */
 		const bool popup = st->style == DECOR_STYLE_POPUP;

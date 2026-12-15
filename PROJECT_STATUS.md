@@ -226,7 +226,11 @@ title-bar tile, button, frame edge, pop-up tab and menu skin as inherited,
 Platinum or a user image, with undo and redo. Editing an imported Mac OS 9
 theme makes a linked copy (`inherits=`) that reuses its artwork, so imports
 are never rewritten. Imported themes, presets and user themes share the same
-gallery ([Themes](docs/themes.md#theme-editor)). The Theme Installer also
+gallery ([Themes](docs/themes.md#theme-editor)). Imported Appearance themes'
+document and movable-modal frames and title bars are drawn from the theme's
+own `layo` layout (`chrome/layouts.txt`): exact frame margins and overhangs,
+transparent gaps, title-variable placards, tiled patterns and the layout's
+button/grow-box rectangles and hit-testing. The Theme Installer also
 copies the System Folder's sound sets into Sound Sets, resource forks
 included, and turns a Kaleidoscope scheme's own WindowShade sounds into a
 selectable set, so both appear in the Sound Sets list. Scheme title bars

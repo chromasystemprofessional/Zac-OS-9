@@ -2084,6 +2084,50 @@ def test_theme_chrome_reordered_layout():
     print("ok    title-bar and frame-side records keep their named art when reordered")
 
 
+def test_window_layouts():
+    # Window layouts keep the layout's transparent gaps and title-variable
+    # edges, and write the tiles the compositor draws.
+    coords = [
+        (0, -16, -1, 0, 0, 0),   # 1: top - 16
+        (2, 0, -2, 0, 0, -4),    # 2: title centre
+        (0, -5, -1, 0, 0, 0),    # 3: top - 5
+        (0, 4, -2, 0, 0, 0),     # 4: left + 4
+        (0, -4, -4, 0, 0, 0),    # 5: right - 4
+        (0, -16, -2, 0, 0, 0),   # 6: left - 16
+        (1, -2, 2, 0, 0, 0),     # 7: centre - 2 (title variable)
+        (1, 2, 2, 0, 0, 0),      # 8: centre + 2 (title variable)
+        (1, -8, -1, 0, 0, 0),    # 9: top - 8 (title variable)
+        (1, -10, 2, 0, 0, 0),    # 10: centre - 10 (title variable)
+        (1, 10, 2, 0, 0, 0),     # 11: centre + 10 (title variable)
+    ]
+    items = [
+        (0x80, 0, 0x123, (9, 7, 3, 8), b"NULL", 0, 1, 0),
+        (0x80, 0, 0x121, (9, 7, -1, 8), b"plut", -3, 1, 0),
+        (0x80, 0, 0x121, (1, 4, -1, 10), b"plut", -1, 1, 0),
+        (0x80, 0, 0x121, (1, 11, -1, 5), b"plut", -2, 1, 0),
+        (0x20, 0x2, 0x125, (1, 6, -1, -2), b"pxm#", 200, 1, 0),
+    ]
+    layo = {128: _layo_resource(coords, items)}
+    plut = {387: _plut_body({0: (0, (255, 0, 0)),
+                             1: (0, (0, 0, 255)),
+                             2: (0, (0, 0, 0))})}
+    pxm = {200: [_pxm_edged(16, 16)]}
+    out = tempfile.mkdtemp() + "/theme"
+    os.makedirs(os.path.join(out, "chrome"))
+    keys = tool.write_theme_layouts(out, pxm, [], layo, plut, {}, [], 15)
+    assert keys.get("layouts") == "chrome/layouts.txt", keys
+    manifest = open(os.path.join(out, "chrome", "layouts.txt")).read()
+    assert "margins document 16 20 0 0" in manifest, manifest
+    assert "item color #000000 0x80 0x0 1 9 7 -1 8 7" in manifest, manifest
+    assert "item color #ff0000 0x80 0x0 1 1 4 -1 10 4" in manifest, manifest
+    assert "item color #0000ff 0x80 0x0 1 1 11 -1 5 1" in manifest, manifest
+    assert "box close 0x20 0x2 1 6 -1 -2" in manifest, manifest
+    assert "slot 0x80 0x0 9 7 3 8" in manifest, manifest
+    assert os.path.isfile(os.path.join(out, "chrome", "layout", "pxm-200-0.png"))
+    print("ok    window layouts keep title-variable edges and transparent gaps")
+
+
+
 def test_theme_icons_scale_and_clear_stale():
     palette = [(i, (i, i, i)) for i in range(256)]
     out = tempfile.mkdtemp() + "/theme"
@@ -2161,6 +2205,7 @@ test_layo_title_items_named_left_corner()
 test_named_scrollbar_parts()
 test_dark_menu_bar_gets_dark_face()
 test_theme_chrome_reordered_layout()
+test_window_layouts()
 test_short_bar_pattern_repeats()
 test_theme_icons_scale_and_clear_stale()
 test_resource_map_bounds()

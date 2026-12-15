@@ -62,6 +62,7 @@ protocol_headers += custom_target('gtk_shell_c',
 # Pure frame-drawing code, shared with the unit tests.
 decor_lib = static_library('platinum-decor',
   'src/decor.c',
+  'src/window_layout.c',
   dependencies: [platinum_dep],
 )
 decor_dep = declare_dependency(
@@ -147,6 +148,14 @@ test('decor-geometry',
 test('decor-chrome',
   executable('test-decor-chrome',
     '../tests/compositor/test_decor_chrome.c',
+    dependencies: [decor_dep],
+    build_by_default: false,
+  ),
+)
+
+test('window-layout',
+  executable('test-window-layout',
+    '../tests/compositor/test_window_layout.c',
     dependencies: [decor_dep],
     build_by_default: false,
   ),
