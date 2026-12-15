@@ -42,11 +42,23 @@ def session(scale, conf="", screens=1):
         with (root / "compositor.log").open("w+") as log:
             server = subprocess.Popen([compositor], env=env, stdout=log, stderr=log)
             try:
-                outputs = wait_for("zacos9-outputs", lambda: len(lines := [
-                    line for p in root.glob("zacos9-outputs-*")
-                    for line in p.read_text().splitlines() if line.startswith("output ")]) >= screens
-                    and lines)
-                status = next(root.glob("zacos9-outputs-*")).name
+                def read_outputs():
+                    lines = []
+                    for p in root.glob("zacos9-outputs-*"):
+                        if p.name.endswith(".new"):
+                            continue
+                        try:
+                            text = p.read_text()
+                        except FileNotFoundError:
+                            continue
+                        lines += [line for line in text.splitlines()
+                                  if line.startswith("output ")]
+                    return lines
+
+                outputs = wait_for("zacos9-outputs",
+                    lambda: len(lines := read_outputs()) >= screens and lines)
+                status = next(p for p in root.glob("zacos9-outputs-*")
+                              if not p.name.endswith(".new")).name
                 env["WAYLAND_DISPLAY"] = status[len("zacos9-outputs-"):]
                 other = subprocess.run([probe], env=env, check=True, capture_output=True,
                                        text=True, timeout=10).stdout.splitlines()
