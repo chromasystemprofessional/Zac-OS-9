@@ -154,12 +154,24 @@ rings, not a `pxm#` image. That is why the button face must be read from
 
 ## The geometry gap
 
-The theme's `layo` positions every part relative to the *content rectangle*,
-so Gizmo's own window is a thick vine frame with a comb title bar and a
-12 px scrollbar. ZacOS's compositor and toolkit draw a fixed 6 px frame, a
-22 px title row and a 16 px scrollbar, and only swap the artwork. Faithful
-rendering therefore needs the compositor's frame/title/scrollbar metrics to be
-theme-driven, not just the extractor to be correct.
+The theme's `layo` positions every part relative to its coordinate base
+rectangle, so Gizmo's own window has a 14 px vine edge, a 16 px title row with
+an 8 px comb overhang and a 20 x 20 grow box. The extractor now writes the
+decoded document and movable-modal layouts (128/129/134/135) to
+`chrome/layouts.txt` and `chrome/layout/`; the compositor resolves that
+coordinate table at the real window size, paints the layers in order with
+their clipping and transparency, expands title-variable (type 1) edges by
+the measured title width and the title font's extra height, and takes frame
+margins and box rectangles from the layout. Older bundles without the
+manifest still use the chrome-skin path in `decor.c`.
+
+Window controls inside the frame — scrollbars, push buttons, checkboxes,
+radios, progress bars and the other controls that `layo` 300–600 describe —
+still use ZacOS's fixed geometry with themed faces where they have been
+decoded; tabs, sliders, pop-up buttons, bevel buttons, disclosure triangles,
+little arrows, image wells, list headers and focus rings remain gaps.
+Window types 130–133 and 136–143 are also still drawn with document or
+movable-modal art rather than their own layouts.
 
 ## Auditing
 

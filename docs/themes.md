@@ -231,6 +231,18 @@ reads the Appearance theme's resource fork and produces a **theme bundle** in
   them. Thumb art narrower than the 16 px bar is centred rather than
   stretched, and unequal end caps keep their own lengths. Smaller `layo`
   410/415 variants are not used by ZacOS's 16 px bars.
+- `chrome/layouts.txt` and `chrome/layout/*.png` — the theme's own window
+  layouts (`layo` 128/129 document active/inactive and 134/135 movable-modal
+  active/inactive), decoded into a small manifest with the coordinate table,
+  frame margins, title metrics and the selected draw items in z-order (flat
+  colours, tiled `ppat` patterns, `pxm#` layers), plus the close, zoom,
+  collapse and grow box rectangles. The compositor draws document and
+  movable-modal frames and title bars from it: theme frame margins and
+  overhangs, transparent gaps, tiled patterns and clipped/transparent art,
+  and the title group's placard widening and rising by the title font height
+  (Gizmo's 16 px title row with its 8 px comb overhang is one result). Boxes
+  and drag regions are hit-tested from the same rectangles. Bundles without
+  this file keep the chrome skins above.
 - `sounds/` — alert sounds. `system-sound-N.wav` are the System file's own
   `snd` resources, decoded from sampled sounds only; synthesized and compressed
   sounds are skipped. Theme-file `snd`s that have no interface event identity

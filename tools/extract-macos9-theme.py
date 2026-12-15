@@ -3807,6 +3807,330 @@ def pattern_average_chrome(out):
 		"title-stripe-dark": dark, "frame-dark": dark}
 
 
+# Window layouts emitted for the compositor. The active and inactive document
+# and movable-modal layouts are decoded into a small manifest plus the tiles
+# they draw, so the compositor can draw any imported Appearance theme from its
+# own layo resource rather than from the old cap/middle/cap approximation.
+LAYOUT_RESOURCES = {
+	(128, ""): ("document", "active"),
+	(129, ""): ("document", "inactive"),
+	(134, ""): ("modal", "active"),
+	(135, ""): ("modal", "inactive"),
+}
+LAYOUT_SUPPORTED_STATE = 0x01 | 0x08 | 0x10 | 0x20 | 0x40 | 0x80 | 0x100
+
+
+def _layout_coord_value(coords, ref, width, height, seen=None):
+	"""Resolve a layo coordinate reference in a W x H window."""
+	if ref == -1 or ref == -2:
+		return 0
+	if ref == -3:
+		return height
+	if ref == -4:
+		return width
+	if ref == 0:
+		return 0
+	if ref < 0 or ref > len(coords):
+		return 0
+	if seen is None:
+		seen = set()
+	if ref in seen:
+		return 0
+	seen.add(ref)
+	c = coords[ref - 1]
+	value = _layout_coord_value(coords, c["ref"], width, height, seen) + c["offset"]
+	if c["type"] == 2:
+		other = _layout_coord_value(coords, c["secondary_ref"],
+			width, height, seen) + c["secondary_offset"]
+		value = (value + other) // 2
+	return value
+
+
+def _layout_uses_type1(coords, ref, seen=None):
+	"""Whether a coordinate edges through a type-1 (title-variable) entry."""
+	if ref <= 0 or ref > len(coords):
+		return False
+	if seen is None:
+		seen = set()
+	if ref in seen:
+		return False
+	seen.add(ref)
+	c = coords[ref - 1]
+	if c["type"] == 1:
+		return True
+	if _layout_uses_type1(coords, c["ref"], seen):
+		return True
+	if c["type"] == 2 and _layout_uses_type1(coords, c["secondary_ref"], seen):
+		return True
+	return False
+
+
+def _layout_font_height(out):
+	"""The theme's 12 px system font line height, or the Platinum default."""
+	for rel in ("fonts/theme-system-12.pfont", "fonts/system.pfont"):
+		path = os.path.join(out, rel)
+		try:
+			with open(path, "r", errors="replace") as f:
+				for line in f:
+					words = line.split()
+					if len(words) >= 2 and words[0] == "height":
+						return max(1, int(words[1]))
+		except (OSError, ValueError):
+			pass
+	return 15
+
+
+def write_theme_layouts(out, pxm, ppats, layo, plut, pxm_names=None, cluts=(), font_height=15):
+	"""Write chrome/layouts.txt and chrome/layout/ tiles for window frames.
+
+	Each layout keeps the source layo items that can be drawn in a normal
+	window state (close, zoom, collapse, grow, title, collapsed), with their
+	resource resolved to a tile path or flat colour. The compositor evaluates
+	the coordinate table at the real window size, includes the extra room the
+	title text takes from title-variable coordinates, and paints the layers in
+	order with their transparent parts intact.
+	"""
+	layout_dir = os.path.join(out, "chrome", "layout")
+	manifest = os.path.join(out, "chrome", "layouts.txt")
+	try:
+		os.makedirs(layout_dir, exist_ok=True)
+		for fn in os.listdir(layout_dir):
+			if fn.endswith(".png"):
+				os.remove(os.path.join(layout_dir, fn))
+	except OSError:
+		pass
+	try:
+		os.remove(manifest)
+	except OSError:
+		pass
+	if not layo:
+		return {}
+	pxm_names = pxm_names or {}
+	clut_map = {cid: dict(cols) for cid, cols in cluts}
+	pattern_bodies = dict(ppats)
+	plut_387 = _parse_plut_entries((plut or {}).get(387))
+	plut_386 = _parse_plut_entries((plut or {}).get(386))
+	written_images = {}
+	written_patterns = {}
+
+	def save_image(key, rows):
+		if key in written_images:
+			return written_images[key]
+		if not rows or not rows[0]:
+			return None
+		rel = "chrome/layout/" + key + ".png"
+		pngwrite.write_png(os.path.join(out, rel), len(rows[0]), len(rows), rows)
+		written_images[key] = rel
+		return rel
+
+	def save_pattern(pid):
+		if pid in written_patterns:
+			return written_patterns[pid]
+		body = pattern_bodies.get(pid)
+		if body is None:
+			return None
+		try:
+			_w, _h, rows = macpat.decode_ppat(body)
+		except (ValueError, IndexError, struct.error):
+			return None
+		if not rows or not rows[0]:
+			return None
+		rel = "chrome/layout/ppat-%d.png" % pid
+		pngwrite.write_png(os.path.join(out, rel), len(rows[0]), len(rows), rows)
+		written_patterns[pid] = rel
+		return rel
+
+	def brush_of(rid):
+		if rid < 0:
+			idx = ~rid
+			entries = plut_387
+		else:
+			idx = rid - 1
+			entries = plut_386
+		if not (0 <= idx < len(entries)):
+			return None
+		pid, rgb = entries[idx]
+		return pid, rgb
+
+	def role_for(item, pxm_names):
+		if item["type"] != b"pxm#":
+			return None
+		rid = item["id"] & 0xFFFF
+		name = (pxm_names.get(rid) or "").lower().replace("-", " ")
+		if "closebox" in name or "close box" in name:
+			return "close"
+		if "collapse" in name and "collapsed" not in name:
+			return "collapse"
+		if "zoom" in name:
+			return "zoom"
+		if "grow box" in name or "growbox" in name:
+			return "grow"
+		if rid in (200, 201):
+			return "close"
+		if rid in (210, 211):
+			return "collapse"
+		if rid in (220, 221):
+			return "zoom"
+		if 450 <= rid <= 463 or rid == 10049:
+			return "grow"
+		return None
+
+	def lhs(kind, path, rgb, item, coords):
+		# kind: flat|pattern|image. Returns the manifest payload after role.
+		vis = item["visible"]
+		inv = item["invisible"]
+		align = item["align"]
+		t, l, b, r = item["rect"]
+		var = 0
+		if _layout_uses_type1(coords, l):
+			var |= 1
+		if _layout_uses_type1(coords, t):
+			var |= 2
+		if _layout_uses_type1(coords, r):
+			var |= 4
+		if _layout_uses_type1(coords, b):
+			var |= 8
+		refs = "%d %d %d %d" % (t, l, b, r)
+		if kind == "flat":
+			render = "color #%02x%02x%02x" % rgb
+		elif kind == "pattern":
+			render = "pattern " + path
+		else:
+			render = "image " + path
+		return "%s %#x %#x %d %s %d" % (render, vis, inv, align, refs, var)
+
+	sections = []
+	for (lid, _suffix), (family, state_name) in LAYOUT_RESOURCES.items():
+		body = (layo or {}).get(lid)
+		if not body:
+			continue
+		try:
+			coords, items = decode_layo(body)
+		except (ValueError, IndexError, struct.error):
+			continue
+		draw_lines = []
+		slot_lines = []
+		box_lines = []
+		for item in items:
+			vis = item["visible"]
+			inv = item["invisible"]
+			if vis & ~LAYOUT_SUPPORTED_STATE:
+				continue
+			tag = item["type"]
+			if tag == b"NULL":
+				if (item["attrs"] & 0x3) == 0x3 and (vis & 0x80):
+					t, l, b, r = item["rect"]
+					slot_lines.append("slot %#x %#x %d %d %d %d" %
+						(vis, inv, t, l, b, r))
+				continue
+			if tag not in (b"pxm#", b"plut", b"ppat"):
+				continue
+			payload = None
+			if tag == b"pxm#":
+				rid = item["id"] & 0xFFFF
+				bodies = pxm.get(rid)
+				if not bodies:
+					continue
+				layer = item["index"]
+				try:
+					rows = decode_pxm(bodies[0], layer, clut_map)
+				except (ValueError, IndexError, struct.error):
+					continue
+				path = save_image("pxm-%d-%d" % (rid, layer), rows)
+				if not path:
+					continue
+				payload = lhs("image", path, None, item, coords)
+				role = role_for(item, pxm_names)
+				if role:
+					t, l, b, r = item["rect"]
+					box_lines.append("box %s %#x %#x %d %d %d %d" %
+						(role, vis, inv, t, l, b, r))
+			elif tag == b"plut":
+				brush = brush_of(item["id"])
+				if not brush:
+					continue
+				pid, rgb = brush
+				path = save_pattern(pid) if pid else None
+				if path:
+					payload = lhs("pattern", path, None, item, coords)
+				else:
+					payload = lhs("flat", None, rgb, item, coords)
+			else:
+				continue
+			if payload:
+				draw_lines.append("item " + payload)
+		if not (draw_lines or slot_lines):
+			continue
+		section = ["layout %s %s" % (family, state_name)]
+		for c in coords:
+			section.append("coord %d %d %d %d %d %d" %
+				(c["type"], c["offset"], c["ref"], c["stip"],
+				 c["secondary_offset"], c["secondary_ref"]))
+		section.extend(slot_lines)
+		section.extend(box_lines)
+		section.extend(draw_lines)
+		section.append("end")
+		sections.append((family, state_name, coords, items, section))
+
+	if not sections:
+		return {}
+
+	# Margins: union the frame's overhangs over the active and inactive layouts.
+	# The top overhang includes the title band's font-height expansion.
+	placeholder_h = 0
+	for _fam, _sn, coords, items, _section in sections:
+		for item in items:
+			if item["type"] == b"NULL" and (item["attrs"] & 0x3) == 0x3:
+				ys = [_layout_coord_value(coords, item["rect"][0], 400, 300),
+					_layout_coord_value(coords, item["rect"][2], 400, 300)]
+				placeholder_h = max(placeholder_h, ys[1] - ys[0])
+	dy_max = max(0, font_height - placeholder_h) if placeholder_h else 0
+	W0, H0 = 400, 300
+	margins = {}
+	for family, state_name, coords, items, _section in sections:
+		state = 0xF9 if family == "document" else 0x81
+		min_x = min_y = 0
+		max_x = max_y = 0
+		for item in items:
+			vis = item["visible"]
+			inv = item["invisible"]
+			if vis & ~LAYOUT_SUPPORTED_STATE:
+				continue
+			if (state & vis) != vis or (inv & state):
+				continue
+			if item["type"] not in (b"pxm#", b"plut", b"ppat"):
+				continue
+			t, l, b, r = item["rect"]
+			x0 = _layout_coord_value(coords, l, W0, H0)
+			x1 = _layout_coord_value(coords, r, W0, H0)
+			y0 = _layout_coord_value(coords, t, W0, H0)
+			y1 = _layout_coord_value(coords, b, W0, H0)
+			if _layout_uses_type1(coords, t):
+				y0 -= dy_max
+			if _layout_uses_type1(coords, b):
+				y1 -= dy_max
+			min_x = min(min_x, x0)
+			min_y = min(min_y, y0)
+			max_x = max(max_x, x1)
+			max_y = max(max_y, y1)
+		cur = (max(0, -min_x), max(0, -min_y),
+			max(0, max_x - W0), max(0, max_y - H0))
+		old = margins.get(family, (0, 0, 0, 0))
+		margins[family] = tuple(max(a, b) for a, b in zip(old, cur))
+
+	lines = ["# ZacOS 9 keyword window layouts v1",
+		"font-height %d" % font_height]
+	for family in ("document", "modal"):
+		if family in margins:
+			m = margins[family]
+			lines.append("margins %s %d %d %d %d" % (family, m[0], m[1], m[2], m[3]))
+	for _family, _state_name, _coords, _items, section in sections:
+		lines.extend(section)
+	with open(manifest, "w") as f:
+		f.write("\n".join(lines) + "\n")
+	return {"layouts": "chrome/layouts.txt"}
+
+
 def write_theme_pfonts(out, scen_tags, font_files):
 	"""Rasterize the theme's window-chrome bitmap fonts from its own
 	TrueType faces: the system font at text sizes, the views font at
@@ -4298,6 +4622,9 @@ def main():
 			f.write("title-cluster=%s\n" % chrome_keys["title-cluster"])
 
 	write_theme_pfonts(out, scen_tags, font_files)
+	if not args.platinum:
+		write_theme_layouts(out, pxm, assets.get("ppat", []), layo, plut,
+			assets.get("pxm_names", {}), theme_cluts or cluts, _layout_font_height(out))
 
 	if args.platinum:
 		# Last, after the common writer: keep only the identity, the Pewter

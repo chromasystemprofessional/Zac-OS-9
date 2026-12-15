@@ -12,6 +12,7 @@
 #include "chrome.h"
 #include "icons.h"
 #include "theme.h"
+#include "window_layout.h"
 
 #define C_222 GRAY(0x2)
 #define C_555 GRAY(0x5)
@@ -882,6 +883,10 @@ static int frame_height(const struct decor_state *st) {
 		return 0;
 	}
 	if (st->collapsed) {
+		int collapsed = window_layout_collapsed_height(st->style);
+		if (collapsed > 0) {
+			return collapsed;
+		}
 		return st->style == DECOR_STYLE_POPUP ? DECOR_TAB_H : DECOR_COLLAPSED_H;
 	}
 	return st->height;
@@ -996,6 +1001,14 @@ static bool themed_dialog_available(bool act) {
 
 void decor_box_origin(const struct decor_state *st, enum decor_part part,
 		int *bx, int *by) {
+	if (window_layout_for(st->style)) {
+		int x0, y0, x1, y1;
+		if (window_layout_box(st, part, &x0, &y0, &x1, &y1)) {
+			*bx = x0;
+			*by = y0;
+			return;
+		}
+	}
 	*by = BOX_Y;
 	if (title_cluster_left(st)) {
 		*bx = cluster_box_x(st, part);
@@ -1086,6 +1099,10 @@ struct decor_margins decor_margins(enum decor_style style) {
 	if (style == DECOR_STYLE_NONE) {
 		return (struct decor_margins){ 0, 0, 0, 0 };
 	}
+	struct decor_margins layout_margins;
+	if (window_layout_margins(style, &layout_margins)) {
+		return layout_margins;
+	}
 	if (style == DECOR_STYLE_POPUP) {
 		/* The body's edge is a document window's, under the tab. */
 		return (struct decor_margins){ .left = DECOR_LEFT, .right = DECOR_RIGHT,
@@ -1107,6 +1124,9 @@ struct decor_margins decor_margins(enum decor_style style) {
 int decor_title_max_width(const struct decor_state *st) {
 	if (st->style == DECOR_STYLE_NONE) {
 		return 0;
+	}
+	if (window_layout_for(st->style)) {
+		return window_layout_title_max_width(st);
 	}
 	if (st->style == DECOR_STYLE_POPUP) {
 		const int width = st->width - 2 * TAB_PAD;
@@ -1145,6 +1165,9 @@ static int title_ink_width(const struct decor_state *st) {
 }
 
 bool decor_title_hit(const struct decor_state *st, int x, int y) {
+	if (window_layout_for(st->style)) {
+		return window_layout_title_hit(st, x, y);
+	}
 	const struct plat_text *t = st->title;
 	if (st->style == DECOR_STYLE_NONE || st->style == DECOR_STYLE_POPUP || !t ||
 			t->ink_l < 0 || y < 0 || y >= DECOR_TOP - 2) {
@@ -1159,6 +1182,9 @@ bool decor_title_hit(const struct decor_state *st, int x, int y) {
 bool decor_proxy_hit(const struct decor_state *st, int x, int y) {
 	if (!st->proxy || st->style != DECOR_STYLE_DOCUMENT) {
 		return false;
+	}
+	if (window_layout_for(st->style)) {
+		return window_layout_proxy_hit(st, x, y);
 	}
 	int ink_l, proxy_x;
 	title_layout(st, title_ink_width(st), &ink_l, &proxy_x);
@@ -1238,7 +1264,7 @@ static void fill_px(uint32_t *px, int w, int h, int x0, int y0, int x1, int y1, 
 void decor_paint_stripes_scaled(uint32_t *dst, int dw, int dh, const struct decor_state *st,
 		int px, int py, int ux, int uy, int quarters) {
 	int x0[2], x1[2];
-	if (bar_themed(st, st->active)) {
+	if (window_layout_for(st->style) || bar_themed(st, st->active)) {
 		return; /* the theme draws its own bar: no platinum stripes */
 	}
 	const int n = title_stripes(st, x0, x1);
@@ -1457,6 +1483,10 @@ void decor_paint(struct pl_canvas *c, const struct decor_state *st) {
 	if (st->style == DECOR_STYLE_NONE) {
 		return;
 	}
+	if (window_layout_for(st->style)) {
+		window_layout_paint(c, st);
+		return;
+	}
 	if (st->style == DECOR_STYLE_MOVABLE_MODAL) {
 		paint_modal(c, st);
 		return;
@@ -1611,6 +1641,11 @@ static bool in_box(const struct decor_state *st, enum decor_part part, int x, in
 enum decor_part decor_hit(const struct decor_state *st, int x, int y) {
 	if (st->style == DECOR_STYLE_NONE) {
 		return DECOR_PART_NONE;
+	}
+	if (window_layout_for(st->style)) {
+		enum decor_part part = DECOR_PART_NONE;
+		window_layout_hit(st, x, y, &part);
+		return part;
 	}
 	const int W = st->width, H = frame_height(st);
 	if (x < 0 || y < 0 || x >= W || y >= H) {
