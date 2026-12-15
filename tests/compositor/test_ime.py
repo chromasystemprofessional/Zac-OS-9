@@ -11,6 +11,10 @@ stand-in input method and a virtual keyboard, and checks the relay:
   - a key typed on the keyboard reaches the input method through the
     grab instead of the program, and the string it commits in answer
     reaches the program
+  - when that closes the field while the key is still down (as Return
+    closes a dialog), the input method is told so with a done, and the
+    key's release still reaches it (an input method that never hears
+    it, Fcitx, repeats the key without end)
 
 Needs the three test clients built next to this file's sources:
 app-test, ime-test, vkbd-test (see build in the chroot script).
@@ -62,7 +66,7 @@ def main():
     procs = []
     logs = {}
     try:
-        for name, cmd in (("wm", [WM]), ("app", [APP]), ("ime", [IME])):
+        for name, cmd in (("wm", [WM]), ("app", [APP, "--close-on-commit"]), ("ime", [IME])):
             logs[name] = os.path.join(runtime, name + ".log")
             f = open(logs[name], "w")
             procs.append(subprocess.Popen(cmd, env=env, stdout=f, stderr=subprocess.STDOUT))
@@ -105,6 +109,14 @@ def main():
               not wait_for(logs["app"], "APP key keycode=30", timeout=1.5))
         check("committed string reaches the program",
               wait_for(logs["app"], "APP commit text=愛"))
+        check("the program closes its field (the key still down)",
+              wait_for(logs["app"], "APP field closed"))
+        ime_log = open(logs["ime"], errors="replace").read()
+        after = ime_log.split("IME deactivate", 1)
+        check("the input method is told the field closed, with a done",
+              len(after) == 2 and "IME done" in after[1])
+        check("the key's release follows its press into the input method",
+              wait_for(logs["ime"], "IME grab key keycode=30 state=0"))
     finally:
         for name, path in logs.items():
             print(f"--- {name} log ---")

@@ -5,6 +5,10 @@ test program's field, and a letter typed on the virtual keyboard
 should reach Fcitx and then the program (through Fcitx's own virtual
 keyboard on older versions, or straight back from Fcitx when it does
 not use the key), proving the grab loop works both ways.
+
+Then Return closes the field while it is still down, as it closes a
+dialog: Fcitx repeats held keys itself, so unless it hears the release
+(or that the field went), it goes on typing Return into the program.
 """
 import os
 import shutil
@@ -64,7 +68,7 @@ def main():
     procs = []
     logs = {}
     try:
-        for name, cmd in (("wm", [WM]), ("app", [APP])):
+        for name, cmd in (("wm", [WM]), ("app", [APP, "--close-on-key=28"])):
             logs[name] = os.path.join(runtime, name + ".log")
             f = open(logs[name], "w")
             procs.append(subprocess.Popen(cmd, env=env, stdout=f, stderr=subprocess.STDOUT))
@@ -123,6 +127,19 @@ def main():
                 break
             time.sleep(0.2)
         check("typed key comes back into the program through fcitx", ok_key and grabbed)
+
+        # Return (28), held 200 ms; the program closes its field on the
+        # press. Fcitx starts repeating after the delay (600 ms, less 100)
+        # and 25 a second: two seconds on, a stuck key has come back dozens
+        # of times.
+        subprocess.run([VKBD, "28"], env=env, timeout=30,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        check("Return reaches the program and closes the field",
+              wait_for(logs["app"], "APP field closed"))
+        time.sleep(2.0)
+        presses = count_in(logs["app"], "APP key keycode=28 state=1")
+        print(f"Return presses the program saw: {presses}")
+        check("Return is not repeated after the field closed", presses == 1)
         check("fcitx still running", procs[-1].poll() is None)
     finally:
         for name, path in logs.items():

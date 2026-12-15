@@ -1,6 +1,10 @@
 /* A program with a text field: an xdg toplevel using text-input-v3.
  * Logs what the input method sends it, one line per event, so the
- * test can grep its output. */
+ * test can grep its output.
+ *
+ *   --close-on-commit    the field closes when a string is committed
+ *   --close-on-key=N     the field closes when key N (evdev) is pressed
+ * (as a dialog closes on Return: the key is still down when it goes). */
 #define _GNU_SOURCE
 #include <stdarg.h>
 #include <stdio.h>
@@ -36,6 +40,9 @@ static struct xdg_wm_base *wm_base;
 static struct wl_seat *seat;
 static struct zwp_text_input_manager_v3 *ti_manager;
 static struct zwp_text_input_v3 *text_input;
+static int close_on_commit;
+static uint32_t close_on_key;
+static int closed;
 
 static void log_line(const char *fmt, ...) {
 	va_list ap;
@@ -70,6 +77,16 @@ static const struct xdg_toplevel_listener top_listener = {
 	.configure = top_config, .close = top_close,
 };
 
+static void close_field(void) {
+	if (closed) {
+		return;
+	}
+	closed = 1;
+	zwp_text_input_v3_disable(text_input);
+	zwp_text_input_v3_commit(text_input);
+	log_line("APP field closed");
+}
+
 /* keyboard: focus is what makes the text input enter */
 static void kb_enter(void *d, struct wl_keyboard *k, uint32_t serial,
 		struct wl_surface *surface, struct wl_array *keys) {
@@ -83,6 +100,9 @@ static void kb_keymap(void *d, struct wl_keyboard *k, uint32_t f, int32_t fd, ui
 static void kb_key(void *d, struct wl_keyboard *k, uint32_t serial, uint32_t time,
 		uint32_t key, uint32_t state) {
 	log_line("APP key keycode=%u state=%u", key, state);
+	if (state == WL_KEYBOARD_KEY_STATE_PRESSED && close_on_key && key == close_on_key) {
+		close_field();
+	}
 }
 static void kb_mods(void *d, struct wl_keyboard *k, uint32_t serial, uint32_t dep,
 		uint32_t lat, uint32_t lock, uint32_t group) {}
@@ -95,6 +115,9 @@ static const struct wl_keyboard_listener kb_listener = {
 /* text input */
 static void ti_enter(void *d, struct zwp_text_input_v3 *ti, struct wl_surface *surface) {
 	log_line("APP text-input enter");
+	if (closed) {
+		return;
+	}
 	zwp_text_input_v3_enable(ti);
 	zwp_text_input_v3_set_surrounding_text(ti, "hello ", 6, 6);
 	zwp_text_input_v3_set_cursor_rectangle(ti, 12, 20, 2, 14);
@@ -109,6 +132,9 @@ static void ti_preedit(void *d, struct zwp_text_input_v3 *ti, const char *text,
 }
 static void ti_commit(void *d, struct zwp_text_input_v3 *ti, const char *text) {
 	log_line("APP commit text=%s", text ? text : "(null)");
+	if (close_on_commit) {
+		close_field();
+	}
 }
 static void ti_delete(void *d, struct zwp_text_input_v3 *ti, uint32_t before, uint32_t after) {
 	log_line("APP delete before=%u after=%u", before, after);
@@ -153,7 +179,14 @@ static const struct wl_registry_listener reg_listener = {
 	.global = registry, .global_remove = registry_remove,
 };
 
-int main(void) {
+int main(int argc, char **argv) {
+	for (int i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "--close-on-commit") == 0) {
+			close_on_commit = 1;
+		} else if (strncmp(argv[i], "--close-on-key=", 15) == 0) {
+			close_on_key = (uint32_t)atoi(argv[i] + 15);
+		}
+	}
 	struct wl_display *display = wl_display_connect(NULL);
 	if (!display) { fprintf(stderr, "no display\n"); return 1; }
 	struct wl_registry *reg = wl_display_get_registry(display);
