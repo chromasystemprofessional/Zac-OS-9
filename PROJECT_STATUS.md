@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-14. Latest release: **1.18.74**
+Updated: 2026-12-15. Latest release: **1.18.75**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -213,6 +213,11 @@ into the user's Fonts folder. A disc or image that looks like a font
 collection offers to open it under the Media preference; Type 1 fonts
 become PFB and TrueType/OpenType resources become TTF/OTF. See
 [Font Case](docs/font-case.md).
+
+**Fonts**: Cloecoal Regular and Italic, an original Charcoal/Chicago-inspired
+UI typeface by Lucas Guimarães (G3Pix), are installed with the session and
+offered in Appearance ▸ Fonts and the Fonts folder; see
+[ZacOS 9 fonts](docs/reference/zacos9-fonts.md).
 
 **Themes**: the Appearance panel's Themes tab has **New Theme…** and **Edit
 Theme…**, and the built-in **Silver Coat Dark** alongside Silver Coat. The

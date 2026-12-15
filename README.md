@@ -51,6 +51,13 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.75 draws imported Appearance themes from their own layouts and adds
+  the Cloecoal UI font:** document and movable-modal frames and title bars
+  follow the theme's `layo` layout, including Gizmo's wavy vine edge, 16 px
+  title row with comb overhang and layout buttons and grow box. Cloecoal
+  Regular and Italic by Lucas Guimarães (G3Pix) install in Appearance ▸ Fonts.
+  Input methods release held keys where they were pressed, fixing stuck
+  repeat in Fcitx sessions.
 - **1.18.74 lights both screens on Intel + NVIDIA two-GPU systems:** when GL
   cannot copy between the cards, `zacos9-wm` tries the firmware card order
   and then wlroots' Vulkan renderer with linear primary buffers, which both
