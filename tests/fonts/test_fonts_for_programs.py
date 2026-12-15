@@ -40,6 +40,8 @@ accepted = re.findall(r'<patelt name="family"><string>([^<]+)</string>', conf.re
 accepted_extra = {"Noto Color Emoji"}
 check(accepted and set(accepted) <= set(families) | accepted_extra,
       "the rule accepts the few the desktop needs and the emoji fallback")
+check("Cloecoal" in families and "Cloecoal" in accepted,
+      "Cloecoal is a Fonts-folder UI family accepted in a session")
 
 
 def first_choice(home):
