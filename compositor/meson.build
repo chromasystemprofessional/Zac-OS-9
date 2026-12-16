@@ -1,6 +1,6 @@
 wayland_server = dependency('wayland-server')
 wayland_protos = dependency('wayland-protocols')
-wlroots = dependency('wlroots-0.18')
+wlroots = dependency('wlroots-0.18', 'wlroots-0.20', method: 'pkg-config')
 libinput = dependency('libinput') # tablet.c: a tablet's handedness
 # output.c: whether a frame has damage to draw.
 pixman = dependency('pixman-1')

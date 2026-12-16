@@ -25,6 +25,7 @@
 #include <wlr/types/wlr_seat.h>
 #include <wlr/types/wlr_touch.h>
 #include <wlr/util/log.h>
+#include <wlr/version.h>
 
 #include "server.h"
 #include "touch_tap.h"
@@ -118,17 +119,25 @@ static int tap_wait_done(void *data) {
 	return 0;
 }
 
+static bool surface_accepts_touch(struct wlr_surface *surface, struct wlr_seat *seat) {
+#if WLR_VERSION_MINOR >= 20
+	return wlr_surface_accepts_touch(surface, seat);
+#else
+	return wlr_surface_accepts_touch(seat, surface);
+#endif
+}
+
 /* Whether a finger here goes to the app as touch. */
 static bool app_takes_touch(struct plat_server *server, struct plat_view *view,
 		struct wlr_surface *surface) {
 	struct wlr_layer_surface_v1 *layer = surface && !view ?
 		wlr_layer_surface_v1_try_from_wlr_surface(surface) : NULL;
 	if (layer && layer->namespace && strcmp(layer->namespace, "zacos9-keyboard") == 0 &&
-			wlr_surface_accepts_touch(server->seat, surface)) {
+			surface_accepts_touch(surface, server->seat)) {
 		/* The on-screen keyboard: every finger a key, at once. */
 		return true;
 	}
-	if (!view || !surface || !wlr_surface_accepts_touch(server->seat, surface)) {
+	if (!view || !surface || !surface_accepts_touch(surface, server->seat)) {
 		/* The desktop and menu bar (shell surfaces), frames, and apps
 		 * without wl_touch: the mouse. */
 		return false;

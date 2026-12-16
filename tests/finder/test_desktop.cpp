@@ -1760,6 +1760,9 @@ esac
 	check(appTrashEntries(&error).size() == 1 && QFile::exists(home.path() + "/installed"),
 		"a successful command that leaves the app installed does not clear its queue record");
 	QFile::remove(home.path() + "/leave-installed");
+	const auto *packagedApp = appById("desktop-test.desktop");
+	const QString package = packagedApp && packagedApp->origin.startsWith("dpkg:")
+		? packagedApp->origin.section(':', 1) : QString();
 	check(appTrashQueue("desktop-test.desktop", &error), "Debian application can also be queued");
 	vfsRefresh();
 	confirmations.start();
@@ -1775,7 +1778,8 @@ esac
 	const QByteArray commands = calls.readAll();
 	check(commands.contains("--user uninstall --noninteractive -- com.example.TrashTest"),
 		"Flatpak uninstall is user-scoped and does not delete data");
-	check(commands.contains("remove coreutils") && !commands.contains("purge"),
+	check(!package.isEmpty() && commands.split('\n').contains("remove " + package.toUtf8()) &&
+		!commands.contains("purge"),
 		"Debian uninstall uses the existing helper without purging configuration");
 
 	/* Warn before emptying off (the Trash's Get Info): it empties without

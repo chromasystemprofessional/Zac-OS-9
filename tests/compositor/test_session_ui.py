@@ -20,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-from zacos9test import wait_for
+from zacos9test import virtual_pointer, wait_for
 
 compositor, menubar, finder, client, vptr = (str(Path(a).resolve()) for a in sys.argv[1:6])
 GREEN = (0x00, 0xAA, 0x00)
@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-switch-") as directory:
                ZACOS9_LOGOUT_COMMAND=f"touch {shlex.quote(str(root / 'logged-out'))}")
     env.pop("WAYLAND_DISPLAY", None)
     processes = []
+    pointer_processes = []
     with (root / "compositor.log").open("w+") as log:
         try:
             server = subprocess.Popen([compositor], env=env, stdout=log, stderr=log)
@@ -57,8 +58,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-switch-") as directory:
             # The Sniffer's desktop is up once it answers on its socket.
             wait_for("the Sniffer", lambda: (root / f"zacos9-finder.{sockets[0].name}.sock").exists(), 30)
 
-            def vp(*args):
-                subprocess.run([vptr, *args], env=env, check=True, timeout=10)
+            vp = virtual_pointer(vptr, env, pointer_processes)
 
             keys = {}
 
@@ -257,9 +257,9 @@ with tempfile.TemporaryDirectory(prefix="zacos9-switch-") as directory:
                 wait_for("the session to end", (root / "logged-out").exists)
             print("ok: Log Out quits the programs, then ends the session")
         finally:
-            for p in reversed(processes):
+            for p in reversed(processes + pointer_processes):
                 p.terminate()
-            for p in processes:
+            for p in processes + pointer_processes:
                 try:
                     p.wait(5)
                 except subprocess.TimeoutExpired:

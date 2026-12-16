@@ -1,0 +1,47 @@
+name: Ubuntu build and tests
+
+on:
+  push:
+    branches: [main, "agents/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.10
+    timeout-minutes: 90
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install bootstrap tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git build-essential debhelper passwd
+
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Install declared build dependencies
+        run: apt-get build-dep -y --no-install-recommends ./
+
+      - name: Build the Ubuntu packages and test the compositor
+        run: |
+          useradd --create-home builder
+          mkdir -p /tmp/zacos9-ubuntu/source
+          git -c safe.directory="$GITHUB_WORKSPACE" archive HEAD | tar -x -C /tmp/zacos9-ubuntu/source
+          chown -R builder:builder /tmp/zacos9-ubuntu
+          cd /tmp/zacos9-ubuntu/source
+          runuser -u builder -- env DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -us -uc -j"$(nproc)"
+          runuser -u builder -- dbus-run-session -- xvfb-run -a meson test -C "obj-$(dpkg-architecture -qDEB_HOST_GNU_TYPE)" \
+            --num-processes 1 --print-errorlogs \
+            installed-files package-split startup-displays display-origin display-scale display-rotation \
+            virtual-pointer-output xwayland-output override-redirect snapshot-output-state touch-tap \
+            input-method accessibility-session collar-native session-ui pack-session proxy-icon \
+            popup-windows mouse-tracks spring-space menubar-displays
+          dpkg-deb -f ../zacos9-session_*.deb Depends | tr ',' '\n' | grep -E '^[[:space:]]*libwlroots-0\.20([[:space:]]|$)'
+          apt-get -s install --no-install-recommends --no-remove ../zacos9-session_*.deb

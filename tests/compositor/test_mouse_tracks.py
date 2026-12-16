@@ -37,9 +37,9 @@ def ibeam_ink(thick):
 def moving_pointer(env, black):
     subprocess.run([vptr, "home", "move", "300", "300", "wait", "300"], env=env, check=True)
     subprocess.run([vptr, "move", "200", "0"], env=env, check=True)
-    moving = black()
+    moving = black(cursor=True)
     time.sleep(1)
-    return moving, black()
+    return moving, black(cursor=True)
 
 
 def over_text(env, black):

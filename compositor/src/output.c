@@ -7,6 +7,7 @@
 #include <wlr/types/wlr_output.h>
 #include <wlr/types/wlr_output_layout.h>
 #include <wlr/util/log.h>
+#include <wlr/version.h>
 
 #include "access.h"
 #include "server.h"
@@ -90,7 +91,11 @@ static int output_commit_zoomed(struct plat_output *output, struct wlr_scene_out
 	struct wlr_texture *texture = ok ? wlr_texture_from_buffer(server->renderer, state.buffer) : NULL;
 	struct wlr_buffer *target = NULL;
 	if (texture && wlr_output_configure_primary_swapchain(wlr_output, &state, &wlr_output->swapchain)) {
+#if WLR_VERSION_MINOR >= 20
+		target = wlr_swapchain_acquire(wlr_output->swapchain);
+#else
 		target = wlr_swapchain_acquire(wlr_output->swapchain, NULL);
+#endif
 	}
 	if (target) {
 		double lx = server->cursor->x, ly = server->cursor->y;
@@ -153,9 +158,13 @@ static void output_frame(struct wl_listener *listener, void *data) {
 	 * Without a commit no frame event follows until the scene is damaged or
 	 * a frame is scheduled; Zoom (on pointer motion) and the startup screen
 	 * (its timer) schedule theirs. */
-	if (!output->wlr_output->needs_frame && !output->startup_buffer &&
-			!pixman_region32_not_empty(&scene_output->pending_commit_damage) &&
-			access_zoom_factor() <= 1.0) {
+#if WLR_VERSION_MINOR >= 20
+	const bool needs_frame = wlr_scene_output_needs_frame(scene_output);
+#else
+	const bool needs_frame = output->wlr_output->needs_frame ||
+		pixman_region32_not_empty(&scene_output->pending_commit_damage);
+#endif
+	if (!needs_frame && !output->startup_buffer && access_zoom_factor() <= 1.0) {
 		struct timespec idle_now;
 		clock_gettime(CLOCK_MONOTONIC, &idle_now);
 		wlr_scene_output_send_frame_done(scene_output, &idle_now);

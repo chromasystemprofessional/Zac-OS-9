@@ -24,7 +24,10 @@ test('hardware-quirks', find_program('python3'),
 # (zacos9-intel-graphics, setos.efi); setos.efi needs gnu-efi to build.
 install_data('intel-graphics/zacos9-intel-graphics',
   install_dir: get_option('libexecdir') / 'zacos9', install_mode: 'rwxr-xr-x')
-if host_machine.cpu_family() == 'x86_64' and import('fs').exists('/usr/lib/crt0-efi-x86_64.o')
+efi_fs = import('fs')
+if host_machine.cpu_family() == 'x86_64' and (
+    efi_fs.exists('/usr/lib/crt0-efi-x86_64.o') or
+    efi_fs.exists('/usr/lib/x86_64-linux-gnu/crt0-efi-x86_64.o'))
   custom_target('setos.efi',
     input: 'intel-graphics/setos.c',
     output: 'setos.efi',

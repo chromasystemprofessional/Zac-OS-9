@@ -19,7 +19,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from zacos9test import wait_for
+from zacos9test import virtual_pointer, wait_for
 
 compositor, menubar, finder, vptr = (str(Path(a).resolve()) for a in sys.argv[1:5])
 if not shutil.which("grim"):
@@ -55,8 +55,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-spring-") as directory:
             sniffer = root / f"zacos9-finder.{sockets[0].name}.sock"
             wait_for("the Sniffer", sniffer.exists, 30)
 
-            def vp(*args):
-                subprocess.run([vptr, *args], env=env, check=True, timeout=20)
+            vp = virtual_pointer(vptr, env, processes)
 
             def shot():
                 path = root / "shot.ppm"

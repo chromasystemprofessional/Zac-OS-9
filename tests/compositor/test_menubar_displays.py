@@ -118,7 +118,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-bars-") as directory:
 
             conf.write_text(BASE + "menubar-every-display=0\n")
             wait_for("the second bar gone", lambda: not has_bar("HEADLESS-2", 2, 320))
-            check(has_bar("HEADLESS-1", 1, 600), "turned off, the main screen keeps its bar")
+            wait_for("the main screen's bar", lambda: has_bar("HEADLESS-1", 1, 600))
         except Exception:
             log.seek(0)
             print(log.read()[-4000:], file=sys.stderr)

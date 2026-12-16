@@ -1015,11 +1015,15 @@ int main(int argc, char **argv) {
 	writeEntry(appsDir, "browser.desktop", entry("Browser", "/bin/true"));
 
 	/* ---- where an application came from --------------------------------- */
-	/* /bin/true is owned by coreutils on Debian; a real package lookup,
-	 * not a guess, so this is the one check tied to the host system. */
+	/* Keep a real package lookup here. Ubuntu can provide true through
+	 * coreutils-from-uutils. */
+	QString trueOrigin;
 	if (const AppEntry *coreutil = appById("simpletext.desktop")) {
-		check(coreutil->origin == "dpkg:coreutils",
-			"an application's package is found from its executable (dpkg:coreutils)");
+		trueOrigin = coreutil->origin;
+		const QString package = trueOrigin.section(':', 1, 1);
+		check(trueOrigin.startsWith("dpkg:") &&
+			(package == "coreutils" || package == "coreutils-from-uutils" || package == "rust-coreutils"),
+			"an application's package is found from its executable");
 		check(!coreutil->version.isEmpty(), "and its installed version");
 	} else {
 		check(false, "simpletext.desktop was not found to check its origin");
@@ -1042,13 +1046,11 @@ int main(int argc, char **argv) {
 		check(false, "the Flatpak entry was not discovered");
 	}
 
-	/* An entry with no resolvable executable and no X-Flatpak key (a
-	 * hand-written one, say) has no origin at all: never guessed. */
+	/* A hand-written launcher using the same executable resolves to the same package. */
 	writeEntry(appsDir, "handwritten.desktop", entry("Handwritten", "/bin/true"));
 	settle();
-	/* (still dpkg:coreutils, since /bin/true resolves the same way) */
 	if (const AppEntry *handwritten = appById("handwritten.desktop")) {
-		check(handwritten->origin == "dpkg:coreutils",
+		check(!trueOrigin.isEmpty() && handwritten->origin == trueOrigin,
 			"two entries exec'ing the same program share its package, not a guess each");
 	}
 

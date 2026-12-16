@@ -32,7 +32,7 @@ flowchart TB
     apps & finder & collar -- D-Bus --> services
 ```
 
-**`zacos9-wm`** (`compositor/`, C, wlroots 0.18) is the centre. It shows every
+**`zacos9-wm`** (`compositor/`, C, wlroots 0.18 or 0.20) is the centre. It shows every
 window and draws its Platinum frame, handles the keyboard, mouse, tablets and
 touch, arranges the screens, sleeps and locks them, and runs X11 programs
 through XWayland. It starts the menu bar, the Sniffer and the Collar, and

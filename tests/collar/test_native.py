@@ -114,7 +114,6 @@ class NativeCollar(unittest.TestCase):
                             env=env, stdout=log, stderr=log,
                         )
                         processes.append(pointer)
-                        left = 29 * scale
                         deadline = time.monotonic() + 1.5
                         while True:
                             time.sleep(0.2)
@@ -123,12 +122,16 @@ class NativeCollar(unittest.TestCase):
                             self.assertEqual(result.returncode, 0, result.stderr)
                             with Image.open(image_path) as image:
                                 pixels = image.convert("RGBA")
-                            # The menu ends flush on the strip; its shadow row leaves the left column clear.
-                            popup_top = top - 1
-                            while popup_top > top - 4 * scale and pixels.getpixel((left, popup_top)) == background:
-                                popup_top -= 1
-                            while popup_top > 0 and pixels.getpixel((left, popup_top - 1)) != background:
-                                popup_top -= 1
+                            # Qt can anchor the popup to either edge of the one-pixel anchor rectangle.
+                            for left in (29 * scale, 30 * scale):
+                                # The shadow row leaves the menu's left column clear.
+                                popup_top = top - 1
+                                while popup_top > top - 4 * scale and pixels.getpixel((left, popup_top)) == background:
+                                    popup_top -= 1
+                                while popup_top > 0 and pixels.getpixel((left, popup_top - 1)) != background:
+                                    popup_top -= 1
+                                if popup_top < top - 40 * scale:
+                                    break
                             if popup_top < top - 40 * scale or time.monotonic() > deadline:
                                 break
                         self.assertLess(popup_top, top - 40 * scale, "no popup above the first module")

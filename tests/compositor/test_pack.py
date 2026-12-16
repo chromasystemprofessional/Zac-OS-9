@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from zacos9test import wait_for
+from zacos9test import virtual_pointer, wait_for
 
 compositor, menubar, client, vptr = (str(Path(a).resolve()) for a in sys.argv[1:5])
 
@@ -45,8 +45,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-pack-") as directory:
             env["WAYLAND_DISPLAY"] = sockets[0].name
             time.sleep(2)  # the menu bar
 
-            def vp(*args):
-                subprocess.run([vptr, *args], env=env, check=True, timeout=20)
+            vp = virtual_pointer(vptr, env, processes)
 
             keys = {}
 
