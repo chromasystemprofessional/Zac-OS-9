@@ -2,6 +2,7 @@
 #include <stdlib.h>
 
 #include <wlr/types/wlr_xdg_activation_v1.h>
+#include <wlr/version.h>
 
 #include "server.h"
 
@@ -37,7 +38,11 @@ static struct wlr_surface *xdg_get_surface(struct plat_view *view) {
 }
 
 static void xdg_get_geometry(struct plat_view *view, struct wlr_box *geo) {
+#if WLR_VERSION_MINOR >= 20
+	*geo = view->xdg_toplevel->base->geometry;
+#else
 	wlr_xdg_surface_get_geometry(view->xdg_toplevel->base, geo);
+#endif
 }
 
 static void xdg_set_activated(struct plat_view *view, bool activated) {

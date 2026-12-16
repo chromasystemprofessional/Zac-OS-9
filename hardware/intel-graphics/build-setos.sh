@@ -15,5 +15,5 @@ gcc -c "$here/setos.c" -o "$work/setos.o" \
 ld -shared -Bsymbolic -nostdlib -znocombreloc -L"$lib" -T "$lib/elf_x86_64_efi.lds" \
 	"$lib/crt0-efi-x86_64.o" "$work/setos.o" -o "$work/setos.so" -lefi -lgnuefi
 objcopy -j .text -j .sdata -j .data -j .rodata -j .dynamic -j .dynsym -j .rel -j .rela \
-	-j '.rel.*' -j '.rela.*' -j .reloc --target efi-app-x86_64 --subsystem=10 "$work/setos.so" "$out"
+	-j '.rel.*' -j '.rela.*' -j .reloc -O pei-x86-64 --subsystem=10 "$work/setos.so" "$out"
 echo "built $out"

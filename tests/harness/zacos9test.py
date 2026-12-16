@@ -4,7 +4,9 @@ says `from zacos9test import wait_for`. Run by hand, add it first:
 
     PYTHONPATH=tests/harness python3 tests/compositor/test_idle.py ...
 """
+import select
 import socket
+import subprocess
 import time
 
 
@@ -25,3 +27,19 @@ def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+def virtual_pointer(executable, env, processes):
+    """Keep one device alive across batches so button presses survive between them."""
+    pointer = subprocess.Popen([executable, "--stdin"], env=env, text=True,
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    processes.append(pointer)
+
+    def send(*args):
+        pointer.stdin.write("\t".join(args) + "\n")
+        pointer.stdin.flush()
+        ready, _, _ = select.select([pointer.stdout], [], [], 20)
+        if not ready or pointer.stdout.readline() != "ok\n":
+            raise AssertionError(f"virtual pointer did not complete {args!r}")
+
+    return send

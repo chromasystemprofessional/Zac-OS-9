@@ -30,6 +30,7 @@
 #include <wlr/types/wlr_text_input_v3.h>
 #include <wlr/util/box.h>
 #include <wlr/util/log.h>
+#include <wlr/version.h>
 
 #include "server.h"
 
@@ -371,5 +372,9 @@ static void handle_new_input_method(struct wl_listener *listener, void *data) {
 void input_method_init(struct plat_server *server) {
 	server->input_method_manager = wlr_input_method_manager_v2_create(server->display);
 	server->new_input_method.notify = handle_new_input_method;
+#if WLR_VERSION_MINOR >= 20
+	wl_signal_add(&server->input_method_manager->events.new_input_method, &server->new_input_method);
+#else
 	wl_signal_add(&server->input_method_manager->events.input_method, &server->new_input_method);
+#endif
 }

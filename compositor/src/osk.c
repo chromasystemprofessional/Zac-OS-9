@@ -33,6 +33,7 @@
 #include <wlr/types/wlr_seat.h>
 #include <wlr/types/wlr_text_input_v3.h>
 #include <wlr/util/log.h>
+#include <wlr/version.h>
 
 #include "server.h"
 
@@ -236,7 +237,11 @@ void osk_init(struct plat_server *server) {
 	wl_list_init(&server->text_inputs);
 	server->text_input_manager = wlr_text_input_manager_v3_create(server->display);
 	server->new_text_input.notify = new_text_input;
+#if WLR_VERSION_MINOR >= 20
+	wl_signal_add(&server->text_input_manager->events.new_text_input, &server->new_text_input);
+#else
 	wl_signal_add(&server->text_input_manager->events.text_input, &server->new_text_input);
+#endif
 	server->osk_focus_change.notify = keyboard_focus_change;
 	wl_signal_add(&server->seat->keyboard_state.events.focus_change, &server->osk_focus_change);
 	struct wl_event_loop *loop = wl_display_get_event_loop(server->display);

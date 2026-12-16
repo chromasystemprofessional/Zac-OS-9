@@ -20,6 +20,7 @@
 #include <wlr/types/wlr_tablet_tool.h>
 #include <wlr/types/wlr_tablet_v2.h>
 #include <wlr/util/log.h>
+#include <wlr/version.h>
 
 #include "server.h"
 #include "settings.h"
@@ -109,7 +110,11 @@ static void tool_motion(struct plat_tablet_tool *tool, struct plat_tablet *table
 		} else {
 			view_at(server, lx, ly, &surface, &sx, &sy);
 		}
+#if WLR_VERSION_MINOR >= 20
+		if (surface && !wlr_surface_accepts_tablet_v2(surface, tablet->v2)) {
+#else
 		if (surface && !wlr_surface_accepts_tablet_v2(tablet->v2, surface)) {
+#endif
 			surface = NULL;
 		}
 	}

@@ -194,11 +194,12 @@ int main(int argc, char **argv) {
 	 * is open is offered without reopening it: the panel follows the
 	 * folder. The watcher says when the change has been taken in. */
 	const int before = changes;
-	assert(QFile::copy(QString::fromUtf8(argv[1]), userAlertSoundsFolder() + "/Later_Chime.wav"));
+	assert(QFile::copy(QString::fromUtf8(argv[1]), userAlertSoundsFolder() + "/Second_Chime.wav"));
 	assert(waitFor([&] { return changes > before; }));
-	QKeyEvent selectLater(QEvent::KeyPress, Qt::Key_L, Qt::NoModifier, "Later_Chime");
-	QApplication::sendEvent(&panel, &selectLater);
-	assert(preference("alert-sound") == "Later_Chime");
+	/* Move to the next recording without waiting for the type-to-select prefix to expire. */
+	QKeyEvent selectSecond(QEvent::KeyPress, Qt::Key_Down, Qt::NoModifier);
+	QApplication::sendEvent(&panel, &selectSecond);
+	assert(preference("alert-sound") == "Second_Chime");
 	panel.showTab(4);
 	panel.show();
 	QKeyEvent tabToSets(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);

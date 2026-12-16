@@ -14,6 +14,7 @@
  *   vptr cmd C                ⌘C (the Super key, as zacos9-wm maps it)
  *   vptr hold MOD | release MOD   keep option, shift, control or command down
  *   vptr wait MS              pause
+ *   vptr --stdin              tab-separated commands, one batch per line
  * Commands chain: vptr home move 100 50 down move 40 0 up
  */
 #define _GNU_SOURCE
@@ -185,23 +186,8 @@ static bool named_key(const char *name, uint32_t *code, bool *shift) {
 	return strlen(name) == 1 && char_key(name[0], code, shift);
 }
 
-int main(int argc, char *argv[]) {
-	display = wl_display_connect(NULL);
-	if (!display) {
-		fprintf(stderr, "vptr: no Wayland display\n");
-		return 1;
-	}
-	struct wl_registry *reg = wl_display_get_registry(display);
-	wl_registry_add_listener(reg, &registry_listener, NULL);
-	wl_display_roundtrip(display);
-	if (!manager) {
-		fprintf(stderr, "vptr: compositor lacks wlr-virtual-pointer\n");
-		return 1;
-	}
-	struct zwlr_virtual_pointer_v1 *ptr =
-		zwlr_virtual_pointer_manager_v1_create_virtual_pointer(manager, seat);
-
-	for (int i = 1; i < argc; i++) {
+static int run_commands(struct zwlr_virtual_pointer_v1 *ptr, int argc, char *argv[]) {
+	for (int i = 0; i < argc; i++) {
 		const char *cmd = argv[i];
 		if (strcmp(cmd, "home") == 0) {
 			zwlr_virtual_pointer_v1_motion(ptr, now_ms(),
@@ -276,11 +262,61 @@ int main(int argc, char *argv[]) {
 		}
 		wl_display_flush(display);
 	}
+	return wl_display_roundtrip(display) < 0 ? 1 : 0;
+}
+
+static int run_stdin(struct zwlr_virtual_pointer_v1 *ptr) {
+	char *line = NULL;
+	size_t capacity = 0;
+	int status = 0;
+	ssize_t length;
+	while ((length = getline(&line, &capacity, stdin)) >= 0) {
+		if (length > 0 && line[length - 1] == '\n') {
+			line[length - 1] = '\0';
+		}
+		char *args[128];
+		int argc = 0;
+		char *next = line;
+		while (next && argc < (int)(sizeof(args) / sizeof(args[0]))) {
+			args[argc++] = strsep(&next, "\t");
+		}
+		if (next) {
+			fprintf(stderr, "vptr: too many arguments in one batch\n");
+			status = 2;
+			break;
+		}
+		status = run_commands(ptr, argc, args);
+		if (status != 0) {
+			break;
+		}
+		puts("ok");
+		fflush(stdout);
+	}
+	free(line);
+	return status;
+}
+
+int main(int argc, char *argv[]) {
+	display = wl_display_connect(NULL);
+	if (!display) {
+		fprintf(stderr, "vptr: no Wayland display\n");
+		return 1;
+	}
+	struct wl_registry *reg = wl_display_get_registry(display);
+	wl_registry_add_listener(reg, &registry_listener, NULL);
 	wl_display_roundtrip(display);
+	if (!manager) {
+		fprintf(stderr, "vptr: compositor lacks wlr-virtual-pointer\n");
+		return 1;
+	}
+	struct zwlr_virtual_pointer_v1 *ptr =
+		zwlr_virtual_pointer_manager_v1_create_virtual_pointer(manager, seat);
+	const int status = argc == 2 && strcmp(argv[1], "--stdin") == 0
+		? run_stdin(ptr) : run_commands(ptr, argc - 1, argv + 1);
 	if (kbd) {
 		zwp_virtual_keyboard_v1_destroy(kbd);
 	}
 	zwlr_virtual_pointer_v1_destroy(ptr);
 	wl_display_roundtrip(display);
-	return 0;
+	return status;
 }

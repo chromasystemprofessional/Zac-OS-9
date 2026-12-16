@@ -5,6 +5,7 @@
 #include <string.h>
 #include <xcb/xcb_icccm.h>
 #include <wlr/util/log.h>
+#include <wlr/version.h>
 
 #include "server.h"
 #include "theme.h"
@@ -707,8 +708,13 @@ static void xwayland_ready(struct wl_listener *listener, void *data) {
 		wlr_xcursor_manager_get_xcursor(server->cursor_mgr, "default", 1);
 	if (xcursor) {
 		struct wlr_xcursor_image *img = xcursor->images[0];
+#if WLR_VERSION_MINOR >= 20
+		wlr_xwayland_set_cursor(server->xwayland, wlr_xcursor_image_get_buffer(img),
+			img->hotspot_x, img->hotspot_y);
+#else
 		wlr_xwayland_set_cursor(server->xwayland, img->buffer, img->width * 4,
 			img->width, img->height, img->hotspot_x, img->hotspot_y);
+#endif
 	}
 	xwayland_started = true;
 

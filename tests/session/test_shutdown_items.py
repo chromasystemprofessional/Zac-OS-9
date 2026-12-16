@@ -4,7 +4,7 @@
 A Wayland session asks its own compositor to quit (the display manager
 then starts the next greeter, as it does when the session process exits);
 only without one does it fall back to logind. The fake compositor is a
-copy of sleep named zacos9-wm, as /proc/PID/comm must say.
+copy of Python named zacos9-wm, as /proc/PID/comm must say.
 """
 import os
 import pathlib
@@ -78,9 +78,9 @@ with tempfile.TemporaryDirectory(prefix="zacos9-shutdown-") as temp:
     runtime = root / "runtime"
     runtime.mkdir()
     wm = stub / "zacos9-wm"
-    shutil.copy2("/bin/sleep", wm)
+    shutil.copy2(sys.executable, wm)
     wm.chmod(0o700)
-    compositor = subprocess.Popen([str(wm), "30"], env=env)
+    compositor = subprocess.Popen([str(wm), "-c", "import time; time.sleep(30)"], env=env)
     (runtime / "zacos9-wm-wayland-1.pid").write_text(f"{compositor.pid}\n")
     (root / "logout.args").unlink()
     (root / "run.log").unlink()
