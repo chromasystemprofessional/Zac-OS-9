@@ -198,8 +198,8 @@ list every change.
 
 - **The Sniffer**: spatial windows that remember their size and place, a
   Zacintosh HD with a System Folder and Applications, labels, Get Info, Find,
-  spring-loaded folders, and `.zip`, `.7z` and StuffIt `.sit` archives opened
-  with a double-click.
+  spring-loaded folders, and `.zip`, `.7z`, StuffIt `.sit` and BinHex `.hqx`
+  archives opened with a double-click.
 - **Classic Mac software**: **Old Dog** starts classic Mac OS in the
   SheepShaver emulator. Bring your own ROM and Mac OS install disk; the
   emulators come on the ISO and in the `zacos9-emulators` release package.

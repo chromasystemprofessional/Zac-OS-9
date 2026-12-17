@@ -4,6 +4,7 @@
 """
 import io
 import base64
+import binascii
 import json
 import os
 import runpy
@@ -62,6 +63,46 @@ def stuffit(path, entries):
     with open(path, "wb") as output:
         output.write(b"SIT!" + struct.pack(">HI", len(entries), 22 + len(body))
                      + b"rLau" + bytes([1]) + bytes(7) + body)
+
+
+def hqx(name, data_fork, resource_fork, file_type=b"TEXT", creator=b"ttxt",
+        flags=0, listed=None, corrupt=None, line_break=b"\r"):
+    """Original BinHex 4.0 fixture with both forks and Finder metadata."""
+    alphabet = b'!"#$%&\'()*+,-012345689@ABCDEFGHIJKLMNPQRSTUVXYZ[`abcdefhijklmpqr'
+    name_bytes = name.encode("mac_roman")
+    data_size, resource_size = listed or (len(data_fork), len(resource_fork))
+    header = (bytes([len(name_bytes)]) + name_bytes + b"\0" + file_type + creator
+              + struct.pack(">HII", flags, data_size, resource_size))
+    crcs = [binascii.crc_hqx(part, 0)
+            for part in (header, data_fork, resource_fork)]
+    if corrupt in ("header", "data", "resource"):
+        crcs[("header", "data", "resource").index(corrupt)] ^= 1
+    raw = b"".join(part + struct.pack(">H", crc)
+                   for part, crc in zip((header, data_fork, resource_fork), crcs))
+    escaped = bytearray()
+    i = 0
+    while i < len(raw):
+        ch = raw[i]
+        end = i + 1
+        while end < len(raw) and raw[end] == ch and end - i < 255:
+            end += 1
+        escaped.extend(b"\x90\0" if ch == 0x90 else bytes([ch]))
+        if end - i > 1:
+            escaped.extend(bytes([0x90, end - i]))
+        i = end
+    value = bits = 0
+    encoded = bytearray()
+    for ch in escaped:
+        value = (value << 8) | ch
+        bits += 8
+        while bits >= 6:
+            bits -= 6
+            encoded.append(alphabet[(value >> bits) & 63])
+            value &= (1 << bits) - 1
+    if bits:
+        encoded.append(alphabet[(value << (6 - bits)) & 63])
+    body = line_break.join(bytes(encoded[i:i + 64]) for i in range(0, len(encoded), 64))
+    return b"(This file must be converted with BinHex 4.0)\r:" + body + b":\r"
 
 
 with tempfile.TemporaryDirectory(prefix=".expand-tests-", dir=os.path.dirname(__file__)) as d:
@@ -180,6 +221,84 @@ with tempfile.TemporaryDirectory(prefix=".expand-tests-", dir=os.path.dirname(__
     code, out, err = expand(j("Encrypted.7z"))
     check(code != 0 and not out and "password" in err,
           "an encrypted 7z reports unsupported password protection without hanging")
+
+    # BinHex 4.0: a single Mac file with both forks and Finder metadata.
+    open(j("Read Me.hqx"), "wb").write(hqx("Read Me.txt", b"hello world\n", b""))
+    code, out, err = expand(j("Read Me.hqx"))
+    check(code == 0 and out == j("Read Me.txt") and
+          open(j("Read Me.txt"), "rb").read() == b"hello world\n" and
+          os.path.isfile(j("Read Me.hqx")) and not os.path.exists(j("._Read Me.txt")),
+          "BinHex data-only file decodes to the header's name beside the archive")
+    code, out, err = expand(j("Read Me.hqx"))
+    check(code == 0 and out == j("Read Me 2.txt") and
+          open(j("Read Me 2.txt"), "rb").read() == b"hello world\n" and
+          open(j("Read Me.txt"), "rb").read() == b"hello world\n",
+          "BinHex single-file collisions preserve extensions and never overwrite")
+
+    data_fork = b"\x90" * 10 + b"A" * 600 + b"\x00\xff" * 300
+    resource_fork = b"original resource fork\x00\x01" * 20
+    open(j("Classic.hqx"), "wb").write(hqx(
+        "Classic File", data_fork, resource_fork, file_type=b"APPL",
+        creator=b"Zac9", flags=0x0140, line_break=b"\r\n "))
+    code, out, err = expand(j("Classic.hqx"))
+    check(code == 0 and out == j("Classic") and
+          open(j("Classic", "Classic File"), "rb").read() == data_fork,
+          "BinHex decodes runs, literal 0x90 bytes and wrapped lines")
+    sidecar = open(j("Classic", "._Classic File"), "rb").read()
+    check(len(sidecar) >= 26 and struct.unpack_from(">II16sH", sidecar, 0)[:2] ==
+          (0x00051607, 0x00020000), "BinHex resource fork becomes an AppleDouble sidecar")
+    count = struct.unpack_from(">H", sidecar, 24)[0]
+    entries = [struct.unpack_from(">III", sidecar, 26 + 12 * i) for i in range(count)]
+    forks = {kind: sidecar[offset:offset + length] for kind, offset, length in entries}
+    check(forks.get(2) == resource_fork and forks.get(9, b"")[:10] ==
+          b"APPLZac9\x01@", "BinHex sidecar keeps the resource fork and Finder info")
+
+    open(j("Fork.hqx"), "wb").write(hqx("OnlyFork", b"", b"resource only\n"))
+    code, out, err = expand(j("Fork.hqx"))
+    check(code == 0 and out == j("Fork") and
+          os.path.getsize(j("Fork", "OnlyFork")) == 0 and
+          b"resource only\n" in open(j("Fork", "._OnlyFork"), "rb").read(),
+          "BinHex resource-only files publish a visible empty data fork and sidecar")
+    open(j("Upper.HQX"), "wb").write(hqx("Upper.txt", b"upper\n", b""))
+    code, out, err = expand(j("Upper.HQX"))
+    check(code == 0 and out == j("Upper.txt") and
+          open(j("Upper.txt"), "rb").read() == b"upper\n",
+          "uppercase .HQX decodes too")
+    open(j("Colon.hqx"), "wb").write(hqx("website:theme", b"colon\n", b""))
+    code, out, err = expand(j("Colon.hqx"))
+    check(code == 0 and out == j("website:theme") and
+          open(j("website:theme"), "rb").read() == b"colon\n",
+          "BinHex accepts legal Mac colon names")
+
+    for index, name in enumerate(("../escape", "/absolute", "sub/file", "..",
+                                   "..\\escape", "C:/escape")):
+        open(j(f"Unsafe{index}.hqx"), "wb").write(hqx(name, b"bad", b""))
+        code, out, err = expand(j(f"Unsafe{index}.hqx"))
+        check(code != 0 and not out and "item name" in err and
+              not os.path.exists(os.path.join(os.path.dirname(d), "escape")),
+              f"BinHex refuses an unsafe header name: {name!r}")
+    for corrupt in ("header", "data", "resource"):
+        open(j(f"Corrupt-{corrupt}.hqx"), "wb").write(
+            hqx(f"corrupt-{corrupt}.txt", b"payload", b"resource", corrupt=corrupt))
+        code, out, err = expand(j(f"Corrupt-{corrupt}.hqx"))
+        check(code != 0 and not out and "checksum" in err and
+              not os.path.exists(j(f"corrupt-{corrupt}.txt")) and
+              not os.path.exists(j(f"._corrupt-{corrupt}.txt")),
+              f"BinHex rejects a damaged {corrupt} checksum without publishing")
+    good = hqx("fine.txt", b"payload", b"")
+    open(j("Broken.hqx"), "wb").write(
+        good[:good.index(b":") + 1] + b"~" + good[good.index(b":") + 1:])
+    code, out, err = expand(j("Broken.hqx"))
+    check(code != 0 and not out and "invalid character" in err,
+          "BinHex rejects characters outside the encoding alphabet")
+    open(j("Truncated.hqx"), "wb").write(good[:good.rindex(b":")])
+    code, out, err = expand(j("Truncated.hqx"))
+    check(code != 0 and not out and "damaged" in err,
+          "BinHex rejects a missing closing delimiter")
+    open(j("Huge.hqx"), "wb").write(hqx("huge.bin", b"", b"", listed=((1 << 30) + 1, 0)))
+    code, out, err = expand(j("Huge.hqx"))
+    check(code != 0 and not out and "too large" in err,
+          "BinHex refuses a header declaring an oversized item")
 
     # Real decoder integration uses only original, generated test data.
     if shutil.which("unar") and shutil.which("lsar"):
