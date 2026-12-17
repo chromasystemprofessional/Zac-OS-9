@@ -14,6 +14,7 @@ struct plat_frame {
 	struct wlr_scene_tree *tree;
 	struct wlr_scene_buffer *top, *bottom, *left, *right;
 	struct wlr_scene_buffer *grow; /* over the client's bottom-right corner */
+	struct wlr_scene_buffer *overlay; /* whole layo frame above the client */
 
 	struct decor_state st;
 	struct plat_text *title;

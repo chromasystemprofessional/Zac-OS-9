@@ -1,0 +1,19 @@
+ZacOS 9 1.18.75 draws imported Appearance themes from their own layouts and
+adds the Cloecoal UI font.
+
+Document and movable-modal frames and title bars in imported Appearance
+themes are now drawn from the theme's layo layout: frame margins and
+overhangs, transparent gaps, tiled patterns, title-variable placards and the
+layout's buttons and grow box. Gizmo windows now get their wavy vine edge,
+16 px title row with comb overhang, planter caps and blue corner resizer.
+
+Cloecoal Regular and Italic, an original Charcoal/Chicago-inspired UI typeface
+by Lucas Guimarães (G3Pix), install beside ZacOS 9's fonts and appear in
+Appearance ▸ Fonts and the Fonts folder, with Portuguese accents.
+
+Input methods now send a key's release to wherever its press went and tell
+the input method when a field deactivates, fixing stuck key repeat in Fcitx 5
+sessions (for example Return repeating after a dialog closes or Ctrl-T in
+Firefox). Local live installs now reinstall the session, greeter and app
+packages together, and the fractional-scale test no longer races the
+compositor's status file.

@@ -97,18 +97,55 @@ if command -v lspci >/dev/null 2>&1; then
 else
 	printf 'lspci is not installed.\n'
 fi
+printf '\nCards:\n'
 for card in "$sysfs"/class/drm/card[0-9]*; do
 	[ -e "$card" ] || continue
-	printf '\n%s: ' "${card##*/}"
-	if [ -r "$card/status" ]; then
-		cat "$card/status"
-	else
-		printf 'unknown\n'
-	fi
+	name=${card##*/}
+	case ${name#card} in
+	*[!0-9]*) continue ;; # a connector, below
+	esac
+	printf '\n%s\n' "$name"
 	if [ -r "$card/device/uevent" ]; then
 		grep -E '^(DRIVER|PCI_ID|PCI_SUBSYS_ID)=' "$card/device/uevent" || true
 	fi
+	if [ -r "$card/device/boot_vga" ]; then
+		printf 'boot_vga: %s\n' "$(cat "$card/device/boot_vga" 2>/dev/null)"
+	fi
 done
+printf '\nConnectors:\n'
+for connector in "$sysfs"/class/drm/card[0-9]*-*; do
+	[ -e "$connector" ] || continue
+	printf '\n%s: ' "${connector##*/}"
+	if [ -r "$connector/status" ]; then
+		cat "$connector/status"
+	else
+		printf 'unknown\n'
+	fi
+	for field in enabled dpms; do
+		[ -r "$connector/$field" ] || continue
+		printf '  %s: %s\n' "$field" "$(cat "$connector/$field" 2>/dev/null)"
+	done
+	if [ -r "$connector/modes" ]; then
+		printf '  modes:\n'
+		sed 's/^/    /' "$connector/modes"
+	fi
+done
+
+section "Compositor outputs"
+seen=
+found=
+for f in "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"/zacos9-outputs-* \
+		/run/user/*/zacos9-outputs-*; do
+	[ -r "$f" ] || continue
+	case " $seen " in
+	*" $f "*) continue ;;
+	esac
+	seen="$seen $f"
+	printf '\n%s:\n' "$f"
+	cat "$f"
+	found=yes
+done
+[ -n "$found" ] || printf 'No zacos9-outputs file.\n'
 
 section "ACPI GPE counters"
 if [ -d "$sysfs/firmware/acpi/interrupts" ]; then

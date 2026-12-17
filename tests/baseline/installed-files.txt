@@ -199,6 +199,8 @@
 {prefix}/share/applications/zacos9-zacmenu.desktop
 {prefix}/share/cups/mime/60-zacos9.convs
 {prefix}/share/dbus-1/services/org.freedesktop.impl.portal.desktop.zacos9.service
+{prefix}/share/fonts/truetype/zacos9/Cloecoal-Italic.ttf
+{prefix}/share/fonts/truetype/zacos9/Cloecoal-Regular.ttf
 {prefix}/share/fonts/truetype/zacos9/ZacOS9System-Regular.ttf
 {prefix}/share/fonts/truetype/zacos9/ZacOS9Views-Italic.ttf
 {prefix}/share/fonts/truetype/zacos9/ZacOS9Views-Regular.ttf
@@ -434,6 +436,14 @@
 {prefix}/share/zacos9/whatsnew/1.18.66.txt
 {prefix}/share/zacos9/whatsnew/1.18.67.txt
 {prefix}/share/zacos9/whatsnew/1.18.68.txt
+{prefix}/share/zacos9/whatsnew/1.18.69.txt
+{prefix}/share/zacos9/whatsnew/1.18.70.txt
+{prefix}/share/zacos9/whatsnew/1.18.71.txt
+{prefix}/share/zacos9/whatsnew/1.18.72.txt
+{prefix}/share/zacos9/whatsnew/1.18.73.txt
+{prefix}/share/zacos9/whatsnew/1.18.74.txt
+{prefix}/share/zacos9/whatsnew/1.18.75.txt
+{prefix}/share/zacos9/whatsnew/1.18.76.txt
 {prefix}/share/zacos9/whatsnew/1.18.6.txt
 {prefix}/share/zacos9/whatsnew/1.18.7.txt
 {prefix}/share/zacos9/whatsnew/1.18.8.txt

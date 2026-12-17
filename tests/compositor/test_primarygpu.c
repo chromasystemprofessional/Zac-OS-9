@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 /* Which card renders (src/primarygpu.c): only when asked (render-gpu=largest)
  * the one with the largest connected screen goes first, so the cross-GPU copy
  * wlroots makes for the other card carries the smaller screens. Left alone by
@@ -84,6 +85,63 @@ static void new_root(void) {
 	unsetenv("WLR_BACKENDS");
 	unsetenv("WAYLAND_DISPLAY");
 	unsetenv("WAYLAND_SOCKET");
+	unsetenv("ZACOS9_RENDER_APPLIED");
+	unsetenv("ZACOS9_RENDER_FALLBACK");
+	unsetenv("ZACOS9_RENDER_GPU");
+	unsetenv("ZACOS9_RENDER_PIXMAN");
+	unsetenv("ZACOS9_RENDER_VULKAN");
+	unsetenv("WLR_EGL_NO_MODIFIERS");
+	unsetenv("WLR_RENDERER");
+}
+
+static void expect_multiple(bool want, const char *what) {
+	const bool got = primary_gpu_multiple();
+	printf("%s  %s\n", got == want ? "ok  " : "FAIL", what);
+	fails += got != want;
+}
+
+static void expect_pixman(bool want, const char *what) {
+	const bool got = render_pixman_begin();
+	bool same = got == want;
+	if (want) {
+		const char *renderer = getenv("WLR_RENDERER");
+		same = same && getenv("ZACOS9_RENDER_PIXMAN") &&
+			getenv("ZACOS9_RENDER_GPU") && renderer &&
+			strcmp(renderer, "pixman") == 0 &&
+			!getenv("ZACOS9_RENDER_APPLIED") && !getenv("WLR_DRM_DEVICES") &&
+			!getenv("WAYLAND_DISPLAY") && !getenv("DISPLAY");
+	}
+	printf("%s  %s\n", same ? "ok  " : "FAIL", what);
+	fails += !same;
+}
+
+static void expect_vulkan(bool want, const char *what) {
+	const bool got = render_vulkan_begin();
+	bool same = got == want;
+	if (want) {
+		const char *renderer = getenv("WLR_RENDERER");
+		same = same && getenv("ZACOS9_RENDER_VULKAN") &&
+			getenv("ZACOS9_RENDER_GPU") && renderer &&
+			strcmp(renderer, "vulkan") == 0 &&
+			!getenv("WLR_EGL_NO_MODIFIERS") &&
+			!getenv("ZACOS9_RENDER_APPLIED") && !getenv("WLR_DRM_DEVICES") &&
+			!getenv("WAYLAND_DISPLAY") && !getenv("DISPLAY");
+	}
+	printf("%s  %s\n", same ? "ok  " : "FAIL", what);
+	fails += !same;
+}
+
+static void expect_fallback(bool want, const char *what) {
+	const bool got = render_fallback_begin();
+	bool same = got == want;
+	if (want) {
+		same = same && getenv("ZACOS9_RENDER_FALLBACK") &&
+			getenv("ZACOS9_RENDER_GPU") &&
+			!getenv("ZACOS9_RENDER_APPLIED") && !getenv("WLR_DRM_DEVICES") &&
+			!getenv("WAYLAND_DISPLAY") && !getenv("DISPLAY");
+	}
+	printf("%s  %s\n", same ? "ok  " : "FAIL", what);
+	fails += !same;
 }
 
 static void expect(bool largest, const char *want, const char *what) {
@@ -158,6 +216,55 @@ int main(void) {
 	connector("card1", "HDMI-A-1", "connected", "3840x2160\n");
 	setenv("WAYLAND_DISPLAY", "wayland-0", 1);
 	expect(true, NULL, "a nested session leaves the host's cards alone");
+
+	new_root();
+	setenv("ZACOS9_RENDER_APPLIED", "1", 1);
+	setenv("WLR_DRM_DEVICES", "/dev/dri/card1:/dev/dri/card0", 1);
+	setenv("WAYLAND_DISPLAY", "wayland-9", 1);
+	setenv("DISPLAY", ":9", 1);
+	expect_fallback(true, "a chosen order that left no screen asks for the firmware's");
+	expect_fallback(false, "the fallback is attempted only once");
+
+	new_root();
+	setenv("WLR_DRM_DEVICES", "/dev/dri/card1", 1);
+	expect_fallback(false, "a card order that wasn't ours is left alone");
+
+	new_root();
+	expect_fallback(false, "an ordinary start has no fallback");
+
+	new_root();
+	card("card0");
+	expect_multiple(false, "one card is not a multi-GPU session");
+	card("card1");
+	expect_multiple(true, "two cards are a multi-GPU session");
+
+	new_root();
+	card("card0");
+	card("card1");
+	setenv("ZACOS9_RENDER_APPLIED", "1", 1);
+	setenv("WLR_DRM_DEVICES", "/dev/dri/card1:/dev/dri/card0", 1);
+	setenv("WLR_EGL_NO_MODIFIERS", "1", 1);
+	setenv("WAYLAND_DISPLAY", "wayland-9", 1);
+	setenv("DISPLAY", ":9", 1);
+	expect_vulkan(true, "a failed multi-GPU frame asks for the Vulkan renderer");
+	expect_vulkan(false, "the Vulkan fallback is attempted only once");
+
+	new_root();
+	card("card0");
+	expect_vulkan(false, "one card never falls back to Vulkan");
+
+	new_root();
+	card("card0");
+	card("card1");
+	setenv("WLR_DRM_DEVICES", "/dev/dri/card1:/dev/dri/card0", 1);
+	setenv("WAYLAND_DISPLAY", "wayland-9", 1);
+	setenv("DISPLAY", ":9", 1);
+	expect_pixman(true, "a failed multi-GPU frame can fall back to pixman last");
+	expect_pixman(false, "the pixman fallback is attempted only once");
+
+	new_root();
+	card("card0");
+	expect_pixman(false, "one card never falls back to pixman");
 
 	return fails ? 1 : 0;
 }

@@ -61,6 +61,19 @@ Alias names use an italic that is synthesised, as QuickDraw did. Each row shifts
 
 `tools/fonts/build_ttf.py` builds the same fonts as TrueType, `assets/fonts/ZacOS9System-Regular.ttf`, `ZacOS9Views-Regular.ttf` and `ZacOS9Views-Italic.ttf` (the synthesised italic above), committed and installed to `/usr/share/fonts/truetype/zacos9/`. Each pixel is a square of the outline, 100 units on a side, in an em of 100 units per pixel of the design size (1200 for System at 12 px, 900 for Views at 9 px); the ascent is the rows above the baseline row and the descent those below, so the line box is the bitmap's (16 and 15 px). Adjacent ink is traced as one contour per piece, with holes wound the other way, rather than one rectangle per pixel run; that removes the seams the old runs left where they met at fractional sizes. Unhinted (`share/fontconfig/zacos9-fonts.conf` turns hinting off for them), every edge falls on a pixel boundary at the design size and Pango's rendering matches the bitmaps pixel for pixel; at other sizes they scale as pixel fonts do. `--collection PATH` also writes the three faces into one `.ttc`. The family names are `ZacOS 9 System` and `ZacOS 9 Views`; the Fonts folder lists them (`fontMacFamilies()`), and programs in a ZacOS session see them. Test `fonts-ttf-current` fails when the `.ttf` files are older than the `.pfont` sources (run the script again); it needs python3-fonttools.
 
+## Cloecoal UI font
+
+`assets/fonts/Cloecoal-Regular.ttf` and `Cloecoal-Italic.ttf` are an original
+outline UI typeface by Lucas Guimarães (G3Pix), inspired by Charcoal and
+Chicago, added in issue #367. Like ZacOS 9's own TrueType faces they install
+to `/usr/share/fonts/truetype/zacos9/`; the Fonts folder lists them
+(`fontMacFamilies()`), and the session's Fontconfig rule accepts the family
+(`share/fontconfig/zacos9-fonts.conf`), so Appearance ▸ Fonts offers it as a
+program font or the system's Latin font. Its Latin Extended-A coverage includes the
+Portuguese accents (`ã`, `õ`, `ç`, `é`). It is an outline face, not a
+replacement for the built-in bitmap fonts unless chosen. See
+`debian/copyright` for its licensing.
+
 ## Coverage and fallback
 
 Both fonts cover:

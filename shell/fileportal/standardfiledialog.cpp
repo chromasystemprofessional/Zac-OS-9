@@ -575,6 +575,7 @@ public:
 	std::function<void()> selectionChanged;
 	std::function<void(int)> activated;
 	std::function<void()> focusChanged;
+	std::function<void()> defaultAction;
 
 protected:
 	void paintEvent(QPaintEvent *) override {
@@ -767,6 +768,8 @@ protected:
 		case Qt::Key_Enter:
 			if (current >= 0 && activated) {
 				activated(current);
+			} else if (defaultAction) {
+				defaultAction();
 			}
 			return;
 		default:
@@ -998,6 +1001,7 @@ StandardFileDialog::StandardFileDialog(Mode mode, const QString &title,
 	};
 	list->activated = [this](int index) { activateEntry(index); };
 	list->focusChanged = [this] { updateButtons(); };
+	list->defaultAction = [this] { openSelection(); };
 	static_cast<PopupButton *>(m_locationButton)->clicked = [this] { showLocationMenu(); };
 	connect(m_previewBox, &QCheckBox::toggled, this,
 		[this](bool checked) { setShowPreview(checked); });
@@ -1493,18 +1497,28 @@ QString StandardFileDialog::diskName() const {
 	return m_desktop ? tr9("Desktop") : m_location.name;
 }
 
+/* In Save, the button says Open only when a folder is actually selected for
+ * navigation. Losing focus from the name field by itself (to another window,
+ * a screenshot) must leave Save able to save the named file. */
+bool StandardFileDialog::saveOpensSelectedFolder() const {
+	if (m_mode != Mode::SaveFile || m_name->hasFocus()) {
+		return false;
+	}
+	const int index = selectedIndex();
+	return index >= 0 && index < m_entries.size() && m_entries.at(index).dir;
+}
+
 void StandardFileDialog::updateButtons() {
 	const bool saveFile = m_mode == Mode::SaveFile;
 	const bool saveFolder = m_mode == Mode::SaveFolder;
 	const bool openDirectory = m_mode == Mode::OpenDirectory;
 	const int index = selectedIndex();
+	const bool openFolder = saveFile && saveOpensSelectedFolder();
 	bool can = false;
 	if (saveFile) {
 		const QString name = m_name->text().trimmed();
-		if (m_desktop && !m_name->hasFocus()) {
-			can = index >= 0 && m_entries.at(index).dir;
-		} else if (!m_name->hasFocus()) {
-			can = index >= 0;
+		if (openFolder) {
+			can = true;
 		} else {
 			can = !name.isEmpty() && name != "." && name != ".." &&
 				!name.contains(QLatin1Char('/')) && folderWritable(saveFolderReal());
@@ -1525,7 +1539,7 @@ void StandardFileDialog::updateButtons() {
 		can = index >= 0;
 	}
 	m_open->setEnabled(can);
-	m_open->setText(saveFile && !m_name->hasFocus() ? tr9("Open") :
+	m_open->setText(openFolder ? tr9("Open") :
 		saveFile ? tr9("Save") :
 		saveFolder || openDirectory ? tr9("Choose") : tr9("Open"));
 	m_newFolder->setEnabled(m_mode == Mode::SaveFile ? folderWritable(saveFolderReal()) :
@@ -1702,13 +1716,8 @@ void StandardFileDialog::openSelection() {
 		return;
 	}
 	if (isSaveMode(m_mode)) {
-		if (m_mode == Mode::SaveFile && !m_name->hasFocus()) {
-			const int index = selectedIndex();
-			if (index >= 0) {
-				chooseEntry(index);
-			} else {
-				accept();
-			}
+		if (m_mode == Mode::SaveFile && saveOpensSelectedFolder()) {
+			chooseEntry(index);
 		} else {
 			accept();
 		}

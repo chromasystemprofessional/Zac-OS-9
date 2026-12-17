@@ -51,6 +51,50 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.76 fixes saving from the Standard File Save dialog:** the button no
+  longer turns into a disabled Open when the filename field loses focus or a
+  folder is entered; Save stays available for the named file, Open appears
+  only when a folder is selected, and Enter saves from the file list. See
+  [Application integration](docs/app-integration.md).
+- **1.18.75 draws imported Appearance themes from their own layouts and adds
+  the Cloecoal UI font:** document and movable-modal frames and title bars
+  follow the theme's `layo` layout, including Gizmo's wavy vine edge, 16 px
+  title row with comb overhang and layout buttons and grow box. Cloecoal
+  Regular and Italic by Lucas Guimarães (G3Pix) install in Appearance ▸ Fonts.
+  Input methods release held keys where they were pressed, fixing stuck
+  repeat in Fcitx sessions.
+- **1.18.74 lights both screens on Intel + NVIDIA two-GPU systems:** when GL
+  cannot copy between the cards, `zacos9-wm` tries the firmware card order
+  and then wlroots' Vulkan renderer with linear primary buffers, which both
+  drivers can share. Normal accelerated sessions keep the GL path. See
+  [Hardware quirks](docs/hardware.md).
+- **1.18.73 restores both screens on Intel + NVIDIA two-GPU systems:** when
+  GL cannot copy between the cards, `zacos9-wm` tries the firmware's card
+  order and then, if a screen still fails, the pixman software renderer over
+  DRM dumb buffers. Normal GPU-accelerated sessions keep the GL path. See
+  [Hardware quirks](docs/hardware.md).
+- **1.18.72 recovers two-GPU sessions and sharpens display reports:** if a
+  chosen render card cannot feed the other card's screens, `zacos9-wm` retries
+  once in the firmware's card order instead of leaving the desktop with no
+  outputs. `zacos9-gpu-report` now names both cards, every connector and the
+  compositor's own layout. See [Hardware quirks](docs/hardware.md).
+- **1.18.71 keeps Old Dog working after a home move and reveals shortened
+  names:** a moved home's bind mount keeps the normal home's `exec` and `suid`
+  permissions, so a standalone SheepShaver keeps its low-memory permission
+  even when the data disk is mounted `noexec` or `nosuid`; existing moved
+  homes are repaired before the login window. Resting the pointer on a
+  shortened icon or list name shows the whole name. See
+  [Home on another disk](docs/home-disk.md).
+- **1.18.70 tidies Finder labels and theme drawing:** long icon names stay on
+  one line, shortened in the middle with an ellipsis to fit their grid cell,
+  while the rename box and Get Info keep the whole name. Imported theme
+  pull-down menus take their face from the theme layout instead of a striped
+  menu-bar pattern, and gradient push buttons render from the theme's own
+  frame art. See [Themes and sound sets](docs/themes.md).
+- **1.18.69 fixes editing themes with large font sets:** a saved theme whose
+  imported bundle lists many fonts opens and saves in the Theme Editor again,
+  and Software's Extras calls the browser **Netzac Navigator**. See
+  [Themes and sound sets](docs/themes.md).
 - **1.18.68 adds Font Case and Home on another disk:** Font Case reads the
   fonts on a Mac OS 9 font disc, previews them, and installs the faces you
   choose into your Fonts folder. The Users panel's **Home Folder…** moves a

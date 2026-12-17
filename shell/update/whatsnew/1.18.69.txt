@@ -1,0 +1,8 @@
+ZacOS 9 1.18.69 fixes a theme-editing error and updates a name in Software.
+
+Editing a theme that carries a large font set no longer stops with "The
+theme has a setting that is too long: font-families". The Theme Editor now
+keeps the bundle's font list, which can be longer than an ordinary setting,
+and saves the theme normally.
+
+Software's Extras now calls the browser Netzac Navigator.

@@ -1,0 +1,9 @@
+ZacOS 9 1.18.76 fixes saving documents from the Standard File Save dialog.
+
+The Save button no longer changes into a disabled Open button when the
+filename field loses focus, the pointer visits another window, or a screenshot
+is taken. Open appears only when a folder is selected in the list for
+navigation; otherwise Save stays available for the named file. Enter with no
+folder selected now saves the document, and entering another folder returns
+the dialog to Save. Programs that use the ZacOS file chooser portal, including
+LibreOffice and Claws Mail, can save documents again.

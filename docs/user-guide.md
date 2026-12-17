@@ -263,11 +263,13 @@ are left behind. The sheet shows **Move scheduled**, **on ZacData** or
 scheduled.
 
 The data disk must use a Linux file system (ext4, btrfs, XFS or F2FS) and
-be mounted at start-up from `/etc/fstab`. If it is missing at start-up,
-the person's login is refused with a message rather than
-starting an empty home folder. See [Home folder on another
-disk](home-disk.md) for detaching, deleting an account, the helper's
-commands and what happens if the copy fails.
+be mounted at start-up from `/etc/fstab`. The home's own bind mount asks
+for `exec` and `suid`, so programs and file capabilities in the home work
+even if the data disk is mounted `noexec` or `nosuid` for its other
+folders. If the disk is missing at start-up, the person's login is refused
+with a message rather than starting an empty home folder. See [Home folder
+on another disk](home-disk.md) for detaching, deleting an account, the
+helper's commands and what happens if the copy fails.
 
 ## Desktop wallpaper
 

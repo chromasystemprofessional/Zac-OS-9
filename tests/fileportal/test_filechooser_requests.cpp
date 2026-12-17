@@ -259,6 +259,32 @@ int main(int argc, char **argv) {
 		"SaveFile returns the named path");
 	check(!QFile::exists(base + "/new.txt"), "the backend does not create saved files");
 
+	/* Save through the button after entering another folder (issue 373). */
+	QVariantMap saveNavigate;
+	saveNavigate.insert("current_name", "before.txt");
+	results = successfulResults(choose(client, "SaveFile", saveNavigate,
+		[&](StandardFileDialog *dialog) {
+			check(dialog->openButton()->text() == "Save" &&
+				dialog->openButton()->isEnabled(),
+				"Save starts enabled with the suggested name");
+			dialog->fileList()->setFocus();
+			dialog->selectFile("Suggested");
+			check(dialog->openButton()->text() == "Open" &&
+				dialog->openButton()->isEnabled(),
+				"choosing a folder from Save offers Open");
+			dialog->openButton()->click();
+			check(dialog->isVisible() && dialog->directory() == base + "/Suggested" &&
+				dialog->openButton()->text() == "Save" &&
+				dialog->openButton()->isEnabled(),
+				"Save becomes available again in the chosen folder");
+			dialog->fileNameEdit()->setText("renamed.txt");
+			dialog->fileNameEdit()->clearFocus();
+			dialog->openButton()->click();
+		}));
+	check(results.value("uris").toStringList() ==
+		QStringList{ uri(base + "/Suggested/renamed.txt") },
+		"SaveFile saves the named file from the chosen folder");
+
 	/* SaveFiles: the portal asks for a folder, then allocates names. */
 	QDBusArgument names;
 	names.beginArray(QMetaType::fromType<QByteArray>());

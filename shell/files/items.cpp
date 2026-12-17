@@ -43,10 +43,9 @@ static constexpr int LABEL_BASELINE = 10;
 static constexpr const char *CUSTOM_ICON_ATTR = "user.zacos9.custom-icon";
 static constexpr ssize_t CUSTOM_ICON_MAX = 64 * 1024;
 
-/* An icon's name is one line, however long: Mac OS 9 never wrapped or
- * shortened it under the icon. It may run past the icon (the white label
- * box keeps it readable); a name too long for this much ink is cut only at
- * the absurd end of a file name's length. */
+/* Fallback cap for a label no view has fitted to a grid cell yet (direct
+ * painting in tests, list metrics): effectively the whole name. Views set
+ * a cell width with Item::setIconLabelCell(). */
 static constexpr int ICON_LABEL_MAX_INK = 10000;
 
 /* `name` broken into lines whose ink (`ink`) fits `maxInk`: at spaces and
@@ -161,8 +160,82 @@ static const Text &wrapped(const Item &item, Item::WrappedLabel &cache, int ink,
 	return *cache.text;
 }
 
+void Item::setIconLabelCell(int cellW) {
+	iconLabelInk = std::max(8, cellW - 2 * LABEL_PAD_X);
+}
+
+/* One line, kept within `ink` by dropping graphemes from the middle around
+ * an ellipsis. Keeping both ends preserves the extension of a file name. */
+static QString middleElided(const Item &item, const QString &name, int ink) {
+	const auto width = [&](const QString &s) {
+		return item.renderString(s, 100000).inkWidth();
+	};
+	if (width(name) <= ink) {
+		return name;
+	}
+	const auto clustersOf = [](const QString &s) {
+		QStringList clusters;
+		QTextBoundaryFinder boundaries(QTextBoundaryFinder::Grapheme, s);
+		int start = 0, end;
+		while ((end = boundaries.toNextBoundary()) >= 0) {
+			clusters << s.mid(start, end - start);
+			start = end;
+		}
+		if (start < s.size()) {
+			clusters << s.mid(start);
+		}
+		return clusters;
+	};
+	/* A file's extension stays whole when it fits beside the ellipsis. */
+	const int dot = name.lastIndexOf('.');
+	if (dot > 0 && dot < name.size() - 1) {
+		const QString suffix = name.mid(dot);
+		const QStringList prefix = clustersOf(name.left(dot));
+		if (width(QStringLiteral("…") + suffix) <= ink) {
+			int low = 0, high = prefix.size();
+			while (low < high) {
+				const int keep = (low + high + 1) / 2;
+				const QString candidate = prefix.mid(0, keep).join(QString()) +
+					QStringLiteral("…") + suffix;
+				if (width(candidate) <= ink) {
+					low = keep;
+				} else {
+					high = keep - 1;
+				}
+			}
+			if (low > 0) {
+				return prefix.mid(0, low).join(QString()) + QStringLiteral("…") + suffix;
+			}
+		}
+	}
+	const QStringList clusters = clustersOf(name);
+	const auto shortened = [&](int keep) {
+		return clusters.mid(0, (keep + 1) / 2).join(QString()) +
+			QStringLiteral("…") + clusters.mid(clusters.size() - keep / 2).join(QString());
+	};
+	int low = 0, high = std::max(0, static_cast<int>(clusters.size()) - 1);
+	while (low < high) {
+		const int keep = (low + high + 1) / 2;
+		if (width(shortened(keep)) <= ink) {
+			low = keep;
+		} else {
+			high = keep - 1;
+		}
+	}
+	return shortened(low);
+}
+
 const Text &Item::labelText() {
-	return wrapped(*this, label, ICON_LABEL_MAX_INK, true);
+	const int ink = iconLabelInk > 0 ? iconLabelInk : ICON_LABEL_MAX_INK;
+	if (!label.text || label.width != ink) {
+		const QString full = visibleName();
+		const QString shown = middleElided(*this, full, ink);
+		label.width = ink;
+		label.lines = 1;
+		label.elided = shown != full;
+		label.text = std::make_unique<Text>(renderString(shown, ink));
+	}
+	return *label.text;
 }
 
 const Text &Item::sideLabelText(int ink) {
@@ -188,6 +261,14 @@ const Text &Item::fullLabelText() {
 
 Text Item::renderName(int maxWidth) const {
 	return renderString(visibleName(), maxWidth);
+}
+
+bool Item::nameTruncated(int maxWidth) const {
+	Text whole = renderName(100000);
+	Text shown = renderName(maxWidth);
+	const QString full = whole.t && whole.t->utf8 ? QString::fromUtf8(whole.t->utf8) : QString();
+	const QString text = shown.t && shown.t->utf8 ? QString::fromUtf8(shown.t->utf8) : QString();
+	return !full.isEmpty() && text != full;
 }
 
 Text Item::renderString(const QString &s, int maxWidth) const {

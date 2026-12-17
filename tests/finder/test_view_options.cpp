@@ -52,6 +52,12 @@ static void drag(QWidget *w, QPoint from, QPoint to) {
 	mouse(w, QEvent::MouseButtonRelease, to);
 }
 
+static void hover(QWidget *w, QPoint p) {
+	QMouseEvent e(QEvent::MouseMove, p, w->mapToGlobal(p),
+		Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+	QApplication::sendEvent(w, &e);
+}
+
 static void write(const QString &path, int bytes) {
 	QFile f(path);
 	f.open(QIODevice::WriteOnly);
@@ -326,10 +332,11 @@ int main(int argc, char **argv) {
 	w->close();
 	settle();
 
-	/* Long names: whole, on one line under their icons, as in Mac OS 9. */
+	/* Long names stay on one line under their icons, elided in the middle
+	 * to the grid cell so neighbours never overlap. */
 	const QString names = home.path() + "/Names";
 	QDir().mkpath(names);
-	const QString spaced = "Quarterly Report Final Version 2026.pdf";
+	const QString spaced = "Quarterly Report Final Version 2026.zq";
 	const QString unbroken = "averyveryverylongfilenamewithoutanyspaces.txt";
 	for (const QString &n : { QString("short"), spaced, unbroken, QString("zed") }) {
 		write(names + "/" + n, 1);
@@ -340,31 +347,52 @@ int main(int argc, char **argv) {
 	ViewOptions large = w->viewOptions();
 	large.icons = {};
 	w->setViewOptions(large);
-	const auto inkPixels = [](const plat_text *t) {
-		int n = 0;
-		for (int i = 0; t && i < t->stride * t->height; i++) {
-			n += t->mask[i] != 0;
-		}
-		return n;
+	const auto shownText = [](Item *item) {
+		return item && item->labelText().t && item->labelText().t->utf8
+			? QString::fromUtf8(item->labelText().t->utf8) : QString();
 	};
 	for (const QString &n : { spaced, unbroken }) {
 		Item *item = named(w, n);
 		const Text whole(item ? item->visibleName() : n, 100000, PL_FONT_VIEWS);
 		check(item && item->label.lines == 1 &&
-				item->labelText().inkWidth() == whole.inkWidth() &&
-				inkPixels(item->labelText().t) == inkPixels(whole.t),
-			"\"" + n + "\" stays on one line with every letter drawn");
+				item->labelText().inkWidth() <= w->iconGrid().cellW - 4 &&
+				item->labelText().inkWidth() < whole.inkWidth() &&
+				shownText(item).contains(QStringLiteral("…")),
+			"\"" + n + "\" stays on one line and is elided to its cell");
 	}
+	check(shownText(named(w, spaced)).endsWith(".zq"),
+		"middle elision keeps a file's extension");
+	bool labelsApart = true;
+	for (auto &a : w->m_items) {
+		for (auto &b : w->m_items) {
+			if (a != b && w->itemRect(*a).intersects(w->itemRect(*b))) {
+				labelsApart = false;
+			}
+		}
+	}
+	check(labelsApart, "long icon labels stay inside their cells without overlapping");
+	const auto iconCentre = [&](Item *item) {
+		return w->toWindow(QPoint(item->pos.x() + PL_ICON_LARGE / 2,
+			item->pos.y() + PL_ICON_LARGE / 2));
+	};
+	hover(w, iconCentre(named(w, spaced)));
+	check(w->toolTip() == spaced,
+		"hovering a shortened icon name shows the complete name");
+	hover(w, iconCentre(named(w, "short")));
+	check(w->toolTip().isEmpty(), "a short icon name needs no tooltip");
 	check(named(w, "short")->label.lines == 1 &&
 			named(w, "short")->labelBoxHeight(named(w, "short")->label, 13) == 13,
 		"a short name keeps its one-line box");
 	check(w->iconGrid().cellH == 64, "the rows do not grow for a long name");
 	pl_setting_set("grid-spacing", "tight");
 	FolderWindow::preferencesChanged();
-	check(named(w, spaced)->label.lines == 1 &&
-			named(w, spaced)->labelText().inkWidth() ==
-				Text(named(w, spaced)->visibleName(), 100000, PL_FONT_VIEWS).inkWidth(),
-		"a tight grid does not wrap an icon's name either");
+	for (const QString &n : { spaced, unbroken }) {
+		Item *item = named(w, n);
+		check(item && item->label.lines == 1 &&
+				item->labelText().inkWidth() <= w->iconGrid().cellW - 4 &&
+				shownText(item).contains(QStringLiteral("…")),
+			"a tight grid elides a long name to the narrower cell");
+	}
 	pl_setting_set("grid-spacing", nullptr);
 	FolderWindow::preferencesChanged();
 	large.icons.size = IconSize::Small;
@@ -381,6 +409,32 @@ int main(int argc, char **argv) {
 	check(sideApart && named(w, unbroken)->sideLabel.lines > 1,
 		"small icons' names wrap beside them, without overlapping");
 	check(!w->grab().isNull(), "wrapped names draw");
+	w->setViewMode(FolderWindow::ViewMode::Buttons);
+	for (const QString &n : { spaced, unbroken }) {
+		Item *item = named(w, n);
+		check(item && item->label.lines == 1 &&
+				item->labelText().inkWidth() <= w->buttonCell().width() - 4 &&
+				shownText(item).contains(QStringLiteral("…")),
+			"button view elides a long name to its button cell");
+	}
+	check(!w->grab().isNull(), "elided button names draw");
+	hover(w, w->toWindow(w->buttonRect(named(w, spaced)).center()));
+	check(w->toolTip() == spaced,
+		"hovering a shortened button name shows the complete name");
+	w->setViewMode(FolderWindow::ViewMode::List);
+	int spacedRow = -1;
+	for (size_t r = 0; r < w->m_rows.size(); ++r) {
+		if (w->m_rows[r].item == named(w, spaced)) {
+			spacedRow = static_cast<int>(r);
+		}
+	}
+	check(spacedRow >= 0, "the long name has a list row");
+	if (spacedRow >= 0) {
+		const FolderWindow::ListMetrics m = w->metrics();
+		hover(w, w->toWindow(QPoint(m.nameX + 4, spacedRow * m.rowH + m.rowH / 2)));
+		check(w->toolTip() == spaced,
+			"hovering a shortened list name shows the complete name");
+	}
 
 	w->close();
 	settle();

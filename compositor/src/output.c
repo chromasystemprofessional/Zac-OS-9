@@ -50,6 +50,7 @@ static void output_stop(struct plat_output *output) {
 	wlr_log(WLR_ERROR, "turning off '%s': wlroots can't commit frames to it",
 		wlr_output->name);
 	output->off = true;
+	output->server->failed_outputs++;
 	wl_list_remove(&output->frame.link);
 	wl_list_init(&output->frame.link);
 	struct wlr_output_state state;
@@ -59,6 +60,15 @@ static void output_stop(struct plat_output *output) {
 	wlr_output_state_finish(&state);
 	/* ZacOS 9's own shell belongs on a screen that can show it. */
 	layers_pin_to_main(output->server);
+	/* With the last screen gone there is nothing to use: try the firmware's
+	 * card order once instead of leaving a session with no outputs. */
+	if (output->server->session) {
+		if (!output_main(output->server)) {
+			render_fallback_restart();
+		}
+		render_vulkan_restart();
+		render_pixman_restart();
+	}
 }
 
 /* Zoom (the Accessibility panel): the frame the scene drew, magnified
@@ -267,6 +277,7 @@ static void server_new_output(struct wl_listener *listener, void *data) {
 		 * output_stop). Turn it off and go on with the others. */
 		wlr_log(WLR_ERROR, "leaving '%s' off: wlroots can't commit frames to it",
 			wlr_output->name);
+		server->failed_outputs++;
 		wlr_output_state_init(&state);
 		wlr_output_state_set_enabled(&state, false);
 		wlr_output_commit_state(wlr_output, &state);

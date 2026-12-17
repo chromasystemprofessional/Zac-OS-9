@@ -65,7 +65,7 @@ block for the person:
 
 ```
 # zacos9 home: alice
-/mnt/data/Users/alice /home/alice none bind,nofail,x-systemd.requires-mounts-for=/mnt/data 0 0
+/mnt/data/Users/alice /home/alice none bind,nofail,exec,suid,x-systemd.requires-mounts-for=/mnt/data 0 0
 # end zacos9 home: alice
 ```
 
@@ -73,6 +73,14 @@ block for the person:
 disk. `nofail` lets the computer still start if the disk is missing; the
 login guard below then refuses that person rather than silently using an
 empty folder on the main disk.
+
+`exec` and `suid` keep the home a normal home even when the data disk is
+mounted `noexec` or `nosuid` for its other folders. Programs in the home,
+such as a standalone SheepShaver built by `emulation/build-emulators.sh`,
+must run, and file capabilities such as `cap_sys_rawio` must be honoured;
+without them Old Dog can stop before its window appears. The data disk's
+own fstab line is not changed. At start-up the helper also repairs a bind
+line written by an older release, before the login window.
 
 The helper keeps its record in `/etc/zacos9/home/NAME`:
 
@@ -146,7 +154,7 @@ moves, detach and remove run as root through `pkexec`, under
 /usr/libexec/zacos9/zacos9-home-helper plan USER MOUNT [--skip-cache]
 /usr/libexec/zacos9/zacos9-home-helper move USER MOUNT [--skip-cache]
 /usr/libexec/zacos9/zacos9-home-helper cancel USER
-/usr/libexec/zacos9/zacos9-home-helper apply                  # zacos9-home-move.service
+/usr/libexec/zacos9/zacos9-home-helper apply                  # move service; also repairs active mounts
 /usr/libexec/zacos9/zacos9-home-helper check [USER]   # zacos9-home-check, PAM
 /usr/libexec/zacos9/zacos9-home-helper detach USER
 /usr/libexec/zacos9/zacos9-home-helper remove USER --keep-data|--delete-data
@@ -166,9 +174,11 @@ for the Home Folder sheet.
 `home-helper` (`tests/home/test_helper.py`) runs the helper against
 stand-ins for `findmnt`, `mount`, `umount` and `loginctl`, a temporary
 root and a real `rsync`: planning and refusals, scheduling and cancelling,
-the start-up copy and bind, the login guard, detach, a failed mount
-putting the old home back, a retry using and updating the completed copy,
-and deleting an account's copy. `home-folder-sheet`
+the start-up copy and bind, executable files and extended attributes in
+the copy, an active home from an older release getting `exec` and `suid`
+back at start-up, the login guard, detach, a failed mount putting the old
+home back, a retry using and updating the completed copy, and deleting an
+account's copy. `home-folder-sheet`
 (`tests/users/test_homefolder.cpp`) runs the Users panel's sheet with a
 fake helper through local, pending, active, failed and missing-helper
 states.

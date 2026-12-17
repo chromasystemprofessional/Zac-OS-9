@@ -1731,7 +1731,11 @@ bool validateChrome(QMap<QString, QString> &chrome, QString *error) {
 			*error = "The theme has an invalid setting name: " + it.key();
 			return false;
 		}
-		if (it.value().size() > 400 || it.value().contains('\n') || it.value().contains('\r')) {
+		/* One font-families line names every family a bundle carries;
+		 * a big imported theme's list is longer than an ordinary setting,
+		 * but must stay under readThemeConf()'s 4096-character limit. */
+		const int limit = it.key() == "font-families" ? 4000 : 400;
+		if (it.value().size() > limit || it.value().contains('\n') || it.value().contains('\r')) {
 			*error = "The theme has a setting that is too long: " + it.key();
 			return false;
 		}

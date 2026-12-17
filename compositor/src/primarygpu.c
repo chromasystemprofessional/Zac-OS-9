@@ -229,3 +229,90 @@ char *primary_gpu_devices(bool largest) {
 char *primary_gpu_devices_discrete(void) {
 	return primary_gpu_devices_impl(false, true);
 }
+
+static int primary_gpu_count(void) {
+	const char *root = env_or("ZACOS9_DRM_ROOT", "/sys/class/drm");
+	DIR *dir = opendir(root);
+	if (!dir) {
+		return 0;
+	}
+	int count = 0;
+	struct dirent *entry;
+	while ((entry = readdir(dir))) {
+		if (is_card(entry->d_name)) {
+			count++;
+		}
+	}
+	closedir(dir);
+	return count;
+}
+
+bool primary_gpu_multiple(void) {
+	return primary_gpu_count() > 1;
+}
+
+static void clear_display_env(void) {
+	/* The next start must open the DRM cards, not this session's own socket
+	 * or an X display it inherited. */
+	unsetenv("WAYLAND_DISPLAY");
+	unsetenv("WAYLAND_SOCKET");
+	unsetenv("DISPLAY");
+}
+
+/* A chosen card order that leaves every screen without a swapchain used to
+ * leave a session with no outputs at all. Before restarting, drop our choice
+ * and the linear-buffer request so the next start uses the firmware's order;
+ * the marker keeps a second all-off failure from looping. */
+bool render_fallback_begin(void) {
+	if (!getenv("ZACOS9_RENDER_APPLIED") || getenv("ZACOS9_RENDER_FALLBACK")) {
+		return false;
+	}
+	if (setenv("ZACOS9_RENDER_FALLBACK", "1", 1) != 0) {
+		return false;
+	}
+	setenv("ZACOS9_RENDER_GPU", "firmware", 1);
+	unsetenv("ZACOS9_RENDER_APPLIED");
+	unsetenv("WLR_DRM_DEVICES");
+	clear_display_env();
+	return true;
+}
+
+/* GLES2/EGL cannot import one driver's DMA-BUF into the other's renderer
+ * here (Intel and NVIDIA both reject it), and pixman cannot create a
+ * secondary DRM backend. The Vulkan renderers can sample the other card's
+ * linear DMA-BUF, so retry the session with Vulkan and the firmware's order.
+ * main.c also asks the primary allocator for linear buffers on this path. */
+bool render_vulkan_begin(void) {
+	if (getenv("ZACOS9_RENDER_VULKAN") || !primary_gpu_multiple()) {
+		return false;
+	}
+	if (setenv("ZACOS9_RENDER_VULKAN", "1", 1) != 0) {
+		return false;
+	}
+	setenv("WLR_RENDERER", "vulkan", 1);
+	setenv("ZACOS9_RENDER_GPU", "firmware", 1);
+	unsetenv("WLR_EGL_NO_MODIFIERS");
+	unsetenv("ZACOS9_RENDER_PIXMAN");
+	unsetenv("ZACOS9_RENDER_APPLIED");
+	unsetenv("WLR_DRM_DEVICES");
+	clear_display_env();
+	return true;
+}
+
+/* Last resort when Vulkan also fails: the pixman renderer uses CPU memory
+ * and DRM dumb buffers. On wlroots' multi-GPU DRM backend it cannot create
+ * the secondary card, but the primary card's screens still come up. */
+bool render_pixman_begin(void) {
+	if (getenv("ZACOS9_RENDER_PIXMAN") || !primary_gpu_multiple()) {
+		return false;
+	}
+	if (setenv("ZACOS9_RENDER_PIXMAN", "1", 1) != 0) {
+		return false;
+	}
+	setenv("WLR_RENDERER", "pixman", 1);
+	setenv("ZACOS9_RENDER_GPU", "firmware", 1);
+	unsetenv("ZACOS9_RENDER_APPLIED");
+	unsetenv("WLR_DRM_DEVICES");
+	clear_display_env();
+	return true;
+}

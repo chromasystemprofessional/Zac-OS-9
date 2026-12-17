@@ -208,6 +208,7 @@ struct plat_server {
 
 	struct wlr_output_layout *output_layout;
 	struct wl_list outputs;
+	int failed_outputs; /* screens that could not get a first frame */
 	struct wl_listener new_output;
 
 	/* idle.c: screen saver, display and system sleep. */
@@ -422,6 +423,12 @@ bool prefs_flag(const char *key, bool *on);
 pid_t spawn(const char *command);
 /* main.c: start a shell component (zacos9-menubar...) with extra arguments. */
 pid_t spawn_component(const char *env_var, const char *program, const char *args);
+
+/* main.c: restart once in the firmware's card order when every screen has
+ * failed; with Vulkan or, last, pixman when a multi-GPU copy fails. */
+void render_fallback_restart(void);
+void render_vulkan_restart(void);
+void render_pixman_restart(void);
 
 /* output.c */
 void output_init(struct plat_server *server);

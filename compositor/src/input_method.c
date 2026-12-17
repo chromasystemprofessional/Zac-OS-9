@@ -51,6 +51,9 @@ struct plat_input_method {
 	struct wlr_input_method_keyboard_grab_v2 *grab;
 	struct wl_listener grab_destroy;
 	struct wl_list popups; /* struct plat_im_popup.link */
+	/* Keys pressed into the grab and not yet released (evdev codes). */
+	uint32_t held[32];
+	size_t nheld;
 };
 
 /* The text input being relayed: the enabled one belonging to the
@@ -150,6 +153,7 @@ static void grab_gone(struct plat_input_method *im) {
 	}
 	wl_list_remove(&im->grab_destroy.link);
 	im->grab = NULL;
+	im->nheld = 0; /* letting go, it lets go of its keys itself */
 }
 
 static void grab_destroy(struct wl_listener *listener, void *data) {
@@ -180,14 +184,47 @@ static bool from_input_method(struct plat_input_method *im, struct wlr_keyboard 
 		wl_resource_get_client(im->ime->resource);
 }
 
+static bool held_take(struct plat_input_method *im, uint32_t keycode) {
+	for (size_t i = 0; i < im->nheld; i++) {
+		if (im->held[i] == keycode) {
+			im->held[i] = im->held[--im->nheld];
+			return true;
+		}
+	}
+	return false;
+}
+
 /* Keys on their way to a program pass the input method first while it
- * holds the grab; input.c asks before delivering to the seat. */
+ * holds the grab; input.c asks before delivering to the seat.
+ *
+ * A key's release goes where its press went. A key often closes the
+ * field it was typed in while it is still down -- Return closing a
+ * dialog, Ctrl-T opening a browser's new tab -- and its release comes
+ * after the field has gone. Released to the program, it would never
+ * reach the input method, and Fcitx, which repeats held keys itself,
+ * would go on repeating that key into whatever has the focus (a stream
+ * of Returns that closes every pop-up menu, or letters typed over and
+ * over). Likewise a key pressed for the program before the input
+ * method took over is released to the program, not to the input
+ * method half-way. */
 bool input_method_key(struct plat_server *server, struct wlr_keyboard *keyboard,
 		uint32_t evdev_keycode, enum wl_keyboard_key_state state, uint32_t time_msec) {
 	struct plat_input_method *im = server->input_method;
-	if (!im || !im->grab || !im->ime->active || !server->im_text_input ||
-			from_input_method(im, keyboard)) {
+	if (!im || from_input_method(im, keyboard)) {
 		return false;
+	}
+	if (state == WL_KEYBOARD_KEY_STATE_RELEASED) {
+		if (!held_take(im, evdev_keycode) || !im->grab) {
+			return false;
+		}
+	} else {
+		if (!im->grab || !im->ime->active || !server->im_text_input) {
+			return false;
+		}
+		held_take(im, evdev_keycode); /* a press without its release: once */
+		if (im->nheld < sizeof(im->held) / sizeof(im->held[0])) {
+			im->held[im->nheld++] = evdev_keycode;
+		}
 	}
 	wlr_input_method_keyboard_grab_v2_set_keyboard(im->grab, keyboard);
 	wlr_input_method_keyboard_grab_v2_send_key(im->grab, time_msec, evdev_keycode, state);
@@ -275,7 +312,11 @@ void input_method_update_active(struct plat_server *server) {
 		}
 		send_field_state(server, ti);
 	} else if (im->ime->active) {
+		/* The done makes it count: an input method applies what it is
+		 * told only at the done (Fcitx keeps its grab, and goes on
+		 * repeating a held key, until then). */
 		wlr_input_method_v2_send_deactivate(im->ime);
+		wlr_input_method_v2_send_done(im->ime);
 	}
 }
 

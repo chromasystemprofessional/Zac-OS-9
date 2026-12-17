@@ -1,0 +1,10 @@
+ZacOS 9 1.18.70 fits long icon names and fixes two theme drawing defects.
+
+Long file and folder names stay on one line under their icons and are shortened
+in the middle with an ellipsis so they no longer overlap their neighbours. The
+whole name remains visible while renaming and in Get Info and list view.
+
+Imported Appearance themes now draw pull-down menus from the face their layout
+names, so menu-bar pinstripes no longer repeat as bands in menus, and push
+buttons with gradient or patterned faces draw from the theme's own frame art
+instead of tiling in stripes.

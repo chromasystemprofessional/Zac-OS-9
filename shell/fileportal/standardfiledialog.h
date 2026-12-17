@@ -122,6 +122,7 @@ private:
 	bool pathWithin(const QString &path, bool browsing) const;
 	QString folderName() const;
 	QString diskName() const;
+	bool saveOpensSelectedFolder() const;
 	int selectedIndex() const;
 	void rememberFolder();
 	void cycleLocation(int direction);

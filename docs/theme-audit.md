@@ -84,12 +84,12 @@ Use this matrix for every theme. “Source” is the resource from
 
 | Part | Source | Renderer | Status |
 |---|---|---|---|
-| Document frame edges | `layo` 128/129, `pxm#`/`plut`/`ppat` rails | `compositor/src/decor.c` | Edges, left/right/bottom rails, caps; top is the title bar |
-| Document frame corners/caps | `pxm#` corner groups | `decor.c` | Gizmo caps; generic corners partial |
-| Title bar | `layo` 128/129 title items | `decor.c` | Active/inactive, named left/right caps and full-height fill, left cluster, spans; fixed 22 px row |
-| Close/collapse/zoom/grow | `pxm#` 200–221, 450–463 | `decor.c` | At theme tile size; dialog variants |
-| Dialog/alert frame | `layo` 130–133 | `decor.c` | Uses the document/movable-modal drawing |
-| Movable modal | `layo` 134/135 | `decor.c` | Separate title pieces and boxes |
+| Document frame edges | `layo` 128/129, `pxm#`/`plut`/`ppat` rails | `compositor/src/decor.c`, `window_layout.c` | Drawn from the decoded layout (`chrome/layouts.txt`), with exact margins, overhangs, clipping and transparency |
+| Document frame corners/caps | `layo` 128/129 `pxm#` pieces | `window_layout.c` | Drawn in layout order; include Gizmo's planters and anchors |
+| Title bar | `layo` 128/129 title items | `window_layout.c` | Active/inactive; variable placard width and font-height expansion; exact 16 px Gizmo row and comb overhang |
+| Close/collapse/zoom/grow | `pxm#` 200–221, 450–463 via `layo` | `window_layout.c` | Layout rects, layers and hit boxes; pressed art still uses the chrome-pressed tiles |
+| Dialog/alert frame | `layo` 130–133 | `decor.c` | Movable-modal layout if present; plain dialogs still use the document/movable-modal drawing |
+| Movable modal | `layo` 134/135 | `window_layout.c` | Decoded layout, margins and title/grow pieces |
 | Floating/side-floating/drawer | `layo` 136–141 | `decor.c` | Not theme-specific |
 | Menu bar | `layo` 256, `menu-bar-image` | `lib/menudraw.c` | Background art and palette; menu title plates not |
 | Pull-down/pop-up menus | `layo` 257–259, `menu-background` | `menudraw.c` | Face, border, highlight, separators; marks/indents fixed |
@@ -139,10 +139,11 @@ most visible ones are:
   `MenuTextLeadingEdgeMargin`, `MenuTextTrailingEdgeMargin`
 
 For each, derive the theme's value from its `layo` coordinates and `frme`
-header/insets, then compare with the constant used by the renderer. Today
-the compositor and Qt style still use fixed Platinum geometry for most of
-these; only the document frame edges and the title bar's art are
-theme-driven. That is the largest remaining gap, and is the “geometry gap”
+header/insets, then compare with the constant used by the renderer. Document
+and movable-modal frame and title-bar geometry is now theme-driven from the
+decoded `chrome/layouts.txt` manifest; scrollbar, button, checkbox and other
+control metrics in the Qt style and `lib/widgets.c` still use fixed Platinum
+geometry. That is the largest remaining gap, and is the “geometry gap”
 described at the end of `docs/theme-format.md`.
 
 ## 4. Rendering probes

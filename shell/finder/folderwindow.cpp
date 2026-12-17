@@ -22,6 +22,7 @@
 #include <QStorageInfo>
 #include <QDirIterator>
 #include <QThreadPool>
+#include <QToolTip>
 #include <algorithm>
 #include <cstdlib>
 #include <limits>
@@ -185,6 +186,7 @@ FolderWindow::FolderWindow(const QString &path) : m_path(path) {
 	m_saveTimer.callOnTimeout([this] { m_state.save(m_path); });
 	setAttribute(Qt::WA_DeleteOnClose);
 	setAttribute(Qt::WA_OpaquePaintEvent);
+	setMouseTracking(true);
 	setWindowTitle(displayName(path));
 	setAcceptDrops(true);
 	m_repeat.callOnTimeout([this] { scrollStep(); });
@@ -779,17 +781,20 @@ FolderWindow::IconGrid FolderWindow::iconGrid() const {
 	if (smallIcons()) {
 		const int cellW = tight ? 104 : 128;
 		for (const auto &item : m_items) {
+			item->setIconLabelCell(cellW);
 			item->sideLabelText(sideLabelInk(cellW));
 			extra = std::max(extra, item->labelBoxHeight(item->sideLabel, 14) - 14);
 		}
 		return tight ? IconGrid{ cellW, 20 + extra, 0 } : IconGrid{ cellW, 24 + extra, 0 };
 	}
+	const int cellW = tight ? 64 : 80;
 	for (const auto &item : m_items) {
+		item->setIconLabelCell(cellW);
 		item->labelText();
 		extra = std::max(extra, item->labelBoxHeight(item->label, 13) - 13);
 	}
-	return tight ? IconGrid{ 64, 56 + extra, (64 - PL_ICON_LARGE) / 2 } :
-		IconGrid{ 80, 64 + extra, (80 - PL_ICON_LARGE) / 2 };
+	return tight ? IconGrid{ cellW, 56 + extra, (cellW - PL_ICON_LARGE) / 2 } :
+		IconGrid{ cellW, 64 + extra, (cellW - PL_ICON_LARGE) / 2 };
 }
 
 bool FolderWindow::smallIcons() const {
@@ -991,7 +996,7 @@ void FolderWindow::paintIcons(pl_canvas *content) {
 			}
 		}
 	}
-	/* Selected icons' whole names, over their neighbours. */
+	/* Selected icons' labels, over their neighbours. */
 	for (auto &item : m_items) {
 		if (item->selected && !m_editor.editing(item.get())) {
 			paintItemLabel(content, *item);
@@ -1007,17 +1012,20 @@ int FolderWindow::buttonSide() const {
 
 QSize FolderWindow::buttonCell() const {
 	const bool tight = tightGrid();
+	const bool small = m_state.options.buttons.size == IconSize::Small;
+	const int cellW = small ? (tight ? 64 : 72) : (tight ? 76 : 84);
 	int labelHeight = 13;
 	for (const auto &item : m_items) {
+		item->setIconLabelCell(cellW);
 		item->labelText();
 		labelHeight = std::max(labelHeight, item->labelBoxHeight(item->label, 13));
 	}
-	if (m_state.options.buttons.size == IconSize::Small) {
-		return tight ? QSize(64, std::max(42, SMALL_BUTTON + labelHeight + 4)) :
-			QSize(72, std::max(46, SMALL_BUTTON + labelHeight + 4));
+	if (small) {
+		return QSize(cellW, tight ? std::max(42, SMALL_BUTTON + labelHeight + 4) :
+			std::max(46, SMALL_BUTTON + labelHeight + 4));
 	}
-	return tight ? QSize(76, std::max(74, BUTTON + labelHeight + 4)) :
-		QSize(84, std::max(80, BUTTON + labelHeight + 4));
+	return QSize(cellW, tight ? std::max(74, BUTTON + labelHeight + 4) :
+		std::max(80, BUTTON + labelHeight + 4));
 }
 
 static int buttonIcon(int side) {
@@ -1787,6 +1795,11 @@ void FolderWindow::contextClick(QPoint pos) {
 }
 
 void FolderWindow::mouseMoveEvent(QMouseEvent *e) {
+	if (e->buttons() == Qt::NoButton) {
+		updateHoverTooltip(e->position().toPoint());
+	} else {
+		clearHoverTooltip();
+	}
 	if (m_grabPending) {
 		const QPoint pos = e->position().toPoint();
 		if (!m_grabbing && (pos - m_grabPress).manhattanLength() >= QApplication::startDragDistance()) {
@@ -1877,6 +1890,59 @@ void FolderWindow::mouseMoveEvent(QMouseEvent *e) {
 	} else {
 		scrollTo(thumb * scrollMaxX() / range, m_scrollY);
 	}
+}
+
+void FolderWindow::leaveEvent(QEvent *e) {
+	clearHoverTooltip();
+	QWidget::leaveEvent(e);
+}
+
+QString FolderWindow::hoverNameAt(QPoint pos) {
+	if (m_editor.active()) {
+		return {};
+	}
+	const int barX = width() - SB_WIDTH + 1, barY = height() - SB_WIDTH + 1;
+	if (pos.y() < contentTop() || pos.x() >= barX || pos.y() >= barY) {
+		return {};
+	}
+	bool onTriangle = false;
+	Item *item = itemAt(pos, &onTriangle);
+	if (!item || onTriangle) {
+		return {};
+	}
+	if (m_mode == ViewMode::List) {
+		const QPoint p = toContent(pos);
+		const ListMetrics m = metrics();
+		const int r = p.y() / m.rowH;
+		if (p.y() < 0 || r >= static_cast<int>(m_rows.size()) || p.x() >= listWidth()) {
+			return {};
+		}
+		const Row &row = m_rows[r];
+		if (row.item != item || p.x() >= columnWidth(COL_NAME)) {
+			return {};
+		}
+		const int nameW = columnWidth(COL_NAME) - m.nameX - row.depth * INDENT - 6;
+		return row.item->nameTruncated(std::max(8, nameW)) ? row.item->name : QString();
+	}
+	if (m_mode == ViewMode::Icons && smallIcons()) {
+		return {}; /* side labels wrap the whole name */
+	}
+	return item->labelTruncated() ? item->name : QString();
+}
+
+void FolderWindow::updateHoverTooltip(QPoint pos) {
+	const QString tip = hoverNameAt(pos).toHtmlEscaped();
+	if (toolTip() != tip) {
+		setToolTip(tip);
+		QToolTip::hideText();
+	}
+}
+
+void FolderWindow::clearHoverTooltip() {
+	if (!toolTip().isEmpty()) {
+		setToolTip(QString());
+	}
+	QToolTip::hideText();
 }
 
 void FolderWindow::mouseReleaseEvent(QMouseEvent *) {

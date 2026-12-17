@@ -1,6 +1,8 @@
 #ifndef ZACOS9_PRIMARYGPU_H
 #define ZACOS9_PRIMARYGPU_H
 
+#include <stdbool.h>
+
 /*
  * Which GPU renders. wlroots renders on the boot VGA device, whatever it is;
  * with a display on the motherboard's HDMI port the firmware makes the
@@ -17,5 +19,25 @@
  */
 char *primary_gpu_devices(bool largest);
 char *primary_gpu_devices_discrete(void);
+
+/* True after a chosen order failed and the environment now asks the next
+ * zacos9-wm start to use the firmware's order instead. It also drops the
+ * session's WAYLAND_DISPLAY/DISPLAY so the next start opens the DRM cards.
+ * False when no choice was ours to undo, or when this already happened. */
+bool render_fallback_begin(void);
+
+/* True with more than one /dev/dri card (the sysfs ZACOS9_DRM_ROOT is for
+ * tests). */
+bool primary_gpu_multiple(void);
+
+/* True after a multi-GPU screen failed and the environment now asks the next
+ * zacos9-wm start to use the Vulkan renderer. Its drivers can sample the
+ * other card's linear DMA-BUF where EGL's can't. False on one GPU or when
+ * already tried. */
+bool render_vulkan_begin(void);
+
+/* Last resort: the pixman software renderer (primary card's screens only on
+ * wlroots' multi-GPU DRM backend). False on one GPU or when already tried. */
+bool render_pixman_begin(void);
 
 #endif

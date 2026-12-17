@@ -254,6 +254,35 @@ grew by a hundred megabytes in a few seconds and the session looked hung.
 `compositor/src/output.c` now turns such a screen off once, with one line
 saying so, and the session goes on drawing on its other screens.
 
+If a chosen order leaves *every* screen without a swapchain, there is no
+other screen to go on with. `zacos9-wm` then re-execs itself once with the
+firmware's card order: `ZACOS9_RENDER_FALLBACK=1` stops a second attempt,
+`ZACOS9_RENDER_GPU=firmware` makes main.c ignore the old choice, and the
+session's own `WAYLAND_DISPLAY`/`DISPLAY` are dropped so the next start
+opens the DRM cards rather than its old socket or an X display. The log
+says `no screen could be shown; restarting with the firmware's card
+order`. A start that was already using the firmware's order, or a card
+order set by something else (`WLR_DRM_DEVICES` in the environment), is
+never changed this way.
+
+Some Intel + NVIDIA pairs cannot import each other's DMA-BUF into GL even
+after that: Intel renders its own screen but NVIDIA's output fails with
+`EGLImage not supported` and `Failed to begin render pass with multi-GPU
+destination buffer`. With two cards present, a screen that still fails its
+first frame restarts zacos9-wm with `WLR_RENDERER=vulkan` (`ZACOS9_RENDER_VULKAN=1`
+stops a loop). On this path `compositor/src/linearalloc.c` wraps the primary
+allocator so it asks for linear buffers: GBM otherwise picks the Intel
+card's tiled layout, which the NVIDIA Vulkan renderer cannot sample. Both
+Vulkan renderers can sample the other card's linear DMA-BUF, so the Intel
+card renders its screen and the NVIDIA card copies into its own tiled
+scanout buffer.
+
+If Vulkan also leaves a screen off, one last attempt uses pixman
+(`ZACOS9_RENDER_PIXMAN=1`). wlroots 0.18 cannot create the second DRM
+backend with pixman because it has no DMA-BUF texture formats, but the
+primary card's screens stay on as a last resort. A single-GPU system never
+takes any of these fallbacks.
+
 **Check:**
 
 ```sh
@@ -261,9 +290,16 @@ zacos9-wm -d 2>&1 | grep WLR_DRM_DEVICES   # render-gpu=largest: card1:card0, th
 ```
 
 The session log's `zacos9-wm: rendering on /dev/dri/card1` line says which
-card renders, whichever setting is in use.
+card renders, whichever setting is in use. If the fallback ran, it also has
+`no screen could be shown; restarting with the firmware's card order`, and
+the next `rendering on` line names the firmware's card. The Vulkan fallback
+adds `multi-GPU frame copy failed; restarting with the Vulkan renderer` and
+`zacos9-wm: using the Vulkan renderer`; the last-resort pixman attempt adds
+`...restarting with the pixman software renderer` and `using the pixman
+software renderer`.
 
-Test: `primary-gpu`, `log-filter`.
+Test: `primary-gpu` (card choice, firmware, Vulkan and pixman fallbacks),
+`log-filter`.
 
 ## PC floppy drives: media changes
 
@@ -297,9 +333,11 @@ unmount it before removal.
 
 `zacos9-gpu-report` collects the details a display or `events_unbound`
 investigation needs in one file: the kernel and ZacOS version, graphics
-devices and drivers, the session's rendering variables, the `zacos9-wm`
-process, the `events_unbound` workers and their stacks, the ACPI GPE
-counters, and the recent DRM and session log lines.
+cards and their drivers and boot-VGA flags, every connector's status,
+enabled/DPMS state and modes, the compositor's per-screen output list, the
+session's rendering variables, the `zacos9-wm` process, the
+`events_unbound` workers and their stacks, the ACPI GPE counters, and the
+recent DRM and session log lines.
 
 ```sh
 zacos9-gpu-report ~/gpu-report.txt

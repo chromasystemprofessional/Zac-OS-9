@@ -1,3 +1,4 @@
+#include <errno.h>
 #include <getopt.h>
 #include <limits.h>
 #include <signal.h>
@@ -19,6 +20,7 @@
 #include <wlr/types/wlr_xdg_output_v1.h>
 #include <wlr/util/log.h>
 
+#include "linearalloc.h"
 #include "locate.h"
 #include "logfilter.h"
 #include "primarygpu.h"
@@ -224,7 +226,49 @@ static void share_our_data(void) {
 	setenv("XDG_DATA_DIRS", dirs, 1);
 }
 
+static char **main_argv;
+
+static void restart_self(const char *why) {
+	wlr_log(WLR_ERROR, "%s", why);
+	if (main_argv) {
+		execv("/proc/self/exe", main_argv);
+		if (main_argv[0]) {
+			execvp(main_argv[0], main_argv);
+		}
+	}
+	wlr_log(WLR_ERROR, "could not restart: %s", strerror(errno));
+}
+
+/* output.c calls this when every screen has been turned off. A chosen card
+ * order that cannot cross-render leaves no output at all; restarting once in
+ * the firmware's order brings the session up on the screens it knows. */
+void render_fallback_restart(void) {
+	if (!render_fallback_begin()) {
+		return;
+	}
+	restart_self("no screen could be shown; restarting with the firmware's card order");
+}
+
+/* When GLES2 cannot import one driver's buffer into the other, some screens
+ * still fail in the firmware's order. The Vulkan renderers can sample the
+ * other card's linear DMA-BUF, so try that next. */
+void render_vulkan_restart(void) {
+	if (!render_vulkan_begin()) {
+		return;
+	}
+	restart_self("multi-GPU frame copy failed; restarting with the Vulkan renderer");
+}
+
+/* Last resort: pixman keeps at least the primary card's screens on. */
+void render_pixman_restart(void) {
+	if (!render_pixman_begin()) {
+		return;
+	}
+	restart_self("multi-GPU frame copy failed; restarting with the pixman software renderer");
+}
+
 int main(int argc, char *argv[]) {
+	main_argv = argv;
 	enum wlr_log_importance log_level = WLR_ERROR;
 	char *startup_cmd = NULL;
 	float scale = prefs_parse_scale(getenv("ZACOS9_SCALE"), 1);
@@ -290,6 +334,7 @@ int main(int argc, char *argv[]) {
 		 * whichever way render-gpu puts them. */
 		setenv("WLR_EGL_NO_MODIFIERS", "1", 0);
 		setenv("WLR_DRM_DEVICES", gpus, 1);
+		setenv("ZACOS9_RENDER_APPLIED", "1", 1);
 		wlr_log(WLR_INFO, "WLR_DRM_DEVICES=%s", gpus);
 		free(gpus);
 	}
@@ -303,6 +348,9 @@ int main(int argc, char *argv[]) {
 
 	server.renderer = wlr_renderer_autocreate(server.backend);
 	if (!server.renderer) {
+		if (getenv("ZACOS9_RENDER_VULKAN") && render_pixman_begin()) {
+			restart_self("Vulkan renderer failed; restarting with the pixman software renderer");
+		}
 		wlr_log(WLR_ERROR, "failed to create wlr_renderer");
 		return 1;
 	}
@@ -310,8 +358,26 @@ int main(int argc, char *argv[]) {
 
 	server.allocator = wlr_allocator_autocreate(server.backend, server.renderer);
 	if (!server.allocator) {
+		if (getenv("ZACOS9_RENDER_VULKAN") && render_pixman_begin()) {
+			restart_self("Vulkan allocator failed; restarting with the pixman software renderer");
+		}
 		wlr_log(WLR_ERROR, "failed to create wlr_allocator");
 		return 1;
+	}
+	if (getenv("ZACOS9_RENDER_VULKAN") && !getenv("ZACOS9_RENDER_PIXMAN") &&
+			server.session && primary_gpu_multiple()) {
+		/* GBM may choose the primary card's tiled layout even when linear is
+		 * allowed; the other card's Vulkan renderer can only sample the
+		 * linear layout. */
+		struct wlr_allocator *linear = linear_allocator_wrap(server.allocator);
+		if (linear) {
+			server.allocator = linear;
+		}
+	}
+	if (getenv("ZACOS9_RENDER_PIXMAN")) {
+		fprintf(stderr, "zacos9-wm: using the pixman software renderer\n");
+	} else if (getenv("ZACOS9_RENDER_VULKAN")) {
+		fprintf(stderr, "zacos9-wm: using the Vulkan renderer\n");
 	}
 
 	/* Which card that is, at any log level: the first card in
@@ -406,6 +472,16 @@ int main(int argc, char *argv[]) {
 		wlr_backend_destroy(server.backend);
 		wl_display_destroy(server.display);
 		return 1;
+	}
+
+	/* The DRM backend creates its outputs inside start. None at all after a
+	 * chosen card order means every one of them failed its first commit. */
+	if (server.session && wl_list_empty(&server.outputs)) {
+		render_fallback_restart();
+	}
+	if (server.session && server.failed_outputs > 0) {
+		render_vulkan_restart();
+		render_pixman_restart();
 	}
 
 	setenv("WAYLAND_DISPLAY", socket, true);

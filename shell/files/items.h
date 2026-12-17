@@ -38,15 +38,20 @@ struct Item {
 	/* Key for remembered positions; the name unless set (disk, Trash). */
 	QString stateKey;
 	const QString &key() const { return stateKey.isEmpty() ? name : stateKey; }
-	/* The name as drawn: `label` whole, wrapped onto lines to fit under a
-	 * large icon; `sideLabel` the same beside a small icon; `fullLabel` on
-	 * one line (list view). Each remembers the width it was wrapped to.
-	 * Reset all on a rename. */
+	/* The name as drawn: `label` on one line under a large icon, fitted to
+	 * the view's grid cell with an ellipsis when needed; `sideLabel` wrapped
+	 * beside a small icon; `fullLabel` on one line (list view). Each
+	 * remembers the width it was fitted to. Reset all on a rename. */
 	struct WrappedLabel {
 		std::unique_ptr<Text> text;
 		int width = 0, lines = 1;
+		bool elided = false; /* shortened with an ellipsis */
 	};
 	WrappedLabel label, sideLabel;
+	/* Maximum ink width of the under-icon label; 0 means the whole name.
+	 * Views set it from their grid cell width. */
+	int iconLabelInk = 0;
+	void setIconLabelCell(int cellW);
 	std::unique_ptr<Text> fullLabel;
 	void resetLabels() {
 		label = {};
@@ -116,6 +121,8 @@ struct Item {
 	int fontFaceIndex = 0;
 	Text renderName(int maxWidth) const;
 	Text renderString(const QString &s, int maxWidth) const;
+	/* Whether renderName(maxWidth) shortened the name with an ellipsis. */
+	bool nameTruncated(int maxWidth) const;
 
 	/* For list view. */
 	bool isDir = false;
@@ -131,11 +138,14 @@ struct Item {
 	/* A folder's contents added up (Calculate folder sizes); -1 until then. */
 	qint64 folderSize = -1;
 
-	/* Label below the icon, views font: the whole name, wrapped onto as many
-	 * lines as it needs to fit the grid's width (Preferences' grid spacing),
-	 * at spaces and hyphens where it can. The views' grids grow taller to
-	 * fit their tallest label, so names never overlap. */
+	/* Label below the icon, views font: one line, fitted to the grid cell
+	 * with a middle ellipsis when setIconLabelCell() gave it a width. */
 	const Text &labelText();
+	/* Whether that label was shortened; hover shows the full name then. */
+	bool labelTruncated() {
+		labelText();
+		return label.elided;
+	}
 	/* Beside a small icon, wrapped to `ink`. */
 	const Text &sideLabelText(int ink);
 	const Text &fullLabelText();
@@ -227,8 +237,8 @@ const std::vector<uint32_t> *documentIcon(const QString &mimeType, int size);
 /* Is `p` on the label of the icon at (x, y)? */
 bool iconLabelContains(Item &item, int x, int y, QPoint p, int limitW = 0);
 /* The label alone, again: called for the selected icons after everything
- * else, so a whole name lies over its neighbours rather than under them.
- * Kept inside the canvas. */
+ * else, so a selected label lies over its neighbours rather than under
+ * them. Kept inside the canvas. */
 void paintIconLabel(pl_canvas *c, Item &item, int x, int y, bool onDesktop);
 /* Icon view placement: items whose names are in `placed` go there; the
  * rest take the first free grid slot (`slot(i)` gives slot i's icon

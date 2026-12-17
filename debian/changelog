@@ -1,3 +1,95 @@
+zacos9 (1.18.76) trixie; urgency=medium
+
+  * The Standard File Save dialog keeps Save available when the filename
+    field loses focus or a folder is entered, shows Open only for a
+    selected folder, and saves the named file with Enter from an empty file
+    list. Programs using the ZacOS file chooser portal, including
+    LibreOffice and Claws Mail, can save documents again.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 16 Dec 2026 19:05:31 -0500
+
+zacos9 (1.18.75) trixie; urgency=medium
+
+  * Imported Appearance themes now draw document and movable-modal frames
+    and title bars from their own layo layouts, including theme margins and
+    overhangs, transparent gaps, tiled patterns, title-variable placards
+    and the layout's buttons and grow box (Gizmo gets its wavy vine edge,
+    16 px title row/comb overhang, planter caps and blue corner resizer).
+    Adds the Cloecoal Regular and Italic UI typeface by Lucas Guimarães
+    (G3Pix) to Appearance > Fonts and the Fonts folder, with Portuguese
+    accents. Input methods now send a key's release to wherever its press
+    went and deactivate with a done, fixing stuck Fcitx 5 key repeat. Local
+    live installs reinstall the session, greeter and app packages together,
+    and the fractional-scale test no longer races the compositor's status
+    file.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 15 Dec 2026 14:19:48 -0500
+
+zacos9 (1.18.74) trixie; urgency=medium
+
+  * When GL cannot copy frames between an Intel and an NVIDIA card, zacos9-wm
+    now falls back to wlroots' Vulkan renderer with linear primary buffers,
+    which both Vulkan drivers can share, so both screens come up. If Vulkan
+    cannot start, the pixman fallback keeps the primary card's screens on.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 18:08:08 -0500
+
+zacos9 (1.18.73) trixie; urgency=medium
+
+  * When GL cannot copy frames between an Intel and an NVIDIA card, zacos9-wm
+    falls back to the firmware's card order, then to wlroots' pixman software
+    renderer over DRM dumb buffers when a screen still fails its first frame.
+    Both monitors come up; normal GPU-accelerated sessions never take the
+    slower path.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 16:59:04 -0500
+
+zacos9 (1.18.72) trixie; urgency=medium
+
+  * When render-gpu=largest or discrete picks a card whose buffers the other
+    card cannot import, every screen fails its first frame and the session
+    comes up with no outputs. zacos9-wm now restarts once in the firmware's
+    card order for that start, leaving the chosen setting and any
+    WLR_DRM_DEVICES set by the Mac graphics switch or the person alone.
+  * zacos9-gpu-report names each card's driver, PCI ids and boot-VGA flag,
+    each connector's status, enabled/DPMS state and modes, and the
+    compositor's own output layout.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 15:23:57 -0500
+
+zacos9 (1.18.71) trixie; urgency=medium
+
+  * A home folder moved to a data disk keeps the normal home's exec and suid
+    permissions, so a standalone SheepShaver keeps cap_sys_rawio and Old Dog
+    starts again even when the data disk is mounted noexec or nosuid; an
+    existing moved home is repaired before the login window.
+  * Shortened icon names on the desktop, in folder and button views, and in
+    list view reveal the complete name while the pointer rests on them; a
+    name that isn't shortened shows no tooltip.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 14:19:26 -0500
+
+zacos9 (1.18.70) trixie; urgency=medium
+
+  * Long icon names stay on one line and are shortened in the middle with an
+    ellipsis to fit their grid cell, so they no longer overlap their
+    neighbours; the rename box, Get Info and list view keep the full name.
+    Imported themes draw pull-down menus from the face their layout names
+    instead of a tiled menu-bar pattern, and gradient push buttons render
+    from the theme's own frame art.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 14 Dec 2026 11:53:40 -0500
+
+zacos9 (1.18.69) trixie; urgency=medium
+
+  * Editing a theme that carries a large imported font set no longer stops
+    with "The theme has a setting that is too long: font-families": the
+    Theme Editor keeps the bundle's family list, which can be longer than an
+    ordinary setting, and saves the theme. Software's Extras now calls the
+    browser Netzac Navigator.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Sat, 12 Dec 2026 23:02:17 -0500
+
 zacos9 (1.18.68) trixie; urgency=medium
 
   * Font Case reads the fonts on a Mac OS 9 font disc such as Adobe Font

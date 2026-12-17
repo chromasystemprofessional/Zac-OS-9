@@ -128,18 +128,53 @@ int main(int argc, char **argv) {
 	save.fileNameEdit()->setText("new.txt");
 	save.fileNameEdit()->setFocus();
 	QApplication::processEvents();
-	check(save.openButton()->text() == "Save",
+	check(save.openButton()->text() == "Save" && save.openButton()->isEnabled(),
 		"Save is the button while the name field has focus");
+	/* Losing focus without choosing a folder keeps Save available (issue 373). */
 	save.fileList()->setFocus();
 	QApplication::processEvents();
-	check(save.openButton()->text() == "Open",
-		"the button becomes Open while the file list has focus");
+	check(save.openButton()->text() == "Save" && save.openButton()->isEnabled(),
+		"moving focus to the empty file list keeps Save available");
 	save.fileNameEdit()->setFocus();
-	save.accept();
+	save.fileNameEdit()->clearFocus();
+	QApplication::processEvents();
+	check(save.openButton()->text() == "Save" && save.openButton()->isEnabled(),
+		"losing the dialog's focus still leaves Save able to save");
+	/* Choosing a folder turns the button into Open; entering returns to Save. */
+	save.fileList()->setFocus();
+	save.selectFile("Documents");
+	QApplication::processEvents();
+	check(save.openButton()->text() == "Open" && save.openButton()->isEnabled(),
+		"choosing a folder offers Open");
+	save.openButton()->click();
+	QApplication::processEvents();
+	check(save.isVisible() && save.directory() == base + "/Home/Documents",
+		"Open enters the chosen folder from Save");
+	check(save.openButton()->text() == "Save" && save.openButton()->isEnabled(),
+		"Save is ready again after entering a folder");
+	save.openButton()->click();
 	check(save.result() == QDialog::Accepted &&
-		save.selectedFiles() == QStringList{ base + "/Home/new.txt" },
+		save.selectedFiles() == QStringList{ base + "/Home/Documents/new.txt" },
 		"Save returns the named path without creating it");
-	check(!QFile::exists(base + "/Home/new.txt"), "the dialog does not create the file");
+	check(!QFile::exists(base + "/Home/Documents/new.txt"), "the dialog does not create the file");
+
+	StandardFileDialog saveEnter(StandardFileDialog::Mode::SaveFile, "Save",
+		"com.example.test", locations, disk, base + "/Home", "entered.txt",
+		filters, 0);
+	saveEnter.show();
+	QApplication::processEvents();
+	saveEnter.fileList()->setFocus();
+	saveEnter.selectFile("Documents");
+	QApplication::processEvents();
+	saveEnter.openButton()->click();
+	QApplication::processEvents();
+	check(saveEnter.isVisible() && saveEnter.directory() == base + "/Home/Documents",
+		"Save enters a chosen folder");
+	QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+	QApplication::sendEvent(saveEnter.fileList(), &enter);
+	check(saveEnter.result() == QDialog::Accepted &&
+		saveEnter.selectedFiles() == QStringList{ base + "/Home/Documents/entered.txt" },
+		"Return in Save with no folder selected saves the named file");
 
 	const QList<StandardFileDialog::Filter> twoFilters{
 		{ "Text files", QStringList{ "*.txt" } },
