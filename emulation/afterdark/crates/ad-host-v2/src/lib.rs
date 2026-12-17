@@ -535,7 +535,7 @@ impl Host {
         // QuickDraw's own.
         tb.mem
             .write_u32(pb.wrapping_add(off::QD_GLOBALS_COPY as u32), qd_globals);
-        tb.init_graf(qd_globals);
+        tb.fill_qd_globals_copy(qd_globals);
 
         tb.mem.write_u16(pb.wrapping_add(off::BRIGHTNESS as u32), 0);
         quickdraw::Rect::default().write(&mut tb.mem, pb.wrapping_add(off::DEMO_RECT as u32));

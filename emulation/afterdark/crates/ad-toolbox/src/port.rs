@@ -361,12 +361,17 @@ impl Screen {
         let _ = screen_base;
     }
 
-    /// Fill a `QDGlobals` record, as `_InitGraf` does.
+    /// Fill a `QDGlobals` record for a synthetic forward-layout copy.
     ///
-    /// `global_ptr` is what the module passed — a pointer to its own `thePort`
-    /// field, with the rest of the record laid out after it.
-    pub fn init_graf(&self, mem: &mut Memory, global_ptr: u32, screen_base: u32, seed: u32) {
-        /// Offsets within `QDGlobals`, from `GraphicsModule_Types.h`.
+    /// Used by the After Dark host's `qdGlobalsCopy`, whose modules read the
+    /// fields in ascending address order starting at `thePort`.
+    pub fn fill_qd_globals_copy(
+        &self,
+        mem: &mut Memory,
+        global_ptr: u32,
+        screen_base: u32,
+        seed: u32,
+    ) {
         const THE_PORT: u32 = 0;
         const WHITE: u32 = 4;
         const BLACK: u32 = 12;
@@ -378,8 +383,6 @@ impl Screen {
         const RAND_SEED: u32 = 126;
 
         mem.write_u32(global_ptr.wrapping_add(THE_PORT), self.port);
-
-        // Standard patterns, as 8 rows of 8 bits.
         let pats: [(u32, [u8; 8]); 5] = [
             (WHITE, [0x00; 8]),
             (BLACK, [0xFF; 8]),
@@ -390,12 +393,9 @@ impl Screen {
         for (off, rows) in pats {
             mem.write_bytes(global_ptr.wrapping_add(off), &rows);
         }
-        // The arrow cursor: 32 bytes data, 32 bytes mask, then the hot spot. Zeroed
-        // is a valid (invisible) cursor and nothing in a screen saver draws it.
         for i in 0..68u32 {
             mem.write_u8(global_ptr.wrapping_add(ARROW).wrapping_add(i), 0);
         }
-        // screenBits: the BitMap modules read to find the screen.
         mem.write_u32(global_ptr.wrapping_add(SCREEN_BITS), screen_base);
         mem.write_u16(
             global_ptr.wrapping_add(SCREEN_BITS).wrapping_add(4),
@@ -404,5 +404,59 @@ impl Screen {
         Rect::new(0, 0, SCREEN_HEIGHT as i16, SCREEN_WIDTH as i16)
             .write(mem, global_ptr.wrapping_add(SCREEN_BITS).wrapping_add(6));
         mem.write_u32(global_ptr.wrapping_add(RAND_SEED), seed);
+    }
+
+    /// Perform the real Mac `_InitGraf(globalPtr)`.
+    ///
+    /// On 68k Mac OS the caller passes `&thePort` (normally `A5-4`). QuickDraw
+    /// stores that pointer in *(A5) and lays the QuickDraw globals out *below*
+    /// `globalPtr`, in reverse address order, so negative offsets from thePort
+    /// name white, black, gray, ltGray, dkGray, arrow, screenBits and randSeed.
+    /// Filling forward from globalPtr would walk straight into the code
+    /// linker's jump table at A5+32.
+    pub fn init_graf(
+        &self,
+        mem: &mut Memory,
+        a5: u32,
+        global_ptr: u32,
+        screen_base: u32,
+        seed: u32,
+    ) {
+        const WHITE: i32 = -8;
+        const BLACK: i32 = -16;
+        const GRAY: i32 = -24;
+        const LT_GRAY: i32 = -32;
+        const DK_GRAY: i32 = -40;
+        const ARROW: i32 = -108;
+        const SCREEN_BITS: i32 = -122;
+        const RAND_SEED: i32 = -126;
+
+        // QuickDraw keeps a pointer to thePort at the address in A5.
+        mem.write_u32(a5, global_ptr);
+        // thePort itself starts out NIL.
+        mem.write_u32(global_ptr, 0);
+
+        let pats: [(i32, [u8; 8]); 5] = [
+            (WHITE, [0x00; 8]),
+            (BLACK, [0xFF; 8]),
+            (GRAY, [0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55]),
+            (LT_GRAY, [0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22]),
+            (DK_GRAY, [0x77, 0xDD, 0x77, 0xDD, 0x77, 0xDD, 0x77, 0xDD]),
+        ];
+        for (off, rows) in pats {
+            mem.write_bytes(global_ptr.wrapping_add(off as u32), &rows);
+        }
+        for i in 0..68u32 {
+            mem.write_u8(global_ptr.wrapping_add(ARROW as u32).wrapping_add(i), 0);
+        }
+        let sb = global_ptr.wrapping_add(SCREEN_BITS as u32);
+        mem.write_u32(sb, screen_base);
+        mem.write_u16(
+            sb.wrapping_add(4),
+            u16::try_from(SCREEN_ROW_BYTES).unwrap_or(0),
+        );
+        Rect::new(0, 0, SCREEN_HEIGHT as i16, SCREEN_WIDTH as i16)
+            .write(mem, sb.wrapping_add(6));
+        mem.write_u32(global_ptr.wrapping_add(RAND_SEED as u32), seed);
     }
 }

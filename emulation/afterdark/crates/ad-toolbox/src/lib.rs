@@ -62,7 +62,11 @@ impl Diagnostics {
 }
 
 pub mod blit;
+pub mod dialog;
+pub mod events;
+mod fontdata;
 pub mod fonts;
+pub mod lists;
 pub mod pict;
 pub mod port;
 pub mod profile;
@@ -74,6 +78,7 @@ pub mod snd;
 pub mod traps;
 
 pub use blit::Surface;
+pub use events::EventRecord;
 pub use port::Screen;
 pub use quickdraw::{Framebuffer, QuickDraw, Rect};
 pub use resources::ResourceStore;
@@ -205,6 +210,10 @@ pub enum Callout {
 
 /// Number of entries in the synthetic trap-address table (all canonical words).
 const TRAP_TABLE_ENTRIES: u32 = 0x1000;
+/// A-line word placed in every trap-table entry when callable old trap vectors
+/// are enabled.  It is recognised by `trap_pc` being inside the table, so it
+/// never reaches the normal trap decoder.
+const VECTOR_TRAP_WORD: u16 = 0xA9FF;
 /// Staging size for decoded `PICT` bitmaps: one full-screen 8-bit frame.
 const PICT_SCRATCH_SIZE: u32 = 640 * 480;
 /// Size of the `SndChannel` record handed to modules.
@@ -217,6 +226,10 @@ const SND_CHANNEL_SIZE: u32 = 1024;
 fn gestalt(selector: u32, p: &profile::MachineProfile) -> Option<u32> {
     Some(match &selector.to_be_bytes() {
         b"sysv" => u32::from(p.system_version),
+        // QuickTime 1.6 is present in the host's Toolbox profile.  The
+        // version occupies the high 16 bits as four BCD/hex digits, matching
+        // what QuickTime Tools' LongToHex/QuickTimeVersion path expects.
+        b"qtim" => 0x0160_0000,
         // 0x0200 is 32-bit Color QuickDraw; 0x0100 would be the 8-bit original.
         b"qd  " => {
             if p.color_quickdraw {
@@ -507,12 +520,28 @@ pub struct Toolbox {
     ct_seed: u32,
     /// The module's own resources, for the Resource Manager traps.
     pub resources: ResourceStore,
+    /// Other open resource files, keyed by Resource Manager refNum.
+    resource_files: BTreeMap<i16, ResourceStore>,
+    /// RefNum of the current resource file; 1 is the stack/primary fork.
+    active_res_file: i16,
+    next_res_file: i16,
     /// Where `_WriteResource` and `_UpdateResFile` put bytes that must survive
     /// the process. `None` in the lab and in tests: nothing is written, and a
     /// module must not fail because the host gave it nowhere to save.
     pub sink: Option<Box<dyn resources::ResourceSink>>,
     /// After Dark's info record, handed back by the `_GetOSEvent` handshake.
     pub ad_info: u32,
+    /// The four substitution strings last set by `_ParamText`, as MacRoman
+    /// content bytes (without the Pascal length byte).
+    pub param_text: [Vec<u8>; 4],
+    /// Scrap Manager contents, kept in order by format type.
+    scrap: Vec<([u8; 4], Vec<u8>)>,
+    /// Serial number bumped when the scrap changes (`InfoScrap.scrapCount`).
+    scrap_count: i16,
+    /// Guest-visible `ScrapStuff` record returned by `InfoScrap`.
+    scrap_info: u32,
+    /// Next value handed out by `_UniqueID`.
+    unique_id: u32,
     /// Staging area for decoded `PICT` bitmaps, outside the module's heap.
     pub pict_scratch: u32,
     /// A stand-in heap zone header, for `_GetZone` and friends.
@@ -533,6 +562,34 @@ pub struct Toolbox {
     /// cursor), so the screen centre is the least loaded choice. `ad-player`
     /// overwrites it from the real window each frame.
     pub mouse: (i16, i16),
+    /// Current mouse-button state for `_Button`, `_StillDown` and
+    /// `_WaitMouseUp`. No input exists in a screen saver, so this starts false.
+    pub button_down: bool,
+    /// Current modifier bits supplied with injected input, without button state.
+    pub event_modifiers: u16,
+    /// Pending events served by the Event Manager traps.
+    event_queue: events::EventQueue,
+    /// Open Dialog Manager dialogs keyed by their guest DialogPtr.
+    dialogs: Vec<dialog::DialogState>,
+    /// XCMD-created windows (`NewXWindow`) with their global bounds, for
+    /// Window Manager hit-testing traps such as `FindWindow`.
+    xwindows: Vec<(u32, quickdraw::Rect)>,
+    /// Control handles allocated by NewControl or a dialog, for FindControl.
+    controls: Vec<u32>,
+    /// TrackControl action procedures queued for the synchronous trampoline
+    /// in `ad-xcmd`: `(proc, control, part)`.  Classic TrackControl runs the
+    /// callback before returning to the caller.
+    pub pending_control_actions: Vec<(u32, u32, i16)>,
+    /// Open List Manager lists, keyed by their guest ListHandle.
+    lists: Vec<lists::ListState>,
+    /// Host input scheduled for a future tick: `(due_tick, what, message, h, v,
+    /// modifiers)`. Applied by `tick()` so scripted or live input can arrive
+    /// while a long-running external is inside its own event loop.
+    scheduled_events: Vec<(u32, i16, u32, i16, i16, u16)>,
+    /// Optional shared queue filled by the helper's stdio reader thread while
+    /// an XCMD is running. Event traps and `tick()` drain it into the normal
+    /// Event Manager queue.
+    live_events: Option<std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<events::RawHostEvent>>>>,
     /// The machine every capability answer derives from. See [`profile`].
     pub profile: profile::MachineProfile,
     /// Current `_SwapMMUMode` addressing mode.
@@ -541,13 +598,17 @@ pub struct Toolbox {
     /// canonical trap word. The host calls these to deliver interrupt-driven
     /// events (keyboard) to modules that hook the event path.
     pub trap_patches: BTreeMap<u16, u32>,
+    /// Whether A-line traps are redirected through `trap_patches` and whether
+    /// trap-table entries invoke the original trap when called by patched code.
+    /// Off by default to preserve After Dark's established dispatch.
+    patched_trap_dispatch: bool,
     /// Base of the trap-address table `_GetTrapAddress` reports from.
     ///
-    /// Every entry is a real `RTS` in emulated memory: modules compare these
-    /// addresses to feature-detect, but a module that *patches* a trap also
-    /// **jumps to the old vector** to chain — Lunatic Fringe's `_PostEvent`
-    /// hook ends that way — so the reported address must be executable and
-    /// harmless, not merely distinct.
+    /// By default every entry is a real `RTS` in emulated memory: modules
+    /// compare these addresses to feature-detect, and a module that patches a
+    /// trap and jumps to the old vector (Lunatic Fringe's `_PostEvent` hook)
+    /// lands harmlessly.  [`Self::enable_trap_patching`] replaces them with
+    /// callable A-line stubs for hosts that run arbitrary classic code.
     trap_table_base: u32,
     /// Diagnostic switches. The host sets these; nothing here reads the
     /// environment. `watch_pc` complements `watch_addr` for the common case
@@ -578,6 +639,36 @@ impl Default for Toolbox {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// Classic Mac window chrome above an XCMD window's content rectangle.
+/// TextWindow's event handler expects `FindWindow`/`TrackGoAway` to see a
+/// standard title bar with a close box.
+pub const XWINDOW_TITLEBAR_HEIGHT: i16 = 20;
+
+#[must_use]
+pub fn builtin_glyph_rows() -> &'static [u8; 95 * 13] {
+    &fontdata::BUILTIN_GLYPH_ROWS
+}
+
+#[must_use]
+pub fn xwindow_titlebar_rect(bounds: quickdraw::Rect) -> quickdraw::Rect {
+    quickdraw::Rect::new(
+        bounds.top.saturating_sub(XWINDOW_TITLEBAR_HEIGHT),
+        bounds.left,
+        bounds.top,
+        bounds.right,
+    )
+}
+
+#[must_use]
+pub fn xwindow_close_box_rect(bounds: quickdraw::Rect) -> quickdraw::Rect {
+    let top = bounds
+        .top
+        .saturating_sub(XWINDOW_TITLEBAR_HEIGHT)
+        .saturating_add(4);
+    let left = bounds.left.saturating_add(6);
+    quickdraw::Rect::new(top, left, top.saturating_add(13), left.saturating_add(13))
 }
 
 impl Toolbox {
@@ -618,6 +709,7 @@ impl Toolbox {
         // `reserve_host` carries the assertion this used to make by hand, and
         // names the fixture in the panic instead of relying on a nearby comment.
         let pict_scratch = mem.reserve_host(PICT_SCRATCH_SIZE, "PICT staging buffer");
+        let scrap_info = mem.reserve_host(32, "ScrapStuff record");
         let ad_info = mem.reserve_host(ad_detect::INFO_SIZE, "After Dark info record");
         for i in 0..ad_detect::INFO_SIZE {
             mem.write_u8(ad_info.wrapping_add(i), 0);
@@ -633,6 +725,11 @@ impl Toolbox {
             callout_names: Vec::new(),
             callout_kinds: Vec::new(),
             ad_info,
+            param_text: [Vec::new(), Vec::new(), Vec::new(), Vec::new()],
+            scrap: Vec::new(),
+            scrap_count: 0,
+            scrap_info,
+            unique_id: 1024,
             mem,
             qd,
             log: TrapLog::new(),
@@ -640,16 +737,30 @@ impl Toolbox {
             screen,
             ct_seed: port::INITIAL_CT_SEED,
             resources: ResourceStore::default(),
+            resource_files: BTreeMap::new(),
+            active_res_file: 1,
+            next_res_file: 2,
             sink: None,
             ticks: 0,
             mouse: (
                 (quickdraw::SCREEN_WIDTH / 2) as i16,
                 (quickdraw::SCREEN_HEIGHT / 2) as i16,
             ),
+            button_down: false,
+            event_modifiers: 0,
+            event_queue: events::EventQueue::default(),
+            dialogs: Vec::new(),
+            xwindows: Vec::new(),
+            controls: Vec::new(),
+            pending_control_actions: Vec::new(),
+            lists: Vec::new(),
+            scheduled_events: Vec::new(),
+            live_events: None,
             profile: profile::MachineProfile::honest(),
             // 24-bit addressing, matching `MachineProfile::honest()`.
             mmu_mode: 0,
             trap_patches: BTreeMap::new(),
+            patched_trap_dispatch: false,
             trap_table_base,
             sounds: snd::SoundBank::default(),
             diag: Diagnostics::default(),
@@ -661,11 +772,144 @@ impl Toolbox {
         me
     }
 
+    /// Install the primary/stack resource fork as resource file 1 and clear
+    /// any other open resource files.
+    pub fn set_primary_resources(&mut self, store: ResourceStore) {
+        self.resource_files.clear();
+        self.resources = store;
+        self.active_res_file = 1;
+        self.next_res_file = 2;
+    }
+
+    /// Adopt a host-supplied resource fork as a newly opened resource file and
+    /// make it current, returning its refNum.
+    pub fn open_resource_store(&mut self, store: ResourceStore) -> i16 {
+        let refnum = self.next_res_file.max(2);
+        self.next_res_file = if refnum == i16::MAX { 2 } else { refnum + 1 };
+        let old = std::mem::replace(&mut self.resources, store);
+        self.resource_files.insert(self.active_res_file, old);
+        self.active_res_file = refnum;
+        refnum
+    }
+
+    pub fn use_resource_file(&mut self, refnum: i16) -> bool {
+        if refnum == self.active_res_file {
+            return true;
+        }
+        let Some(store) = self.resource_files.remove(&refnum) else {
+            return false;
+        };
+        let old = std::mem::replace(&mut self.resources, store);
+        self.resource_files.insert(self.active_res_file, old);
+        self.active_res_file = refnum;
+        true
+    }
+
+    pub fn close_resource_file(&mut self, refnum: i16) {
+        if refnum == self.active_res_file {
+            self.resources = ResourceStore::new(Vec::new());
+            if let Some(&next) = self.resource_files.keys().next() {
+                if let Some(store) = self.resource_files.remove(&next) {
+                    self.resources = store;
+                    self.active_res_file = next;
+                }
+            } else {
+                self.active_res_file = 0;
+            }
+        } else {
+            self.resource_files.remove(&refnum);
+        }
+    }
+
+    #[must_use]
+    pub fn current_resource_file(&self) -> i16 {
+        self.active_res_file
+    }
+
+    /// Load a `CODE` segment, searching the current resource file and then
+    /// the other open resource files.  The Segment Loader can be called while
+    /// another file (such as the movie being played) is the current resource
+    /// file, while the program's own segments still live in the file it was
+    /// loaded from.
+    pub fn load_code_resource(&mut self, id: i16) -> u32 {
+        let h = self.resources.get(&mut self.mem, b"CODE", id);
+        if h != 0 {
+            return h;
+        }
+        let mut found = 0;
+        let mem = &mut self.mem;
+        for store in self.resource_files.values_mut() {
+            let h = store.get(mem, b"CODE", id);
+            if h != 0 {
+                found = h;
+                break;
+            }
+        }
+        found
+    }
+
+    /// The active patch address for a canonical trap, if one is installed.
+    #[must_use]
+    pub fn trap_patch(&self, canonical: u16) -> Option<u32> {
+        self.trap_patches.get(&canonical).copied()
+    }
+
+    /// Whether an address points into the synthetic trap-vector table.
+    #[must_use]
+    pub fn is_trap_vector(&self, addr: u32) -> bool {
+        let base = self.trap_table_base;
+        addr >= base && addr < base.wrapping_add((TRAP_TABLE_ENTRIES + 1) * 2)
+    }
+
+    /// Make patched traps and old-trap-vector chaining work for hosts that run
+    /// arbitrary classic code (XCMDs).  Table entries become callable A-line
+    /// stubs; `trap_patches` is consulted for every A-line trap.
+    pub fn enable_trap_patching(&mut self) {
+        for i in 0..=TRAP_TABLE_ENTRIES {
+            self.mem.write_u16(
+                self.trap_table_base.wrapping_add(i * 2),
+                VECTOR_TRAP_WORD,
+            );
+        }
+        self.patched_trap_dispatch = true;
+    }
+
     /// Make `port` current, for both the Toolbox and QuickDraw.
     ///
     /// Kept in one place because drawing resolves its destination from
     /// `qd.cur_port`: if the two drift apart, output silently goes to the wrong
     /// surface.
+    /// Remember an XCMD-created window's global bounds for Window Manager
+    /// hit-testing (`FindWindow`).
+    pub fn register_xwindow(&mut self, port: u32, bounds: quickdraw::Rect) {
+        if let Some(entry) = self.xwindows.iter_mut().find(|(p, _)| *p == port) {
+            entry.1 = bounds;
+        } else {
+            self.xwindows.push((port, bounds));
+        }
+    }
+
+    /// Forget an XCMD-created window when it is closed or disposed.
+    pub fn unregister_xwindow(&mut self, port: u32) {
+        self.xwindows.retain(|(p, _)| *p != port);
+    }
+
+    /// The topmost visible XCMD window containing a screen point.
+    #[must_use]
+    pub fn xwindow_at(&mut self, h: i16, v: i16) -> Option<u32> {
+        self.xwindows.iter().rev().find_map(|(port, bounds)| {
+            let visible = self.mem.read_u16(port.wrapping_add(0x74)) != 0
+                && self.mem.read_u16(port.wrapping_add(0x78)) == 0;
+            let titlebar = xwindow_titlebar_rect(*bounds);
+            let content = h >= bounds.left
+                && h < bounds.right
+                && v >= bounds.top
+                && v < bounds.bottom;
+            let in_title = titlebar.contains(h, v);
+            (visible && (content || in_title)).then_some(*port)
+        })
+    }
+
     pub fn set_port(&mut self, port: u32) {
         // Colours are per-port state on a real Mac, and a module that composes
         // offscreen depends on it: Logo opens its own CGrafPort — which InitPort
@@ -747,11 +991,19 @@ impl Toolbox {
     }
 
     /// Fill a `QDGlobals` record the way `_InitGraf` does.
-    pub fn init_graf(&mut self, global_ptr: u32) {
+    pub fn init_graf(&mut self, a5: u32, global_ptr: u32) {
         let seed = globals::LowMem::rnd_seed(&mut self.mem);
         let base = self.qd.screen_base;
         let screen = self.screen;
-        screen.init_graf(&mut self.mem, global_ptr, base, seed);
+        screen.init_graf(&mut self.mem, a5, global_ptr, base, seed);
+    }
+
+    /// Populate a forward-layout QuickDraw globals copy for After Dark modules.
+    pub fn fill_qd_globals_copy(&mut self, global_ptr: u32) {
+        let seed = globals::LowMem::rnd_seed(&mut self.mem);
+        let base = self.qd.screen_base;
+        let screen = self.screen;
+        screen.fill_qd_globals_copy(&mut self.mem, global_ptr, base, seed);
     }
 
     /// Blank the display to black, as After Dark did on taking over the screen.
@@ -759,7 +1011,7 @@ impl Toolbox {
     /// Modules are sent a `Blank` message and many do paint the screen themselves,
     /// but several assume the host has already darkened it — and a sprite blitted
     /// with `srcCopy` carries its own black background, which is invisible against
-    /// black and an ugly box against white.
+    /// black and an ugly item_box against white.
     pub fn blank_screen(&mut self) {
         let base = self.qd.screen_base;
         self.qd
@@ -938,18 +1190,184 @@ impl Toolbox {
         Ok(())
     }
 
-    /// Fill an `EventRecord` with a null event, or answer After Dark's presence
-    /// handshake if the module left its cookie there.
-    ///
-    /// Shared by `_GetOSEvent`/`_OSEventAvail` and `_GetNextEvent`/`_EventAvail`:
-    /// all four report "no event" in a screen saver, and all four are asked the
-    /// same question by the same modules. The cookie is checked **first** — the
-    /// module has already written it into `message`, so clearing the record
-    /// before looking would destroy the request and the module would conclude
-    /// After Dark is not running.
-    fn answer_no_event(&mut self, evt: u32) {
+    /// Set the cursor position seen by `_GetMouse` and future events.
+    pub fn set_mouse_position(&mut self, h: i16, v: i16) {
+        self.mouse = (h, v);
+    }
+
+    /// Set the mouse-button state seen by `_Button`, `_StillDown` and
+    /// `_WaitMouseUp`.
+    pub fn set_button_down(&mut self, down: bool) {
+        self.button_down = down;
+    }
+
+    /// Queue a prebuilt event without touching hardware state.
+    pub fn post_event(&mut self, event: EventRecord) {
+        self.event_queue.post(event);
+    }
+
+    /// Queue the oldest matching event, if any, without removing it.
+    #[must_use]
+    pub fn peek_event(&mut self, mask: u16) -> Option<EventRecord> {
+        self.event_queue.peek(mask)
+    }
+
+    /// Remove and return the oldest matching event, if any.
+    pub fn take_event(&mut self, mask: u16) -> Option<EventRecord> {
+        self.event_queue.take(mask)
+    }
+
+    /// Discard events selected by `which_mask` up to `stop_mask`.
+    pub fn flush_events(&mut self, which_mask: u16, stop_mask: u16) {
+        self.event_queue.flush(which_mask, stop_mask);
+    }
+
+    /// Current modifier word, deriving the button-state bit from hardware.
+    fn current_modifiers(&self) -> u16 {
+        (self.event_modifiers & !events::BTN_STATE)
+            | if self.button_down {
+                events::BTN_STATE
+            } else {
+                0
+            }
+    }
+
+    fn set_key_map_bit(&mut self, code: u8, down: bool) {
+        let at = globals::KEY_MAP + u32::from(code >> 3);
+        let bit = 1u8 << (code & 7);
+        let cur = self.mem.read_u8(at);
+        self.mem.write_u8(
+            at,
+            if down { cur | bit } else { cur & !bit },
+        );
+    }
+
+    fn make_event(&self, what: i16, message: u32) -> EventRecord {
+        EventRecord::new(
+            what,
+            message,
+            self.ticks,
+            self.mouse.0,
+            self.mouse.1,
+            self.current_modifiers(),
+        )
+    }
+
+    fn apply_host_event(
+        &mut self,
+        what: i16,
+        message: u32,
+        h: i16,
+        v: i16,
+        modifiers: u16,
+    ) -> EventRecord {
+        self.mouse = (h, v);
+        self.event_modifiers = modifiers & !events::BTN_STATE;
+        match what {
+            events::MOUSE_DOWN => self.button_down = true,
+            events::MOUSE_UP => self.button_down = false,
+            events::KEY_DOWN | events::AUTO_KEY => {
+                let code = (message >> 8) as u8;
+                self.set_key_map_bit(code, true);
+            }
+            events::KEY_UP => {
+                let code = (message >> 8) as u8;
+                self.set_key_map_bit(code, false);
+            }
+            _ => {}
+        }
+        let event = self.make_event(what, message);
+        self.event_queue.post(event);
+        event
+    }
+
+    /// Inject a host event immediately: updates mouse, button, key-map and
+    /// modifier state, stamps the current tick count, and appends it to the
+    /// event queue.
+    pub fn inject_event(
+        &mut self,
+        what: i16,
+        message: u32,
+        h: i16,
+        v: i16,
+        modifiers: u16,
+    ) -> EventRecord {
+        self.apply_host_event(what, message, h, v, modifiers)
+    }
+
+    /// Schedule a host event to be applied after `delay_ticks` ticks.
+    pub fn schedule_event(
+        &mut self,
+        delay_ticks: u32,
+        what: i16,
+        message: u32,
+        h: i16,
+        v: i16,
+        modifiers: u16,
+    ) {
+        if delay_ticks == 0 {
+            let _ = self.apply_host_event(what, message, h, v, modifiers);
+        } else {
+            let due = self.ticks.wrapping_add(delay_ticks);
+            self.scheduled_events
+                .push((due, what, message, h, v, modifiers));
+            self.scheduled_events.sort_by_key(|event| event.0);
+        }
+    }
+
+    /// Install a shared queue for live host input. The host's stdio reader
+    /// thread pushes raw events while an external is running; traps and
+    /// `tick()` drain them on the main toolbox thread.
+    pub fn set_live_event_queue(
+        &mut self,
+        queue: std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<events::RawHostEvent>>>,
+    ) {
+        self.live_events = Some(queue);
+    }
+
+    #[must_use]
+    pub fn has_live_event_queue(&self) -> bool {
+        self.live_events.is_some()
+    }
+
+    /// Apply any events the helper received from its host since the last
+    /// check. Returns how many events were applied.
+    pub fn drain_live_events(&mut self) -> usize {
+        let Some(queue) = self.live_events.clone() else {
+            return 0;
+        };
+        let drained: Vec<events::RawHostEvent> = match queue.lock() {
+            Ok(mut guard) => guard.drain(..).collect(),
+            Err(_) => return 0,
+        };
+        let count = drained.len();
+        for (what, message, h, v, modifiers) in drained {
+            let _ = self.apply_host_event(what, message, h, v, modifiers);
+        }
+        count
+    }
+
+    /// Write a null event with the current mouse position, tick count and
+    /// modifiers. Shared by every Event Manager trap when nothing is queued.
+    fn write_null_event(&mut self, evt: u32) {
+        let (h, v) = self.mouse;
+        let event = EventRecord::new(
+            events::NULL_EVT,
+            0,
+            self.ticks,
+            h,
+            v,
+            self.current_modifiers(),
+        );
+        event.write(&mut self.mem, evt);
+    }
+
+    /// Deliver the next matching event (or a null event) into `evt`, honoring
+    /// the After Dark presence handshake before touching the record. `peek`
+    /// leaves a matching event in the queue for `EventAvail`/`_OSEventAvail`.
+    fn deliver_event(&mut self, evt: u32, mask: u16, peek: bool) -> bool {
         if evt == 0 {
-            return;
+            return false;
         }
         let msg = self.mem.read_u32(evt.wrapping_add(ad_detect::EVT_MESSAGE));
         if msg == ad_detect::MAGIC_REQUEST {
@@ -960,20 +1378,32 @@ impl Toolbox {
             );
             self.mem
                 .write_u32(evt.wrapping_add(ad_detect::EVT_WHERE), info);
-            return;
+            return false;
         }
-        // EventRecord { what:2, message:4, when:4, where:Point 4, modifiers:2 }.
-        // `when` and `where` are filled in even for a null event, which is what
-        // a real Mac does and what a module polling for elapsed time reads.
-        let (h, v) = self.mouse;
-        self.mem.write_u16(evt, 0); // nullEvt
-        self.mem.write_u32(evt.wrapping_add(2), 0);
-        self.mem.write_u32(evt.wrapping_add(6), self.ticks);
-        self.mem.write_u16(evt.wrapping_add(10), v as u16);
-        self.mem.write_u16(evt.wrapping_add(12), h as u16);
-        self.mem.write_u16(evt.wrapping_add(14), 0);
+        self.drain_live_events();
+        let next = if peek {
+            self.event_queue.peek(mask)
+        } else {
+            self.event_queue.take(mask)
+        };
+        if let Some(event) = next {
+            event.write(&mut self.mem, evt);
+            true
+        } else {
+            self.write_null_event(evt);
+            false
+        }
     }
 
+    /// Fill an `EventRecord` with a null event, or answer After Dark's presence
+    /// handshake if the module left its cookie there.
+    ///
+    /// Shared by `_GetOSEvent`/`_OSEventAvail` and `_GetNextEvent`/`_EventAvail`:
+    /// all four report "no event" in a screen saver, and all four are asked the
+    /// same question by the same modules. The cookie is checked **first** — the
+    /// module has already written it into `message`, so clearing the record
+    /// before looking would destroy the request and the module would conclude
+    /// After Dark is not running.
     /// Fresh full-screen `visRgn` and `clipRgn` for a port the module opens.
     ///
     /// Every port gets its **own** pair. Handing out `blankRgn` — which is what
@@ -1053,6 +1483,23 @@ impl Toolbox {
             let now = self.mem.read_u32(globals::TIME);
             self.mem.write_u32(globals::TIME, now.wrapping_add(1));
         }
+        self.drain_live_events();
+        if !self.scheduled_events.is_empty() {
+            let now = self.ticks;
+            let mut due = Vec::new();
+            let mut keep = Vec::new();
+            for pending in self.scheduled_events.drain(..) {
+                if pending.0 <= now {
+                    due.push(pending);
+                } else {
+                    keep.push(pending);
+                }
+            }
+            self.scheduled_events = keep;
+            for (_, what, message, h, v, modifiers) in due {
+                let _ = self.apply_host_event(what, message, h, v, modifiers);
+            }
+        }
         // The Vertical Retrace Manager's countdown: each tick decrements every
         // installed task's vblCount; a task whose count reaches zero is due.
         // A count already at zero stays dormant — the task re-arms itself by
@@ -1130,6 +1577,62 @@ impl Toolbox {
             t.word
         };
         match key {
+            // _CmpString (and its flag variants): A0/A1 point at the two
+            // character buffers, D0.H = len1, D0.L = len2.  The Trap Manager
+            // flag bits select case/diacritic folding; resource-name callers
+            // use the case-insensitive form, which is what the Toolbox
+            // generally expects for names.
+            0xA03C | 0xA23C | 0xA43C | 0xA63C => {
+                let a0 = regs.addr(0);
+                let a1 = regs.addr(1);
+                let d0 = regs.data(0);
+                let len1 = usize::from((d0 >> 16) as u16);
+                let len2 = usize::from(d0 as u16);
+                let s1 = self.mem.read_bytes(a0, len1);
+                let s2 = self.mem.read_bytes(a1, len2);
+                let fold = |b: u8| -> u8 {
+                    if b.is_ascii_lowercase() { b.to_ascii_uppercase() } else { b }
+                };
+                let cmp = s1
+                    .iter()
+                    .map(|&b| fold(b))
+                    .cmp(s2.iter().map(|&b| fold(b)));
+                let result: i16 = match cmp {
+                    std::cmp::Ordering::Less => -1,
+                    std::cmp::Ordering::Equal => 0,
+                    std::cmp::Ordering::Greater => 1,
+                };
+                regs.set_data(0, u32::from(result as u16));
+            }
+            // _UprString / _UprString with strip-diacritics flag: A0 = chars,
+            // D0.W = length. XCMDs use it to canonicalise resource names.
+            0xA054 | 0xA254 => {
+                let len = regs.data(0) & 0xFFFF;
+                let ptr = regs.addr(0);
+                for i in 0..len {
+                    let at = ptr.wrapping_add(i);
+                    let b = self.mem.read_u8(at);
+                    if b.is_ascii_lowercase() {
+                        self.mem.write_u8(at, b.to_ascii_uppercase());
+                    }
+                }
+                regs.set_data(0, 0);
+            }
+            // _LwrString / _LowerText: same convention, downshift.
+            0xA056 | 0xA256 => {
+                let len = regs.data(0) & 0xFFFF;
+                let ptr = regs.addr(0);
+                for i in 0..len {
+                    let at = ptr.wrapping_add(i);
+                    let b = self.mem.read_u8(at);
+                    if b.is_ascii_uppercase() {
+                        self.mem.write_u8(at, b.to_ascii_lowercase());
+                    }
+                }
+                regs.set_data(0, 0);
+            }
+            // _PtrAndHand is dispatched as a Toolbox trap by bit 11; see
+            // dispatch_toolbox_args.
             // _NewPtr: D0 = size in, A0 = pointer out, D0 = OSErr out.
             0xA01E => {
                 let size = regs.data(0);
@@ -1166,22 +1669,22 @@ impl Toolbox {
                 regs.set_data(0, size);
             }
             // _HLock / _HUnlock / _HPurge / _HNoPurge: A0 = handle.
-            0xA029 => {
+            0xA029 | 0xA229 | 0xA429 | 0xA629 => {
                 let h = regs.addr(0);
                 self.mem.set_handle_locked(h, true);
                 regs.set_data(0, 0);
             }
-            0xA02A => {
+            0xA02A | 0xA22A | 0xA42A | 0xA62A => {
                 let h = regs.addr(0);
                 self.mem.set_handle_locked(h, false);
                 regs.set_data(0, 0);
             }
-            0xA049 => {
+            0xA049 | 0xA249 | 0xA449 | 0xA649 => {
                 let h = regs.addr(0);
                 self.mem.set_handle_purgeable(h, true);
                 regs.set_data(0, 0);
             }
-            0xA04A => {
+            0xA04A | 0xA24A | 0xA44A | 0xA64A => {
                 let h = regs.addr(0);
                 self.mem.set_handle_purgeable(h, false);
                 regs.set_data(0, 0);
@@ -1293,7 +1796,7 @@ impl Toolbox {
                 self.mem.write_u16(pb.wrapping_add(cntrl::IO_RESULT), 0);
                 regs.set_data(0, 0);
             }
-            0xA02E => {
+            0xA02E | 0xA22E => {
                 let (src, dst, len) = (regs.addr(0), regs.addr(1), regs.data(0));
                 self.mem.block_move(src, dst, len);
                 regs.set_data(0, 0);
@@ -1421,12 +1924,28 @@ impl Toolbox {
             // record first: the cookie is already in it.
             0xA030 | 0xA031 => {
                 let evt = regs.addr(0);
-                self.answer_no_event(evt);
-                // Boolean false: no event was returned.
+                let mask = (regs.data(0) & 0xFFFF) as u16;
+                let peek = t.canonical() == 0xA030;
+                let found = self.deliver_event(evt, mask, peek);
+                regs.set_data(0, u32::from(found));
+            }
+            // _PostEvent(eventNum in D0.W, eventMsg in A0): OSErr in D0.
+            0xA02F => {
+                let what = (regs.data(0) & 0xFFFF) as i16;
+                let message = regs.addr(0);
+                let event = self.make_event(what, message);
+                self.event_queue.post(event);
                 regs.set_data(0, 0);
             }
-            // _FlushEvents: nothing queued.
-            0xA032 => regs.set_data(0, 0),
+            // _FlushEvents(eventMask, stopMask): packed into D0.L as
+            // stopMask in the high word and eventMask in the low word.
+            0xA032 => {
+                let packed = regs.data(0);
+                let which = (packed & 0xFFFF) as u16;
+                let stop = ((packed >> 16) & 0xFFFF) as u16;
+                self.event_queue.flush(which, stop);
+                regs.set_data(0, 0);
+            }
             // _Delay: A0 = ticks to wait on entry, D0 = final tick count on
             // exit (IM II-384). We advance the clock instead of sleeping, so a
             // soak run stays fast and deterministic.
@@ -1471,6 +1990,9 @@ impl Toolbox {
                     self.trap_table_base
                         .wrapping_add(u32::from(canonical & 0x0FFF).wrapping_mul(2))
                 };
+                if self.diag.qd_log {
+                    eprintln!("[trap] GetTrapAddress ${:04X} -> {addr:#x}", regs.data(0) as u16);
+                }
                 regs.set_addr(0, addr);
                 regs.set_data(0, 0);
             }
@@ -1586,11 +2108,180 @@ impl Toolbox {
     }
 
     /// The trap handlers themselves, with arguments at `SP+0`.
+    /// `_PtrAndHand`: A0 = source pointer, A1 = handle, D0.L = byte count.
+    /// Concatenate the source bytes onto the end of the handle's block and
+    /// return an OSError in D0 (the trap is register-based on 68k Mac).
+    fn ptr_and_hand(&mut self, regs: &mut dyn Registers) {
+        let src = regs.addr(0);
+        let handle = regs.addr(1);
+        let count = regs.data(0);
+
+        let old_size = self.mem.handle_size(handle).unwrap_or(0);
+        let old_data = self.mem.deref_handle(handle).unwrap_or(0);
+        let add = self.mem.read_bytes(src, count as usize);
+        let ok = handle != 0
+            && old_data != 0
+            && self.mem.resize_handle(handle, old_size.saturating_add(count));
+        if ok {
+            if let Some(data) = self.mem.deref_handle(handle) {
+                self.mem.write_bytes(data.wrapping_add(old_size), &add);
+                regs.set_data(0, 0);
+                globals::LowMem::set_mem_err(&mut self.mem, 0);
+            } else {
+                regs.set_data(0, u32::from(oserr::MEM_FULL_ERR as u16));
+                globals::LowMem::set_mem_err(&mut self.mem, oserr::MEM_FULL_ERR);
+            }
+        } else {
+            regs.set_data(0, u32::from(oserr::MEM_FULL_ERR as u16));
+            globals::LowMem::set_mem_err(&mut self.mem, oserr::MEM_FULL_ERR);
+        }
+    }
+
     fn dispatch_toolbox_args(
         &mut self,
         t: Trap,
         regs: &mut dyn Registers,
     ) -> Result<(), TrapError> {
+        if t.canonical() == 0xA9EF {
+            self.ptr_and_hand(regs);
+            return Ok(());
+        }
+        if t.canonical() == 0xA9E1 {
+            // HandToHand(srcHandle in A0) -> new Handle in A0, OSErr in D0.
+            // Duplicates the relocatable block and disposes the original.
+            let old = regs.addr(0);
+            let size = self.mem.handle_size(old).unwrap_or(0);
+            let new = if old != 0 {
+                self.mem.new_handle(size.max(1), true)
+            } else {
+                0
+            };
+            let copied = new != 0
+                && if let (Some(src), Some(dst)) = (
+                    self.mem.deref_handle(old),
+                    self.mem.deref_handle(new),
+                ) {
+                    let bytes = self.mem.read_bytes(src, size as usize);
+                    self.mem.write_bytes(dst, &bytes);
+                    true
+                } else {
+                    false
+                };
+            if copied {
+                self.mem.dispose_handle(old);
+                regs.set_addr(0, new);
+                regs.set_data(0, 0);
+                globals::LowMem::set_mem_err(&mut self.mem, 0);
+            } else {
+                if new != 0 {
+                    self.mem.dispose_handle(new);
+                }
+                regs.set_addr(0, 0);
+                regs.set_data(0, u32::from(oserr::MEM_FULL_ERR as u16));
+                globals::LowMem::set_mem_err(&mut self.mem, oserr::MEM_FULL_ERR);
+            }
+            return Ok(());
+        }
+        if t.canonical() == 0xA9E3 {
+            // PtrToHand(srcPtr in A0, size in D0) -> Handle in A0, OSErr in D0.
+            let src = regs.addr(0);
+            let count = regs.data(0);
+            let handle = self.mem.new_handle(count.max(1), true);
+            if handle == 0 {
+                regs.set_addr(0, 0);
+                regs.set_data(0, u32::from(oserr::MEM_FULL_ERR as u16));
+                globals::LowMem::set_mem_err(&mut self.mem, oserr::MEM_FULL_ERR);
+            } else if let Some(dst) = self.mem.deref_handle(handle) {
+                let bytes = self.mem.read_bytes(src, count as usize);
+                self.mem.write_bytes(dst, &bytes);
+                regs.set_addr(0, handle);
+                regs.set_data(0, 0);
+                globals::LowMem::set_mem_err(&mut self.mem, 0);
+            } else {
+                regs.set_addr(0, 0);
+                regs.set_data(0, u32::from(oserr::MEM_FULL_ERR as u16));
+                globals::LowMem::set_mem_err(&mut self.mem, oserr::MEM_FULL_ERR);
+            }
+            return Ok(());
+        }
+        if t.canonical() == 0xA9E4 {
+            // HandAndHand(hand1 in A0, hand2 in A1) -> OSErr in D0.
+            // Append hand1's bytes to hand2; register-based like PtrAndHand.
+            let h1 = regs.addr(0);
+            let h2 = regs.addr(1);
+            let size1 = self.mem.handle_size(h1).unwrap_or(0);
+            let data1 = self.mem.deref_handle(h1).unwrap_or(0);
+            let old_size2 = self.mem.handle_size(h2).unwrap_or(0);
+            let total = old_size2.checked_add(size1);
+            let bytes = if size1 == 0 {
+                Vec::new()
+            } else if data1 != 0 {
+                self.mem.read_bytes(data1, size1 as usize)
+            } else {
+                Vec::new()
+            };
+            let ok = h1 != 0
+                && h2 != 0
+                && data1 != 0
+                && total.is_some()
+                && self.mem.resize_handle(h2, total.unwrap_or(0));
+            if ok {
+                if let Some(dst) = self.mem.deref_handle(h2) {
+                    self.mem.write_bytes(dst.wrapping_add(old_size2), &bytes);
+                    regs.set_data(0, 0);
+                    globals::LowMem::set_mem_err(&mut self.mem, 0);
+                } else {
+                    regs.set_data(0, u32::from(oserr::MEM_FULL_ERR as u16));
+                    globals::LowMem::set_mem_err(&mut self.mem, oserr::MEM_FULL_ERR);
+                }
+            } else {
+                regs.set_data(0, u32::from(oserr::MEM_FULL_ERR as u16));
+                globals::LowMem::set_mem_err(&mut self.mem, oserr::MEM_FULL_ERR);
+            }
+            return Ok(());
+        }
+        if t.canonical() == 0xA9E0 {
+            // Munger(Handle h, long offset, const void *ptr1, long len1,
+            //         const void *ptr2, long len2) -> new handle length.
+            // Arguments are pushed left to right, so the stack at the trap
+            // holds len2 first.  The common insertion form has ptr1=NULL,
+            // len1=0 and inserts ptr2/len2 at offset.
+            let sp = regs.sp();
+            let len2 = self.mem.read_u32(sp);
+            let ptr2 = self.mem.read_u32(sp.wrapping_add(4));
+            let len1 = self.mem.read_u32(sp.wrapping_add(8));
+            let _ptr1 = self.mem.read_u32(sp.wrapping_add(12));
+            let offset = self.mem.read_u32(sp.wrapping_add(16));
+            let h = self.mem.read_u32(sp.wrapping_add(20));
+            let old_size = self.mem.handle_size(h).unwrap_or(0);
+            let old_data = self.mem.deref_handle(h).unwrap_or(0);
+            let old = self.mem.read_bytes(old_data, old_size as usize);
+            let start = (offset as usize).min(old.len());
+            let remove_end = start.saturating_add(len1 as usize).min(old.len());
+            let insert = self
+                .mem
+                .read_bytes(ptr2, (len2 as usize).min(1 << 20));
+            let mut new_data = Vec::with_capacity(
+                old.len()
+                    .saturating_sub(remove_end.saturating_sub(start))
+                    .saturating_add(insert.len()),
+            );
+            new_data.extend_from_slice(&old[..start]);
+            new_data.extend_from_slice(&insert);
+            new_data.extend_from_slice(&old[remove_end..]);
+            let result = if self.mem.resize_handle(h, new_data.len() as u32) {
+                if let Some(dst) = self.mem.deref_handle(h) {
+                    self.mem.write_bytes(dst, &new_data);
+                }
+                new_data.len() as u32
+            } else {
+                0
+            };
+            let new_sp = sp.wrapping_add(24);
+            self.mem.write_u32(new_sp, result);
+            regs.set_sp(new_sp);
+            return Ok(());
+        }
         // Host callouts arrive as A-line words in the reserved range. None are
         // implemented yet: each failure names the slot's provenance, which is the
         // discovery mechanism — implement what real modules actually call.
@@ -1775,14 +2466,30 @@ impl Toolbox {
             // A screen saver owns the machine, so there is never a real event to
             // report: both answer FALSE. The record still has to be filled in,
             // and the After Dark presence cookie has to be honoured *before*
-            // anything is written over it — see `_GetOSEvent`, which shares
-            // `answer_no_event` so the two paths cannot drift apart.
+            // anything is written over it — `deliver_event` checks the cookie
+            // before reading the queue, so all four paths stay in step.
             0xA970 | 0xA971 => {
                 let mut s = Stack::new(regs);
                 let evt = s.pop_u32(&mut self.mem);
-                let _mask = s.pop_i16(&mut self.mem);
-                self.answer_no_event(evt);
-                s.finish_bool(&mut self.mem, false);
+                let mask = s.pop_u16(&mut self.mem);
+                let peek = t.canonical() == 0xA971;
+                let found = self.deliver_event(evt, mask, peek);
+                s.finish_bool(&mut self.mem, found);
+            }
+            // FUNCTION WaitNextEvent(eventMask: INTEGER; VAR event: EventRecord;
+            //                        sleep: LONGINT; mouseRgn: RgnHandle): BOOLEAN;
+            0xA860 => {
+                let mut s = Stack::new(regs);
+                let _mouse_rgn = s.pop_u32(&mut self.mem);
+                let sleep = s.pop_u32(&mut self.mem);
+                let evt = s.pop_u32(&mut self.mem);
+                let mask = s.pop_u16(&mut self.mem);
+                let found = self.deliver_event(evt, mask, false);
+                if !found && sleep > 0 {
+                    self.ticks = self.ticks.wrapping_add(sleep);
+                    globals::LowMem::set_ticks(&mut self.mem, self.ticks);
+                }
+                s.finish_bool(&mut self.mem, found);
             }
             // PROCEDURE GetMouse(VAR mouseLoc: Point);
             0xA972 => {
@@ -1799,7 +2506,7 @@ impl Toolbox {
             // first click dismissed the saver rather than reaching the module.
             0xA973 | 0xA974 | 0xA977 => {
                 let s = Stack::new(regs);
-                s.finish_bool(&mut self.mem, false);
+                s.finish_bool(&mut self.mem, self.button_down);
             }
             // FUNCTION TickCount: LONGINT;
             //
@@ -1832,12 +2539,295 @@ impl Toolbox {
                 let _duration = s.pop_i16(&mut self.mem);
                 s.finish();
             }
+            // ---- Scrap Manager ----
+            // PROCEDURE InfoScrap: PScrapStuff;
+            0xA9F9 => {
+                let s = Stack::new(regs);
+                let total = self.scrap.iter().fold(0u32, |sum, (_, data)| {
+                    sum.saturating_add(u32::try_from(data.len()).unwrap_or(u32::MAX))
+                });
+                self.mem.write_u32(self.scrap_info, total);
+                self.mem.write_u32(self.scrap_info.wrapping_add(4), 0);
+                self.mem
+                    .write_u16(self.scrap_info.wrapping_add(8), self.scrap_count as u16);
+                self.mem.write_u16(self.scrap_info.wrapping_add(10), 1);
+                self.mem.write_u32(self.scrap_info.wrapping_add(12), 0);
+                s.finish_u32(&mut self.mem, self.scrap_info);
+            }
+            // FUNCTION UniqueID(theType: ResType): INTEGER; — an ID greater
+            // than 0 not currently used by that type in any open resource file.
+            0xA9C1 => {
+                let mut s = Stack::new(regs);
+                let ty = s.pop_u32(&mut self.mem).to_be_bytes();
+                let mut candidate = self.unique_id.clamp(501, 0x7FFF);
+                let used = |candidate: u32, tb: &Toolbox| {
+                    let id = candidate as i16;
+                    tb.resources
+                        .entries()
+                        .iter()
+                        .any(|e| e.res_type == ty && e.id == id)
+                        || tb.resource_files.values().any(|store| {
+                            store
+                                .entries()
+                                .iter()
+                                .any(|e| e.res_type == ty && e.id == id)
+                        })
+                };
+                let mut chosen = 0u16;
+                for _ in 0..0x7FFF {
+                    if !used(candidate, self) {
+                        chosen = candidate as u16;
+                        self.unique_id = if candidate >= 0x7FFF {
+                            501
+                        } else {
+                            candidate + 1
+                        };
+                        break;
+                    }
+                    candidate = if candidate >= 0x7FFF { 501 } else { candidate + 1 };
+                }
+                s.finish_u16(&mut self.mem, chosen);
+            }
+            // FUNCTION UnloadScrap / LoadScrap: LONGINT;
+            0xA9FA | 0xA9FB => {
+                let s = Stack::new(regs);
+                s.finish_u32(&mut self.mem, 0);
+            }
+            // FUNCTION ZeroScrap: LONGINT;
+            0xA9FC => {
+                let s = Stack::new(regs);
+                self.scrap.clear();
+                self.scrap_count = self.scrap_count.wrapping_add(1);
+                s.finish_u32(&mut self.mem, 0);
+            }
+            // FUNCTION GetScrap(hDest: Handle; theType: ResType;
+            //                   VAR offset: LongInt): LONGINT;
+            0xA9FD => {
+                let mut s = Stack::new(regs);
+                let offset_var = s.pop_u32(&mut self.mem);
+                let ty = s.pop_u32(&mut self.mem).to_be_bytes();
+                let hdest = s.pop_u32(&mut self.mem);
+                let mut offset = 0u32;
+                let mut found = None;
+                for (t, data) in &self.scrap {
+                    if *t == ty {
+                        found = Some((offset, data.clone()));
+                        break;
+                    }
+                    offset = offset
+                        .saturating_add(u32::try_from(data.len()).unwrap_or(u32::MAX));
+                }
+                let result = if let Some((at, data)) = found {
+                    if offset_var != 0 {
+                        self.mem.write_u32(offset_var, at);
+                    }
+                    let len = data.len();
+                    if hdest != 0 && len > 0 {
+                        if self.mem.resize_handle(hdest, len as u32) {
+                            if let Some(dst) = self.mem.deref_handle(hdest) {
+                                self.mem.write_bytes(dst, &data);
+                            }
+                            u32::try_from(len).unwrap_or(u32::MAX)
+                        } else {
+                            (-108i32) as u32
+                        }
+                    } else {
+                        u32::try_from(len).unwrap_or(u32::MAX)
+                    }
+                } else {
+                    if offset_var != 0 {
+                        self.mem.write_u32(offset_var, u32::MAX);
+                    }
+                    0
+                };
+                s.finish_u32(&mut self.mem, result);
+            }
+            // FUNCTION PutScrap(length: LONGINT; theType: ResType;
+            //                   source: Ptr): LONGINT;
+            0xA9FE => {
+                let mut s = Stack::new(regs);
+                let source = s.pop_u32(&mut self.mem);
+                let ty = s.pop_u32(&mut self.mem).to_be_bytes();
+                let length = s.pop_u32(&mut self.mem).min(16 * 1024 * 1024);
+                let data = self.mem.read_bytes(source, length as usize);
+                if let Some((_, existing)) = self.scrap.iter_mut().find(|(t, _)| *t == ty) {
+                    *existing = data;
+                } else {
+                    self.scrap.push((ty, data));
+                }
+                self.scrap_count = self.scrap_count.wrapping_add(1);
+                s.finish_u32(&mut self.mem, length);
+            }
+            // PROCEDURE LoadSeg(segID: INTEGER);
+            // Jump table stubs call this with the segment number pushed and
+            // a word after the trap giving the function offset in the loaded
+            // segment. Transfer straight to that entry point.
+            0xA9F0 => {
+                // Think C's jump table entry is:
+                //   .word offsetInSegment; MOVE.W #segID,-(SP); _LoadSeg
+                // so the offset is six bytes before the trap word.
+                let offset = self.mem.read_u16(regs.trap_pc().wrapping_sub(6));
+                let mut s = Stack::new(regs);
+                let seg_id = s.pop_i16(&mut self.mem);
+                s.finish();
+                let sp_after = regs.sp();
+                let ret_after = self.mem.read_u32(sp_after);
+                let h = self.load_code_resource(seg_id);
+                if let Some(data) = self.mem.deref_handle(h) {
+                    let target = data.wrapping_add(4).wrapping_add(u32::from(offset));
+                    if self.diag.qd_log {
+                        let tp = regs.trap_pc();
+                        let around = self
+                            .mem
+                            .read_bytes(tp.wrapping_sub(8), 24);
+                        eprintln!(
+                            "[seg] LoadSeg trap_pc={:#x} a5={:#x} sp_after={sp_after:#x} ret={ret_after:#x} seg={seg_id} offset={offset:#x} base={data:#x} -> {target:#x} around={around:02x?}",
+                            tp,
+                            regs.addr(5)
+                        );
+                    }
+                    regs.set_resume_pc(target);
+                }
+            }
+            // PROCEDURE UnLoadSeg(segPtr: Ptr);
+            // CODE segments live in the resource store for the whole helper
+            // run, so unloading one only needs to pop its pointer.
+            0xA9F1 => {
+                let mut s = Stack::new(regs);
+                let _seg = s.pop_u32(&mut self.mem);
+                s.finish();
+            }
+            // PROCEDURE PackBits(VAR srcPtr, dstPtr: Ptr; srcBytes: INTEGER);
+            // FUNCTION UnpackBits(VAR srcPtr, dstPtr: Ptr; dstBytes: INTEGER): LONGINT;
+            0xA8CF | 0xA8D0 => {
+                let mut s = Stack::new(regs);
+                let count = s.pop_u16(&mut self.mem);
+                let dst_var = s.pop_u32(&mut self.mem);
+                let src_var = s.pop_u32(&mut self.mem);
+                let mut src = self.mem.read_u32(src_var);
+                let mut dst = self.mem.read_u32(dst_var);
+                if t.canonical() == 0xA8D0 {
+                    // UnpackBits: expand PackBits runs until `count` bytes have
+                    // been written.
+                    let mut remaining = usize::from(count);
+                    while remaining > 0 {
+                        let c = self.mem.read_u8(src);
+                        src = src.wrapping_add(1);
+                        if c <= 127 {
+                            let n = usize::from(c) + 1;
+                            for _ in 0..n.min(remaining) {
+                                let b = self.mem.read_u8(src);
+                                src = src.wrapping_add(1);
+                                self.mem.write_u8(dst, b);
+                                dst = dst.wrapping_add(1);
+                                remaining -= 1;
+                            }
+                        } else if c == 128 {
+                            // no-op
+                        } else {
+                            let run = 257usize - usize::from(c);
+                            let b = self.mem.read_u8(src);
+                            src = src.wrapping_add(1);
+                            for _ in 0..run.min(remaining) {
+                                self.mem.write_u8(dst, b);
+                                dst = dst.wrapping_add(1);
+                                remaining -= 1;
+                            }
+                        }
+                    }
+                    self.mem.write_u32(src_var, src);
+                    self.mem.write_u32(dst_var, dst);
+                    s.finish();
+                } else {
+                    // PackBits: a simple greedy literal/run encoder.
+                    let input = self.mem.read_bytes(src, usize::from(count));
+                    let mut out = Vec::new();
+                    let mut i = 0usize;
+                    while i < input.len() {
+                        let mut run = 1usize;
+                        while i + run < input.len()
+                            && run < 128
+                            && input[i + run] == input[i]
+                        {
+                            run += 1;
+                        }
+                        if run >= 3 {
+                            out.push((257 - run) as u8);
+                            out.push(input[i]);
+                            i += run;
+                        } else {
+                            let start = i;
+                            let mut lit = 0usize;
+                            while i < input.len() && lit < 128 {
+                                let mut same = 1usize;
+                                while i + same < input.len()
+                                    && same < 3
+                                    && input[i + same] == input[i]
+                                {
+                                    same += 1;
+                                }
+                                if same >= 3 && i != start {
+                                    break;
+                                }
+                                i += 1;
+                                lit += 1;
+                            }
+                            out.push((lit - 1) as u8);
+                            out.extend_from_slice(&input[start..start + lit]);
+                        }
+                    }
+                    self.mem.write_bytes(dst, &out);
+                    self.mem.write_u32(src_var, src.wrapping_add(u32::from(count)));
+                    self.mem.write_u32(dst_var, dst.wrapping_add(out.len() as u32));
+                    s.finish();
+                }
+            }
+            // PROCEDURE ScriptUtil: dispatch through a routine selector.
+            // Callers push the selector long last, so it is on top of the stack.
+            0xA8B5 => {
+                let mut s = Stack::new(regs);
+                let selector = s.pop_u32(&mut self.mem);
+                let sel = selector & 0xFFFF;
+                match sel {
+                    0x0010 => {
+                        // CharacterByteType(textPtr, textOffset): Roman text is
+                        // single-byte, so every byte is smSingleByte (0).
+                        let _offset = s.pop_i16(&mut self.mem);
+                        let _text = s.pop_u32(&mut self.mem);
+                        s.finish_u16(&mut self.mem, 0);
+                    }
+                    0x0008 => {
+                        // GetScriptManagerVariable / GetEnvirons(variable).
+                        let var = s.pop_i16(&mut self.mem) as u16;
+                        let value: u32 = match var {
+                            0 => 0x0000_0102, // smVersion (1.2)
+                            4 => 1,           // smEnabled: Roman only
+                            18 | 20 | 22 => 0, // smSysScript/smLastScript/smKeyScript = smRoman
+                            24 => 1,          // smSysRef: System volume refnum
+                            30 => 0,          // smGenFlags
+                            34 => 0x0199,     // smCharPortion: 10 percent (4.12 fixed)
+                            40 => 0,          // smRegionCode
+                            _ => 0,
+                        };
+                        s.finish_u32(&mut self.mem, value);
+                    }
+                    _ => {
+                        return Err(TrapError {
+                            trap: t.word,
+                            detail: format!(
+                                "ScriptUtil selector {selector:#010x} is not implemented"
+                            ),
+                        });
+                    }
+                }
+            }
             // PROCEDURE InitGraf(globalPtr: Ptr);
             0xA86E => {
+                let a5 = regs.addr(5);
                 let mut s = Stack::new(regs);
                 let ptr = s.pop_u32(&mut self.mem);
                 s.finish();
-                self.init_graf(ptr);
+                self.init_graf(a5, ptr);
             }
             // PROCEDURE OpenPort / InitPort(port: GrafPtr);
             //
@@ -1869,6 +2859,72 @@ impl Toolbox {
                     let screen = self.screen.port;
                     self.set_port(screen);
                 }
+            }
+            // FUNCTION ProtectEntry / ReserveEntry(entry: INTEGER; flag: BOOLEAN): OSErr;
+            0xAA3D | 0xAA3E => {
+                let mut s = Stack::new(regs);
+                let _flag = s.pop_u16(&mut self.mem);
+                let _entry = s.pop_i16(&mut self.mem);
+                s.finish();
+                regs.set_data(0, 0);
+            }
+            // FUNCTION NewPixMap: PixMapHandle;
+            0xAA03 => {
+                let pm = self.mem.new_handle(port::pixmap::SIZE, true);
+                let s = Stack::new(regs);
+                s.finish_u32(&mut self.mem, pm);
+            }
+            // PROCEDURE DisposePixMap(pm: PixMapHandle);
+            0xAA04 => {
+                let mut s = Stack::new(regs);
+                let pm = s.pop_u32(&mut self.mem);
+                if pm != 0 {
+                    self.mem.dispose_handle(pm);
+                }
+                s.finish();
+            }
+            // FUNCTION NewGDevice(refNum: INTEGER; mode: LONGINT): GDHandle;
+            0xAA2F => {
+                let mut s = Stack::new(regs);
+                let mode = s.pop_u32(&mut self.mem);
+                let ref_num = s.pop_i16(&mut self.mem);
+                let gd = self.mem.new_handle(port::gdevice::SIZE, true);
+                if gd != 0 {
+                    if let Some(gdp) = self.mem.deref_handle(gd) {
+                        self.mem.write_u16(
+                            gdp.wrapping_add(port::gdevice::GD_REF_NUM),
+                            ref_num as u16,
+                        );
+                        self.mem.write_u32(
+                            gdp.wrapping_add(port::gdevice::GD_MODE),
+                            mode,
+                        );
+                        // NewGDevice allocates the device's PixMap handle too.  A
+                        // mode of -1 (no driver) leaves its fields for the caller to
+                        // fill in, which is exactly what MacroMind Player does.
+                        let pm = self.mem.new_handle(port::pixmap::SIZE, true);
+                        self.mem.write_u32(
+                            gdp.wrapping_add(port::gdevice::GD_PMAP),
+                            pm,
+                        );
+                    }
+                }
+                s.finish_u32(&mut self.mem, gd);
+            }
+            // PROCEDURE DisposeGDevice(gd: GDHandle);
+            0xAA30 => {
+                let mut s = Stack::new(regs);
+                let gd = s.pop_u32(&mut self.mem);
+                if gd != 0 {
+                    if let Some(gdp) = self.mem.deref_handle(gd) {
+                        let pm = self.mem.read_u32(gdp.wrapping_add(port::gdevice::GD_PMAP));
+                        if pm != 0 {
+                            self.mem.dispose_handle(pm);
+                        }
+                    }
+                    self.mem.dispose_handle(gd);
+                }
+                s.finish();
             }
             // FUNCTION GetMainDevice / GetGDevice: GDHandle;
             0xAA2A | 0xAA32 => {
@@ -2060,10 +3116,13 @@ impl Toolbox {
                 let id_out = s.pop_u32(&mut self.mem);
                 let h = s.pop_u32(&mut self.mem);
                 if let Some((e, ty, id)) = self.resources.info_for(h) {
-                    let name = e.name.clone();
+                    let bytes = e
+                        .name_bytes
+                        .clone()
+                        .or_else(|| e.name.as_deref().map(ad_resource::macroman::encode))
+                        .unwrap_or_default();
                     self.mem.write_u16(id_out, id as u16);
                     self.mem.write_u32(type_out, u32::from_be_bytes(ty));
-                    let bytes = name.unwrap_or_default().into_bytes();
                     let n = bytes.len().min(255);
                     self.mem.write_u8(name_out, n as u8);
                     for (i, b) in bytes.iter().take(n).enumerate() {
@@ -2074,6 +3133,33 @@ impl Toolbox {
                     globals::LowMem::set_res_err(&mut self.mem, oserr::RES_NOT_FOUND);
                 }
                 s.finish();
+            }
+            // PROCEDURE SetResInfo(theResource: Handle; theID: INTEGER;
+            //                      name: Str255);
+            0xA9A9 => {
+                let mut s = Stack::new(regs);
+                let name_ptr = s.pop_u32(&mut self.mem);
+                let new_id = s.pop_i16(&mut self.mem);
+                let h = s.pop_u32(&mut self.mem);
+                let name = (name_ptr != 0).then(|| {
+                    let len = usize::from(self.mem.read_u8(name_ptr));
+                    self.mem.read_bytes(name_ptr.wrapping_add(1), len)
+                });
+                let ok = self.resources.set_info(h, new_id, name);
+                globals::LowMem::set_res_err(
+                    &mut self.mem,
+                    if ok { 0 } else { oserr::RES_NOT_FOUND },
+                );
+                s.finish();
+            }
+            // PROCEDURE CreateResFile(fileName: Str255);
+            // The helper's mounted volume is read-only by design, so a request
+            // to create a new resource fork fails honestly with wrPermErr.
+            0xA9B1 => {
+                let mut s = Stack::new(regs);
+                let _name = s.pop_u32(&mut self.mem);
+                s.finish();
+                globals::LowMem::set_res_err(&mut self.mem, -61);
             }
             // PROCEDURE SetEntries(start, count: INTEGER; aTable: cSpecArrayPtr);
             // `count` is the entry count MINUS ONE, per Color QuickDraw. This is
@@ -2216,17 +3302,53 @@ impl Toolbox {
                 s.finish_u16(&mut self.mem, e);
             }
             0xA994 | 0xA9A4 => {
-                // FUNCTION CurResFile / HomeResFile: INTEGER;  one open file.
+                // FUNCTION CurResFile / HomeResFile: INTEGER;
                 let mut s = Stack::new(regs);
                 if t.canonical() == 0xA9A4 {
                     let _h = s.pop_u32(&mut self.mem);
                 }
-                s.finish_u16(&mut self.mem, 1);
+                let active = self.active_res_file;
+                s.finish_u16(&mut self.mem, active as u16);
             }
             0xA998 => {
                 // PROCEDURE UseResFile(refNum: INTEGER);
                 let mut s = Stack::new(regs);
-                let _r = s.pop_i16(&mut self.mem);
+                let refnum = s.pop_i16(&mut self.mem);
+                s.finish();
+                let ok = self.use_resource_file(refnum);
+                globals::LowMem::set_res_err(
+                    &mut self.mem,
+                    if ok { 0 } else { oserr::RES_NOT_FOUND },
+                );
+            }
+            0xA99A => {
+                // PROCEDURE CloseResFile(refNum: INTEGER);
+                let mut s = Stack::new(regs);
+                let refnum = s.pop_i16(&mut self.mem);
+                s.finish();
+                self.close_resource_file(refnum);
+                globals::LowMem::set_res_err(&mut self.mem, 0);
+            }
+            0xA81C => {
+                // FUNCTION Count1Types: INTEGER;
+                let count = self.resources.count_types();
+                let s = Stack::new(regs);
+                s.finish_u16(&mut self.mem, count);
+            }
+            0xA80F => {
+                // PROCEDURE Get1IxType(VAR theType: ResType; index: INTEGER);
+                let mut s = Stack::new(regs);
+                let index = s.pop_i16(&mut self.mem);
+                let out = s.pop_u32(&mut self.mem);
+                match self.resources.type_at(index) {
+                    Some(ty) => {
+                        self.mem.write_u32(out, u32::from_be_bytes(ty));
+                        globals::LowMem::set_res_err(&mut self.mem, 0);
+                    }
+                    None => {
+                        globals::LowMem::set_res_err(&mut self.mem, oserr::RES_NOT_FOUND);
+                    }
+                }
                 s.finish();
             }
             0xA99B => {
@@ -2267,6 +3389,840 @@ impl Toolbox {
                 self.mem.write_u32(out, cur);
                 s.finish();
             }
+            // ---- Window Manager ----
+            // XCMD windows are GWorld-backed ports in this host; visibility and
+            // ordering only matter to the caller's drawing and event checks.
+            0xA915 | 0xA916 => {
+                // ShowWindow / HideWindow(w: WindowPtr)
+                let mut s = Stack::new(regs);
+                let w = s.pop_u32(&mut self.mem);
+                s.finish();
+                if w != 0 {
+                    let show = t.canonical() == 0xA915;
+                    self.mem.write_u16(w.wrapping_add(0x74), u16::from(show));
+                    self.mem.write_u16(w.wrapping_add(0x78), u16::from(!show));
+                    self.mem.write_u8(w.wrapping_add(0x6e), u8::from(show));
+                    if show {
+                        self.dialog_ensure_drawn(w);
+                    }
+                }
+            }
+            // PROCEDURE MoveWindow(w: WindowPtr; h, v: INTEGER; front: BOOLEAN);
+            0xA91B => {
+                let mut s = Stack::new(regs);
+                let _front = s.pop_u16(&mut self.mem);
+                let new_v = s.pop_i16(&mut self.mem);
+                let new_h = s.pop_i16(&mut self.mem);
+                let w = s.pop_u32(&mut self.mem);
+                s.finish();
+                self.move_dialog(w, new_h, new_v);
+            }
+            // PROCEDURE SizeWindow(w: WindowPtr; w, h: INTEGER; fUpdate: BOOLEAN);
+            0xA91D => {
+                let mut s = Stack::new(regs);
+                let _f_update = s.pop_u16(&mut self.mem);
+                let h = s.pop_i16(&mut self.mem);
+                let width = s.pop_i16(&mut self.mem);
+                let w = s.pop_u32(&mut self.mem);
+                s.finish();
+                if w != 0 {
+                    let mut rect = quickdraw::Rect::read(
+                        &mut self.mem,
+                        w.wrapping_add(port::port::PORT_RECT),
+                    );
+                    rect.right = rect.left.saturating_add(width);
+                    rect.bottom = rect.top.saturating_add(h);
+                    rect.write(&mut self.mem, w.wrapping_add(port::port::PORT_RECT));
+                    let pm = self.mem.read_u32(w.wrapping_add(port::port::PORT_BITS));
+                    if pm != 0 {
+                        // Update the pixmap bounds and backing store too when
+                        // this is a colour port so drawing/clipping agrees with
+                        // the new rect and larger windows cannot overrun the
+                        // original allocation.
+                        if let Some(data) = self.mem.deref_handle(pm) {
+                            let new_w = u32::try_from(width.max(1)).unwrap_or(1);
+                            let new_h = u32::try_from(h.max(1)).unwrap_or(1);
+                            let bytes = new_w.saturating_mul(new_h);
+                            if let Some(old_base) = (self.mem.read_u32(data) != 0)
+                                .then(|| self.mem.read_u32(data))
+                            {
+                                if let Some(new_base) = Some(self.mem.new_ptr(bytes.max(1), true))
+                                    .filter(|p| *p != 0)
+                                {
+                                    self.mem.dispose_ptr(old_base);
+                                    self.mem.write_u32(data, new_base);
+                                }
+                            }
+                            rect.write(
+                                &mut self.mem,
+                                data.wrapping_add(port::pixmap::BOUNDS),
+                            );
+                            self.mem.write_u16(
+                                data.wrapping_add(port::pixmap::ROW_BYTES),
+                                (new_w as u16) | 0x8000,
+                            );
+                        }
+                    }
+                }
+            }
+            // HiliteWindow(w: WindowPtr; fHilite: BOOLEAN)
+            0xA91C => {
+                let mut s = Stack::new(regs);
+                let _hilite = s.pop_u16(&mut self.mem);
+                let _w = s.pop_u32(&mut self.mem);
+                s.finish();
+            }
+            0xA91E => {
+                // FUNCTION TrackGoAway(w: WindowPtr; pt: Point): BOOLEAN;
+                let mut s = Stack::new(regs);
+                let pt = s.pop_u32(&mut self.mem);
+                let w = s.pop_u32(&mut self.mem);
+                let h = (pt & 0xFFFF) as u16 as i16;
+                let v = (pt >> 16) as u16 as i16;
+                let inside = self
+                    .xwindows
+                    .iter()
+                    .find(|(port, _)| *port == w)
+                    .is_some_and(|(_, bounds)| xwindow_close_box_rect(*bounds).contains(h, v));
+                s.finish_bool(&mut self.mem, inside);
+            }
+            // Window ordering and selection are bookkeeping for the dialog
+            // and movie XCMDs; there is no interactive backing store.
+            0xA91F | 0xA920 | 0xA922 | 0xA923 => {
+                // SelectWindow / BringToFront / BeginUpdate / EndUpdate
+                let mut s = Stack::new(regs);
+                let _w = s.pop_u32(&mut self.mem);
+                s.finish();
+            }
+            0xA921 => {
+                // SendBehind(w: WindowPtr; behindWindow: WindowPtr)
+                let mut s = Stack::new(regs);
+                let _behind = s.pop_u32(&mut self.mem);
+                let _w = s.pop_u32(&mut self.mem);
+                s.finish();
+            }
+            0xA924 => {
+                // FrontWindow(): WindowPtr.  Dialogs are composited in
+                // creation order; report the most recent visible dialog if
+                // one exists, else the current port.
+                let s = Stack::new(regs);
+                let w = self
+                    .dialogs
+                    .iter()
+                    .rev()
+                    .find(|d| self.mem.read_u16(d.ptr.wrapping_add(0x74)) != 0)
+                    .map(|d| d.ptr)
+                    .or_else(|| {
+                        self.xwindows
+                            .iter()
+                            .rev()
+                            .find(|(port, _)| {
+                                self.mem.read_u16(port.wrapping_add(0x74)) != 0
+                                    && self.mem.read_u16(port.wrapping_add(0x78)) == 0
+                            })
+                            .map(|(port, _)| *port)
+                    })
+                    .unwrap_or(self.cur_port);
+                s.finish_u32(&mut self.mem, w);
+            }
+            0xA927 | 0xA928 | 0xA929 | 0xA92A => {
+                // InvalRgn / InvalRect / ValidRgn / ValidRect
+                let mut s = Stack::new(regs);
+                let _region = s.pop_u32(&mut self.mem);
+                s.finish();
+            }
+            0xA925 | 0xA926 | 0xA92B => {
+                // DragWindow / DragTheRgn / GrowWindow are interactive; the
+                // helper's scripted input has no drag loop, so consume args
+                // and give Drag/Grow their caller-visible no-result shape.
+                let mut s = Stack::new(regs);
+                match t.canonical() {
+                    0xA925 => {
+                        s.skip(12);
+                        s.finish();
+                    }
+                    0xA926 => {
+                        s.skip(24);
+                        s.finish_u32(&mut self.mem, 0);
+                    }
+                    _ => {
+                        s.skip(12);
+                        s.finish_u32(&mut self.mem, 0);
+                    }
+                }
+            }
+            0xA96C => {
+                // FUNCTION FindControl(where: Point; w: WindowPtr;
+                // VAR theControl: ControlHandle): INTEGER;
+                // HyperCard passes EventRecord.where in global coordinates;
+                // control bounds are window-local.  Return the classic part
+                // codes for scrollbar arrows/page/thumb, else 0.
+                let mut s = Stack::new(regs);
+                let out = s.pop_u32(&mut self.mem);
+                let window = s.pop_u32(&mut self.mem);
+                let where_bits = s.pop_u32(&mut self.mem);
+                let h = (where_bits & 0xFFFF) as u16 as i16;
+                let v = (where_bits >> 16) as u16 as i16;
+                // TextWindow converts EventRecord.where with GlobalToLocal
+                // before calling FindControl, so `where` is window-local.
+                let lh = h;
+                let lv = v;
+                let mut found = 0u32;
+                let mut part = 0u16;
+                for &handle in self.controls.iter().rev() {
+                    let Some(p) = self.mem.deref_handle(handle) else {
+                        continue;
+                    };
+                    if self.mem.read_u32(p.wrapping_add(4)) != window {
+                        continue;
+                    }
+                    let bounds = Rect::read(&mut self.mem, p.wrapping_add(dialog::CTRL_RECT));
+                    if lh < bounds.left || lh >= bounds.right || lv < bounds.top || lv >= bounds.bottom {
+                        continue;
+                    }
+                    found = handle;
+                    let height = i32::from(bounds.bottom.saturating_sub(bounds.top));
+                    let arrow = 16.min(height / 2);
+                    let track = i32::from(bounds.top).saturating_add(arrow);
+                    let track_h = (i32::from(bounds.bottom).saturating_sub(arrow) - track).max(1);
+                    let thumb_h = (track_h / 4).clamp(8, 24).min(track_h);
+                    let value = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_VALUE)) as i16);
+                    let min = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_MIN)) as i16);
+                    let max = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_MAX)) as i16);
+                    let frac = if max > min {
+                        (value.saturating_sub(min) as f64 / f64::from(max - min)).clamp(0.0, 1.0)
+                    } else {
+                        0.0
+                    };
+                    let thumb_top = track + ((track_h - thumb_h) as f64 * frac) as i32;
+                    let lv_i = i32::from(lv);
+                    part = if lv_i < track {
+                        20 // inUpButtonPart
+                    } else if lv_i >= i32::from(bounds.bottom) - arrow {
+                        21 // inDownButtonPart
+                    } else if lv_i >= thumb_top && lv_i < thumb_top + thumb_h {
+                        129 // inThumbPart
+                    } else if lv_i < thumb_top {
+                        22 // inPageUpPart
+                    } else {
+                        23 // inPageDownPart
+                    };
+                    break;
+                }
+                if out != 0 {
+                    self.mem.write_u32(out, found);
+                }
+                s.finish_u16(&mut self.mem, part);
+            }
+            0xA968 => {
+                // FUNCTION TrackControl(c: ControlHandle; startPt: Point;
+                // actionProc: ProcPtr): INTEGER;
+                // Classic TrackControl leaves the control value alone and
+                // runs the Pascal actionProc synchronously inside the trap
+                // (the owning XCMD redirects there before returning); the
+                // actionProc updates the value and redraws.
+                let mut s = Stack::new(regs);
+                let action_proc = s.pop_u32(&mut self.mem);
+                let start_bits = s.pop_u32(&mut self.mem);
+                let control = s.pop_u32(&mut self.mem);
+                let start_h = (start_bits & 0xFFFF) as u16 as i16;
+                let start_v = (start_bits >> 16) as u16 as i16;
+                let mut part = 0u16;
+                if let Some(p) = self.mem.deref_handle(control) {
+                    let bounds = Rect::read(&mut self.mem, p.wrapping_add(dialog::CTRL_RECT));
+                    // TextWindow passes the point after GlobalToLocal, i.e.
+                    // in owner-window coordinates like FindControl.
+                    let lh = start_h;
+                    let lv = start_v;
+                    if lh >= bounds.left
+                        && lh < bounds.right
+                        && lv >= bounds.top
+                        && lv < bounds.bottom
+                    {
+                        let value = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_VALUE)) as i16);
+                        let min = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_MIN)) as i16);
+                        let max = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_MAX)) as i16);
+                        let height = i32::from(bounds.bottom.saturating_sub(bounds.top));
+                        let arrow = 16.min(height / 2);
+                        let track_top = i32::from(bounds.top).saturating_add(arrow);
+                        let track_bottom = i32::from(bounds.bottom).saturating_sub(arrow);
+                        let track_h = (track_bottom - track_top).max(1);
+                        let thumb_h = (track_h / 4).clamp(8, 24).min(track_h);
+                        let frac = if max > min {
+                            (value.saturating_sub(min) as f64 / f64::from(max - min)).clamp(0.0, 1.0)
+                        } else {
+                            0.0
+                        };
+                        let thumb_top = track_top + ((track_h - thumb_h) as f64 * frac) as i32;
+                        let lv_i = i32::from(lv);
+                        part = if lv_i < track_top {
+                            20
+                        } else if lv_i >= track_bottom {
+                            21
+                        } else if lv_i >= thumb_top && lv_i < thumb_top + thumb_h {
+                            129
+                        } else if lv_i < thumb_top {
+                            22
+                        } else {
+                            23
+                        };
+                        // Classic TrackControl leaves the control value alone:
+                        // the actionProc (for arrows/page clicks) updates the
+                        // value and redraws.  Thumb tracking (part 129) is
+                        // reported back to the caller with a NULL actionProc.
+                        if action_proc != 0 && matches!(part, 20..=23) {
+                            self.pending_control_actions.push((action_proc, control, part as i16));
+                        }
+                    }
+                }
+                s.finish_u16(&mut self.mem, part);
+            }
+            0xA908 => {
+                // TextWindow's VisibleOn/VisibleOff message handler calls
+                // this with (arg, showFlag).  Log its shape until the exact
+                // Toolbox routine is identified; then show/hide accordingly.
+                let mut s = Stack::new(regs);
+                let flag = s.pop_u16(&mut self.mem);
+                let ptr = s.pop_u32(&mut self.mem);
+                if self.xwindows.iter().any(|(p, _)| *p == ptr) {
+                    // The Pascal Boolean occupies the high byte of its word.
+                    let show = (flag & 0xFF00) != 0;
+                    self.mem.write_u16(ptr.wrapping_add(0x74), u16::from(show));
+                    self.mem.write_u16(ptr.wrapping_add(0x78), u16::from(!show));
+                    self.mem.write_u8(ptr.wrapping_add(0x6e), u8::from(show));
+                }
+                s.finish();
+            }
+            0xA92C => {
+                // FUNCTION FindWindow(where: Point; VAR window: WindowPtr):
+                // INTEGER; where arrives as one Point long (v high, h low)
+                // followed by the out-pointer.
+                let mut s = Stack::new(regs);
+                let out = s.pop_u32(&mut self.mem);
+                let where_bits = s.pop_u32(&mut self.mem);
+                let h = (where_bits & 0xFFFF) as u16 as i16;
+                let v = (where_bits >> 16) as u16 as i16;
+                let mut found = 0u32;
+                let mut result = 0u16; // inDesk
+                for (port, bounds) in self.xwindows.iter().rev() {
+                    let visible = self.mem.read_u16(port.wrapping_add(0x74)) != 0
+                        && self.mem.read_u16(port.wrapping_add(0x78)) == 0;
+                    if !visible {
+                        continue;
+                    }
+                    if bounds.contains(h, v) {
+                        found = *port;
+                        result = 3; // inContent
+                        break;
+                    }
+                    let titlebar = xwindow_titlebar_rect(*bounds);
+                    if titlebar.contains(h, v) {
+                        found = *port;
+                        let close = xwindow_close_box_rect(*bounds);
+                        result = if close.contains(h, v) { 6 } else { 4 };
+                        break;
+                    }
+                }
+                if out != 0 {
+                    self.mem.write_u32(out, found);
+                }
+                s.finish_u16(&mut self.mem, result);
+            }
+            0xA914 | 0xA92D => {
+                // DisposeWindow / CloseWindow(w: WindowPtr)
+                let mut s = Stack::new(regs);
+                let w = s.pop_u32(&mut self.mem);
+                s.finish();
+                if w != 0 {
+                    self.mem.write_u16(w.wrapping_add(0x74), 0);
+                    self.mem.write_u16(w.wrapping_add(0x78), 1);
+                    self.unregister_xwindow(w);
+                }
+            }
+            0xA919 => {
+                // GetWTitle(w: WindowPtr; VAR title: Str255)
+                let mut s = Stack::new(regs);
+                let _out = s.pop_u32(&mut self.mem);
+                let _w = s.pop_u32(&mut self.mem);
+                s.finish();
+            }
+            0xA91A => {
+                // SetWTitle(w: WindowPtr; title: Str255)
+                let mut s = Stack::new(regs);
+                let _title = s.pop_u32(&mut self.mem);
+                let _w = s.pop_u32(&mut self.mem);
+                s.finish();
+            }
+            // ---- Dialog Manager ----
+            // FUNCTION GetNewDialog(dialogID: INTEGER; dStorage: Ptr;
+            //                       behind: WindowPtr): DialogPtr;
+            0xA97C => {
+                let mut s = Stack::new(regs);
+                let _behind = s.pop_u32(&mut self.mem);
+                let _d_storage = s.pop_u32(&mut self.mem);
+                let dialog_id = s.pop_i16(&mut self.mem);
+                let dlog = self.resources.get(&mut self.mem, b"DLOG", dialog_id);
+                let mut bounds = Rect::new(100, 80, 262, 312);
+                let mut title = Vec::new();
+                let mut visible = false;
+                let mut ref_con = 0u32;
+                let mut items_id: i16 = 0;
+                if dlog != 0 {
+                    if let (Some(base), Some(size)) = (
+                        self.mem.deref_handle(dlog),
+                        self.mem.handle_size(dlog),
+                    ) {
+                        let d = self.mem.read_bytes(base, size as usize);
+                        if d.len() >= 20 {
+                            bounds = Rect::new(
+                                i16::from_be_bytes([d[0], d[1]]),
+                                i16::from_be_bytes([d[2], d[3]]),
+                                i16::from_be_bytes([d[4], d[5]]),
+                                i16::from_be_bytes([d[6], d[7]]),
+                            );
+                            visible = d[10] != 0;
+                            ref_con = u32::from_be_bytes([d[14], d[15], d[16], d[17]]);
+                            items_id = i16::from_be_bytes([d[18], d[19]]);
+                            let at = 20usize;
+                            if at < d.len() {
+                                let n = usize::from(d[at]).min(d.len() - at - 1);
+                                title = d[at + 1..at + 1 + n].to_vec();
+                            }
+                        }
+                    }
+                }
+                let items = if items_id != 0 {
+                    self.resources.get(&mut self.mem, b"DITL", items_id)
+                } else {
+                    0
+                };
+                let ptr = self.create_dialog(bounds, items, title, visible, 1);
+                if ptr != 0 {
+                    self.mem.write_u32(ptr.wrapping_add(0x70), ref_con);
+                }
+                s.finish_u32(&mut self.mem, ptr);
+            }
+            // FUNCTION NewDialog(dStorage, boundsRect, title, visible, procID,
+            //                    behind, goAwayFlag, refCon, items): DialogPtr;
+            0xA97D => {
+                let mut s = Stack::new(regs);
+                let items = s.pop_u32(&mut self.mem);
+                let _ref_con = s.pop_u32(&mut self.mem);
+                let _go_away = s.pop_u16(&mut self.mem);
+                let _behind = s.pop_u32(&mut self.mem);
+                let _proc_id = s.pop_i16(&mut self.mem);
+                let visible = s.pop_u16(&mut self.mem) != 0;
+                let title_ptr = s.pop_u32(&mut self.mem);
+                let bounds_ptr = s.pop_u32(&mut self.mem);
+                let _d_storage = s.pop_u32(&mut self.mem);
+                let bounds = if bounds_ptr != 0 {
+                    Rect::read(&mut self.mem, bounds_ptr)
+                } else {
+                    Rect::new(100, 80, 262, 312)
+                };
+                let title = if title_ptr != 0 {
+                    let len = usize::from(self.mem.read_u8(title_ptr));
+                    self.mem.read_bytes(title_ptr.wrapping_add(1), len)
+                } else {
+                    Vec::new()
+                };
+                let ptr = self.create_dialog(bounds, items, title, visible, 1);
+                s.finish_u32(&mut self.mem, ptr);
+            }
+            // PROCEDURE DisposeDialog / CloseDialog(theDialog: DialogPtr);
+            0xA982 | 0xA983 => {
+                let mut s = Stack::new(regs);
+                let dialog = s.pop_u32(&mut self.mem);
+                s.finish();
+                if t.canonical() == 0xA983 {
+                    self.dispose_dialog(dialog);
+                } else {
+                    self.mem.write_u16(dialog.wrapping_add(0x74), 0);
+                }
+            }
+            // PROCEDURE DrawDialog(theDialog: DialogPtr);
+            0xA981 => {
+                let mut s = Stack::new(regs);
+                let dialog = s.pop_u32(&mut self.mem);
+                s.finish();
+                self.draw_dialog(dialog);
+            }
+            // PROCEDURE UpdtDialog(theDialog: DialogPtr; updateRgn: RgnHandle);
+            0xA978 => {
+                let mut s = Stack::new(regs);
+                let _rgn = s.pop_u32(&mut self.mem);
+                let dialog = s.pop_u32(&mut self.mem);
+                s.finish();
+                self.draw_dialog(dialog);
+            }
+            // PROCEDURE HideDialogItem / ShowDialogItem(theDialog; itemNo);
+            0xA827 | 0xA828 => {
+                let mut s = Stack::new(regs);
+                let item_no = s.pop_i16(&mut self.mem);
+                let dialog = s.pop_u32(&mut self.mem);
+                s.finish();
+                self.show_dialog_item(dialog, item_no, t.canonical() == 0xA828);
+            }
+            // PROCEDURE GetDialogItem(theDialog; itemNo; VAR itemType;
+            //                         VAR item; VAR item_box);
+            0xA98D => {
+                let mut s = Stack::new(regs);
+                let box_out = s.pop_u32(&mut self.mem);
+                let item_out = s.pop_u32(&mut self.mem);
+                let type_out = s.pop_u32(&mut self.mem);
+                let item_no = s.pop_i16(&mut self.mem);
+                let dialog = s.pop_u32(&mut self.mem);
+                if let Some(item) = self.dialog_item(dialog, item_no) {
+                    if type_out != 0 {
+                        self.mem.write_u16(type_out, item.raw_type as u16);
+                    }
+                    if item_out != 0 {
+                        self.mem.write_u32(item_out, item.handle);
+                    }
+                    if box_out != 0 {
+                        item.item_box.write(&mut self.mem, box_out);
+                    }
+                } else {
+                    if type_out != 0 {
+                        self.mem.write_u16(type_out, 0);
+                    }
+                    if item_out != 0 {
+                        self.mem.write_u32(item_out, 0);
+                    }
+                    if box_out != 0 {
+                        Rect::default().write(&mut self.mem, box_out);
+                    }
+                }
+                s.finish();
+            }
+            // PROCEDURE SetDialogItem(theDialog; itemNo; itemType; item; item_box);
+            0xA98E => {
+                let mut s = Stack::new(regs);
+                let box_ptr = s.pop_u32(&mut self.mem);
+                let item_handle = s.pop_u32(&mut self.mem);
+                let raw_type = s.pop_i16(&mut self.mem);
+                let item_no = s.pop_i16(&mut self.mem);
+                let dialog = s.pop_u32(&mut self.mem);
+                let item_box = if box_ptr != 0 {
+                    Rect::read(&mut self.mem, box_ptr)
+                } else {
+                    Rect::default()
+                };
+                self.dialog_set_item(dialog, item_no, raw_type, item_handle, item_box);
+                s.finish();
+            }
+            // PROCEDURE GetIText(item: Handle; VAR text: Str255);
+            0xA990 => {
+                let mut s = Stack::new(regs);
+                let out = s.pop_u32(&mut self.mem);
+                let item = s.pop_u32(&mut self.mem);
+                self.dialog_get_item_text(item, out);
+                s.finish();
+            }
+            // PROCEDURE SetIText(item: Handle; text: Str255);
+            0xA98F => {
+                let mut s = Stack::new(regs);
+                let text = s.pop_u32(&mut self.mem);
+                let item = s.pop_u32(&mut self.mem);
+                self.dialog_set_item_text(item, text);
+                s.finish();
+            }
+            // PROCEDURE ModalDialog(modalFilter: ModalFilterUPP;
+            //                       VAR itemHit: INTEGER);
+            0xA991 => {
+                let mut s = Stack::new(regs);
+                let item_hit = s.pop_u32(&mut self.mem);
+                let _filter = s.pop_u32(&mut self.mem);
+                s.finish();
+                self.modal_dialog(item_hit);
+            }
+            // FUNCTION FindDialogItem(theDialog: DialogPtr; thePt: Point):
+            //                        DialogItemIndexZeroBased;
+            0xA984 => {
+                let mut s = Stack::new(regs);
+                let pt = s.pop_u32(&mut self.mem);
+                let dialog = s.pop_u32(&mut self.mem);
+                let v = (pt >> 16) as i16;
+                let h = (pt & 0xFFFF) as i16;
+                let idx = self.find_dialog_item(dialog, h, v);
+                s.finish_u16(&mut self.mem, idx as u16);
+            }
+            // FUNCTION IsDialogEvent(theEvent: EventRecord*): BOOLEAN;
+            0xA97F => {
+                let mut s = Stack::new(regs);
+                let _evt = s.pop_u32(&mut self.mem);
+                let any = self
+                    .dialogs
+                    .iter()
+                    .any(|d| self.mem.read_u16(d.ptr.wrapping_add(0x74)) != 0);
+                s.finish_bool(&mut self.mem, any);
+            }
+            // FUNCTION DialogSelect(theEvent; VAR theDialog; VAR itemHit):
+            //                        BOOLEAN;
+            0xA980 => {
+                let mut s = Stack::new(regs);
+                let item_hit = s.pop_u32(&mut self.mem);
+                let dialog_out = s.pop_u32(&mut self.mem);
+                let _evt = s.pop_u32(&mut self.mem);
+                let front = self
+                    .dialogs
+                    .iter()
+                    .rev()
+                    .find(|d| self.mem.read_u16(d.ptr.wrapping_add(0x74)) != 0)
+                    .map(|d| d.ptr);
+                if dialog_out != 0 {
+                    self.mem.write_u32(dialog_out, front.unwrap_or(0));
+                }
+                if item_hit != 0 {
+                    self.mem.write_u16(item_hit, 0);
+                }
+                s.finish_bool(&mut self.mem, front.is_some());
+            }
+            // PROCEDURE SelectDialogItemText(theDialog; itemNo; start; end);
+            0xA97E => {
+                let mut s = Stack::new(regs);
+                s.skip(10);
+                s.finish();
+            }
+            // PROCEDURE ErrorSound(soundProc); / InitDialogs(resumeProc);
+            0xA97B | 0xA98C => {
+                let mut s = Stack::new(regs);
+                s.skip(4);
+                s.finish();
+            }
+            0xA954 => {
+                // NewControl(owner, boundsRect*, title*, visible, value, min,
+                //            max, procID, refCon): ControlHandle
+                let mut s = Stack::new(regs);
+                let ref_con = s.pop_u32(&mut self.mem);
+                let proc_id = s.pop_i16(&mut self.mem);
+                let max = s.pop_i16(&mut self.mem);
+                let min = s.pop_i16(&mut self.mem);
+                let value = s.pop_i16(&mut self.mem);
+                let visible = s.pop_u16(&mut self.mem) != 0;
+                let title_ptr = s.pop_u32(&mut self.mem);
+                let bounds_ptr = s.pop_u32(&mut self.mem);
+                let owner = s.pop_u32(&mut self.mem);
+                let bounds = if bounds_ptr != 0 {
+                    Rect::read(&mut self.mem, bounds_ptr)
+                } else {
+                    Rect::default()
+                };
+                let title = if title_ptr != 0 {
+                    let len = usize::from(self.mem.read_u8(title_ptr));
+                    self.mem.read_bytes(title_ptr.wrapping_add(1), len)
+                } else {
+                    Vec::new()
+                };
+                let handle = self.make_control_handle(
+                    owner, bounds, &title, visible, value, min, max, proc_id, ref_con,
+                );
+                s.finish_u32(&mut self.mem, handle);
+            }
+            0xA959 => {
+                // MoveControl(c, h, v): move the control's top-left corner to
+                // (h, v) in its owner window, preserving its current size.
+                let mut s = Stack::new(regs);
+                let dv = s.pop_i16(&mut self.mem);
+                let dh = s.pop_i16(&mut self.mem);
+                let control = s.pop_u32(&mut self.mem);
+                s.finish();
+                if let Some(p) = self.mem.deref_handle(control) {
+                    let top = self.mem.read_u16(p.wrapping_add(8)) as i16;
+                    let left = self.mem.read_u16(p.wrapping_add(10)) as i16;
+                    let bottom = self.mem.read_u16(p.wrapping_add(12)) as i16;
+                    let right = self.mem.read_u16(p.wrapping_add(14)) as i16;
+                    let width = right.saturating_sub(left);
+                    let height = bottom.saturating_sub(top);
+                    self.mem.write_u16(p.wrapping_add(8), dv as u16);
+                    self.mem.write_u16(p.wrapping_add(10), dh as u16);
+                    self.mem
+                        .write_u16(p.wrapping_add(12), dv.saturating_add(height) as u16);
+                    self.mem
+                        .write_u16(p.wrapping_add(14), dh.saturating_add(width) as u16);
+                }
+                self.draw_control(control);
+            }
+            0xA95C => {
+                // SizeControl(c, w, h)
+                let mut s = Stack::new(regs);
+                let height = s.pop_i16(&mut self.mem);
+                let width = s.pop_i16(&mut self.mem);
+                let control = s.pop_u32(&mut self.mem);
+                s.finish();
+                if let Some(p) = self.mem.deref_handle(control) {
+                    let top = self.mem.read_u16(p.wrapping_add(8)) as i16;
+                    let left = self.mem.read_u16(p.wrapping_add(10)) as i16;
+                    self.mem.write_u16(
+                        p.wrapping_add(12),
+                        top.wrapping_add(height) as u16,
+                    );
+                    self.mem.write_u16(
+                        p.wrapping_add(14),
+                        left.wrapping_add(width) as u16,
+                    );
+                }
+                self.draw_control(control);
+            }
+            0xA957 | 0xA958 | 0xA955 => {
+                // ShowControl / HideControl / DisposeControl(c)
+                let mut s = Stack::new(regs);
+                let c = s.pop_u32(&mut self.mem);
+                s.finish();
+                if let Some(p) = self.mem.deref_handle(c) {
+                    match t.canonical() {
+                        0xA957 => {
+                            self.mem.write_u8(p.wrapping_add(16), 0xFF);
+                            self.draw_control(c);
+                        }
+                        0xA958 => self.mem.write_u8(p.wrapping_add(16), 0),
+                        _ => {}
+                    }
+                }
+            }
+            0xA95D => {
+                // PROCEDURE HiliteControl(c: ControlHandle; hiliteState: INTEGER);
+                let mut s = Stack::new(regs);
+                let state = s.pop_i16(&mut self.mem);
+                let c = s.pop_u32(&mut self.mem);
+                s.finish();
+                if let Some(p) = self.mem.deref_handle(c) {
+                    self.mem.write_u8(p.wrapping_add(17), state as u8);
+                }
+            }
+            0xA95E => {
+                // PROCEDURE GetControlTitle(c: ControlHandle; VAR title: Str255);
+                let mut s = Stack::new(regs);
+                let out = s.pop_u32(&mut self.mem);
+                let c = s.pop_u32(&mut self.mem);
+                if let Some(p) = self.mem.deref_handle(c) {
+                    let len = self.mem.read_u8(p.wrapping_add(40));
+                    if out != 0 {
+                        self.mem.write_u8(out, len);
+                        let bytes = self
+                            .mem
+                            .read_bytes(p.wrapping_add(41), usize::from(len));
+                        self.mem.write_bytes(out.wrapping_add(1), &bytes);
+                    }
+                } else if out != 0 {
+                    self.mem.write_u8(out, 0);
+                }
+                s.finish();
+            }
+            0xA95F => {
+                // PROCEDURE SetControlTitle(c: ControlHandle; title: Str255);
+                let mut s = Stack::new(regs);
+                let title = s.pop_u32(&mut self.mem);
+                let c = s.pop_u32(&mut self.mem);
+                if let Some(p) = self.mem.deref_handle(c) {
+                    let len = if title != 0 {
+                        self.mem.read_u8(title)
+                    } else {
+                        0
+                    };
+                    self.mem.write_u8(p.wrapping_add(40), len);
+                    if len > 0 && title != 0 {
+                        let bytes =
+                            self.mem.read_bytes(title.wrapping_add(1), usize::from(len));
+                        self.mem.write_bytes(p.wrapping_add(41), &bytes);
+                    }
+                }
+                s.finish();
+            }
+            0xA960 | 0xA961 | 0xA962 => {
+                // GetControlValue / Minimum / Maximum(c)
+                let mut s = Stack::new(regs);
+                let c = s.pop_u32(&mut self.mem);
+                let off = match t.canonical() {
+                    0xA960 => 18,
+                    0xA961 => 20,
+                    _ => 22,
+                };
+                let value = self
+                    .mem
+                    .deref_handle(c)
+                    .map(|p| self.mem.read_u16(p.wrapping_add(off)))
+                    .unwrap_or(0);
+                s.finish_u16(&mut self.mem, value);
+            }
+            0xA963 | 0xA964 | 0xA965 => {
+                // SetControlValue / Minimum / Maximum(c, value)
+                let mut s = Stack::new(regs);
+                let value = s.pop_i16(&mut self.mem);
+                let c = s.pop_u32(&mut self.mem);
+                let off = match t.canonical() {
+                    0xA963 => 18,
+                    0xA964 => 20,
+                    _ => 22,
+                };
+                if let Some(p) = self.mem.deref_handle(c) {
+                    self.mem.write_u16(p.wrapping_add(off), value as u16);
+                }
+                s.finish();
+                if t.canonical() == 0xA963 {
+                    self.draw_control(c);
+                }
+            }
+            0xA953 | 0xA969 => {
+                // UpdtControl(c) / DrawControls(w): paint controls into their
+                // owner window's backing port.
+                let mut s = Stack::new(regs);
+                let target = s.pop_u32(&mut self.mem);
+                s.finish();
+                if target != 0 {
+                    if t.canonical() == 0xA969 {
+                        let controls = self.controls.clone();
+                        for c in controls {
+                            let owner = self
+                                .mem
+                                .deref_handle(c)
+                                .map(|p| self.mem.read_u32(p.wrapping_add(4)))
+                                .unwrap_or(0);
+                            if owner == target {
+                                self.draw_control(c);
+                            }
+                        }
+                    } else {
+                        self.draw_control(target);
+                    }
+                }
+            }
+            0xA95A => {
+                // GetControlReference(c): LongInt
+                let mut s = Stack::new(regs);
+                let c = s.pop_u32(&mut self.mem);
+                let value = self
+                    .mem
+                    .deref_handle(c)
+                    .map(|p| self.mem.read_u32(p.wrapping_add(36)))
+                    .unwrap_or(0);
+                s.finish_u32(&mut self.mem, value);
+            }
+            0xA95B => {
+                // SetControlReference(c, data)
+                let mut s = Stack::new(regs);
+                let data = s.pop_u32(&mut self.mem);
+                let c = s.pop_u32(&mut self.mem);
+                s.finish();
+                if let Some(p) = self.mem.deref_handle(c) {
+                    self.mem.write_u32(p.wrapping_add(36), data);
+                }
+            }
+            0xA917 => {
+                // GetWRefCon(w): LongInt
+                let mut s = Stack::new(regs);
+                let w = s.pop_u32(&mut self.mem);
+                let value = self.mem.read_u32(w.wrapping_add(0x70));
+                s.finish_u32(&mut self.mem, value);
+            }
+            0xA918 => {
+                // SetWRefCon(w, data)
+                let mut s = Stack::new(regs);
+                let data = s.pop_u32(&mut self.mem);
+                let w = s.pop_u32(&mut self.mem);
+                s.finish();
+                self.mem.write_u32(w.wrapping_add(0x70), data);
+            }
             0xA992 => {
                 // PROCEDURE DetachResource(theResource: Handle);
                 // The handle survives but stops being a resource, so the Resource
@@ -2279,6 +4235,9 @@ impl Toolbox {
             // Sound Manager. Silent for now, but the calls must succeed and
             // balance: modules check the OSErr and give up on failure, and
             // `Sounds.o` is linked into 24 of the 66 modules.
+            0xA800 => {
+                // PROCEDURE SoundDead;
+            }
             0xA809 => {
                 // FUNCTION SndNewChannel(VAR chan: SndChannelPtr; synth: INTEGER;
                 //                        init: LONGINT; proc: ProcPtr): OSErr;
@@ -2411,6 +4370,9 @@ impl Toolbox {
                 let mut s = Stack::new(regs);
                 let addr = s.pop_u32(&mut self.mem);
                 s.finish();
+                if self.diag.qd_log {
+                    eprintln!("[qd] OpenCPort addr={addr:#x} first={:#x}", self.mem.read_u32(addr));
+                }
                 let base = self.qd.screen_base;
                 let pm = port::Screen::new_screen_pixmap(&mut self.mem, base);
                 let (vis, clip) = self.new_port_regions();
@@ -2623,6 +4585,33 @@ impl Toolbox {
                 self.resources.release(&mut self.mem, h);
                 s.finish();
             }
+            // PROCEDURE MakeITable(cTabH, iTabH: Handle; res: INTEGER);
+            // Builds an inverse table.  ColorizeHC uses it to map RGB to its
+            // offscreen device's palette; the XCMD only needs QDError to stay 0
+            // for the normal PICT path, and the blitter resolves colours from
+            // the actual colour table.
+            0xAA39 => {
+                let mut s = Stack::new(regs);
+                let _res = s.pop_i16(&mut self.mem);
+                let _itab = s.pop_u32(&mut self.mem);
+                let _ctab = s.pop_u32(&mut self.mem);
+                s.finish();
+            }
+            // PROCEDURE ActivatePalette(w: WindowPtr);  ColorizeHC calls this
+            // on the current port's palette after installing its CopyBits
+            // patch.  Palette animation is not needed for drawing the picture.
+            0xAA94 => {
+                let mut s = Stack::new(regs);
+                let _w = s.pop_u32(&mut self.mem);
+                s.finish();
+            }
+            // FUNCTION GetCTSeed: LongInt;  The seed of the current device's
+            // colour table; ColorizeHC copies it into the GDevice it builds.
+            0xAA28 => {
+                let s = Stack::new(regs);
+                let seed = self.ct_seed;
+                s.finish_u32(&mut self.mem, seed);
+            }
             // FUNCTION GetCTable(id: INTEGER): CTabHandle;
             // Prefer the module's own 'clut'; otherwise synthesise one from the
             // current palette so the structure is always well-formed.
@@ -2757,6 +4746,219 @@ impl Toolbox {
                 }
                 s.finish_u32(&mut self.mem, u32::from(ch));
             }
+            // PROCEDURE ParamText(param0, param1, param2, param3: Str255);
+            // Four pointers to Pascal strings. Record them so Alert/Dialog
+            // items can substitute ^0..^3 later; the trap itself consumes all
+            // sixteen argument bytes.
+            0xA98B => {
+                let mut s = Stack::new(regs);
+                let p3 = s.pop_u32(&mut self.mem);
+                let p2 = s.pop_u32(&mut self.mem);
+                let p1 = s.pop_u32(&mut self.mem);
+                let p0 = s.pop_u32(&mut self.mem);
+                for (slot, ptr) in self
+                    .param_text
+                    .iter_mut()
+                    .zip([p0, p1, p2, p3])
+                {
+                    *slot = if ptr == 0 {
+                        Vec::new()
+                    } else {
+                        let len = usize::from(self.mem.read_u8(ptr));
+                        self.mem.read_bytes(ptr.wrapping_add(1), len)
+                    };
+                }
+                s.finish();
+            }
+            // _Pack0 — List Manager. A selector word on the stack selects
+            // the operation; arguments precede it left-to-right and a result
+            // slot (when present) was pushed before the arguments.
+            0xA9E7 => {
+                let mut s = Stack::new(regs);
+                let selector = s.pop_u16(&mut self.mem);
+                match selector {
+                    // 0x44: LNew(rView, dataBounds, cSize, theProc, theWindow,
+                    //      drawIt, hasGrow, scrollHoriz, scrollVert): ListHandle
+                    0x44 => {
+                        let scroll_vert = s.pop_u16(&mut self.mem) != 0;
+                        let scroll_horiz = s.pop_u16(&mut self.mem) != 0;
+                        let has_grow = s.pop_u16(&mut self.mem) != 0;
+                        let draw_it = s.pop_u16(&mut self.mem) != 0;
+                        let the_window = s.pop_u32(&mut self.mem);
+                        let _the_proc = s.pop_i16(&mut self.mem);
+                        let cell_size = s.pop_u32(&mut self.mem);
+                        let data_bounds = s.pop_u32(&mut self.mem);
+                        let r_view = s.pop_u32(&mut self.mem);
+                        let handle = self.list_new(
+                            r_view,
+                            data_bounds,
+                            cell_size,
+                            the_window,
+                            draw_it,
+                            has_grow,
+                            scroll_horiz,
+                            scroll_vert,
+                        );
+                        s.finish_u32(&mut self.mem, handle);
+                    }
+                    // 0x08: LAddRow(count, rowNum, lHandle): short
+                    0x08 => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        let row_num = s.pop_i16(&mut self.mem);
+                        let count = s.pop_i16(&mut self.mem);
+                        let added = self.list_add_row(handle, count, row_num);
+                        s.finish_u16(&mut self.mem, added as u16);
+                    }
+                    // 0x28: LDispose(lHandle)
+                    0x28 => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        self.list_dispose(handle);
+                        s.finish();
+                    }
+                    // 0x2C: LActivate(act, lHandle)
+                    0x2C => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        let active = s.pop_u16(&mut self.mem) != 0;
+                        self.list_activate(handle, active);
+                        s.finish();
+                    }
+                    // 0x30: LDraw(theCell, lHandle)
+                    0x30 => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        let cell = s.pop_u32(&mut self.mem);
+                        let row = (cell >> 16) as u16 as i16;
+                        let col = (cell & 0xFFFF) as u16 as i16;
+                        self.list_draw_cell(handle, row, col);
+                        s.finish();
+                    }
+                    // 0x3C: LGetSelect(next, theCell*, lHandle): Boolean
+                    0x3C => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        let cell_ptr = s.pop_u32(&mut self.mem);
+                        let next = s.pop_u16(&mut self.mem) != 0;
+                        let found = self.list_get_select(handle, next, cell_ptr);
+                        s.finish_bool(&mut self.mem, found);
+                    }
+                    // 0x10: LAutoScroll(lHandle)
+                    0x10 => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        self.list_auto_scroll(handle);
+                        s.finish();
+                    }
+                    // 0x18: LClick(pt, modifiers, lHandle): Boolean (double-click)
+                    0x18 => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        let modifiers = s.pop_i16(&mut self.mem);
+                        let pt = s.pop_u32(&mut self.mem);
+                        let pt_v = (pt >> 16) as u16 as i16;
+                        let pt_h = (pt & 0xFFFF) as u16 as i16;
+                        let double = self.list_click(handle, pt_v, pt_h, modifiers);
+                        s.finish_bool(&mut self.mem, double);
+                    }
+                    // 0x54: LSearch(dataPtr, dataLen, searchProc, theCell*,
+                    //      lHandle): Boolean
+                    0x54 => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        let cell_ptr = s.pop_u32(&mut self.mem);
+                        let _search_proc = s.pop_u32(&mut self.mem);
+                        let data_len = s.pop_i16(&mut self.mem);
+                        let data_ptr = s.pop_u32(&mut self.mem);
+                        let found = self.list_search(handle, data_ptr, data_len, cell_ptr);
+                        s.finish_bool(&mut self.mem, found);
+                    }
+                    // 0x58: LSetCell(dataPtr, dataLen, theCell, lHandle)
+                    0x58 => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        let cell = s.pop_u32(&mut self.mem);
+                        let data_len = s.pop_i16(&mut self.mem);
+                        let data_ptr = s.pop_u32(&mut self.mem);
+                        let row = (cell >> 16) as u16 as i16;
+                        let col = (cell & 0xFFFF) as u16 as i16;
+                        let len = usize::try_from(data_len.max(0)).unwrap_or(0);
+                        let data = if data_ptr != 0 && len > 0 {
+                            self.mem.read_bytes(data_ptr, len)
+                        } else {
+                            Vec::new()
+                        };
+                        self.list_set_cell(handle, row, col, data);
+                        s.finish();
+                    }
+                    // 0x5C: LSetSelect(setIt, theCell, lHandle)
+                    0x5C => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        let cell = s.pop_u32(&mut self.mem);
+                        let set_it = s.pop_u16(&mut self.mem) != 0;
+                        let row = (cell >> 16) as u16 as i16;
+                        let col = (cell & 0xFFFF) as u16 as i16;
+                        self.list_set_select(handle, set_it, row, col);
+                        s.finish();
+                    }
+                    // 0x64: LUpdate(theRgn, lHandle)
+                    0x64 => {
+                        let handle = s.pop_u32(&mut self.mem);
+                        let _rgn = s.pop_u32(&mut self.mem);
+                        self.list_draw_all(handle);
+                        s.finish();
+                    }
+                    // LAddColumn is not used by the current corpus yet; keep a
+                    // dedicated helper available for when its selector is hit.
+                    _ => {
+                        return Err(TrapError {
+                            trap: t.word,
+                            detail: format!("Pack0 selector {selector} is not implemented"),
+                        });
+                    }
+                }
+            }
+            // _Pack6 — International Utilities string comparison. Both the
+            // plain trap and the auto-pop glue form ($ADED) reach here; the
+            // dispatcher pops the return address for auto-pop before dispatch,
+            // so the frame below is identical in both cases.
+            0xA9ED => {
+                let mut s = Stack::new(regs);
+                let selector = s.pop_u16(&mut self.mem);
+                match selector {
+                    // IUMagString (10) compares strings bytewise;
+                    // IUMagIDString (12) folds ASCII case for identifiers.
+                    10 | 12 => {
+                        let blen = s.pop_i16(&mut self.mem).max(0) as u32;
+                        let alen = s.pop_i16(&mut self.mem).max(0) as u32;
+                        let bp = s.pop_u32(&mut self.mem);
+                        let ap = s.pop_u32(&mut self.mem);
+                        let fold = selector == 12;
+                        let a = self.mem.read_bytes(ap, alen as usize);
+                        let b = self.mem.read_bytes(bp, blen as usize);
+                        let mut ordering = std::cmp::Ordering::Equal;
+                        for i in 0..usize::min(a.len(), b.len()) {
+                            let mut ca = a[i];
+                            let mut cb = b[i];
+                            if fold {
+                                ca = ca.to_ascii_lowercase();
+                                cb = cb.to_ascii_lowercase();
+                            }
+                            if ca != cb {
+                                ordering = ca.cmp(&cb);
+                                break;
+                            }
+                        }
+                        if ordering == std::cmp::Ordering::Equal {
+                            ordering = a.len().cmp(&b.len());
+                        }
+                        let result: i16 = match ordering {
+                            std::cmp::Ordering::Less => -1,
+                            std::cmp::Ordering::Equal => 0,
+                            std::cmp::Ordering::Greater => 1,
+                        };
+                        s.finish_u16(&mut self.mem, result as u16);
+                    }
+                    _ => {
+                        return Err(TrapError {
+                            trap: t.word,
+                            detail: format!("Pack6 selector {selector} is not implemented"),
+                        });
+                    }
+                }
+            }
             // _Pack7 — Binary-Decimal Conversion. A selector word on the stack;
             // data moves through registers (Lunatic Fringe's Think C glue:
             // `clr.w -(a7); _Pack7`, with D0 = number, A0 = string). The
@@ -2807,6 +5009,32 @@ impl Toolbox {
                             trap: t.word,
                             detail: format!("Pack7 selector {selector} is not implemented"),
                         });
+                    }
+                }
+            }
+            // LocalToGlobal / GlobalToLocal(VAR pt: Point).  For an XCMD
+            // window, convert between its local port coordinates and the
+            // screen coordinates HyperCard puts in EventRecord.where.
+            0xA870 | 0xA871 => {
+                let mut s = Stack::new(regs);
+                let ptr = s.pop_u32(&mut self.mem);
+                s.finish();
+                if ptr != 0 {
+                    let port = self.cur_port;
+                    if let Some((_, bounds)) =
+                        self.xwindows.iter().find(|(p, _)| *p == port)
+                    {
+                        let mut v = self.mem.read_u16(ptr) as i16;
+                        let mut h = self.mem.read_u16(ptr.wrapping_add(2)) as i16;
+                        if t.canonical() == 0xA871 {
+                            h = h.saturating_sub(bounds.left);
+                            v = v.saturating_sub(bounds.top);
+                        } else {
+                            h = h.saturating_add(bounds.left);
+                            v = v.saturating_add(bounds.top);
+                        }
+                        self.mem.write_u16(ptr, v as u16);
+                        self.mem.write_u16(ptr.wrapping_add(2), h as u16);
                     }
                 }
             }
@@ -2864,8 +5092,50 @@ impl Bus for Toolbox {
     }
 
     fn trap(&mut self, trap: u16, regs: &mut dyn Registers) -> Result<(), TrapError> {
+        let trap_pc = regs.trap_pc();
+        if trap == VECTOR_TRAP_WORD {
+            let base = self.trap_table_base;
+            let end = base.wrapping_add((TRAP_TABLE_ENTRIES + 1) * 2);
+            if trap_pc >= base && trap_pc < end && (trap_pc - base) % 2 == 0 {
+                let index = (trap_pc - base) / 2;
+                if index >= TRAP_TABLE_ENTRIES {
+                    return Err(TrapError {
+                        trap,
+                        detail: "call to unimplemented trap vector".to_owned(),
+                    });
+                }
+                let canonical = 0xA000u16 | (index as u16);
+                let sp = regs.sp();
+                let return_addr = self.mem.read_u32(sp);
+                regs.set_sp(sp.wrapping_add(4));
+                regs.set_resume_pc(return_addr);
+                let t = Trap::decode(canonical);
+                self.log.record(&t, trap_pc);
+                return self.dispatch(t, regs);
+            }
+        }
         let t = Trap::decode(trap);
-        self.log.record(&t, regs.trap_pc());
+        if self.patched_trap_dispatch {
+            let base = self.trap_table_base;
+            let end = base.wrapping_add((TRAP_TABLE_ENTRIES + 1) * 2);
+            let canonical = t.canonical();
+            if let Some(&patch) = self.trap_patches.get(&canonical) {
+                if patch != 0 && !(patch >= base && patch < end) {
+                    let sp = regs.sp().wrapping_sub(4);
+                    self.mem.write_u32(sp, trap_pc.wrapping_add(2));
+                    regs.set_sp(sp);
+                    regs.set_resume_pc(patch);
+                    if self.diag.qd_log {
+                        eprintln!(
+                            "[trap] {} redirected to patch {patch:#x}",
+                            t.label()
+                        );
+                    }
+                    return Ok(());
+                }
+            }
+        }
+        self.log.record(&t, trap_pc);
         self.dispatch(t, regs)
     }
 }

@@ -129,11 +129,40 @@ fn call(tb: &mut Toolbox, trap: u16, args: &[Arg]) -> FakeRegs {
 fn unimplemented_trap_reports_its_identity() {
     let mut tb = Toolbox::new();
     let mut regs = FakeRegs::new(SP);
-    // _LoadSeg is deliberately not implemented yet.
-    let err = tb.trap(0xA9F0, &mut regs).expect_err("must fail");
-    assert_eq!(err.trap, 0xA9F0);
-    assert!(err.detail.contains("LoadSeg"), "{}", err.detail);
-    assert_eq!(tb.log.unimplemented.get(&0xA9F0), Some(&1));
+    let err = tb.trap(0xABFF, &mut regs).expect_err("must fail");
+    assert_eq!(err.trap, 0xABFF);
+    assert!(err.detail.contains("not implemented"), "{}", err.detail);
+    assert_eq!(tb.log.unimplemented.get(&0xABFF), Some(&1));
+}
+
+#[test]
+fn cmp_string_and_stuff_hex_work_through_dispatch() {
+    let mut tb = Toolbox::new();
+    let s1 = 0x0020_1000;
+    let s2 = 0x0020_1100;
+    tb.mem.write_bytes(s1, b"hello");
+    tb.mem.write_bytes(s2, b"HELLO");
+    let mut regs = FakeRegs::new(SP);
+    regs.a[0] = s1;
+    regs.a[1] = s2;
+    regs.d[0] = (5u32 << 16) | 5;
+    tb.trap(0xA23C, &mut regs).expect("CmpString variant");
+    assert_eq!(regs.d[0] as u16 as i16, 0, "resource-style names fold case");
+    regs.a[0] = s1;
+    regs.a[1] = s2;
+    regs.d[0] = (5u32 << 16) | 4;
+    tb.trap(0xA03C, &mut regs).expect("CmpString");
+    assert_ne!(regs.d[0] as u16 as i16, 0, "different lengths differ");
+
+    let hex = tb.mem.new_ptr(20, true);
+    tb.mem.write_u8(hex, 16);
+    tb.mem.write_bytes(hex + 1, b"F8F1E3C78F1F3E7C");
+    let dest = tb.mem.new_ptr(16, true);
+    call(&mut tb, 0xA866, &[Arg::L(dest), Arg::L(hex)]);
+    assert_eq!(
+        tb.mem.read_bytes(dest, 8),
+        [0xF8, 0xF1, 0xE3, 0xC7, 0x8F, 0x1F, 0x3E, 0x7C]
+    );
 }
 
 #[test]
@@ -1973,4 +2002,1404 @@ fn key_translate_returns_the_character_for_a_key_code() {
     assert_eq!(crate::resources::kchr_char(&broken, 9, 0x25), None);
     // And an unmodified lookup still works, so the guard is not blanket.
     assert_eq!(crate::resources::kchr_char(&broken, 0, 0x25), Some(b'l'));
+}
+
+
+// ---------------------------------------------------------------- resource files and fonts
+
+fn test_resource_store(entries: &[([u8; 4], i16, Option<&str>, &[u8])]) -> ResourceStore {
+    ResourceStore::new(
+        entries
+            .iter()
+            .map(|(res_type, id, name, data)| {
+                resources::StoredResource::synthetic(*res_type, *id, *name, data.to_vec())
+            })
+            .collect(),
+    )
+}
+
+#[test]
+fn resource_files_switch_and_enumerate_types() {
+    let mut tb = Toolbox::new();
+    tb.set_primary_resources(test_resource_store(&[
+        (*b"PICT", 128, Some("Prev"), &[1, 2, 3]),
+        (*b"MENU", 128, Some("File"), &[4]),
+    ]));
+    assert_eq!(tb.current_resource_file(), 1);
+
+    // Count1Types and Get1IxType walk the current file's types in order.
+    let (_, slot) = call_fn(&mut tb, 0xA81C, &[], 2);
+    assert_eq!(tb.mem.read_u16(slot), 2);
+    let out = tb.mem.new_ptr(4, true);
+    call(&mut tb, 0xA80F, &[Arg::L(out), Arg::W(1)]);
+    assert_eq!(tb.mem.read_bytes(out, 4), *b"MENU");
+    call(&mut tb, 0xA80F, &[Arg::L(out), Arg::W(2)]);
+    assert_eq!(tb.mem.read_bytes(out, 4), *b"PICT");
+    call(&mut tb, 0xA80F, &[Arg::L(out), Arg::W(3)]);
+    assert_eq!(
+        tb.mem.read_u16(globals::RES_ERR),
+        oserr::RES_NOT_FOUND as u16
+    );
+
+    // Opening a second store makes it current under a fresh refNum.
+    let second = tb.open_resource_store(test_resource_store(&[(
+        *b"PICT",
+        129,
+        Some("Next"),
+        &[9, 8, 7, 6],
+    )]));
+    assert_eq!(second, 2);
+    let (_, slot) = call_fn(&mut tb, 0xA994, &[], 2);
+    assert_eq!(tb.mem.read_u16(slot) as i16, 2);
+    let (_, slot) = call_fn(&mut tb, 0xA81C, &[], 2);
+    assert_eq!(tb.mem.read_u16(slot), 1);
+
+    // GetResInfo reports the resource's original name from the active file.
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9A0,
+        &[Arg::L(u32::from_be_bytes(*b"PICT")), Arg::W(129)],
+        4,
+    );
+    let h = tb.mem.read_u32(slot);
+    assert_ne!(h, 0);
+    let id_out = tb.mem.new_ptr(2, true);
+    let ty_out = tb.mem.new_ptr(4, true);
+    let name_out = tb.mem.new_ptr(300, true);
+    call(
+        &mut tb,
+        0xA9A8,
+        &[
+            Arg::L(h),
+            Arg::L(id_out),
+            Arg::L(ty_out),
+            Arg::L(name_out),
+        ],
+    );
+    assert_eq!(tb.mem.read_u16(id_out) as i16, 129);
+    assert_eq!(tb.mem.read_bytes(ty_out, 4), *b"PICT");
+    assert_eq!(tb.mem.read_u8(name_out), 4);
+    assert_eq!(tb.mem.read_bytes(name_out + 1, 4), *b"Next");
+
+    // UseResFile switches back; an unknown refNum leaves the current file alone.
+    call(&mut tb, 0xA998, &[Arg::W(1)]);
+    assert_eq!(tb.current_resource_file(), 1);
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9A0,
+        &[Arg::L(u32::from_be_bytes(*b"MENU")), Arg::W(128)],
+        4,
+    );
+    assert_ne!(tb.mem.read_u32(slot), 0);
+    call(&mut tb, 0xA998, &[Arg::W(99)]);
+    assert_eq!(tb.current_resource_file(), 1);
+    assert_eq!(
+        tb.mem.read_u16(globals::RES_ERR),
+        oserr::RES_NOT_FOUND as u16
+    );
+
+    // Closing the current file falls back to another open one.
+    call(&mut tb, 0xA99A, &[Arg::W(1)]);
+    assert_eq!(tb.current_resource_file(), 2);
+    call(&mut tb, 0xA99A, &[Arg::W(2)]);
+    assert_eq!(tb.current_resource_file(), 0);
+}
+
+#[test]
+fn resource_error_distinguishes_missing_type_and_id() {
+    let mut tb = Toolbox::new();
+    tb.set_primary_resources(test_resource_store(&[(*b"PICT", 128, Some("One"), &[1])]));
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9A0,
+        &[Arg::L(u32::from_be_bytes(*b"PICT")), Arg::W(999)],
+        4,
+    );
+    assert_eq!(tb.mem.read_u32(slot), 0);
+    assert_eq!(
+        tb.mem.read_u16(globals::RES_ERR),
+        oserr::RES_NOT_FOUND as u16,
+        "existing type with unknown ID is resNotFound"
+    );
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9A0,
+        &[Arg::L(u32::from_be_bytes(*b"NOPE")), Arg::W(1)],
+        4,
+    );
+    assert_eq!(tb.mem.read_u32(slot), 0);
+    assert_eq!(
+        tb.mem.read_u16(globals::RES_ERR),
+        0,
+        "an absent resource type leaves ResError at noErr"
+    );
+}
+
+#[test]
+fn init_graf_writes_below_a5_and_preserves_jump_table_area() {
+    let mut tb = Toolbox::new();
+    let world = tb.mem.reserve_host(0x400, "test A5 world");
+    let a5 = world + 0x200;
+    let the_port = a5 - 4;
+    let sentinel = [0xA5u8; 32];
+    tb.mem.write_bytes(a5 + 32, &sentinel);
+    tb.init_graf(a5, the_port);
+
+    assert_eq!(tb.mem.read_u32(a5), the_port);
+    assert_eq!(
+        tb.mem.read_bytes(a5 + 32, 32),
+        sentinel,
+        "InitGraf must not overwrite the jump table at A5+32"
+    );
+    assert_eq!(tb.mem.read_bytes(the_port - 8, 8), [0x00; 8], "white");
+    assert_eq!(tb.mem.read_bytes(the_port - 16, 8), [0xFF; 8], "black");
+    assert_eq!(
+        tb.mem.read_bytes(the_port - 40, 8),
+        [0x77, 0xDD, 0x77, 0xDD, 0x77, 0xDD, 0x77, 0xDD],
+        "dkGray below thePort"
+    );
+    let sb = the_port - 122;
+    assert_eq!(
+        tb.mem.read_u32(sb),
+        tb.qd.screen_base,
+        "screenBits.baseAddr"
+    );
+}
+
+#[test]
+fn unpack_bits_and_pack_bits_round_trip() {
+    let mut tb = Toolbox::new();
+    let compressed = [0x02, b'a', b'b', b'c', 0xFE, b'Z', 0x80, 0x00, b'Q'];
+    let compressed_at = 0x0020_1000u32;
+    let output_at = 0x0020_2000u32;
+    tb.mem.write_bytes(compressed_at, &compressed);
+    let src_var = tb.mem.new_ptr(4, true);
+    let dst_var = tb.mem.new_ptr(4, true);
+    tb.mem.write_u32(src_var, compressed_at);
+    tb.mem.write_u32(dst_var, output_at);
+    call(
+        &mut tb,
+        0xA8D0,
+        &[Arg::L(src_var), Arg::L(dst_var), Arg::W(7)],
+    );
+    assert_eq!(tb.mem.read_bytes(output_at, 7), b"abcZZZQ");
+    let src_after = tb.mem.read_u32(src_var);
+    assert_eq!(src_after, compressed_at + compressed.len() as u32);
+    assert_eq!(tb.mem.read_u32(dst_var), output_at + 7);
+
+    // PackBits compresses the unpacked buffer into another block, and
+    // UnpackBits expands it back byte-for-byte.
+    let packed_at = 0x0020_3000u32;
+    let restored_at = 0x0020_4000u32;
+    let src2 = tb.mem.new_ptr(4, true);
+    let dst2 = tb.mem.new_ptr(4, true);
+    tb.mem.write_u32(src2, output_at);
+    tb.mem.write_u32(dst2, packed_at);
+    call(
+        &mut tb,
+        0xA8CF,
+        &[Arg::L(src2), Arg::L(dst2), Arg::W(7)],
+    );
+    let packed_end = tb.mem.read_u32(dst2);
+    let packed_len = ((packed_end - packed_at) as usize).min(64);
+    assert!(packed_len > 0);
+    let src3 = tb.mem.new_ptr(4, true);
+    let dst3 = tb.mem.new_ptr(4, true);
+    tb.mem.write_u32(src3, packed_at);
+    tb.mem.write_u32(dst3, restored_at);
+    call(
+        &mut tb,
+        0xA8D0,
+        &[Arg::L(src3), Arg::L(dst3), Arg::W(7)],
+    );
+    assert_eq!(tb.mem.read_bytes(restored_at, 7), b"abcZZZQ");
+}
+
+#[test]
+fn scrap_manager_round_trips_formats_and_resizes_handles() {
+    let mut tb = Toolbox::new();
+    let text = tb.mem.new_ptr(16, true);
+    tb.mem.write_bytes(text, b"hello");
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9FE, // PutScrap(length, theType, source)
+        &[
+            Arg::L(5),
+            Arg::L(u32::from_be_bytes(*b"TEXT")),
+            Arg::L(text),
+        ],
+        4,
+    );
+    assert_eq!(tb.mem.read_u32(slot), 5);
+    let offset = tb.mem.new_ptr(4, true);
+    let h = tb.mem.new_handle(1, true);
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9FD, // GetScrap(hDest, theType, VAR offset)
+        &[
+            Arg::L(h),
+            Arg::L(u32::from_be_bytes(*b"TEXT")),
+            Arg::L(offset),
+        ],
+        4,
+    );
+    assert_eq!(tb.mem.read_u32(slot), 5);
+    assert_eq!(tb.mem.read_u32(offset), 0);
+    assert_eq!(tb.mem.handle_size(h), Some(5));
+    let block = tb.mem.deref_handle(h).expect("dest handle");
+    assert_eq!(tb.mem.read_bytes(block, 5), b"hello");
+
+    // A second type follows the first in scrap order and reports its offset.
+    let pict = tb.mem.new_ptr(16, true);
+    tb.mem.write_bytes(pict, b"abc");
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9FE,
+        &[
+            Arg::L(3),
+            Arg::L(u32::from_be_bytes(*b"PICT")),
+            Arg::L(pict),
+        ],
+        4,
+    );
+    assert_eq!(tb.mem.read_u32(slot), 3);
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9FD,
+        &[
+            Arg::L(0),
+            Arg::L(u32::from_be_bytes(*b"PICT")),
+            Arg::L(offset),
+        ],
+        4,
+    );
+    assert_eq!(tb.mem.read_u32(slot), 3);
+    assert_eq!(tb.mem.read_u32(offset), 5);
+    let (_, slot) = call_fn(&mut tb, 0xA9F9, &[], 4); // InfoScrap
+    let info = tb.mem.read_u32(slot);
+    assert_eq!(tb.mem.read_u32(info), 8);
+    assert_eq!(tb.mem.read_u16(info + 10), 1);
+    assert_ne!(tb.mem.read_u16(info + 8), 0);
+
+    let (_, slot) = call_fn(&mut tb, 0xA9FC, &[], 4); // ZeroScrap
+    assert_eq!(tb.mem.read_u32(slot), 0);
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9FD,
+        &[
+            Arg::L(h),
+            Arg::L(u32::from_be_bytes(*b"TEXT")),
+            Arg::L(offset),
+        ],
+        4,
+    );
+    assert_eq!(tb.mem.read_u32(slot), 0);
+}
+
+#[test]
+fn unique_id_avoids_ids_in_open_resource_files() {
+    let mut tb = Toolbox::new();
+    tb.set_primary_resources(test_resource_store(&[
+        (*b"PICT", 1024, None, &[1, 2, 3]),
+        (*b"PICT", 1025, None, &[4]),
+    ]));
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9C1,
+        &[Arg::L(u32::from_be_bytes(*b"PICT"))],
+        2,
+    );
+    let first = tb.mem.read_u16(slot) as i16;
+    assert!(first > 1025, "skipped used IDs, got {first}");
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9C1,
+        &[Arg::L(u32::from_be_bytes(*b"PICT"))],
+        2,
+    );
+    assert!(tb.mem.read_u16(slot) as i16 > first);
+}
+
+#[test]
+fn set_res_info_renames_a_loaded_resource_and_updates_lookup() {
+    let mut tb = Toolbox::new();
+    tb.set_primary_resources(test_resource_store(&[(
+        *b"PICT",
+        128,
+        Some("Old"),
+        &[1, 2, 3],
+    )]));
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9A0, // GetResource
+        &[Arg::L(u32::from_be_bytes(*b"PICT")), Arg::W(128)],
+        4,
+    );
+    let h = tb.mem.read_u32(slot);
+    assert_ne!(h, 0);
+    let name = tb.mem.new_ptr(32, true);
+    tb.mem.write_u8(name, 3);
+    tb.mem.write_bytes(name + 1, b"New");
+    let regs = call(
+        &mut tb,
+        0xA9A9, // SetResInfo(handle, newID, Str255)
+        &[Arg::L(h), Arg::W(129), Arg::L(name)],
+    );
+    assert_eq!(regs.sp(), SP);
+    assert_eq!(tb.mem.read_u16(globals::RES_ERR), 0);
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9A0,
+        &[Arg::L(u32::from_be_bytes(*b"PICT")), Arg::W(129)],
+        4,
+    );
+    assert_eq!(tb.mem.read_u32(slot), h, "new ID resolves to same handle");
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9A0,
+        &[Arg::L(u32::from_be_bytes(*b"PICT")), Arg::W(128)],
+        4,
+    );
+    assert_eq!(tb.mem.read_u32(slot), 0, "old ID is gone");
+    let entry = tb.resources.changed();
+    assert!(
+        entry.iter().any(|e| e.id == 129 && e.name.as_deref() == Some("New")),
+        "SetResInfo marks the renamed resource for durable save"
+    );
+}
+
+#[test]
+fn create_res_file_reports_the_read_only_volume_error() {
+    let mut tb = Toolbox::new();
+    let name = tb.mem.new_ptr(32, true);
+    tb.mem.write_u8(name, 5);
+    tb.mem.write_bytes(name + 1, b"TempF");
+    let regs = call(&mut tb, 0xA9B1, &[Arg::L(name)]);
+    assert_eq!(regs.sp(), SP);
+    assert_eq!(tb.mem.read_u16(globals::RES_ERR) as i16, -61);
+}
+
+#[test]
+fn get_fnum_and_real_font_traps() {
+    let mut tb = Toolbox::new();
+    for (name, expected) in [
+        ("Chicago", 16383i16),
+        ("Geneva", 3),
+        ("Helvetica", 21),
+        ("NoSuchFont", 0),
+    ] {
+        let p = tb.mem.new_ptr(300, true);
+        tb.mem.write_u8(p, name.len() as u8);
+        tb.mem.write_bytes(p + 1, name.as_bytes());
+        let out = tb.mem.new_ptr(2, true);
+        call(&mut tb, 0xA900, &[Arg::L(p), Arg::L(out)]);
+        assert_eq!(tb.mem.read_u16(out) as i16, expected, "{name}");
+    }
+
+    for (num, size, expected) in [
+        (16383i16, 12i16, true),
+        (3, 10, true),
+        (21, 12, true),
+        (0, 12, false),
+        (9999, 12, false),
+        (16383, 0, false),
+    ] {
+        let (_, slot) = call_fn(&mut tb, 0xA902, &[Arg::W(num), Arg::W(size)], 2);
+        assert_eq!(read_bool(&mut tb, slot), expected, "{num} @ {size}");
+    }
+}
+
+
+#[test]
+fn inver_rect_inverts_pixels_in_place() {
+    let mut tb = Toolbox::new();
+    let r = 0x0050_0000;
+    Rect::new(2, 2, 4, 6).write(&mut tb.mem, r);
+    let surface = tb.qd.screen_surface();
+    surface.set(&mut tb.mem, 2, 2, 0x10);
+    surface.set(&mut tb.mem, 3, 3, 0x00);
+    surface.set(&mut tb.mem, 6, 2, 0x30);
+    let regs = call(&mut tb, 0xA8A4, &[Arg::L(r)]);
+    assert_eq!(regs.sp(), SP);
+    let surface = tb.qd.screen_surface();
+    assert_eq!(surface.get(&mut tb.mem, 2, 2), Some(!0x10));
+    assert_eq!(surface.get(&mut tb.mem, 3, 3), Some(0xFF));
+    assert_eq!(
+        surface.get(&mut tb.mem, 6, 2),
+        Some(0x30),
+        "pixels outside the rect are untouched"
+    );
+}
+
+#[test]
+fn pack6_compares_strings_case_sensitively_and_folded() {
+    let mut tb = Toolbox::new();
+    let a = tb.mem.new_ptr(16, true);
+    let b = tb.mem.new_ptr(16, true);
+    tb.mem.write_bytes(a, b"abc");
+    tb.mem.write_bytes(b, b"ABC");
+    // Stack order: ap, bp, alen, blen, selector (result slot supplied by call_fn).
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9ED,
+        &[
+            Arg::L(a),
+            Arg::L(b),
+            Arg::W(3),
+            Arg::W(3),
+            Arg::W(12),
+        ],
+        2,
+    );
+    assert_eq!(tb.mem.read_u16(slot) as i16, 0, "IUMagIDString folds case");
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA9ED,
+        &[
+            Arg::L(a),
+            Arg::L(b),
+            Arg::W(3),
+            Arg::W(3),
+            Arg::W(10),
+        ],
+        2,
+    );
+    assert!(
+        (tb.mem.read_u16(slot) as i16) > 0,
+        "IUMagString compares bytes"
+    );
+
+    // Auto-pop glue form ($ADED) used by compiled callers: return address,
+    // selector, blen, alen, bPtr, aPtr, result slot.
+    let sp = 0x0060_0000u32;
+    tb.mem.write_u32(sp, 0x0012_3456);
+    tb.mem.write_u16(sp + 4, 12);
+    tb.mem.write_u16(sp + 6, 3);
+    tb.mem.write_u16(sp + 8, 3);
+    tb.mem.write_u32(sp + 10, b);
+    tb.mem.write_u32(sp + 14, a);
+    tb.mem.write_u16(sp + 18, 0xFFFF);
+    let mut regs = FakeRegs::new(sp);
+    tb.trap(0xADED, &mut regs).expect("Pack6 auto-pop");
+    assert_eq!(regs.resume_pc(), Some(0x0012_3456));
+    assert_eq!(regs.sp(), sp + 18);
+    assert_eq!(tb.mem.read_u16(sp + 18) as i16, 0);
+}
+
+#[test]
+fn param_text_records_four_pascal_strings() {
+    let mut tb = Toolbox::new();
+    let string = |tb: &mut Toolbox, text: &str| {
+        let p = tb.mem.new_ptr(32, true);
+        tb.mem.write_u8(p, text.len() as u8);
+        tb.mem.write_bytes(p + 1, text.as_bytes());
+        p
+    };
+    let p0 = string(&mut tb, "one");
+    let p1 = string(&mut tb, "two");
+    let p2 = string(&mut tb, "three");
+    let p3 = string(&mut tb, "four");
+    let regs = call(
+        &mut tb,
+        0xA98B,
+        &[Arg::L(p0), Arg::L(p1), Arg::L(p2), Arg::L(p3)],
+    );
+    assert_eq!(regs.sp(), SP);
+    assert_eq!(tb.param_text[0], b"one");
+    assert_eq!(tb.param_text[1], b"two");
+    assert_eq!(tb.param_text[2], b"three");
+    assert_eq!(tb.param_text[3], b"four");
+}
+
+
+#[test]
+fn event_queue_traps_peek_pop_filter_and_button_state() {
+    let mut tb = Toolbox::new();
+    for _ in 0..5 {
+        tb.tick();
+    }
+    tb.inject_event(events::MOUSE_DOWN, 0, 100, 120, events::SHIFT_KEY);
+    tb.inject_event(
+        events::KEY_DOWN,
+        (0x0Cu32 << 8) | u32::from(b'k'),
+        100,
+        120,
+        events::SHIFT_KEY,
+    );
+    // Button and StillDown read the injected hardware state.
+    for trap in [0xA973u16, 0xA974] {
+        let regs = call(&mut tb, trap, &[]);
+        assert!(read_bool(&mut tb, regs.sp()), "{trap:#06x} sees button down");
+    }
+    // KeyMap reflects the held key.
+    assert_eq!(
+        tb.mem.read_u8(globals::KEY_MAP + 1) & 0x10,
+        0x10,
+        "key code 0x0C sets bit 4 of byte 1"
+    );
+
+    let evt = 0x0053_0000u32;
+    // EventAvail peeks without consuming.
+    for _ in 0..2 {
+        let (_, slot) = call_fn(&mut tb, 0xA971, &[Arg::W(1 << 3), Arg::L(evt)], 2);
+        assert!(read_bool(&mut tb, slot));
+        assert_eq!(tb.mem.read_u16(evt) as i16, events::KEY_DOWN);
+        assert_eq!(tb.mem.read_u32(evt + 2), (0x0Cu32 << 8) | u32::from(b'k'));
+        assert_eq!(tb.mem.read_u32(evt + 6), 5, "when = tick count at post");
+        assert_eq!(tb.mem.read_u16(evt + 10), 120, "where.v");
+        assert_eq!(tb.mem.read_u16(evt + 12), 100, "where.h");
+        assert_eq!(tb.mem.read_u16(evt + 14) & events::SHIFT_KEY, events::SHIFT_KEY);
+    }
+    // GetNextEvent consumes it.
+    let (_, slot) = call_fn(&mut tb, 0xA970, &[Arg::W(1 << 3), Arg::L(evt)], 2);
+    assert!(read_bool(&mut tb, slot));
+    assert_eq!(tb.mem.read_u16(evt) as i16, events::KEY_DOWN);
+    // No more key events; a null event is filled in and FALSE returned.
+    let (_, slot) = call_fn(&mut tb, 0xA970, &[Arg::W(1 << 3), Arg::L(evt)], 2);
+    assert!(!read_bool(&mut tb, slot));
+    assert_eq!(tb.mem.read_u16(evt) as i16, events::NULL_EVT);
+    // Mouse-down is still queued and matches another mask.
+    let (_, slot) = call_fn(&mut tb, 0xA970, &[Arg::W(1 << 1), Arg::L(evt)], 2);
+    assert!(read_bool(&mut tb, slot));
+    assert_eq!(tb.mem.read_u16(evt) as i16, events::MOUSE_DOWN);
+
+    // Releasing the button clears Button and the KeyMap bit on keyUp.
+    tb.inject_event(events::KEY_UP, 0x0Cu32 << 8, 100, 120, 0);
+    tb.inject_event(events::MOUSE_UP, 0, 100, 120, 0);
+    assert_eq!(tb.mem.read_u8(globals::KEY_MAP + 1) & 0x10, 0);
+    let regs = call(&mut tb, 0xA974, &[]);
+    assert!(!read_bool(&mut tb, regs.sp()));
+}
+
+#[test]
+fn os_event_traps_post_get_and_flush() {
+    let mut tb = Toolbox::new();
+    tb.set_mouse_position(210, 130);
+    tb.tick();
+    // PostEvent: D0.W = event number, A0 = message.
+    let mut regs = FakeRegs::new(SP);
+    regs.set_data(0, u32::from(events::MOUSE_DOWN as u16));
+    regs.set_addr(0, 0x1234_5678);
+    tb.trap(0xA02F, &mut regs).expect("PostEvent");
+    assert_eq!(regs.data(0), 0);
+
+    let evt = 0x0054_0000u32;
+    // OSEventAvail peeks, GetOSEvent consumes, both return BOOLEAN in D0.
+    for (trap, remove) in [(0xA030u16, false), (0xA031, true)] {
+        let mut regs = FakeRegs::new(SP);
+        regs.set_addr(0, evt);
+        regs.set_data(0, 1 << 1);
+        tb.trap(trap, &mut regs).expect("event trap");
+        assert_ne!(regs.data(0) & 0xFF, 0, "{trap:#06x} finds event");
+        assert_eq!(tb.mem.read_u16(evt) as i16, events::MOUSE_DOWN);
+        assert_eq!(tb.mem.read_u32(evt + 2), 0x1234_5678);
+        assert_eq!(tb.mem.read_u16(evt + 10), 130);
+        assert_eq!(tb.mem.read_u16(evt + 12), 210);
+        if !remove {
+            assert!(tb.peek_event(1 << 1).is_some());
+        } else {
+            assert!(tb.peek_event(1 << 1).is_none());
+        }
+    }
+    // Mask 0 does not match queued events.
+    let mut regs = FakeRegs::new(SP);
+    regs.set_addr(0, evt);
+    regs.set_data(0, 1 << 1);
+    tb.trap(0xA031, &mut regs).expect("GetOSEvent");
+    assert_eq!(regs.data(0) & 0xFF, 0, "already consumed");
+    assert_eq!(tb.mem.read_u16(evt) as i16, events::NULL_EVT);
+
+    // FlushEvents packs eventMask low and stopMask high in D0.L.
+    tb.inject_event(events::KEY_DOWN, 0, 0, 0, 0);
+    tb.inject_event(events::MOUSE_DOWN, 0, 0, 0, 0);
+    tb.inject_event(events::MOUSE_UP, 0, 0, 0, 0);
+    let mut regs = FakeRegs::new(SP);
+    regs.set_data(0, (u32::from(1u16 << 1) << 16) | u32::from(u16::MAX));
+    tb.trap(0xA032, &mut regs).expect("FlushEvents");
+    let left = tb.take_event(0xFFFF).expect("stop event kept");
+    assert_eq!(left.what, events::MOUSE_DOWN);
+    let left = tb.take_event(0xFFFF).expect("rest kept after stop");
+    assert_eq!(left.what, events::MOUSE_UP);
+    assert!(tb.take_event(0xFFFF).is_none());
+}
+
+#[test]
+fn wait_next_event_uses_toolbox_stack_frame() {
+    let mut tb = Toolbox::new();
+    for _ in 0..2 {
+        tb.tick();
+    }
+    let evt = 0x0055_0000u32;
+    tb.inject_event(events::KEY_DOWN, u32::from(b'a'), 12, 34, 0);
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA860,
+        &[Arg::W(1 << 3), Arg::L(evt), Arg::L(10), Arg::L(0)],
+        2,
+    );
+    assert!(read_bool(&mut tb, slot));
+    assert_eq!(tb.mem.read_u16(evt) as i16, events::KEY_DOWN);
+
+    // With no event, WaitNextEvent returns FALSE, fills a null event and
+    // advances the clock by the requested sleep duration.
+    let before = tb.ticks;
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA860,
+        &[Arg::W(1 << 3), Arg::L(evt), Arg::L(7), Arg::L(0)],
+        2,
+    );
+    assert!(!read_bool(&mut tb, slot));
+    assert_eq!(tb.mem.read_u16(evt) as i16, events::NULL_EVT);
+    assert_eq!(tb.ticks, before + 7);
+}
+
+
+// ------------------------------------------------------ Dialog & List Manager
+
+fn make_ditl(tb: &mut Toolbox, items: &[(Rect, i16, &[u8])]) -> u32 {
+    let mut data = Vec::new();
+    let count = items.len() as i16 - 1;
+    data.extend_from_slice(&count.to_be_bytes());
+    for (rect, ty, text) in items {
+        data.extend_from_slice(&[0u8; 4]); // item handle placeholder
+        data.extend_from_slice(&rect.top.to_be_bytes());
+        data.extend_from_slice(&rect.left.to_be_bytes());
+        data.extend_from_slice(&rect.bottom.to_be_bytes());
+        data.extend_from_slice(&rect.right.to_be_bytes());
+        data.push(*ty as u8);
+        data.push(text.len() as u8);
+        data.extend_from_slice(text);
+        if text.len() % 2 == 1 {
+            data.push(0);
+        }
+    }
+    let handle = tb.mem.new_handle(data.len() as u32, true);
+    let ptr = tb.mem.deref_handle(handle).expect("DITL handle");
+    tb.mem.write_bytes(ptr, &data);
+    handle
+}
+
+fn call_new_dialog(tb: &mut Toolbox, global: Rect, items: u32, visible: bool) -> u32 {
+    let bounds = tb.mem.new_ptr(16, true);
+    global.write(&mut tb.mem, bounds);
+    let (_, slot) = call_fn(
+        tb,
+        0xA97D,
+        &[
+            Arg::L(0),                       // dStorage
+            Arg::L(bounds),                  // boundsRect
+            Arg::L(0),                       // title
+            Arg::W(i16::from(visible)),      // visible
+            Arg::W(0),                       // procID
+            Arg::L(0),                       // behind
+            Arg::W(0),                       // goAwayFlag
+            Arg::L(0),                       // refCon
+            Arg::L(items),                   // items
+        ],
+        4,
+    );
+    tb.mem.read_u32(slot)
+}
+
+#[test]
+fn dialog_manager_parses_items_text_and_modal_clicks() {
+    let mut tb = Toolbox::new();
+    let ditl = make_ditl(
+        &mut tb,
+        &[
+            (Rect::new(10, 10, 30, 80), 4, b"OK"),
+            (Rect::new(40, 10, 60, 140), 8, b"Hello"),
+        ],
+    );
+    let global = Rect::new(100, 50, 250, 300);
+    let dlg = call_new_dialog(&mut tb, global, ditl, true);
+    assert_ne!(dlg, 0);
+    assert_eq!(tb.mem.read_u16(dlg + 0x74), 1, "dialog is visible");
+
+    let type_out = tb.mem.new_ptr(4, true);
+    let item_out = tb.mem.new_ptr(4, true);
+    let box_out = tb.mem.new_ptr(8, true);
+    let _ = call_fn(
+        &mut tb,
+        0xA98D,
+        &[
+            Arg::L(dlg),
+            Arg::W(1),
+            Arg::L(type_out),
+            Arg::L(item_out),
+            Arg::L(box_out),
+        ],
+        0,
+    );
+    assert_eq!(tb.mem.read_u16(type_out) as i16, 4, "button control item");
+    assert_eq!(
+        Rect::read(&mut tb.mem, box_out),
+        Rect::new(10, 10, 30, 80)
+    );
+    let item_handle = tb.mem.read_u32(item_out);
+    assert_ne!(item_handle, 0);
+
+    let text_out = tb.mem.new_ptr(260, true);
+    let _ = call_fn(
+        &mut tb,
+        0xA990, // GetIText
+        &[Arg::L(item_handle), Arg::L(text_out)],
+        0,
+    );
+    let len = usize::from(tb.mem.read_u8(text_out));
+    assert_eq!(tb.mem.read_bytes(text_out + 1, len), b"OK");
+
+    let new_text = tb.mem.new_ptr(32, true);
+    tb.mem.write_u8(new_text, 3);
+    tb.mem.write_bytes(new_text + 1, b"Yes");
+    let _ = call_fn(
+        &mut tb,
+        0xA98F, // SetIText
+        &[Arg::L(item_handle), Arg::L(new_text)],
+        0,
+    );
+    let _ = call_fn(
+        &mut tb,
+        0xA990,
+        &[Arg::L(item_handle), Arg::L(text_out)],
+        0,
+    );
+    assert_eq!(tb.mem.read_u8(text_out), 3);
+    assert_eq!(tb.mem.read_bytes(text_out + 1, 3), b"Yes");
+
+    // ModalDialog with no queued input returns itemHit 0.
+    let hit_ptr = tb.mem.new_ptr(2, true);
+    let _ = call_fn(&mut tb, 0xA991, &[Arg::L(0), Arg::L(hit_ptr)], 0);
+    assert_eq!(tb.mem.read_u16(hit_ptr) as i16, 0);
+
+    // A click in the button's global position hits item 1.
+    tb.inject_event(events::MOUSE_DOWN, 0, 80, 120, 0);
+    let _ = call_fn(&mut tb, 0xA991, &[Arg::L(0), Arg::L(hit_ptr)], 0);
+    assert_eq!(tb.mem.read_u16(hit_ptr) as i16, 1);
+
+    // DrawDialog paints the frame into the offscreen port and compositing
+    // exposes it on the helper screen buffer.
+    let _ = call_fn(&mut tb, 0xA981, &[Arg::L(dlg)], 0);
+    let mut pixels = vec![0xAAu8; 640 * 480];
+    tb.composite_dialogs(&mut pixels, 640, 480);
+    assert_eq!(
+        pixels[100 * 640 + 50],
+        quickdraw::BLACK_INDEX,
+        "dialog frame pixel is composited"
+    );
+
+    let _ = call_fn(&mut tb, 0xA983, &[Arg::L(dlg)], 0);
+    assert!(tb.dialog_index(dlg).is_none(), "DisposeDialog removes it");
+}
+
+#[test]
+fn set_i_text_grows_the_item_handle_without_overflowing_its_neighbour() {
+    let mut tb = Toolbox::new();
+    let ditl = make_ditl(
+        &mut tb,
+        &[(Rect::new(10, 10, 30, 400), 8, b"")],
+    );
+    let dlg = call_new_dialog(&mut tb, Rect::new(0, 0, 100, 420), ditl, true);
+    assert_ne!(dlg, 0);
+    let item = tb.dialog_item(dlg, 1).expect("static text item");
+    let old_block = tb.mem.deref_handle(item.handle).expect("item handle");
+    assert_eq!(tb.mem.handle_size(item.handle), Some(1), "empty DITL text");
+
+    // The next allocation sits immediately after the one-byte text block.
+    let guard = tb.mem.new_handle(64, true);
+    let guard_block = tb.mem.deref_handle(guard).expect("guard handle");
+    assert_eq!(guard_block, old_block + 2);
+    for i in 0..64 {
+        tb.mem.write_u8(guard_block + i, 0xA5);
+    }
+
+    let long: Vec<u8> = (0..200u32)
+        .map(|i| b'a' + u8::try_from(i % 26).unwrap_or(0))
+        .collect();
+    let text = tb.mem.new_ptr(256, true);
+    tb.mem.write_u8(text, long.len() as u8);
+    tb.mem.write_bytes(text + 1, &long);
+    let regs = call(
+        &mut tb,
+        0xA98F,
+        &[Arg::L(item.handle), Arg::L(text)],
+    );
+    assert_eq!(regs.sp(), SP);
+
+    assert!(
+        (0..64).all(|i| tb.mem.read_u8(guard_block + i) == 0xA5),
+        "SetIText must not write past the old text block into the neighbour"
+    );
+    assert!(
+        tb.mem.handle_size(item.handle).unwrap_or(0) >= 201,
+        "SetIText grows the Str255 handle"
+    );
+    let block = tb.mem.deref_handle(item.handle).expect("resized handle");
+    assert_eq!(tb.mem.read_u8(block), 200);
+    assert_eq!(tb.mem.read_bytes(block + 1, 200), long.as_slice());
+
+    let out = tb.mem.new_ptr(260, true);
+    let regs = call(&mut tb, 0xA990, &[Arg::L(item.handle), Arg::L(out)]);
+    assert_eq!(regs.sp(), SP);
+    assert_eq!(tb.mem.read_u8(out), 200);
+    assert_eq!(tb.mem.read_bytes(out + 1, 200), long.as_slice());
+}
+
+fn call_pack0(
+    tb: &mut Toolbox,
+    selector: u16,
+    args: &[Arg],
+    result_bytes: u32,
+) -> (FakeRegs, u32) {
+    let mut all = args.to_vec();
+    all.push(Arg::W(selector as i16));
+    call_fn(tb, 0xA9E7, &all, result_bytes)
+}
+
+#[test]
+fn list_manager_adds_cells_selects_searches_and_clicks() {
+    let mut tb = Toolbox::new();
+    let screen_port = tb.screen.port;
+    let r_view = tb.mem.new_ptr(8, true);
+    Rect::new(0, 0, 100, 200).write(&mut tb.mem, r_view);
+    let data_bounds = tb.mem.new_ptr(8, true);
+    Rect::new(0, 0, 0, 1).write(&mut tb.mem, data_bounds);
+    let c_size = u32::from(16u16) << 16 | u32::from(100u16);
+    let (_, slot) = call_pack0(
+        &mut tb,
+        0x44,
+        &[
+            Arg::L(r_view),
+            Arg::L(data_bounds),
+            Arg::L(c_size),
+            Arg::W(0),
+            Arg::L(screen_port),
+            Arg::W(0),
+            Arg::W(0),
+            Arg::W(0),
+            Arg::W(1),
+        ],
+        4,
+    );
+    let handle = tb.mem.read_u32(slot);
+    assert_ne!(handle, 0);
+    let rec = tb.mem.deref_handle(handle).expect("ListHandle deref");
+    assert_eq!(Rect::read(&mut tb.mem, rec), Rect::new(0, 0, 100, 200));
+    assert_eq!(tb.mem.read_u32(rec + 8), screen_port);
+    assert_eq!(tb.mem.read_u16(rec + 16), 16, "cellSize.v");
+    assert_eq!(tb.mem.read_u16(rec + 18), 100, "cellSize.h");
+    assert_eq!(Rect::read(&mut tb.mem, rec + 72), Rect::new(0, 0, 0, 1));
+
+    for row in 0..2i16 {
+        let (_, slot) = call_pack0(
+            &mut tb,
+            0x08,
+            &[Arg::W(1), Arg::W(row), Arg::L(handle)],
+            2,
+        );
+        assert_eq!(tb.mem.read_u16(slot) as i16, row);
+    }
+    assert_eq!(
+        tb.mem.read_u16(rec + 76) as i16,
+        2,
+        "dataBounds.bottom tracks rows"
+    );
+
+    let text_a = tb.mem.new_ptr(16, true);
+    tb.mem.write_bytes(text_a, b"Alpha");
+    let text_b = tb.mem.new_ptr(16, true);
+    tb.mem.write_bytes(text_b, b"Beta");
+    for (row, ptr, len) in [(0i16, text_a, 5i16), (1i16, text_b, 4i16)] {
+        let cell = (u32::from(row as u16) << 16) | 0;
+        let _ = call_pack0(
+            &mut tb,
+            0x58,
+            &[Arg::L(ptr), Arg::W(len), Arg::L(cell), Arg::L(handle)],
+            0,
+        );
+        let _ = call_pack0(&mut tb, 0x30, &[Arg::L(cell), Arg::L(handle)], 0);
+    }
+
+    // LSetSelect on (1,0), then LGetSelect(next) from (0,0) finds it.
+    let selected_cell = 1u32 << 16;
+    let _ = call_pack0(
+        &mut tb,
+        0x5C,
+        &[Arg::W(1), Arg::L(selected_cell), Arg::L(handle)],
+        0,
+    );
+    let cell_ptr = tb.mem.new_ptr(4, true);
+    tb.mem.write_u16(cell_ptr, 0);
+    tb.mem.write_u16(cell_ptr + 2, 0);
+    let (_, slot) = call_pack0(
+        &mut tb,
+        0x3C,
+        &[Arg::W(1), Arg::L(cell_ptr), Arg::L(handle)],
+        2,
+    );
+    assert!(read_bool(&mut tb, slot));
+    assert_eq!(tb.mem.read_u16(cell_ptr) as i16, 1);
+    assert_eq!(tb.mem.read_u16(cell_ptr + 2) as i16, 0);
+
+    // LSearch finds "beta" case-insensitively and reports cell (1,0).
+    let needle = tb.mem.new_ptr(16, true);
+    tb.mem.write_bytes(needle, b"beta");
+    tb.mem.write_u16(cell_ptr, 0);
+    tb.mem.write_u16(cell_ptr + 2, 0);
+    let (_, slot) = call_pack0(
+        &mut tb,
+        0x54,
+        &[
+            Arg::L(needle),
+            Arg::W(4),
+            Arg::L(0),
+            Arg::L(cell_ptr),
+            Arg::L(handle),
+        ],
+        2,
+    );
+    assert!(read_bool(&mut tb, slot));
+    assert_eq!(tb.mem.read_u16(cell_ptr) as i16, 1);
+    assert_eq!(tb.mem.read_u16(cell_ptr + 2) as i16, 0);
+
+    // LClick on row 1 selects it and a second click within double-click time
+    // reports a double-click via the returned Boolean.
+    let pt = (20u32 << 16) | 10;
+    let (_, slot) = call_pack0(
+        &mut tb,
+        0x18,
+        &[Arg::L(pt), Arg::W(0), Arg::L(handle)],
+        2,
+    );
+    assert!(!read_bool(&mut tb, slot));
+    let (_, slot) = call_pack0(
+        &mut tb,
+        0x18,
+        &[Arg::L(pt), Arg::W(0), Arg::L(handle)],
+        2,
+    );
+    assert!(read_bool(&mut tb, slot));
+    tb.mem.write_u16(cell_ptr, 1);
+    tb.mem.write_u16(cell_ptr + 2, 0);
+    let (_, slot) = call_pack0(
+        &mut tb,
+        0x3C,
+        &[Arg::W(0), Arg::L(cell_ptr), Arg::L(handle)],
+        2,
+    );
+    assert!(read_bool(&mut tb, slot), "clicked cell is selected");
+
+    // LAutoScroll, LActivate, LUpdate and LDispose balance the stack.
+    let _ = call_pack0(&mut tb, 0x10, &[Arg::L(handle)], 0);
+    let _ = call_pack0(&mut tb, 0x2C, &[Arg::W(1), Arg::L(handle)], 0);
+    let _ = call_pack0(&mut tb, 0x64, &[Arg::L(0), Arg::L(handle)], 0);
+    let _ = call_pack0(&mut tb, 0x28, &[Arg::L(handle)], 0);
+    assert!(tb.mem.deref_handle(handle).is_none(), "LDispose frees list");
+}
+
+#[test]
+fn modal_dialog_routes_list_clicks_without_closing() {
+    let mut tb = Toolbox::new();
+    let ditl = make_ditl(
+        &mut tb,
+        &[
+            (Rect::new(10, 10, 30, 80), 4, b"OK"),
+            (Rect::new(40, 10, 160, 210), 0, b""),
+        ],
+    );
+    let global = Rect::new(100, 50, 300, 350);
+    let dlg = call_new_dialog(&mut tb, global, ditl, true);
+
+    let r_view = tb.mem.new_ptr(8, true);
+    Rect::new(40, 10, 160, 210).write(&mut tb.mem, r_view);
+    let data_bounds = tb.mem.new_ptr(8, true);
+    Rect::new(0, 0, 0, 1).write(&mut tb.mem, data_bounds);
+    let c_size = u32::from(20u16) << 16 | u32::from(100u16);
+    let (_, slot) = call_pack0(
+        &mut tb,
+        0x44,
+        &[
+            Arg::L(r_view),
+            Arg::L(data_bounds),
+            Arg::L(c_size),
+            Arg::W(0),
+            Arg::L(dlg),
+            Arg::W(1),
+            Arg::W(0),
+            Arg::W(0),
+            Arg::W(0),
+        ],
+        4,
+    );
+    let list = tb.mem.read_u32(slot);
+    for row in 0..2i16 {
+        let _ = call_pack0(
+            &mut tb,
+            0x08,
+            &[Arg::W(1), Arg::W(row), Arg::L(list)],
+            2,
+        );
+    }
+    let text = tb.mem.new_ptr(16, true);
+    tb.mem.write_bytes(text, b"Row");
+    let _ = call_pack0(
+        &mut tb,
+        0x58,
+        &[
+            Arg::L(text),
+            Arg::W(3),
+            Arg::L(0),
+            Arg::L(list),
+        ],
+        0,
+    );
+
+    // Click the second list row: dialog-local (v=65, h=20) => global (70,165).
+    // ModalDialog consumes it as a list click and, with no further input,
+    // returns itemHit 0 instead of reporting the userItem as a button hit.
+    tb.inject_event(events::MOUSE_DOWN, 0, 70, 165, 0);
+    let hit = tb.mem.new_ptr(2, true);
+    let _ = call_fn(&mut tb, 0xA991, &[Arg::L(0), Arg::L(hit)], 0);
+    assert_eq!(tb.mem.read_u16(hit) as i16, 0);
+
+    let cell_ptr = tb.mem.new_ptr(4, true);
+    tb.mem.write_u16(cell_ptr, 1);
+    tb.mem.write_u16(cell_ptr + 2, 0);
+    let (_, slot) = call_pack0(
+        &mut tb,
+        0x3C,
+        &[Arg::W(0), Arg::L(cell_ptr), Arg::L(list)],
+        2,
+    );
+    assert!(read_bool(&mut tb, slot), "list click selected row 1");
+}
+
+
+#[test]
+fn live_event_queue_feeds_event_manager_and_modal_dialog() {
+    use std::collections::VecDeque;
+    use std::sync::{Arc, Mutex};
+
+    let mut tb = Toolbox::new();
+    let queue: Arc<Mutex<VecDeque<events::RawHostEvent>>> =
+        Arc::new(Mutex::new(VecDeque::new()));
+    tb.set_live_event_queue(queue.clone());
+    queue
+        .lock()
+        .expect("live queue")
+        .push_back((events::MOUSE_DOWN, 0, 12, 34, events::SHIFT_KEY));
+    assert_eq!(tb.drain_live_events(), 1);
+    let event = tb.take_event(1 << 1).expect("live mouseDown queued");
+    assert_eq!((event.where_h, event.where_v), (12, 34));
+    assert!(tb.button_down);
+    assert_ne!(event.modifiers & events::SHIFT_KEY, 0);
+
+    // A ModalDialog call with a live queue waits for host events posted from
+    // another thread (the helper's stdio reader thread in production).
+    let ditl = make_ditl(
+        &mut tb,
+        &[(Rect::new(10, 10, 30, 80), 4, b"OK")],
+    );
+    let global = Rect::new(100, 50, 250, 300);
+    let dlg = call_new_dialog(&mut tb, global, ditl, true);
+    let hit = tb.mem.new_ptr(2, true);
+    let producer = queue.clone();
+    let waiter = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        producer
+            .lock()
+            .expect("live queue")
+            .push_back((events::MOUSE_DOWN, 0, 80, 120, 0));
+    });
+    let _ = call_fn(&mut tb, 0xA991, &[Arg::L(0), Arg::L(hit)], 0);
+    waiter.join().expect("producer");
+    assert_eq!(tb.mem.read_u16(hit) as i16, 1);
+    assert_eq!(tb.mem.read_u16(dlg + 0x74), 1);
+}
+
+#[test]
+fn pt2rect_sorts_two_points_into_a_rect() {
+    let mut tb = Toolbox::new();
+    let dst = 0x7400u32;
+    let p1 = (30u32 << 16) | 50; // v=30, h=50
+    let p2 = (10u32 << 16) | 80; // v=10, h=80
+    let regs = call(&mut tb, 0xA8AC, &[Arg::L(p1), Arg::L(p2), Arg::L(dst)]);
+    assert_eq!(regs.sp(), SP);
+    assert_eq!(Rect::read(&mut tb.mem, dst), Rect::new(10, 50, 30, 80));
+}
+
+#[test]
+fn hand_and_hand_appends_first_handle_to_second() {
+    let mut tb = Toolbox::new();
+    let h1 = tb.mem.new_handle(3, true);
+    let p1 = tb.mem.deref_handle(h1).expect("h1 data");
+    tb.mem.write_bytes(p1, b"abc");
+    let h2 = tb.mem.new_handle(2, true);
+    let p2 = tb.mem.deref_handle(h2).expect("h2 data");
+    tb.mem.write_bytes(p2, b"XY");
+    let mut regs = FakeRegs::new(SP);
+    regs.a[0] = h1;
+    regs.a[1] = h2;
+    tb.trap(0xA9E4, &mut regs).expect("HandAndHand");
+    assert_eq!(regs.d[0], 0);
+    assert_eq!(tb.mem.handle_size(h2), Some(5));
+    let p2 = tb.mem.deref_handle(h2).expect("resized h2");
+    assert_eq!(tb.mem.read_bytes(p2, 5), b"XYabc");
+    assert_eq!(tb.mem.read_bytes(p1, 3), b"abc", "hand1 unchanged");
+}
+
+#[test]
+fn show_and_hide_window_update_both_visibility_flags() {
+    let mut tb = Toolbox::new();
+    let w = tb.mem.new_ptr(0x100, true);
+    tb.mem.write_u16(w + 0x74, 0);
+    tb.mem.write_u16(w + 0x78, 1);
+    tb.mem.write_u8(w + 0x6e, 0);
+    let _ = call(&mut tb, 0xA915, &[Arg::L(w)]); // ShowWindow
+    assert_eq!(tb.mem.read_u16(w + 0x74), 1);
+    assert_eq!(tb.mem.read_u16(w + 0x78), 0);
+    assert_eq!(tb.mem.read_u8(w + 0x6e), 1);
+    let _ = call(&mut tb, 0xA916, &[Arg::L(w)]); // HideWindow
+    assert_eq!(tb.mem.read_u16(w + 0x74), 0);
+    assert_eq!(tb.mem.read_u16(w + 0x78), 1);
+    assert_eq!(tb.mem.read_u8(w + 0x6e), 0);
+}
+
+#[test]
+fn classic_forecolor_red_and_blue_map_to_the_right_cube_corners() {
+    let mut tb = Toolbox::new();
+    let _ = call(&mut tb, 0xA862, &[Arg::L(205)]); // redColor
+    assert_eq!(tb.qd.fore, 35);
+    let _ = call(&mut tb, 0xA862, &[Arg::L(409)]); // blueColor
+    assert_eq!(tb.qd.fore, 210);
+    let _ = call(&mut tb, 0xA862, &[Arg::L(341)]); // greenColor
+    assert_eq!(tb.qd.fore, 185);
+    let _ = call(&mut tb, 0xA862, &[Arg::L(69)]); // yellowColor
+    assert_eq!(tb.qd.fore, 5);
+    let _ = call(&mut tb, 0xA862, &[Arg::L(137)]); // magentaColor
+    assert_eq!(tb.qd.fore, 30);
+}
+
+#[test]
+fn xcmd_window_window_manager_traps_hit_test_and_scroll() {
+    let mut tb = Toolbox::new();
+    let port = tb.mem.new_ptr(256, true);
+    // Port visibility flags used by the Window Manager: visible, !invisible.
+    tb.mem.write_u16(port + 0x74, 1);
+    tb.mem.write_u16(port + 0x78, 0);
+    tb.mem.write_u8(port + 0x6e, 1);
+    tb.register_xwindow(port, Rect::new(10, 20, 110, 220));
+
+    // FindWindow(where, VAR window) sees the visible XWindow as inContent.
+    let out = tb.mem.new_ptr(4, true);
+    let point = (30u32 << 16) | 40; // v=30, h=40
+    let (_, slot) = call_fn(&mut tb, 0xA92C, &[Arg::L(point), Arg::L(out)], 2);
+    assert_eq!(tb.mem.read_u16(slot), 3);
+    assert_eq!(tb.mem.read_u32(out), port);
+    let outside = (500u32 << 16) | 500;
+    let (_, slot) = call_fn(&mut tb, 0xA92C, &[Arg::L(outside), Arg::L(out)], 2);
+    assert_eq!(tb.mem.read_u16(slot), 0);
+    assert_eq!(tb.mem.read_u32(out), 0);
+
+    // MoveControl places the control at an absolute owner-relative corner,
+    // and SizeControl changes its width/height.
+    let ctrl = tb.make_control_handle(
+        port,
+        Rect::new(-1, 235, 386, 251),
+        b"",
+        false,
+        0,
+        0,
+        502,
+        16,
+        0,
+    );
+    let _ = call(
+        &mut tb,
+        0xA959,
+        &[Arg::L(ctrl), Arg::W(437), Arg::W(0)],
+    );
+    let p = tb.mem.deref_handle(ctrl).expect("control record");
+    assert_eq!(
+        Rect::read(&mut tb.mem, p + dialog::CTRL_RECT),
+        Rect::new(0, 437, 387, 453)
+    );
+    let _ = call(
+        &mut tb,
+        0xA95C,
+        &[Arg::L(ctrl), Arg::W(16), Arg::W(244)],
+    );
+    let p = tb.mem.deref_handle(ctrl).expect("control record");
+    assert_eq!(
+        Rect::read(&mut tb.mem, p + dialog::CTRL_RECT),
+        Rect::new(0, 437, 244, 453)
+    );
+
+    // FindControl takes window-local points and resolves scrollbar parts.
+    let control_out = tb.mem.new_ptr(4, true);
+    let local_up = (5u32 << 16) | 445;
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA96C,
+        &[Arg::L(local_up), Arg::L(port), Arg::L(control_out)],
+        2,
+    );
+    assert_eq!(tb.mem.read_u16(slot), 20, "up-arrow part");
+    assert_eq!(tb.mem.read_u32(control_out), ctrl);
+    let local_down = (235u32 << 16) | 445;
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA96C,
+        &[Arg::L(local_down), Arg::L(port), Arg::L(control_out)],
+        2,
+    );
+    assert_eq!(tb.mem.read_u16(slot), 21, "down-arrow part");
+
+    // TrackControl on the down arrow queues the Pascal action callback and
+    // leaves the value to that callback (classic Control Manager contract).
+    tb.mem.write_u16(p + dialog::CTRL_VALUE, 50);
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA968,
+        &[Arg::L(ctrl), Arg::L(local_down), Arg::L(0x1234)],
+        2,
+    );
+    assert_eq!(tb.mem.read_u16(slot), 21);
+    assert_eq!(tb.mem.read_u16(p + dialog::CTRL_VALUE), 50);
+    assert_eq!(tb.pending_control_actions, vec![(0x1234, ctrl, 21)]);
+
+    // ShowHide (TextWindow's VisibleOn / VisibleOff handler) flips the
+    // port's visibility flags; the Boolean lives in the high word byte.
+    let _ = call(&mut tb, 0xA908, &[Arg::L(port), Arg::W(0x0100)]);
+    assert_eq!(tb.mem.read_u16(port + 0x74), 1);
+    assert_eq!(tb.mem.read_u16(port + 0x78), 0);
+    let _ = call(&mut tb, 0xA908, &[Arg::L(port), Arg::W(0)]);
+    assert_eq!(tb.mem.read_u16(port + 0x74), 0);
+    assert_eq!(tb.mem.read_u16(port + 0x78), 1);
+
+    // A second, later window has a 20px title bar above its content rect:
+    // FindWindow reports inContent/inDrag/inGoAway and FrontWindow prefers it.
+    let _ = call(&mut tb, 0xA908, &[Arg::L(port), Arg::W(0x0100)]); // show the first window again
+    let second = tb.mem.new_ptr(256, true);
+    tb.mem.write_u16(second + 0x74, 1);
+    tb.mem.write_u16(second + 0x78, 0);
+    tb.mem.write_u8(second + 0x6e, 1);
+    let bounds = Rect::new(60, 100, 160, 300);
+    tb.register_xwindow(second, bounds);
+    assert_eq!(
+        xwindow_titlebar_rect(bounds),
+        Rect::new(40, 100, 60, 300)
+    );
+    let close_box = xwindow_close_box_rect(bounds);
+    assert_eq!(close_box, Rect::new(44, 106, 57, 119));
+
+    let content_pt = (80u32 << 16) | 120; // v=80, h=120
+    let (_, slot) = call_fn(&mut tb, 0xA92C, &[Arg::L(content_pt), Arg::L(out)], 2);
+    assert_eq!(tb.mem.read_u16(slot), 3, "inContent");
+    assert_eq!(tb.mem.read_u32(out), second);
+    let drag_pt = (50u32 << 16) | 200; // title bar, away from close box
+    let (_, slot) = call_fn(&mut tb, 0xA92C, &[Arg::L(drag_pt), Arg::L(out)], 2);
+    assert_eq!(tb.mem.read_u16(slot), 4, "inDrag");
+    assert_eq!(tb.mem.read_u32(out), second);
+    let close_pt = (50u32 << 16) | 112; // inside close box
+    let (_, slot) = call_fn(&mut tb, 0xA92C, &[Arg::L(close_pt), Arg::L(out)], 2);
+    assert_eq!(tb.mem.read_u16(slot), 6, "inGoAway");
+    assert_eq!(tb.mem.read_u32(out), second);
+    assert_eq!(tb.xwindow_at(120, 80), Some(second));
+    assert_eq!(tb.xwindow_at(200, 50), Some(second));
+
+    let (_, slot) = call_fn(&mut tb, 0xA91E, &[Arg::L(second), Arg::L(close_pt)], 2);
+    assert!(read_bool(&mut tb, slot), "TrackGoAway in close box");
+    let (_, slot) = call_fn(&mut tb, 0xA91E, &[Arg::L(second), Arg::L(drag_pt)], 2);
+    assert!(!read_bool(&mut tb, slot), "TrackGoAway in title bar");
+    let (_, slot) = call_fn(&mut tb, 0xA924, &[], 4);
+    assert_eq!(tb.mem.read_u32(slot), second, "FrontWindow returns top XWindow");
+    // Hiding the top window exposes the previous visible one again.
+    let _ = call(&mut tb, 0xA916, &[Arg::L(second)]);
+    let (_, slot) = call_fn(&mut tb, 0xA924, &[], 4);
+    assert_eq!(tb.mem.read_u32(slot), port, "FrontWindow falls back");
+}
+
+#[test]
+fn scroll_rect_snapshots_and_clears_to_background() {
+    let mut tb = Toolbox::new();
+    let base = tb.qd.screen_base;
+    let width = usize::from(SCREEN_WIDTH);
+    let old_back = tb.qd.back;
+    tb.qd.back = 201;
+    let r = Rect::new(30, 20, 40, 40); // top=30, left=20, bottom=40, right=40
+    let rptr = tb.mem.new_ptr(8, true);
+    r.write(&mut tb.mem, rptr);
+    let w = i32::from(r.width());
+    let h = i32::from(r.height());
+    let fill = |tb: &mut Toolbox| {
+        for y in i32::from(r.top)..i32::from(r.bottom) {
+            for x in i32::from(r.left)..i32::from(r.right) {
+                let v = 1 + (y - i32::from(r.top)) * w + (x - i32::from(r.left));
+                let addr = base + u32::try_from(y).unwrap() * u32::try_from(width).unwrap()
+                    + u32::try_from(x).unwrap();
+                tb.mem.write_u8(addr, u8::try_from(v).unwrap());
+            }
+        }
+        // Sentinels outside the rectangle must be untouched.
+        tb.mem.write_u8(
+            base + u32::try_from(r.top - 1).unwrap() * u32::try_from(width).unwrap()
+                + u32::try_from(r.left - 1).unwrap(),
+            77,
+        );
+        tb.mem.write_u8(
+            base + u32::try_from(r.bottom).unwrap() * u32::try_from(width).unwrap()
+                + u32::try_from(r.right).unwrap(),
+            88,
+        );
+        tb.sync_screen();
+    };
+    let check = |tb: &mut Toolbox, dh: i16, dv: i16| {
+        tb.sync_screen();
+        for y in i32::from(r.top)..i32::from(r.bottom) {
+            for x in i32::from(r.left)..i32::from(r.right) {
+                let sx = x - i32::from(dh);
+                let sy = y - i32::from(dv);
+                let expected = if sx >= i32::from(r.left)
+                    && sx < i32::from(r.right)
+                    && sy >= i32::from(r.top)
+                    && sy < i32::from(r.bottom)
+                {
+                    u8::try_from(1 + (sy - i32::from(r.top)) * w + (sx - i32::from(r.left)))
+                        .unwrap()
+                } else {
+                    201
+                };
+                assert_eq!(
+                    tb.qd.fb.get(x, y),
+                    expected,
+                    "pixel ({x},{y}) after ScrollRect(dh={dh}, dv={dv})"
+                );
+            }
+        }
+        assert_eq!(tb.qd.fb.get(i32::from(r.left) - 1, i32::from(r.top) - 1), 77);
+        assert_eq!(tb.qd.fb.get(i32::from(r.right), i32::from(r.bottom)), 88);
+    };
+
+    // Down-right shift: vacated top/left strips are background, overlap is
+    // copied from the snapshot (no smear through already-written rows).
+    fill(&mut tb);
+    call(
+        &mut tb,
+        0xA8EF,
+        &[Arg::L(rptr), Arg::W(3), Arg::W(2), Arg::L(0)],
+    );
+    check(&mut tb, 3, 2);
+    assert_eq!(h * w, 200);
+
+    // Up-left shift exercises the other overlap direction.
+    fill(&mut tb);
+    call(
+        &mut tb,
+        0xA8EF,
+        &[Arg::L(rptr), Arg::W(-5), Arg::W(-4), Arg::L(0)],
+    );
+    check(&mut tb, -5, -4);
+    tb.qd.back = old_back;
 }

@@ -338,6 +338,55 @@ fn code_region_sits_below_the_heap() {
 }
 
 #[test]
+fn disposed_handle_frees_its_whole_aligned_block() {
+    // A handle of five logical bytes reserves a six-byte aligned span.  If
+    // disposal only returns five bytes, a later six-byte allocation cannot
+    // reuse it and the free list develops overlapping/leaked fragments around
+    // live blocks.
+    let mut m = Memory::new();
+    let a = m.new_handle(5, false);
+    let block_a = m.deref_handle(a).expect("a resolves");
+    let b = m.new_handle(8, false);
+    let block_b = m.deref_handle(b).expect("b resolves");
+    assert_ne!(block_a, block_b);
+    m.dispose_handle(a);
+    let c = m.new_handle(6, false);
+    assert_eq!(
+        m.deref_handle(c),
+        Some(block_a),
+        "the full aligned span must be reusable"
+    );
+    assert_ne!(m.deref_handle(c), Some(block_b), "live block b is untouched");
+}
+
+#[test]
+fn resized_handle_keeps_aligned_spans_coalesced() {
+    let mut m = Memory::new();
+    let a = m.new_handle(5, false);
+    let block_a = m.deref_handle(a).expect("a resolves");
+    let b = m.new_handle(8, false);
+    assert!(m.resize_handle(a, 1), "shrink succeeds");
+    m.dispose_handle(a);
+    let c = m.new_handle(6, false);
+    assert_eq!(
+        m.deref_handle(c),
+        Some(block_a),
+        "shrink tail and head coalesce back into the original span"
+    );
+    let _ = b;
+
+    // Growing moves and preserves contents while zeroing the new tail.
+    let d = m.new_handle(3, false);
+    let block_d = m.deref_handle(d).expect("d resolves");
+    m.write_bytes(block_d, &[1, 2, 3]);
+    assert!(m.resize_handle(d, 12), "grow succeeds");
+    let grown = m.deref_handle(d).expect("d resolves after growth");
+    assert_ne!(grown, block_d, "growth moved to a fresh block");
+    assert_eq!(m.read_bytes(grown, 3), [1, 2, 3]);
+    assert_eq!(m.read_bytes(grown + 3, 9), [0; 9], "tail is cleared");
+}
+
+#[test]
 fn disposed_handles_return_their_space() {
     // Without reclamation a module that allocates and frees in a loop exhausts
     // the heap and reports "out of memory" for no visible reason.
@@ -354,6 +403,86 @@ fn disposed_handles_return_their_space() {
         "free memory fell from {before} to {after} across alloc/free cycles"
     );
     assert_eq!(m.live_handles(), 0);
+}
+
+#[test]
+fn randomized_handle_churn_preserves_bytes_and_disjoint_spans() {
+    let mut m = Memory::new();
+    let initial_free = m.free_bytes();
+    let mut seed = 0x1234_5678u32;
+    let mut next = || {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        seed
+    };
+    let mut live: Vec<Option<(u32, Vec<u8>)>> = (0..16).map(|_| None).collect();
+    for step in 0..4_000 {
+        let idx = (next() as usize) % live.len();
+        match next() % 5 {
+            0 | 1 => {
+                if live[idx].is_none() {
+                    let size = 1 + (next() % 240);
+                    let h = m.new_handle(size, false);
+                    assert_ne!(h, 0, "step {step}: allocation failed");
+                    let block = m.deref_handle(h).expect("new handle resolves");
+                    let tag = (next() & 0xFF) as u8;
+                    let expected: Vec<u8> = (0..size)
+                        .map(|i| tag.wrapping_add(i as u8))
+                        .collect();
+                    m.write_bytes(block, &expected);
+                    live[idx] = Some((h, expected));
+                }
+            }
+            2 => {
+                if let Some((h, expected)) = live[idx].take() {
+                    let block = m.deref_handle(h).expect("live handle resolves");
+                    assert_eq!(m.read_bytes(block, expected.len()), expected, "step {step}");
+                    m.dispose_handle(h);
+                }
+            }
+            3 => {
+                if let Some((h, expected)) = live[idx].take() {
+                    let new_size = (1 + (next() % 320)) as usize;
+                    assert!(m.resize_handle(h, new_size as u32), "step {step}");
+                    let mut expected = expected;
+                    expected.resize(new_size, 0);
+                    let block = m.deref_handle(h).expect("resized handle resolves");
+                    assert_eq!(m.read_bytes(block, new_size), expected, "step {step} after resize");
+                    live[idx] = Some((h, expected));
+                }
+            }
+            _ => {}
+        }
+        if step % 7 == 0 {
+            let mut spans = Vec::new();
+            for entry in live.iter().flatten() {
+                let (h, expected) = entry;
+                let block = m.deref_handle(*h).expect("live handle resolves");
+                assert_eq!(m.read_bytes(block, expected.len()), *expected, "step {step}");
+                spans.push((block, m.handle_size(*h).unwrap_or(0).max(1)));
+            }
+            spans.sort_unstable();
+            for pair in spans.windows(2) {
+                let (a, asz) = pair[0];
+                let (b, _) = pair[1];
+                let aligned = (asz + 1) & !1;
+                assert!(
+                    a + aligned <= b,
+                    "step {step}: live blocks overlap: {a:#x}+{aligned} and {b:#x}"
+                );
+            }
+        }
+    }
+    for entry in &mut live {
+        if let Some((h, _)) = entry.take() {
+            m.dispose_handle(h);
+        }
+    }
+    assert_eq!(m.live_handles(), 0);
+    assert_eq!(
+        m.free_bytes(),
+        initial_free,
+        "every aligned byte returns to the allocator after all handles are disposed"
+    );
 }
 
 #[test]
@@ -664,4 +793,15 @@ fn copy_out_matches_reading_byte_by_byte() {
     // A zero-length copy must not touch anything or panic.
     let mut none: [u8; 0] = [];
     m.copy_out(0, &mut none);
+}
+
+
+#[test]
+fn read_bytes_clamps_guest_supplied_lengths() {
+    let mut m = Memory::new();
+    let bytes = m.read_bytes(0, usize::MAX);
+    assert!(
+        bytes.len() <= (RAM_SIZE as usize).saturating_add(HOST_ARENA_SIZE as usize),
+        "a bogus 68k length must not ask the host allocator for an arbitrary buffer"
+    );
 }
