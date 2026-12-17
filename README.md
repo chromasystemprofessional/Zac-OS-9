@@ -51,6 +51,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.76 fixes saving from the Standard File Save dialog:** the button no
+  longer turns into a disabled Open when the filename field loses focus or a
+  folder is entered; Save stays available for the named file, Open appears
+  only when a folder is selected, and Enter saves from the file list. See
+  [Application integration](docs/app-integration.md).
 - **1.18.75 draws imported Appearance themes from their own layouts and adds
   the Cloecoal UI font:** document and movable-modal frames and title bars
   follow the theme's `layo` layout, including Gizmo's wavy vine edge, 16 px
