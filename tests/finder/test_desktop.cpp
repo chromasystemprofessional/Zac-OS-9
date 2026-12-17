@@ -244,6 +244,7 @@ int main(int argc, char **argv) {
 		/* Archives are packages of files, not blank documents. */
 		const std::vector<uint32_t> *zip = documentIcon("application/zip", PL_ICON_LARGE);
 		const std::vector<uint32_t> *sit = documentIcon("application/x-stuffit", PL_ICON_LARGE);
+		const std::vector<uint32_t> *hqx = documentIcon("application/mac-binhex40", PL_ICON_LARGE);
 		Pixels page(PL_ICON_LARGE, PL_ICON_LARGE);
 		pl_icon_paint(&page.c, 0, 0, PL_ICON_DOCUMENT, PL_ICON_LARGE, false);
 		bool differs = false;
@@ -255,8 +256,9 @@ int main(int argc, char **argv) {
 				}
 			}
 		}
-		check(zip && sit && zip->size() == PL_ICON_LARGE * PL_ICON_LARGE && zip == sit &&
-				differs, "archives get their own zipped-page icon");
+		check(zip && sit && hqx && zip->size() == PL_ICON_LARGE * PL_ICON_LARGE &&
+				zip == sit && zip == hqx && differs,
+				"archives get their own zipped-page icon");
 	}
 	{
 		/* Mac OS 9 marks an open item's icon with black dots on alternate

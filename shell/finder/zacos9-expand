@@ -7,12 +7,15 @@ itself, several as a folder named after the archive ("Photos.zip" ->
 "Photos"). A name already taken gets a number ("Photos 2"); nothing is
 overwritten, and the archive is kept. Prints the path of what it made.
 
-.zip (stored, deflate, bzip2, lzma, zip64), .7z, .sit, .tar, .tar.gz/.tgz,
-.tar.bz2/.tbz2, .tar.xz/.txz. Entries that would land outside the folder
-(absolute paths, "..") are refused; macOS's __MACOSX/ and ._ files are
-left out except in StuffIt archives, whose resource forks are kept as
-hidden AppleDouble sidecars; a zip's Unix permissions (executable bits) are kept.
+.zip (stored, deflate, bzip2, lzma, zip64), .7z, .sit, .hqx (BinHex 4.0),
+.tar, .tar.gz/.tgz, .tar.bz2/.tbz2, .tar.xz/.txz. Entries that would land
+outside the folder (absolute paths, "..") are refused; macOS's __MACOSX/ and
+._ files are left out except in StuffIt archives, whose resource forks are
+kept as hidden AppleDouble sidecars. BinHex files decode to the Mac file named
+in their header, keeping its resource fork in a hidden AppleDouble sidecar too;
+a zip's Unix permissions (executable bits) are kept.
 """
+import binascii
 import json
 import os
 import resource
@@ -31,6 +34,13 @@ SIT_MAX_FILE = 1 << 30
 SIT_MAX_TOTAL = 2 << 30
 SIT_LIST_LIMIT = 16 << 20
 SIT_TIMEOUT = 120
+HQX_ALPHABET = b'!"#$%&\'()*+,-012345689@ABCDEFGHIJKLMNPQRSTUVXYZ[`abcdefhijklmpqr'
+HQX_VALUES = [-1] * 256
+for _hqx_index, _hqx_char in enumerate(HQX_ALPHABET):
+    HQX_VALUES[_hqx_char] = _hqx_index
+HQX_MAX_FILE = 1 << 30
+HQX_MAX_TOTAL = 2 << 30
+HQX_MAX_BINARY = HQX_MAX_TOTAL + 1024
 
 
 def fail(message):
@@ -40,7 +50,7 @@ def fail(message):
 
 def stem(name):
     lower = name.lower()
-    for suffix in (".zip", ".7z", ".sit") + TAR_SUFFIXES:
+    for suffix in (".zip", ".7z", ".sit", ".hqx") + TAR_SUFFIXES:
         if lower.endswith(suffix):
             return name[: -len(suffix)] or name
     return name
@@ -120,6 +130,179 @@ def expand_7z(archive, root):
     except ArchiveError as e:
         fail(f"The 7z archive couldn't be expanded. It may be damaged, "
              f"password-protected, or use unsupported compression ({e}).")
+
+
+def hqx_chunks(archive):
+    """Decode BinHex 4.0 text into RLE-expanded binary, in bounded chunks."""
+    stage = 0
+    value = bits = 0
+    marker = False
+    previous = None
+    produced = 0
+    output = bytearray()
+
+    def add(byte, count=1):
+        nonlocal produced
+        produced += count
+        if produced > HQX_MAX_BINARY:
+            fail("The BinHex file is too large to expand.")
+        output.extend(bytes([byte]) * count)
+
+    done = False
+    with open(archive, "rb") as source:
+        while not done:
+            block = source.read(1 << 20)
+            if not block:
+                break
+            for ch in block:
+                if stage == 0:
+                    if ch == 0x3a:  # ':'
+                        stage = 1
+                    continue
+                if ch == 0x3a:
+                    stage = 2
+                    done = True
+                    break
+                if ch in b" \t\r\n\v\f":
+                    continue
+                digit = HQX_VALUES[ch]
+                if digit < 0:
+                    fail("The BinHex file contains an invalid character.")
+                value = (value << 6) | digit
+                bits += 6
+                while bits >= 8:
+                    bits -= 8
+                    raw = (value >> bits) & 0xff
+                    value &= (1 << bits) - 1
+                    if marker:
+                        marker = False
+                        if raw == 0:
+                            add(0x90)
+                            previous = 0x90
+                        else:
+                            if previous is None:
+                                fail("The BinHex file is damaged or incomplete (invalid run).")
+                            add(previous, raw - 1)
+                    elif raw == 0x90:
+                        marker = True
+                    else:
+                        add(raw)
+                        previous = raw
+                if len(output) >= 1 << 16:
+                    yield bytes(output)
+                    output.clear()
+    if stage == 0:
+        fail("That isn't a readable BinHex file.")
+    if stage == 1:
+        fail("The BinHex file is damaged or incomplete (no closing delimiter).")
+    if marker:
+        fail("The BinHex file is damaged or incomplete (truncated run).")
+    if value:
+        fail("The BinHex file contains invalid padding.")
+    if output:
+        yield bytes(output)
+
+
+class BinHexReader:
+    def __init__(self, chunks):
+        self.chunks = iter(chunks)
+        self.buffer = bytearray()
+        self.done = False
+
+    def fill(self):
+        if self.done:
+            return False
+        try:
+            self.buffer.extend(next(self.chunks))
+        except StopIteration:
+            self.done = True
+            return False
+        return True
+
+    def read_exact(self, size):
+        result = bytearray()
+        while len(result) < size:
+            if not self.buffer and not self.fill():
+                fail("The BinHex file is damaged or incomplete (too short).")
+            take = size - len(result)
+            result.extend(self.buffer[:take])
+            del self.buffer[:take]
+        return bytes(result)
+
+    def copy_exact(self, size, sink):
+        checksum = 0
+        remaining = size
+        while remaining:
+            if not self.buffer and not self.fill():
+                fail("The BinHex file is damaged or incomplete (too short).")
+            piece = bytes(self.buffer[:remaining])
+            del self.buffer[:remaining]
+            sink(piece)
+            checksum = binascii.crc_hqx(piece, checksum)
+            remaining -= len(piece)
+        return checksum
+
+    def finish(self):
+        if self.buffer:
+            fail("The BinHex file is damaged or incomplete (unexpected extra data).")
+        while self.fill():
+            if self.buffer:
+                fail("The BinHex file is damaged or incomplete (unexpected extra data).")
+
+
+def hqx_name(raw):
+    name = raw.decode("mac_roman")
+    normalized = name.replace("\\", "/")
+    if (not name or "\0" in name or "/" in normalized
+            or not normalized.strip("/.")):
+        fail("The BinHex file has an invalid item name.")
+    return name
+
+
+def hqx_segment(reader, size, sink):
+    checksum = reader.copy_exact(size, sink)
+    expected = int.from_bytes(reader.read_exact(2), "big")
+    if checksum != expected:
+        fail("The BinHex file is damaged or incomplete (checksum mismatch).")
+
+
+def expand_hqx(archive, root):
+    reader = BinHexReader(hqx_chunks(archive))
+    length_byte = reader.read_exact(1)
+    name_length = length_byte[0]
+    if name_length == 0:
+        fail("The BinHex file has an invalid item name.")
+    rest = reader.read_exact(name_length + 19)
+    header = length_byte + rest
+    expected = int.from_bytes(reader.read_exact(2), "big")
+    if binascii.crc_hqx(header, 0) != expected:
+        fail("The BinHex file is damaged or incomplete (header checksum mismatch).")
+    name = hqx_name(header[1:1 + name_length])
+    file_type, creator, flags, data_size, resource_size = struct.unpack(
+        ">4s4sHII", header[1 + name_length + 1:])
+    if (data_size > HQX_MAX_FILE or resource_size > HQX_MAX_FILE
+            or data_size + resource_size > HQX_MAX_TOTAL):
+        fail("The BinHex file is too large to expand.")
+    target = safe_target(root, name)
+    descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "wb") as output:
+        hqx_segment(reader, data_size, output.write)
+    if resource_size:
+        sidecar = safe_target(root, "._" + name)
+        # AppleDouble v2: resource fork (id 2) and Finder info (id 9):
+        # type, creator, flags, location, folder and extended Finder info.
+        finder_info = file_type + creator + struct.pack(">H", flags) + bytes(22)
+        start = 26 + 2 * 12
+        descriptor = os.open(sidecar, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(descriptor, "wb") as output:
+            output.write(struct.pack(">II16sH", 0x00051607, 0x00020000, bytes(16), 2))
+            output.write(struct.pack(">III", 2, start, resource_size))
+            output.write(struct.pack(">III", 9, start + resource_size, len(finder_info)))
+            hqx_segment(reader, resource_size, output.write)
+            output.write(finder_info)
+    else:
+        hqx_segment(reader, 0, lambda data: None)
+    reader.finish()
 
 
 def sit_process(args, output, file_limit):
@@ -308,6 +491,8 @@ def main():
                 expand_7z(archive, root)
             elif lower.endswith(".sit"):
                 expand_sit(archive, root)
+            elif lower.endswith(".hqx"):
+                expand_hqx(archive, root)
             elif lower.endswith(TAR_SUFFIXES):
                 expand_tar(archive, root)
             else:
