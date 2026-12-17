@@ -1,3 +1,13 @@
+zacos9 (1.18.76) trixie; urgency=medium
+
+  * The Standard File Save dialog keeps Save available when the filename
+    field loses focus or a folder is entered, shows Open only for a
+    selected folder, and saves the named file with Enter from an empty file
+    list. Programs using the ZacOS file chooser portal, including
+    LibreOffice and Claws Mail, can save documents again.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 16 Dec 2026 19:05:31 -0500
+
 zacos9 (1.18.75) trixie; urgency=medium
 
   * Imported Appearance themes now draw document and movable-modal frames
