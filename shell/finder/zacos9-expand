@@ -5,10 +5,13 @@ when an archive was double-clicked in the Finder.
 The contents go beside the archive: a single top-level file or folder as
 itself, several as a folder named after the archive ("Photos.zip" ->
 "Photos"). A name already taken gets a number ("Photos 2"); nothing is
-overwritten, and the archive is kept. Prints the path of what it made.
+overwritten, and the archive is kept. If the archive is on a read-only disk,
+such as a mounted CD or disk image, it expands on the Desktop instead.
+Prints the path of what it made.
 
-.zip (stored, deflate, bzip2, lzma, zip64), .7z, .sit, .tar, .tar.gz/.tgz,
-.tar.bz2/.tbz2, .tar.xz/.txz. Entries that would land outside the folder
+.zip (stored, deflate, bzip2, lzma, zip64), .7z, .sit, .sea (DiskDoubler or
+StuffIt self-extracting archives), .tar, .tar.gz/.tgz, .tar.bz2/.tbz2,
+.tar.xz/.txz. Entries that would land outside the folder
 (absolute paths, "..") are refused; macOS's __MACOSX/ and ._ files are
 left out except in StuffIt archives, whose resource forks are kept as
 hidden AppleDouble sidecars; a zip's Unix permissions (executable bits) are kept.
@@ -40,7 +43,7 @@ def fail(message):
 
 def stem(name):
     lower = name.lower()
-    for suffix in (".zip", ".7z", ".sit") + TAR_SUFFIXES:
+    for suffix in (".zip", ".7z", ".sit", ".sea") + TAR_SUFFIXES:
         if lower.endswith(suffix):
             return name[: -len(suffix)] or name
     return name
@@ -176,7 +179,7 @@ def sit_metadata(item):
         fail("The StuffIt archive is damaged or incomplete.")
 
 
-def expand_sit(archive, root):
+def expand_xad(archive, root, formats, description):
     listing = os.path.join(root, ".listing.json")
     with open(listing, "wb") as output:
         # -ja keeps the listing pure ASCII: lsar's default JSON has emitted
@@ -191,9 +194,9 @@ def expand_sit(archive, root):
     finally:
         os.unlink(listing)
     if (not isinstance(data, dict) or data.get("lsarFormatVersion") != 2
-            or data.get("lsarFormatName") not in ("StuffIt", "StuffIt 5")
+            or data.get("lsarFormatName") not in formats
             or data.get("lsarError")):
-        fail("That isn't a readable StuffIt archive.")
+        fail(f"That isn't a readable {description} archive.")
     sit_metadata(data.get("lsarProperties", {}))
     entries = data.get("lsarContents")
     if not isinstance(entries, list) or len(entries) > SIT_MAX_ENTRIES:
@@ -276,6 +279,15 @@ def sit_companions(root, sidecars):
         os.close(descriptor)
 
 
+def expand_sit(archive, root):
+    expand_xad(archive, root, ("StuffIt", "StuffIt 5"), "StuffIt")
+
+
+def expand_sea(archive, root):
+    expand_xad(archive, root,
+               ("DiskDoubler", "StuffIt", "StuffIt 5"), "Mac self-extracting")
+
+
 def unique(path):
     if not os.path.lexists(path):
         return path
@@ -288,17 +300,48 @@ def unique(path):
     return f"{base} {n}{ext}"
 
 
+def desktop_folder():
+    """The user's Desktop, following XDG user-dirs when configured."""
+    home = os.path.expanduser("~")
+    config = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    try:
+        with open(os.path.join(config, "user-dirs.dirs"), encoding="utf-8") as source:
+            for line in source:
+                line = line.strip()
+                if line.startswith("XDG_DESKTOP_DIR="):
+                    value = line.split("=", 1)[1].strip().strip('"')
+                    value = value.replace("$HOME", home)
+                    if value.startswith("/") and os.path.isdir(value):
+                        return value
+    except OSError:
+        pass
+    candidate = os.path.join(home, "Desktop")
+    return candidate if os.path.isdir(candidate) else home
+
+
+def staging_folder(archive_folder):
+    """Prefer extracting beside the archive; a read-only disk uses Desktop."""
+    for folder in (archive_folder, desktop_folder(), os.path.expanduser("~")):
+        if not folder or not os.path.isdir(folder):
+            continue
+        try:
+            work = tempfile.mkdtemp(prefix=".expanding-", dir=folder)
+        except OSError:
+            continue
+        return folder, work
+    fail("There is no writable folder to expand the archive into.")
+
+
 def main():
     if len(sys.argv) != 2:
         fail("usage: zacos9-expand ARCHIVE")
     archive = os.path.abspath(sys.argv[1])
     if not os.path.isfile(archive):
         fail(f"There is no file at {archive}.")
-    folder = os.path.dirname(archive)
     lower = archive.lower()
     # Expanded beside the archive first (same disk: the final move is a
     # rename), so a failure part way leaves nothing half-made in view.
-    work = tempfile.mkdtemp(prefix=".expanding-", dir=folder)
+    folder, work = staging_folder(os.path.dirname(archive))
     try:
         root = os.path.realpath(work)
         try:
@@ -308,6 +351,8 @@ def main():
                 expand_7z(archive, root)
             elif lower.endswith(".sit"):
                 expand_sit(archive, root)
+            elif lower.endswith(".sea"):
+                expand_sea(archive, root)
             elif lower.endswith(TAR_SUFFIXES):
                 expand_tar(archive, root)
             else:

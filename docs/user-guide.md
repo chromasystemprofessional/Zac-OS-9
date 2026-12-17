@@ -103,19 +103,22 @@ As in Mac OS 9, a disk's desktop icon shows the desktop pattern through
 alternate pixels while its folder window is open, and comes back whole when
 the window closes.
 
-Archives — `.zip`, `.7z`, `.sit` and the tar and compressed formats — show
-a zipped-page icon rather than a blank document, so they can be told apart
-at a glance.
+Archives — `.zip`, `.7z`, `.sit`, `.sea` and the tar and compressed formats —
+show a zipped-page icon rather than a blank document, so they can be told
+apart at a glance.
 
-Double-click `.zip`, `.7z`, `.sit`, or supported tar archives to extract them beside the
-archive. A single top-level item keeps its name; multiple items go into a folder
-named after the archive. Existing items are never overwritten, and the archive
-is kept. 7z support uses `python3-libarchive-c`; StuffIt (`.sit`) support uses
-`unar` and `lsar` (installed with ZacOS 9) and preserves resource forks as hidden
+Double-click `.zip`, `.7z`, `.sit`, `.sea`, or supported tar archives to
+extract them beside the archive. A single top-level item keeps its name;
+multiple items go into a folder named after the archive. Existing items are
+never overwritten, and the archive is kept. Archives opened from a read-only
+disk such as a mounted CD or disk image expand onto the Desktop instead. 7z
+support uses `python3-libarchive-c`; StuffIt (`.sit`) and Mac self-extracting
+archives (`.sea`, including DiskDoubler) use `unar` and `lsar` (installed with
+ZacOS 9) and preserve resource forks as hidden
 `._` AppleDouble sidecars without recursively expanding nested archives.
 Classic Mac folder and file icons carried in those forks (a folder's `Icon\r`)
 appear in the Finder after extraction.
-Unsafe StuffIt paths, links, and special entries are rejected before extraction.
+Unsafe Mac archive paths, links, and special entries are rejected before extraction.
 Password-protected archives are reported as unsupported rather than prompting.
 
 ### USB disk initialization and erasing

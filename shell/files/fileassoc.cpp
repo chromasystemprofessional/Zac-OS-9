@@ -248,7 +248,14 @@ QString fileMimeType(const QString &path) {
 	if (!info.exists() || info.isDir()) {
 		return QString();
 	}
-	return mimeDb().mimeTypeForFile(info).name();
+	const QString mime = mimeDb().mimeTypeForFile(info).name();
+	/* Classic Mac self-extracting archives: DiskDoubler (.sea, APPL/DSEA)
+	 * and StuffIt .sea files have no shared-mime-info glob. */
+	if (mime == QLatin1String("application/octet-stream")
+			&& info.suffix().compare(QLatin1String("sea"), Qt::CaseInsensitive) == 0) {
+		return QStringLiteral("application/x-stuffit");
+	}
+	return mime;
 }
 
 QString hiddenExtension(const QString &fileName) {

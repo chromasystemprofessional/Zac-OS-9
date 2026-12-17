@@ -113,6 +113,25 @@ with tempfile.TemporaryDirectory(prefix=".expand-tests-", dir=os.path.dirname(__
     code, out, _ = expand(j("Tools.tar.gz"))
     check(code == 0 and os.path.isfile(os.path.join(out, "x.txt")), ".tar.gz expands")
 
+    fake_home = j("fakehome")
+    desktop = os.path.join(fake_home, "Desktop")
+    os.makedirs(desktop)
+    read_only = j("ReadOnlyCD")
+    os.mkdir(read_only)
+    with zipfile.ZipFile(os.path.join(read_only, "OnDisc.zip"), "w") as z:
+        z.writestr("One.txt", "1")
+        z.writestr("Two.txt", "2")
+    os.chmod(read_only, 0o555)
+    disc_env = dict(os.environ, HOME=fake_home,
+                    XDG_CONFIG_HOME=os.path.join(fake_home, ".config"))
+    try:
+        code, out, err = expand(os.path.join(read_only, "OnDisc.zip"), env=disc_env)
+    finally:
+        os.chmod(read_only, 0o755)
+    check(code == 0 and out == os.path.join(desktop, "OnDisc") and
+          sorted(os.listdir(out)) == ["One.txt", "Two.txt"],
+          "an archive on a read-only disk expands onto the Desktop")
+
     open(j("Broken.zip"), "wb").write(b"PK\x03\x04 not really")
     code, _, err = expand(j("Broken.zip"))
     check(code != 0 and "damaged" in err, "a damaged zip says so")
@@ -283,15 +302,15 @@ sys.exit(fixture.get("extract_exit", 0))
     env = dict(os.environ, PATH=mockbin + os.pathsep + os.environ.get("PATH", ""),
                SIT_CALLED=j("called"))
 
-    def mock_sit(entries, **options):
-        listing = {"lsarFormatVersion": 2, "lsarFormatName": "StuffIt",
+    def mock_sit(entries, filename="Mock.sit", format_name="StuffIt", **options):
+        listing = {"lsarFormatVersion": 2, "lsarFormatName": format_name,
                    "lsarProperties": options.pop("properties", {}), "lsarContents": entries}
         fixture = dict(listing=listing, **options)
-        with open(j("Mock.sit"), "w") as output:
+        with open(j(filename), "w") as output:
             json.dump(fixture, output)
         if os.path.exists(j("called")):
             os.unlink(j("called"))
-        return expand(j("Mock.sit"), env)
+        return expand(j(filename), env)
 
     def sit_entry(name="safe.txt", **metadata):
         return dict(XADFileName=name, XADFileSize=5, **metadata)
@@ -354,6 +373,25 @@ sys.exit(fixture.get("extract_exit", 0))
           os.path.exists(j("Mock", "website:theme")),
           "StuffIt keeps fork sidecars and metadata; nested archives are not expanded")
     check(os.path.isfile(j("Mock.sit")), "StuffIt keeps the original archive")
+
+    code, out, err = mock_sit(
+        [sit_entry("DiskDoubler.txt"), sit_entry("Second.txt")],
+        filename="Disk.sea", format_name="DiskDoubler",
+        files={"DiskDoubler.txt": "hello", "Second.txt": "world"})
+    check(code == 0 and out == j("Disk") and
+          open(j("Disk", "DiskDoubler.txt")).read() == "hello" and
+          open(j("Disk", "Second.txt")).read() == "world" and
+          os.path.isfile(j("Disk.sea")),
+          "DiskDoubler .sea archives expand into a folder named after the archive, keeping it")
+    code, out, err = mock_sit([sit_entry("stuffed.txt")], filename="Stuffed.sea",
+                              format_name="StuffIt", files={"stuffed.txt": "hello"})
+    check(code == 0 and out == j("stuffed.txt") and
+          open(j("stuffed.txt")).read() == "hello",
+          "StuffIt self-extracting .sea archives also expand")
+    code, out, err = mock_sit([sit_entry("../escape-sea.txt")],
+                              filename="Unsafe.sea", format_name="DiskDoubler")
+    check(code != 0 and not out and not os.path.exists(j("called")) and "outside" in err,
+          "DiskDoubler .sea traversal is refused before extraction")
 
     namespace = runpy.run_path(TOOL, run_name="expand_test")
     companion_root = j("companions")
