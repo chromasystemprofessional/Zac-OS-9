@@ -178,10 +178,11 @@ struct PendingSuspend {
     thumb: ad_toolbox::ThumbTrack,
 }
 
-/// Pseudo EventRecord type ZacCard sends while the mouse moves with a
-/// button held inside a captured XCMD window (classic TrackControl polling).
-/// Intercepted by the helper only while a thumb drag is paused.
+/// Pseudo EventRecord types ZacCard sends for events classic Macs did not
+/// have / that are delivered outside the normal mouseDown path.  The helper
+/// intercepts them for XCMD windows with controls.
 pub const WINDOW_DRAG_MOVE_EVENT: i16 = 1002;
+pub const WINDOW_WHEEL_EVENT: i16 = 1003;
 
 #[derive(Debug, Clone)]
 struct ControlResume {
@@ -1104,8 +1105,65 @@ impl XcmdHost {
             .get(&port)
             .map(|info| info.title.clone())
             .unwrap_or_default();
+        if event.what == WINDOW_WHEEL_EVENT {
+            let steps = (event.message as i32).clamp(-20, 20);
+            if steps != 0 {
+                let part = if steps > 0 { 21 } else { 20 };
+                for _ in 0..steps.unsigned_abs().min(20) {
+                    let Some((h, v)) = self.tb.scrollbar_part_point(port, part) else {
+                        break;
+                    };
+                    self.dispatch_synthetic_click(port, &code, h, v)?;
+                }
+            }
+            return Ok(Some(title));
+        }
+        if matches!(event.what, 3 | 5) {
+            let key = ((event.message >> 8) & 0xFF) as u8;
+            let part = match key {
+                0x7E => Some(20), // up arrow
+                0x7D => Some(21), // down arrow
+                0x74 => Some(22), // page up
+                0x79 => Some(23), // page down
+                _ => None,
+            };
+            if let Some(part) = part {
+                if self.tb.has_vertical_scrollbar(port) {
+                    if let Some((h, v)) = self.tb.scrollbar_part_point(port, part) {
+                        self.dispatch_synthetic_click(port, &code, h, v)?;
+                    }
+                    return Ok(Some(title));
+                }
+            }
+        }
         self.dispatch_window_event_record(port, &code, event, "", "")?;
         Ok(Some(title))
+    }
+
+    /// Deliver a synthesized mouseDown/mouseUp pair to an XCMD window; used
+    /// by wheel and keyboard scrolling to click its scrollbar like a user.
+    fn dispatch_synthetic_click(
+        &mut self,
+        port: u32,
+        code: &[u8],
+        h: i16,
+        v: i16,
+    ) -> Result<(), HostError> {
+        let down = WindowEvent {
+            what: 1,
+            h,
+            v,
+            ..WindowEvent::default()
+        };
+        self.dispatch_window_event_record(port, code, down, "", "")?;
+        let up = WindowEvent {
+            what: 2,
+            h,
+            v,
+            ..WindowEvent::default()
+        };
+        let _ = self.dispatch_window_event_record(port, code, up, "", "")?;
+        Ok(())
     }
 
     /// Continue a window event paused inside TrackControl's thumb drag.

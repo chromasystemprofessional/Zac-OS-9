@@ -937,6 +937,95 @@ impl Toolbox {
         true
     }
 
+    /// Whether `owner` has a visible vertical scrollbar control.
+    pub fn has_vertical_scrollbar(&mut self, owner: u32) -> bool {
+        let controls = self.controls.clone();
+        for handle in controls {
+            let Some(p) = self.mem.deref_handle(handle) else {
+                continue;
+            };
+            if self.mem.read_u32(p.wrapping_add(4)) != owner {
+                continue;
+            }
+            if self.mem.read_u8(p.wrapping_add(dialog::CTRL_VIS)) == 0 {
+                continue;
+            }
+            let bounds = Rect::read(&mut self.mem, p.wrapping_add(dialog::CTRL_RECT));
+            if bounds.width() <= 24 && bounds.height() >= 32 {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Owner-window-local point in a scrollbar part (20 up arrow, 21 down
+    /// arrow, 22 page-up track, 23 page-down track), converted to the global
+    /// card coordinates XCMD window events use.
+    pub fn scrollbar_part_point(&mut self, owner: u32, part: i16) -> Option<(i16, i16)> {
+        if !matches!(part, 20..=23) {
+            return None;
+        }
+        let controls = self.controls.clone();
+        for handle in controls {
+            let Some(p) = self.mem.deref_handle(handle) else {
+                continue;
+            };
+            if self.mem.read_u32(p.wrapping_add(4)) != owner {
+                continue;
+            }
+            if self.mem.read_u8(p.wrapping_add(dialog::CTRL_VIS)) == 0 {
+                continue;
+            }
+            let bounds = Rect::read(&mut self.mem, p.wrapping_add(dialog::CTRL_RECT));
+            if bounds.width() > 24 || bounds.height() < 32 {
+                continue;
+            }
+            let height = i32::from(bounds.height());
+            let arrow = 16.min(height / 2);
+            let track_top = i32::from(bounds.top).saturating_add(arrow);
+            let track_bottom = i32::from(bounds.bottom).saturating_sub(arrow);
+            let track_h = (track_bottom - track_top).max(1);
+            let thumb_h = (track_h / 4).clamp(8, 24).min(track_h);
+            let value = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_VALUE)) as i16);
+            let min = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_MIN)) as i16);
+            let max = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_MAX)) as i16);
+            let frac = if max > min {
+                (value.saturating_sub(min) as f64 / f64::from(max - min)).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let thumb_top = track_top + ((track_h - thumb_h) as f64 * frac) as i32;
+            let y_local = match part {
+                20 => track_top - arrow / 2,
+                21 => track_bottom + arrow / 2,
+                22 => {
+                    let gap = thumb_top - track_top;
+                    if gap <= 0 {
+                        return None;
+                    }
+                    track_top + gap / 2
+                }
+                _ => {
+                    let gap = (track_top + track_h) - (thumb_top + thumb_h);
+                    if gap <= 0 {
+                        return None;
+                    }
+                    thumb_top + thumb_h + gap / 2
+                }
+            };
+            let x_local = i32::from(bounds.left) + i32::from(bounds.width()) / 2;
+            let (_, window_bounds) = self.xwindows.iter().find(|(p, _)| *p == owner)?;
+            let h = x_local
+                .saturating_add(i32::from(window_bounds.left))
+                .clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16;
+            let v = y_local
+                .saturating_add(i32::from(window_bounds.top))
+                .clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16;
+            return Some((h, v));
+        }
+        None
+    }
+
     pub fn xwindow_at(&mut self, h: i16, v: i16) -> Option<u32> {
         self.xwindows.iter().rev().find_map(|(port, bounds)| {
             let visible = self.mem.read_u16(port.wrapping_add(0x74)) != 0

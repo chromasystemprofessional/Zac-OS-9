@@ -3296,6 +3296,18 @@ fn xcmd_window_window_manager_traps_hit_test_and_scroll() {
         track.track_top + track.travel + track.grab_offset
     ));
 
+    // Wheel/keyboard scrolling uses the same geometry to synthesize clicks
+    // on the arrows and page tracks (converted to global card coordinates).
+    let _ = call(&mut tb, 0xA957, &[Arg::L(ctrl)]); // ShowControl
+    assert!(tb.has_vertical_scrollbar(port));
+    assert_eq!(tb.scrollbar_part_point(port, 20), Some((465, 18)));
+    assert_eq!(tb.scrollbar_part_point(port, 21), Some((465, 246)));
+    assert_eq!(tb.scrollbar_part_point(port, 23), None, "thumb at bottom");
+    let (page_h, page_v) = tb.scrollbar_part_point(port, 22).expect("page-up track");
+    assert_eq!(page_h, 465);
+    assert!((26..246).contains(&page_v));
+    assert_eq!(tb.scrollbar_part_point(port, 99), None);
+
     // ShowHide (TextWindow's VisibleOn / VisibleOff handler) flips the
     // port's visibility flags; the Boolean lives in the high word byte.
     let _ = call(&mut tb, 0xA908, &[Arg::L(port), Arg::W(0x0100)]);
