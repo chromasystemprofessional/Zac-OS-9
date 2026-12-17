@@ -608,7 +608,13 @@ impl XcmdHost {
             return Err(HostError::TooManyParameters(args.len()));
         }
 
-        // A fresh Mac call: screen port current, code at the code-region base.
+        // A fresh Mac call: screen port current, stack resources current,
+        // code at the code-region base.  HyperCard runs each external with
+        // the stack's resource file active even if a previous external left
+        // another file current; Pyramids' show1Map opens I029, then
+        // DrawPictRes empty,"PrevDepressed" expects Home's PICT resources to
+        // be found by name.
+        let _ = self.tb.use_resource_file(1);
         let screen_port = self.tb.screen.port;
         self.tb.set_port(screen_port);
         self.tb.mem.write_bytes(ad_memory::CODE_REGION, code);
@@ -3661,6 +3667,30 @@ mod tests {
         assert_eq!(tb.mem.read_u16(globals::RES_ERR), (-192i16) as u16);
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn external_calls_restore_the_stack_resource_file() {
+        let _cpu = CPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut host = XcmdHost::new();
+        let refnum = host.tb.open_resource_store(ResourceStore::new(Vec::new()));
+        assert_eq!(refnum, 2);
+        assert_eq!(host.tb.current_resource_file(), 2);
+
+        // An RTS XCMD/stand-in: the call boundary returns to the stack fork.
+        let result = host.call_code(&[0x4E, 0x75], &[]).expect("rts external");
+        assert!(!result.pass);
+        assert_eq!(
+            host.tb.current_resource_file(),
+            1,
+            "each external runs with the stack resource file current"
+        );
+
+        // The file opened by the script is still open for a later CloseResFile.
+        assert!(host.tb.use_resource_file(refnum));
+        assert_eq!(host.tb.current_resource_file(), refnum);
+        host.tb.close_resource_file(refnum);
+        assert_eq!(host.tb.current_resource_file(), 1);
     }
 
     fn callback_call(
