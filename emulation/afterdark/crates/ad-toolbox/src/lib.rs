@@ -580,6 +580,10 @@ pub struct Toolbox {
     /// in `ad-xcmd`: `(proc, control, part)`.  Classic TrackControl runs the
     /// callback before returning to the caller.
     pub pending_control_actions: Vec<(u32, u32, i16)>,
+    /// Scrollbar thumb drag set up by `TrackControl`; `ad-xcmd` suspends the
+    /// owning event handler and updates the control as the mouse moves until
+    /// mouseUp, then resumes the handler.
+    pub pending_thumb_track: Option<ThumbTrack>,
     /// Open List Manager lists, keyed by their guest ListHandle.
     lists: Vec<lists::ListState>,
     /// Host input scheduled for a future tick: `(due_tick, what, message, h, v,
@@ -659,6 +663,20 @@ pub fn xwindow_titlebar_rect(bounds: quickdraw::Rect) -> quickdraw::Rect {
         bounds.top,
         bounds.right,
     )
+}
+
+/// Geometry captured when TrackControl starts dragging a scrollbar thumb.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThumbTrack {
+    pub control: u32,
+    /// Mouse offset from the thumb's top edge at mouseDown.
+    pub grab_offset: i32,
+    /// Top of the scrollbar track in owner-window coordinates.
+    pub track_top: i32,
+    /// Vertical distance the thumb may travel (`track height - thumb height`).
+    pub travel: i32,
+    pub min: i32,
+    pub max: i32,
 }
 
 #[must_use]
@@ -753,6 +771,7 @@ impl Toolbox {
             xwindows: Vec::new(),
             controls: Vec::new(),
             pending_control_actions: Vec::new(),
+            pending_thumb_track: None,
             lists: Vec::new(),
             scheduled_events: Vec::new(),
             live_events: None,
@@ -896,6 +915,28 @@ impl Toolbox {
 
     /// The topmost visible XCMD window containing a screen point.
     #[must_use]
+    /// Update a scrollbar control for a thumb drag at owner-window vertical
+    /// coordinate `local_v`.  Returns true when the control value changed.
+    pub fn drag_thumb_to(&mut self, track: &ThumbTrack, local_v: i32) -> bool {
+        let Some(p) = self.mem.deref_handle(track.control) else {
+            return false;
+        };
+        let travel = track.travel.max(1);
+        let top = (local_v - track.grab_offset).clamp(track.track_top, track.track_top + travel);
+        let frac = (top - track.track_top) as f64 / f64::from(travel);
+        let span = i32::from(track.max.saturating_sub(track.min));
+        let value = (f64::from(track.min) + frac * f64::from(span)).round() as i32;
+        let value = value.clamp(track.min, track.max);
+        let old = i32::from(self.mem.read_u16(p.wrapping_add(dialog::CTRL_VALUE)) as i16);
+        if value == old {
+            return false;
+        }
+        self.mem
+            .write_u16(p.wrapping_add(dialog::CTRL_VALUE), value as i16 as u16);
+        self.draw_control(track.control);
+        true
+    }
+
     pub fn xwindow_at(&mut self, h: i16, v: i16) -> Option<u32> {
         self.xwindows.iter().rev().find_map(|(port, bounds)| {
             let visible = self.mem.read_u16(port.wrapping_add(0x74)) != 0
@@ -3668,9 +3709,19 @@ impl Toolbox {
                         };
                         // Classic TrackControl leaves the control value alone:
                         // the actionProc (for arrows/page clicks) updates the
-                        // value and redraws.  Thumb tracking (part 129) is
-                        // reported back to the caller with a NULL actionProc.
-                        if action_proc != 0 && matches!(part, 20..=23) {
+                        // value and redraws.  Thumb pressing starts a drag
+                        // session; the helper feeds mouse moves into
+                        // `drag_thumb_to` and resumes the handler on mouseUp.
+                        if part == 129 {
+                            self.pending_thumb_track = Some(ThumbTrack {
+                                control,
+                                grab_offset: lv_i - thumb_top,
+                                track_top,
+                                travel: (track_h - thumb_h).max(1),
+                                min,
+                                max,
+                            });
+                        } else if action_proc != 0 && matches!(part, 20..=23) {
                             self.pending_control_actions.push((action_proc, control, part as i16));
                         }
                     }

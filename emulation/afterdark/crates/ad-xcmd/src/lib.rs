@@ -145,7 +145,43 @@ struct XcmdState {
     control_resume: Vec<ControlResume>,
     /// Address of the 2-byte A-line trap used to return from an actionProc.
     trap_stub: u32,
+    /// Window event paused inside a TrackControl thumb drag.  The owning
+    /// XCMD's stack frame stays live so mouseUp can finish the handler.
+    suspended_event: Option<SuspendedEvent>,
+    /// Set by XcmdBus::trap when TrackControl starts a thumb drag; the event
+    /// loop notices it after stopping at HOST_RETURN.
+    pending_suspend: Option<PendingSuspend>,
+    /// True only while a window event handler is running (so TrackControl
+    /// may suspend it; standalone invocations must return normally).
+    window_event_active: bool,
 }
+
+#[derive(Debug)]
+struct SuspendedEvent {
+    port: u32,
+    record: u32,
+    block: u32,
+    msg_ptr: u32,
+    value_handle: u32,
+    code: Vec<u8>,
+    d: [u32; 8],
+    a: [u32; 7],
+    sp: u32,
+    sr: u32,
+    pc: u32,
+    thumb: ad_toolbox::ThumbTrack,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct PendingSuspend {
+    continuation_pc: u32,
+    thumb: ad_toolbox::ThumbTrack,
+}
+
+/// Pseudo EventRecord type ZacCard sends while the mouse moves with a
+/// button held inside a captured XCMD window (classic TrackControl polling).
+/// Intercepted by the helper only while a thumb drag is paused.
+pub const WINDOW_DRAG_MOVE_EVENT: i16 = 1002;
 
 #[derive(Debug, Clone)]
 struct ControlResume {
@@ -341,6 +377,9 @@ impl XcmdHost {
                 pending_messages: Vec::new(),
                 control_resume: Vec::new(),
                 trap_stub: 0,
+                suspended_event: None,
+                pending_suspend: None,
+                window_event_active: false,
             },
         };
         host.reset_cpu_bounds();
@@ -896,6 +935,11 @@ impl XcmdHost {
 
     /// Advance playing QuickTime movies by `ticks` (60 Hz) and redraw frames.
     pub fn advance_playback(&mut self, ticks: u32) {
+        // Never run guest callbacks or window events on top of a paused
+        // TrackControl thumb-drag handler: its stack frame is still live.
+        if self.state.suspended_event.is_some() {
+            return;
+        }
         let pending = quicktime::advance_movies(&mut self.tb, &mut self.state, ticks);
         if pending.is_empty() {
             return;
@@ -1000,6 +1044,42 @@ impl XcmdHost {
         event: WindowEvent,
     ) -> Result<Option<String>, HostError> {
         self.state.pending_messages.clear();
+        if self.state.suspended_event.is_some() {
+            let (win_title, global) = {
+                let suspended = self
+                    .state
+                    .suspended_event
+                    .as_ref()
+                    .expect("suspended event present");
+                let info = self.state.windows.get(&suspended.port);
+                (
+                    info.map(|i| i.title.clone()).unwrap_or_default(),
+                    info.map(|i| i.global),
+                )
+            };
+            let matches = title
+                .map_or(true, |wanted| wanted.eq_ignore_ascii_case(&win_title));
+            if matches && (event.what == WINDOW_DRAG_MOVE_EVENT || event.what == 2) {
+                if let Some(global) = global {
+                    let local_v = i32::from(event.v) - i32::from(global.top);
+                    let thumb = self
+                        .state
+                        .suspended_event
+                        .as_ref()
+                        .expect("suspended event present")
+                        .thumb;
+                    if self.tb.drag_thumb_to(&thumb, local_v) {
+                        self.last_screen_dirty = true;
+                    }
+                    if event.what == 2 {
+                        let _ = self.resume_suspended_event()?;
+                    }
+                    return Ok(Some(win_title));
+                }
+            }
+            // The paused handler owns the guest stack and CPU until mouseUp.
+            return Ok(None);
+        }
         let port_code = match title {
             Some(wanted) => self.find_window(wanted),
             None => {
@@ -1028,6 +1108,77 @@ impl XcmdHost {
         Ok(Some(title))
     }
 
+    /// Continue a window event paused inside TrackControl's thumb drag.
+    fn resume_suspended_event(&mut self) -> Result<String, HostError> {
+        let Some(ctx) = self.state.suspended_event.take() else {
+            return Ok(String::new());
+        };
+        self.tb.mem.write_bytes(ad_memory::CODE_REGION, &ctx.code);
+        self.state.current_code = ctx.code.clone();
+        self.tb.set_port(ctx.port);
+        for n in 0..8u8 {
+            self.cpu.set_data(n, ctx.d[usize::from(n)]);
+        }
+        for n in 0..7u8 {
+            self.cpu.set_addr(n, ctx.a[usize::from(n)]);
+        }
+        self.cpu.set_sp(ctx.sp);
+        self.cpu.set_sr(ctx.sr);
+        self.cpu.set_pc(ctx.pc);
+        let _ = self.cpu.take_stop_hit();
+        self.state.window_event_active = true;
+        let block = ctx.block;
+        let mut total = 0u64;
+        let budget = self.cycle_budget;
+        let callback_word = self.callback_word;
+        let run_result = loop {
+            let used = {
+                let tb = &mut self.tb;
+                let state = &mut self.state;
+                let cpu = &mut self.cpu;
+                let mut bus = XcmdBus {
+                    tb,
+                    state,
+                    block,
+                    callback_word,
+                };
+                cpu.run(&mut bus, CYCLE_CHUNK)
+            };
+            let used = match used {
+                Ok(n) => n,
+                Err(error) => break Err(HostError::Cpu(error)),
+            };
+            total = total.saturating_add(u64::from(used));
+            self.tb.tick();
+            if self.cpu.take_stop_hit() {
+                break Ok(());
+            }
+            if total >= u64::from(budget) || used == 0 {
+                break Err(HostError::Hung { cycles: total });
+            }
+        };
+        self.state.window_event_active = false;
+        let result_ptr = self.tb.mem.read_u32(ctx.record.wrapping_add(56));
+        let result = if result_ptr != 0 {
+            let bytes = read_c_string(&mut self.tb, result_ptr, 4096);
+            String::from_utf8_lossy(&bytes).into_owned()
+        } else {
+            String::new()
+        };
+        if ctx.value_handle != 0 {
+            self.tb.mem.dispose_handle(ctx.value_handle);
+        }
+        if ctx.msg_ptr != 0 {
+            self.tb.mem.dispose_ptr(ctx.msg_ptr);
+        }
+        self.tb.mem.dispose_ptr(ctx.record);
+        self.tb.mem.dispose_ptr(ctx.block);
+        self.state.current_code.clear();
+        run_result?;
+        self.last_screen_dirty = true;
+        Ok(result)
+    }
+
     /// Deliver an Event Manager record to the named XCMD window.
     pub fn send_window_event(&mut self, title: &str, event: WindowEvent) -> Result<bool, HostError> {
         Ok(self.dispatch_window_input(Some(title), event)?.is_some())
@@ -1049,6 +1200,45 @@ impl XcmdHost {
                 (*port, info.title.clone(), visible)
             })
             .collect()
+    }
+
+    /// Copy an XCMD window's content pixmap as RGB888, for native printing.
+    pub fn window_snapshot(
+        &mut self,
+        title: &str,
+    ) -> Result<Option<(u16, u16, Vec<u8>)>, HostError> {
+        let Some((port, _)) = self.find_window(title) else {
+            return Ok(None);
+        };
+        let Some(info) = self.state.gworlds.get(&port) else {
+            return Ok(None);
+        };
+        let pixmap = info.pixmap;
+        let Some(pm) = self.tb.mem.deref_handle(pixmap) else {
+            return Ok(None);
+        };
+        let base = self.tb.mem.read_u32(pm);
+        let row_word = self.tb.mem.read_u16(pm.wrapping_add(port::pixmap::ROW_BYTES));
+        let row_bytes = usize::from(row_word & 0x3FFF);
+        let bounds = quickdraw::Rect::read(&mut self.tb.mem, pm.wrapping_add(port::pixmap::BOUNDS));
+        let w = usize::try_from(bounds.width().max(0)).unwrap_or(0);
+        let h = usize::try_from(bounds.height().max(0)).unwrap_or(0);
+        if row_bytes == 0 || w == 0 || h == 0 || w > 4096 || h > 4096 {
+            return Ok(None);
+        }
+        let palette = self.tb.qd.fb.palette.clone();
+        let mut rgb = Vec::with_capacity(w * h * 3);
+        for y in 0..h {
+            for x in 0..w {
+                let v = self
+                    .tb
+                    .mem
+                    .read_u8(base.wrapping_add((y * row_bytes + x) as u32));
+                let c = palette.get(usize::from(v)).copied().unwrap_or([0, 0, 0]);
+                rgb.extend_from_slice(&c);
+            }
+        }
+        Ok(Some((w as u16, h as u16, rgb)))
     }
 
     fn find_window(&self, title: &str) -> Option<(u32, Vec<u8>)> {
@@ -1254,6 +1444,7 @@ impl XcmdHost {
         let mut total = 0u64;
         let budget = self.cycle_budget;
         let callback_word = self.callback_word;
+        self.state.window_event_active = true;
         let run_result = loop {
             let used = {
                 let tb = &mut self.tb;
@@ -1280,6 +1471,38 @@ impl XcmdHost {
                 break Err(HostError::Hung { cycles: total });
             }
         };
+        self.state.window_event_active = false;
+        if run_result.is_ok() {
+            if let Some(pending) = self.state.pending_suspend.take() {
+                let screen_after = self.tb.mem.read_bytes(screen_base, screen_len);
+                let mut d = [0u32; 8];
+                for i in 0..8u8 {
+                    d[usize::from(i)] = self.cpu.data(i);
+                }
+                let mut a = [0u32; 7];
+                for i in 0..7u8 {
+                    a[usize::from(i)] = self.cpu.addr(i);
+                }
+                self.state.suspended_event = Some(SuspendedEvent {
+                    port,
+                    record,
+                    block,
+                    msg_ptr,
+                    value_handle,
+                    code: code.to_vec(),
+                    d,
+                    a,
+                    sp: self.cpu.sp(),
+                    sr: self.cpu.sr(),
+                    pc: pending.continuation_pc,
+                    thumb: pending.thumb,
+                });
+                self.last_screen_dirty = screen_before != screen_after;
+                return Ok(String::new());
+            }
+        } else {
+            self.state.pending_suspend = None;
+        }
         let result_ptr = self.tb.mem.read_u32(record.wrapping_add(56));
         let result = if result_ptr != 0 {
             let bytes = read_c_string(&mut self.tb, result_ptr, 4096);
@@ -1425,6 +1648,20 @@ impl Bus for XcmdBus<'_> {
             return Ok(());
         }
         Bus::trap(self.tb, trap, regs)?;
+        if self.state.window_event_active && self.state.suspended_event.is_none() {
+            if let Some(thumb) = self.tb.pending_thumb_track.take() {
+                self.state.pending_suspend = Some(PendingSuspend {
+                    continuation_pc: regs.trap_pc().wrapping_add(2),
+                    thumb,
+                });
+                // Stop at HOST_RETURN instead of continuing after TrackControl;
+                // mouseUp restores these registers and resumes the handler.
+                regs.set_resume_pc(HOST_RETURN);
+                return Ok(());
+            }
+        } else {
+            self.tb.pending_thumb_track = None;
+        }
         self.start_pending_control_action(regs);
         Ok(())
     }
@@ -3237,6 +3474,9 @@ mod tests {
             pending_messages: Vec::new(),
             control_resume: Vec::new(),
             trap_stub: 0,
+            suspended_event: None,
+            pending_suspend: None,
+            window_event_active: false,
         }
     }
 
@@ -3637,6 +3877,152 @@ mod tests {
             host.tb.mem.read_u16(host.state.trap_stub),
             ACTION_RETURN_TRAP
         );
+    }
+
+    #[test]
+    fn track_control_thumb_drag_suspends_handler_until_mouse_up() {
+        let _cpu = CPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut host = XcmdHost::new();
+        let done = host.tb.mem.new_ptr(4, true);
+        let post_value = host.tb.mem.new_ptr(2, true);
+        let part_out = host.tb.mem.new_ptr(2, true);
+        let control = host.tb.mem.new_handle(64, true);
+        let p = host
+            .tb
+            .mem
+            .deref_handle(control)
+            .expect("control record");
+        ad_toolbox::quickdraw::Rect::new(0, 437, 244, 453)
+            .write(&mut host.tb.mem, p.wrapping_add(8));
+        host.tb.mem.write_u16(p.wrapping_add(18), 50); // value
+        host.tb.mem.write_u16(p.wrapping_add(20), 0); // min
+        host.tb.mem.write_u16(p.wrapping_add(22), 502); // max
+        let push_long = |code: &mut Vec<u8>, value: u32| {
+            code.extend_from_slice(&[0x2F, 0x3C]);
+            code.extend_from_slice(&value.to_be_bytes());
+        };
+        let mut code = Vec::new();
+        code.extend_from_slice(&[0x55, 0x8F]); // subq.l #2,sp (result slot)
+        push_long(&mut code, control);
+        push_long(&mut code, (40u32 << 16) | 445); // thumb press point
+        push_long(&mut code, 0); // actionProc == NULL: thumb drag
+        code.extend_from_slice(&[0xA9, 0x68]); // _TrackControl
+        code.extend_from_slice(&[0x30, 0x1F]); // move.w (sp)+,d0 (part)
+        code.extend_from_slice(&[0x33, 0xC0]); // move.w d0,(part_out).l
+        code.extend_from_slice(&part_out.to_be_bytes());
+        code.extend_from_slice(&[0x55, 0x8F]); // GetControlValue(control)
+        push_long(&mut code, control);
+        code.extend_from_slice(&[0xA9, 0x60]);
+        code.extend_from_slice(&[0x32, 0x1F]); // move.w (sp)+,d1
+        code.extend_from_slice(&[0x33, 0xC1]); // move.w d1,(post_value).l
+        code.extend_from_slice(&post_value.to_be_bytes());
+        code.extend_from_slice(&[0x23, 0xFC, 0x00, 0x00, 0x00, 0x01]);
+        code.extend_from_slice(&done.to_be_bytes());
+        code.extend_from_slice(&[0x4E, 0x75]); // rts
+
+        let port = host.tb.screen.port;
+        host.state.windows.insert(
+            port,
+            WindowInfo {
+                global: ad_toolbox::quickdraw::Rect::new(0, 0, 384, 512),
+                title: "W1".to_owned(),
+                owner_code: code,
+            },
+        );
+        let down = WindowEvent {
+            what: 1,
+            h: 445,
+            v: 40,
+            ..WindowEvent::default()
+        };
+        assert_eq!(
+            host.dispatch_window_input(Some("W1"), down)
+                .expect("mouseDown"),
+            Some("W1".to_owned())
+        );
+        assert!(host.state.suspended_event.is_some());
+        assert_eq!(host.tb.mem.read_u32(done), 0, "handler paused in TrackControl");
+        assert_eq!(host.tb.mem.read_u16(p.wrapping_add(18)), 50);
+
+        let drag = WindowEvent {
+            what: WINDOW_DRAG_MOVE_EVENT,
+            h: 445,
+            v: 210, // thumb moved to the bottom of the track
+            ..WindowEvent::default()
+        };
+        assert_eq!(
+            host.dispatch_window_input(Some("W1"), drag)
+                .expect("drag move"),
+            Some("W1".to_owned())
+        );
+        assert!(host.state.suspended_event.is_some());
+        assert_eq!(host.tb.mem.read_u16(p.wrapping_add(18)), 502);
+        assert_eq!(host.tb.mem.read_u32(done), 0);
+
+        let up = WindowEvent {
+            what: 2,
+            h: 445,
+            v: 210,
+            ..WindowEvent::default()
+        };
+        assert_eq!(
+            host.dispatch_window_input(Some("W1"), up)
+                .expect("mouseUp"),
+            Some("W1".to_owned())
+        );
+        assert!(host.state.suspended_event.is_none());
+        assert_eq!(host.tb.mem.read_u16(part_out), 129);
+        assert_eq!(host.tb.mem.read_u16(post_value), 502);
+        assert_eq!(host.tb.mem.read_u32(done), 1);
+        assert!(host.tb.pending_control_actions.is_empty());
+        assert!(host.state.pending_suspend.is_none());
+    }
+
+    #[test]
+    fn window_snapshot_copies_port_pixels_as_rgb() {
+        let _cpu = CPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut host = XcmdHost::new();
+        let out = host.tb.mem.new_ptr(4, true);
+        let err = new_gworld(
+            &mut host.tb,
+            &mut host.state,
+            &ad_toolbox::quickdraw::Rect::new(0, 0, 2, 4),
+            8,
+            0,
+            out,
+        );
+        assert_eq!(err, 0);
+        let port = host.tb.mem.read_u32(out);
+        let base = host
+            .state
+            .gworlds
+            .get(&port)
+            .expect("gworld info")
+            .pixels;
+        host.tb
+            .mem
+            .write_bytes(base, &[255, 0, 255, 0, 0, 255, 255, 0]);
+        host.state.windows.insert(
+            port,
+            WindowInfo {
+                global: ad_toolbox::quickdraw::Rect::new(0, 0, 2, 4),
+                title: "Snap".to_owned(),
+                owner_code: Vec::new(),
+            },
+        );
+        let (w, h, rgb) = host
+            .window_snapshot("Snap")
+            .expect("snapshot")
+            .expect("window found");
+        assert_eq!((w, h), (4, 2));
+        assert_eq!(
+            rgb,
+            vec![
+                0, 0, 0, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255, 255, 0, 0, 0,
+                0, 0, 0, 255, 255, 255
+            ]
+        );
+        assert!(host.window_snapshot("Missing").expect("missing").is_none());
     }
 
     #[test]

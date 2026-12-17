@@ -3268,6 +3268,33 @@ fn xcmd_window_window_manager_traps_hit_test_and_scroll() {
     assert_eq!(tb.mem.read_u16(slot), 21);
     assert_eq!(tb.mem.read_u16(p + dialog::CTRL_VALUE), 50);
     assert_eq!(tb.pending_control_actions, vec![(0x1234, ctrl, 21)]);
+    tb.pending_control_actions.clear();
+
+    // Pressing the thumb records a drag session (returning inThumbPart);
+    // moving the mouse maps thumb travel to the control's min..max range.
+    let local_thumb = (40u32 << 16) | 445;
+    let (_, slot) = call_fn(
+        &mut tb,
+        0xA968,
+        &[Arg::L(ctrl), Arg::L(local_thumb), Arg::L(0)],
+        2,
+    );
+    assert_eq!(tb.mem.read_u16(slot), 129, "inThumbPart");
+    let track = tb.pending_thumb_track.take().expect("thumb drag session");
+    assert_eq!(track.control, ctrl);
+    assert_eq!((track.min, track.max), (0, 502));
+    assert!(tb.pending_control_actions.is_empty());
+    assert!(tb.drag_thumb_to(&track, track.track_top + track.grab_offset));
+    assert_eq!(tb.mem.read_u16(p + dialog::CTRL_VALUE), 0);
+    assert!(tb.drag_thumb_to(
+        &track,
+        track.track_top + track.travel + track.grab_offset
+    ));
+    assert_eq!(tb.mem.read_u16(p + dialog::CTRL_VALUE), 502);
+    assert!(!tb.drag_thumb_to(
+        &track,
+        track.track_top + track.travel + track.grab_offset
+    ));
 
     // ShowHide (TextWindow's VisibleOn / VisibleOff handler) flips the
     // port's visibility flags; the Boolean lives in the high word byte.

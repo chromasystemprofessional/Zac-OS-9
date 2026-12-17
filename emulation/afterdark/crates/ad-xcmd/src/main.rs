@@ -80,6 +80,7 @@ const OP_XWINDOW_CLOSE: u8 = 10;
 const OP_XWINDOW_SEND: u8 = 11;
 const OP_XWINDOW_PROP: u8 = 12;
 const OP_XWINDOW_EVENT: u8 = 13;
+const OP_XWINDOW_SNAPSHOT: u8 = 14;
 
 enum ReaderMessage {
     Frame(Vec<u8>),
@@ -495,6 +496,24 @@ fn serve(argv: &[String]) -> ExitCode {
                         }
                     }
                     _ => error_frame("bad window property request"),
+                }
+            }
+            OP_XWINDOW_SNAPSHOT => {
+                let title = read_blob(&mut cur)
+                    .map(|b| ad_resource::macroman::decode(&b));
+                match title {
+                    Ok(title) => match host.window_snapshot(&title) {
+                        Ok(Some((width, height, rgb))) => {
+                            let mut out = vec![0u8, 1];
+                            out.extend_from_slice(&width.to_be_bytes());
+                            out.extend_from_slice(&height.to_be_bytes());
+                            put_blob(&mut out, &rgb);
+                            out
+                        }
+                        Ok(None) => vec![0u8, 0],
+                        Err(e) => error_frame(&e.to_string()),
+                    },
+                    Err(_) => error_frame("bad window snapshot request"),
                 }
             }
             OP_SHUTDOWN => {
