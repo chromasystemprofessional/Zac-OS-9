@@ -240,7 +240,7 @@ int findKindOf(const QFileInfo &info) {
 	}
 	for (const char *archive : { "application/zip", "application/x-7z-compressed", "application/x-tar",
 			"application/x-compressed-tar", "application/x-bzip-compressed-tar", "application/x-xz-compressed-tar",
-			"application/x-stuffit", "application/gzip", "application/x-rar" }) {
+			"application/x-stuffit", "application/mac-binhex40", "application/gzip", "application/x-rar" }) {
 		if (mime.inherits(archive)) {
 			return KArchive;
 		}

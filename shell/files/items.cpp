@@ -1267,7 +1267,7 @@ bool isArchiveMime(const QString &mime) {
 		"application/x-7z-compressed", "application/vnd.rar",
 		"application/x-rar-compressed", "application/x-tar",
 		"application/gzip", "application/x-gzip", "application/x-bzip2",
-		"application/x-xz", "application/x-stuffit", "application/x-sit",
+		"application/x-xz", "application/x-stuffit", "application/x-sit", "application/mac-binhex40",
 		"application/x-sitx", "application/x-compress", "application/x-lzip",
 		"application/zstd", "application/x-lz4", "application/x-zstd",
 	};

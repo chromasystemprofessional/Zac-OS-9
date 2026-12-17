@@ -139,6 +139,7 @@ int main(int argc, char **argv) {
 	write(d + "/Budget notes.txt", "Budget for the harbour project: harbour, ferry, harbour.");
 	write(d + "/.hidden.txt", "hidden fixture");
 	write(d + "/big.bin", QByteArray(300 * 1024, 'x'));
+	write(d + "/Readme.hqx", "(This file must be converted with BinHex 4.0)\r:!!!:\r");
 	QImage(4, 4, QImage::Format_RGB32).save(d + "/photo.png");
 	write(d + "/Hello clipping.txt", "hi");
 	QFile::link(d + "/photo.png", d + "/photo alias");
@@ -230,6 +231,7 @@ int main(int argc, char **argv) {
 	check(matches(d + "/Empty folder", { row(FindField::Kind, FindOp::Is, {}, kind("folder")) }) &&
 		matches(d + "/photo.png", { row(FindField::Kind, FindOp::Is, {}, kind("picture")) }) &&
 		matches(budget, { row(FindField::Kind, FindOp::Is, {}, kind("text document")) }) &&
+		matches(d + "/Readme.hqx", { row(FindField::Kind, FindOp::Is, {}, kind("archive")) }) &&
 		matches(d + "/Hello clipping.txt", { row(FindField::Kind, FindOp::Is, {}, kind("clipping")) }) &&
 		matches(d + "/photo alias", { row(FindField::Kind, FindOp::Is, {}, kind("alias")) }) &&
 		matches(budget, { row(FindField::Kind, FindOp::IsNot, {}, kind("picture")) }),

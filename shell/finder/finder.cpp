@@ -937,7 +937,7 @@ void Finder::mountDiskImage(const QString &image) {
 
 static bool isExpandable(const QString &path) {
 	const QString lower = path.toLower();
-	for (const char *s : { ".zip", ".7z", ".sit", ".sea", ".tar", ".tgz", ".tar.gz", ".tbz2", ".tar.bz2", ".txz", ".tar.xz" }) {
+	for (const char *s : { ".zip", ".7z", ".sit", ".sea", ".hqx", ".tar", ".tgz", ".tar.gz", ".tbz2", ".tar.bz2", ".txz", ".tar.xz" }) {
 		if (lower.endsWith(QLatin1String(s))) {
 			return true;
 		}

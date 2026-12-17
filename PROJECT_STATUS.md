@@ -36,6 +36,9 @@ This page is what's true now and what's next. What changed and when is in
   debug-symbol packages; the `zacos9-emulators` package and its GPL source
   tarball are reproducible too. CI checks both weekly and on release tags
   ([Security hardening](docs/security.md)).
+- **BinHex archives expand in place**: double-clicking a `.hqx` file decodes
+  the Mac file named in its header, validates its CRCs and RLE stream, and
+  preserves its resource fork and Finder info in a hidden AppleDouble sidecar.
 - **Removable media is built**: data and audio CDs/DVDs, blank discs, PC and
   USB floppy drives, Iomega Zip/Jaz, generic and Mac disk images,
   single-data-track CUE/BIN images, one eject path, and VLC AutoPlay
