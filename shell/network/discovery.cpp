@@ -58,13 +58,14 @@ bool parseAvahiBrowseLine(const QString &line, DiscoveredServer *out) {
 	if (f.size() < 9) {
 		return false;
 	}
-	const QString &proto = f[2], &type = f[4], &host = f[6], &port = f[8];
-	/* IPv4: its address. IPv6: its host name, which the system resolves
-	 * (mdns4_minimal) - a bare IPv6 address would need brackets, and a
-	 * link-local one its interface too. parseAvahiBrowse prefers IPv4. */
+	const QString &proto = f[2], &type = f[4], &host = f[6], &literal = f[7], &port = f[8];
+	/* An IPv6-only .local name can't be resolved by mdns4_minimal (the
+	 * usual NSS setup), so keep the IPv6 address avahi-browse resolved
+	 * for us, bracketed for host:port parsing. A link-local address
+	 * needs the interface from the line to be reachable. */
 	const bool v4 = proto == "IPv4";
-	const QString address = v4 ? f[7] : host;
-	if ((!v4 && proto != "IPv6") || address.isEmpty()) {
+	const bool v6 = proto == "IPv6";
+	if ((!v4 && !v6) || literal.isEmpty()) {
 		return false;
 	}
 	if (type == "_afpovertcp._tcp") {
@@ -75,7 +76,18 @@ bool parseAvahiBrowseLine(const QString &line, DiscoveredServer *out) {
 		return false;
 	}
 	out->name = unescapeAvahi(f[3]);
-	out->byHostName = !v4;
+	out->host = unescapeAvahi(host).toLower();
+	if (out->host.endsWith('.')) {
+		out->host.chop(1);
+	}
+	out->ipv6 = v6;
+	QString address = literal;
+	if (v6) {
+		if (!address.contains('%') && QHostAddress(address).isLinkLocal() && !f[1].isEmpty()) {
+			address += '%' + f[1];
+		}
+		address = '[' + address + ']';
+	}
 	const QString defaultPort = out->kind == DiscoveredServer::AFP ? "548" : "445";
 	out->address = port == defaultPort ? address : address + ":" + port;
 	return true;
@@ -121,14 +133,14 @@ std::vector<DiscoveredServer> parseAvahiBrowse(const QString &text) {
 		DiscoveredServer s;
 		if (parseAvahiBrowseLine(line, &s)) {
 			found.push_back(s);
-			if (!s.byHostName) {
+			if (!s.ipv6) {
 				withIPv4.insert(QString::number(s.kind) + "/" + s.name);
 			}
 		}
 	}
 	std::vector<DiscoveredServer> out;
 	for (const DiscoveredServer &s : found) {
-		if (!s.byHostName || !withIPv4.contains(QString::number(s.kind) + "/" + s.name)) {
+		if (!s.ipv6 || !withIPv4.contains(QString::number(s.kind) + "/" + s.name)) {
 			out.push_back(s);
 		}
 	}
@@ -233,10 +245,31 @@ std::vector<DiscoveredServer> wsDiscoveryServers(int timeoutMs) {
 	return out;
 }
 
-/* "host:port" -> "host". IPv4 addresses and .local names only here,
- * never a bare IPv6 address (see parseAvahiBrowseLine). */
+/* "host[:port]" or "[v6][:port]" -> "host" (without a scope id). */
 static QString hostOf(const QString &address) {
-	return address.section(':', 0, 0);
+	if (address.startsWith('[')) {
+		const int end = address.indexOf(']');
+		if (end > 0) {
+			return address.mid(1, end - 1).section('%', 0, 0).toLower();
+		}
+	}
+	return address.section(':', 0, 0).toLower();
+}
+
+/* Keys a discovered server can be matched by across Bonjour and
+ * WS-Discovery: its address's host, and the .local host name it
+ * announced (IPv6 announcements gave us the name even when we connect
+ * by literal address). */
+static void addHostKeys(QSet<QString> &keys, const DiscoveredServer &s) {
+	keys.insert(hostOf(s.address));
+	if (!s.host.isEmpty()) {
+		keys.insert(s.host.toLower());
+	}
+}
+
+static bool hasHostKey(const QSet<QString> &keys, const DiscoveredServer &s) {
+	return keys.contains(hostOf(s.address)) ||
+		(!s.host.isEmpty() && keys.contains(s.host.toLower()));
 }
 
 std::vector<DiscoveredServer> parseAppleTalkServers(const QString &text) {
@@ -278,16 +311,16 @@ std::vector<DiscoveredServer> mergeServers(const std::vector<DiscoveredServer> &
 	QHash<QString, QString> names;
 	QSet<QString> afpHosts;
 	for (const DiscoveredServer &s : bonjour) {
-		if (!s.byHostName) {
+		if (!s.ipv6) {
 			names.insert(hostOf(s.address), s.name);
 		}
 		if (s.kind == DiscoveredServer::AFP) {
-			afpHosts.insert(hostOf(s.address));
+			addHostKeys(afpHosts, s);
 		}
 	}
 	std::vector<DiscoveredServer> out;
 	for (const DiscoveredServer &s : bonjour) {
-		if (s.kind == DiscoveredServer::SMB && afpHosts.contains(hostOf(s.address))) {
+		if (s.kind == DiscoveredServer::SMB && hasHostKey(afpHosts, s)) {
 			continue;
 		}
 		out.push_back(s);
@@ -303,7 +336,7 @@ std::vector<DiscoveredServer> mergeServers(const std::vector<DiscoveredServer> &
 		}
 	}
 	for (DiscoveredServer s : windows) {
-		if (smbAddresses.contains(s.address) || afpHosts.contains(hostOf(s.address))) {
+		if (smbAddresses.contains(s.address) || hasHostKey(afpHosts, s)) {
 			continue;
 		}
 		if (s.name == s.address && names.contains(hostOf(s.address))) {
@@ -394,8 +427,16 @@ bool isThisComputer(const QString &address, const QStringList &self) {
 	a = a.section('@', -1);             /* user@host */
 	if (a.startsWith('[')) {
 		a = a.mid(1).section(']', 0, 0); /* [v6]:port */
+		a = a.section('%', 0, 0);        /* [v6%iface]:port */
 	} else if (a.count(':') == 1) {
 		a = a.section(':', 0, 0);        /* host:port */
+	} else if (a.count(':') > 1) {
+		a = a.section('%', 0, 0);        /* bare v6 with scope */
+	}
+	QHostAddress v6;
+	if (v6.setAddress(a) && v6.protocol() == QAbstractSocket::IPv6Protocol) {
+		v6.setScopeId(QString());
+		a = v6.toString().toLower();
 	}
 	if (a.endsWith('.')) {
 		a.chop(1);

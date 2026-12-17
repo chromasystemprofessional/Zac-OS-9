@@ -18,8 +18,9 @@ struct DiscoveredServer {
 	enum Kind { AFP, SMB };
 	Kind kind = AFP;
 	QString name; /* a person-readable name: the announced one, or the address */
-	QString address; /* host or "host:port", ready for zacos9-afp or smb:// */
-	bool byHostName = false; /* announced over IPv6 alone: address is its .local name */
+	QString address; /* host, host:port, [v6] or [v6]:port, ready for zacos9-afp or smb:// */
+	QString host; /* announced .local host name, without the trailing dot, for matching */
+	bool ipv6 = false; /* came from an IPv6 announcement */
 
 	/* Reached over AppleTalk: address is "appletalk:NAME". */
 	bool appleTalk() const { return address.startsWith(QLatin1String("appletalk:")); }
@@ -49,7 +50,9 @@ std::vector<DiscoveredServer> wsDiscoveryServers(int timeoutMs = 3000);
 bool parseAvahiBrowseLine(const QString &line, DiscoveredServer *out);
 /* Every server in avahi-browse's parseable output: by its IPv4 address,
  * or - announced over IPv6 alone, which a server's avahi can do for a
- * while even when it has an IPv4 address - by its .local host name. */
+ * while even when it has an IPv4 address - by its bracketed IPv6 address
+ * (with %interface for a link-local one), which connects without relying
+ * on an IPv6-only .local name resolving. */
 std::vector<DiscoveredServer> parseAvahiBrowse(const QString &text);
 
 /* Is this ProbeMatch from a computer (pub:Computer among its Types),

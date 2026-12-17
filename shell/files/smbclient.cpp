@@ -11,9 +11,28 @@
 #include <QThread>
 
 /* server/share, percent-escaped the way a URL needs (a share name with
- * a space in it is common enough on real networks to get right). */
+ * a space in it is common enough on real networks to get right). A
+ * bracketed IPv6 literal and a :port are URL syntax, so they stay as
+ * they are; a link-local literal's % becomes %25. */
 static QString smbUri(const QString &server, const QString &share) {
-	return "smb://" + QUrl::toPercentEncoding(server) + "/" + QUrl::toPercentEncoding(share);
+	QString host;
+	if (server.startsWith('[')) {
+		const int end = server.indexOf(']');
+		if (end > 0) {
+			QString literal = server.mid(1, end - 1);
+			literal.replace('%', "%25");
+			host = "[" + literal + "]" + server.mid(end + 1);
+		}
+	}
+	if (host.isEmpty()) {
+		const int colon = server.lastIndexOf(':');
+		if (colon > 0 && server.indexOf(':') == colon) {
+			host = QUrl::toPercentEncoding(server.left(colon)) + server.mid(colon);
+		} else {
+			host = QUrl::toPercentEncoding(server);
+		}
+	}
+	return "smb://" + host + "/" + QUrl::toPercentEncoding(share);
 }
 
 /* gio mount's own exit code is 0 whether or not the mount actually

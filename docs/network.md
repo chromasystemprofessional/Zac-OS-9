@@ -55,9 +55,12 @@ running it against this project's own Netatalk test server:
   an IPv4 address (seen live on 2026-10-10: two ZacOS computers' AFP
   records came over IPv6 only, then IPv4 again, and the Network Browser
   missed them meanwhile, as it took IPv4 records only). Such a server is
-  now listed by its `.local` host name, which the system resolves
-  (`mdns4_minimal`); a server with an IPv4 record is still listed by that
-  address, once (`parseAvahiBrowse`).
+  listed by its bracketed IPv6 address (with `%interface` for a
+  link-local one), not its `.local` host name: the usual NSS setup
+  (`mdns4_minimal`) resolves only IPv4 `.local` names, so the host name
+  fails even though `avahi-browse` has the IPv6 address in hand. A
+  server with an IPv4 record is still listed by that address, once
+  (`parseAvahiBrowse`).
 - Names are UTF-8, escaped a byte at a time (`Adam\226\128\153s` is
   "Adam’s"): they're decoded as UTF-8, not one character per byte.
 
