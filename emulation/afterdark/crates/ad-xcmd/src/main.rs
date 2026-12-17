@@ -178,9 +178,18 @@ fn serve(argv: &[String]) -> ExitCode {
         host.set_cycle_budget(budget);
     }
     host.set_diag(diag);
-    let sandbox_read: Vec<PathBuf> = volume_root.iter().map(PathBuf::from).collect();
+    let mounted_hfs = volume_root
+        .as_deref()
+        .and_then(|root| ad_xcmd::MountedHfs::detect(Path::new(root)));
+    let mut sandbox_read: Vec<PathBuf> = volume_root.iter().map(PathBuf::from).collect();
+    if let Some(mounted) = &mounted_hfs {
+        sandbox_read.push(mounted.image_path().to_path_buf());
+    }
     if let Some(root) = volume_root {
         host.set_volume(root, volume_name);
+    }
+    if let Some(mounted) = mounted_hfs {
+        host.set_mounted_hfs(mounted);
     }
     if let Some(dir) = working_dir {
         host.set_working_dir(dir);
@@ -698,9 +707,18 @@ fn main() -> ExitCode {
     if diag && host.font_count() > 0 {
         eprintln!("[fonts] {} strikes loaded", host.font_count());
     }
-    let sandbox_read: Vec<PathBuf> = volume_root.iter().map(PathBuf::from).collect();
+    let mounted_hfs = volume_root
+        .as_deref()
+        .and_then(|root| ad_xcmd::MountedHfs::detect(Path::new(root)));
+    let mut sandbox_read: Vec<PathBuf> = volume_root.iter().map(PathBuf::from).collect();
+    if let Some(mounted) = &mounted_hfs {
+        sandbox_read.push(mounted.image_path().to_path_buf());
+    }
     if let Some(root) = volume_root {
         host.set_volume(root, volume_name);
+    }
+    if let Some(mounted) = mounted_hfs {
+        host.set_mounted_hfs(mounted);
     }
     if working_dir.is_none() {
         // One-shot callers name a resource fork (often `.rsrc/Home`), not a

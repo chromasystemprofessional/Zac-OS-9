@@ -1172,10 +1172,11 @@ fn res_moov_from_fork(fork_bytes: &[u8], wanted_id: Option<i16>) -> Option<(i16,
 fn load_movie_from_path(
     path: &Path,
     wanted_res_id: Option<i16>,
+    mounted_hfs: Option<&crate::MountedHfs>,
 ) -> Result<(ParsedMovie, Option<i16>), i16> {
     // An explicit nonzero resource ID means "load that moov resource".
     if let Some(want) = wanted_res_id.filter(|id| *id != 0) {
-        if let Some(fork_bytes) = crate::read_resource_fork_for(path) {
+        if let Some(fork_bytes) = crate::read_resource_fork_from(path, mounted_hfs) {
             if let Some((rid, moov)) = res_moov_from_fork(&fork_bytes, Some(want)) {
                 if let Some(parsed) = parse_moov(&moov) {
                     return Ok((parsed, Some(rid)));
@@ -1193,7 +1194,7 @@ fn load_movie_from_path(
         }
     }
     // Resource-fork movie: `moov` resource.
-    if let Some(fork_bytes) = crate::read_resource_fork_for(path) {
+    if let Some(fork_bytes) = crate::read_resource_fork_from(path, mounted_hfs) {
         if let Some((rid, moov)) = res_moov_from_fork(&fork_bytes, None) {
             if let Some(parsed) = parse_moov(&moov) {
                 return Ok((parsed, Some(rid)));
@@ -1505,6 +1506,7 @@ pub(crate) fn dispatch(tb: &mut Toolbox, state: &mut XcmdState, regs: &mut dyn R
     };
     let volume_root = state.volume_root.clone();
     let dir_paths = state.dir_paths.clone();
+    let mounted_hfs = state.mounted_hfs.as_ref();
     let diag = state.diag;
     let q = &mut state.quicktime;
     let sp = regs.sp();
@@ -2255,7 +2257,7 @@ pub(crate) fn dispatch(tb: &mut Toolbox, state: &mut XcmdState, regs: &mut dyn R
                 finish_word(tb, regs, 20, result);
                 return;
             };
-            match load_movie_from_path(&file.path, wanted_id) {
+            match load_movie_from_path(&file.path, wanted_id, mounted_hfs) {
                 Ok((parsed, used_id)) => {
                     let ptr = tb.mem.new_ptr(16, true);
                     if ptr == 0 {

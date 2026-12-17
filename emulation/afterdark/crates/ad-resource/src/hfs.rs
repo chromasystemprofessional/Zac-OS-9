@@ -53,6 +53,8 @@ const HFS_SIGNATURE: [u8; 2] = *b"BD";
 const EXTENT_KEY_LEN: u8 = 7;
 /// `cdrFilRec` — the catalog record type for a file.
 const CATALOG_FILE_RECORD: u8 = 2;
+/// `cdrDirRec` — the catalog record type for a folder.
+const CATALOG_FOLDER_RECORD: u8 = 1;
 /// `xkrFkType` for the resource fork; the data fork is 0.
 const FORK_TYPE_RESOURCE: u8 = 0xFF;
 
@@ -67,6 +69,14 @@ pub struct ForkFile {
     pub creator: [u8; 4],
     /// The resource fork's bytes, ready for [`crate::ResourceFork::parse`].
     pub data: Vec<u8>,
+}
+
+/// A resource fork together with its catalog path from the volume root.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathFork {
+    /// Directory names from the volume root, then the file name.
+    pub components: Vec<String>,
+    pub file: ForkFile,
 }
 
 impl ForkFile {
@@ -104,6 +114,14 @@ impl ForkFile {
 /// [`Error::NotAnHfsVolume`] when no HFS volume header is found, and
 /// [`Error::HfsMalformed`] when one is found but its structures do not parse.
 pub fn resource_forks(image: &[u8]) -> Result<Vec<ForkFile>> {
+    Ok(resource_forks_with_paths(image)?
+        .into_iter()
+        .map(|entry| entry.file)
+        .collect())
+}
+
+/// Every resource fork on the volume, with its catalog path from the root.
+pub fn resource_forks_with_paths(image: &[u8]) -> Result<Vec<PathFork>> {
     let volume = find_volume(image)?;
     let mdb = Mdb::parse(volume)?;
 
@@ -130,14 +148,30 @@ pub fn resource_forks(image: &[u8]) -> Result<Vec<ForkFile>> {
         false,
     )?;
 
-    let mut out = Vec::new();
+    // Directory records name the folders; file records carry the parent ID.
+    // Keep them apart first so every path can be reconstructed after the
+    // whole catalog has been read.
+    let mut folders: BTreeMap<u32, (u32, String)> = BTreeMap::new();
+    let mut files: Vec<CatalogRecord> = Vec::new();
     for record in leaf_records(&catalog)? {
-        let Some(file) = parse_catalog_file(record) else {
+        let Some(parsed) = parse_catalog_record(record) else {
             continue;
         };
+        if parsed.folder {
+            folders.insert(parsed.cnid, (parsed.parent, parsed.name));
+        } else {
+            files.push(parsed);
+        }
+    }
+
+    let mut out = Vec::new();
+    for file in files {
         if file.resource_len == 0 {
             continue;
         }
+        let Some(components) = catalog_path(file.parent, &file.name, &folders) else {
+            continue;
+        };
         // A file whose extents do not add up is skipped, not returned short: a
         // truncated resource fork parses into subtly wrong sprites, which is
         // worse than a module that simply is not listed.
@@ -151,14 +185,39 @@ pub fn resource_forks(image: &[u8]) -> Result<Vec<ForkFile>> {
         ) else {
             continue;
         };
-        out.push(ForkFile {
-            name: file.name,
-            file_type: file.file_type,
-            creator: file.creator,
-            data,
+        out.push(PathFork {
+            components,
+            file: ForkFile {
+                name: file.name,
+                file_type: file.file_type,
+                creator: file.creator,
+                data,
+            },
         });
     }
     Ok(out)
+}
+
+fn catalog_path(
+    parent: u32,
+    name: &str,
+    folders: &BTreeMap<u32, (u32, String)>,
+) -> Option<Vec<String>> {
+    let mut parts = Vec::new();
+    parts.push(String::from(name));
+    let mut at = parent;
+    let mut depth = 0u32;
+    while at != 2 {
+        if at == 0 || at == 1 || depth >= 128 {
+            return None;
+        }
+        let (next, folder_name) = folders.get(&at)?;
+        parts.push(folder_name.clone());
+        at = *next;
+        depth = depth.checked_add(1)?;
+    }
+    parts.reverse();
+    Some(parts)
 }
 
 /// Find the start of the HFS volume within the image.
@@ -353,48 +412,69 @@ fn parse_overflow(tree: &[u8]) -> Result<Overflow> {
     Ok(map)
 }
 
-/// What a catalog file record says about one file.
-struct CatalogFile {
+/// What a catalog record says about one folder or file.
+struct CatalogRecord {
+    parent: u32,
     name: String,
+    folder: bool,
+    cnid: u32,
     file_type: [u8; 4],
     creator: [u8; 4],
-    cnid: u32,
     resource_len: u32,
     resource_extents: Vec<(u16, u16)>,
 }
 
-fn parse_catalog_file(record: &[u8]) -> Option<CatalogFile> {
+fn parse_catalog_record(record: &[u8]) -> Option<CatalogRecord> {
     let key_len = usize::from(*record.first()?);
     if key_len == 0 {
         return None;
     }
     // Key: reserved byte, parent ID, then a Pascal-string name.
+    let parent = be_u32(record, 2)?;
     let name_len = usize::from(*record.get(6)?);
+    if name_len > 31 {
+        return None;
+    }
     let name = macroman::decode(take(record, 7, name_len)?);
 
     // The record's data begins at the next even offset after the key.
     let after_key = key_len.checked_add(1)?;
     let data_at = after_key.checked_add(after_key & 1)?;
     let data = record.get(data_at..)?;
-    if data.first() != Some(&CATALOG_FILE_RECORD) {
-        return None;
+    match *data.first()? {
+        CATALOG_FOLDER_RECORD => {
+            Some(CatalogRecord {
+                parent,
+                name,
+                folder: true,
+                cnid: be_u32(data, 6)?,
+                file_type: [0; 4],
+                creator: [0; 4],
+                resource_len: 0,
+                resource_extents: Vec::new(),
+            })
+        }
+        CATALOG_FILE_RECORD => {
+            // Past cdrType and its reserved byte is the file record proper.
+            let file = data.get(2..)?;
+            let mut file_type = [0u8; 4];
+            let mut creator = [0u8; 4];
+            file_type.copy_from_slice(take(file, 2, 4)?);
+            creator.copy_from_slice(take(file, 6, 4)?);
+
+            Some(CatalogRecord {
+                parent,
+                name,
+                folder: false,
+                cnid: be_u32(file, 18)?,
+                file_type,
+                creator,
+                resource_len: be_u32(file, 34)?,
+                resource_extents: extent_record(take(file, 84, 12)?),
+            })
+        }
+        _ => None,
     }
-    // Past cdrType and cdrResrv2 is the file record proper.
-    let file = data.get(2..)?;
-
-    let mut file_type = [0u8; 4];
-    let mut creator = [0u8; 4];
-    file_type.copy_from_slice(take(file, 2, 4)?);
-    creator.copy_from_slice(take(file, 6, 4)?);
-
-    Some(CatalogFile {
-        name,
-        file_type,
-        creator,
-        cnid: be_u32(file, 18)?,
-        resource_len: be_u32(file, 34)?,
-        resource_extents: extent_record(take(file, 84, 12)?),
-    })
 }
 
 /// Every record in every leaf node of a B-tree, in order.

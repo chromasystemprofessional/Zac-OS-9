@@ -10,8 +10,10 @@
 //! fail loudly, as they do in the After Dark runtime.
 
 use ad_m68k::{Bus, Cpu, Registers, RunError, TrapError, VECTOR_LINE_A, TRAP_GATE};
+mod mounted_hfs;
 mod quicktime;
 mod video;
+pub use mounted_hfs::MountedHfs;
 
 use ad_memory::{HOST_ARENA, HOST_ARENA_SIZE, STACK_TOP};
 use ad_resource::ResourceFork;
@@ -121,6 +123,9 @@ struct OpenFile {
 struct XcmdState {
     volume_root: Option<PathBuf>,
     volume_name: String,
+    /// Backing image of a Linux-mounted HFS volume, used when resource forks
+    /// are not present as sidecars beside the mounted data forks.
+    mounted_hfs: Option<MountedHfs>,
     /// Mac "current directory" for bare/relative file and resource names.
     working_dir: Option<PathBuf>,
     files: BTreeMap<i16, OpenFile>,
@@ -360,6 +365,7 @@ impl XcmdHost {
             state: XcmdState {
                 volume_root: None,
                 volume_name: "Pyramids".to_owned(),
+                mounted_hfs: None,
                 working_dir: None,
                 files: BTreeMap::new(),
                 next_ref: 100,
@@ -412,6 +418,12 @@ impl XcmdHost {
     pub fn set_volume(&mut self, root: impl Into<PathBuf>, name: impl Into<String>) {
         self.state.volume_root = Some(root.into());
         self.state.volume_name = name.into();
+    }
+
+    /// Supply the backing image of a Linux-mounted HFS volume so resource
+    /// forks can be read from it directly.
+    pub fn set_mounted_hfs(&mut self, mounted: MountedHfs) {
+        self.state.mounted_hfs = Some(mounted);
     }
 
     /// Set the Mac current directory used for relative file/resource lookups.
@@ -3101,7 +3113,7 @@ fn open_res_file(tb: &mut Toolbox, state: &XcmdState, regs: &mut dyn Registers) 
     let name = ad_resource::macroman::decode(&name_bytes);
     let mut refnum: i16 = -1;
     if let Some(path) = resolve_volume_path(state, &name) {
-        if let Some(fork_bytes) = read_resource_fork_for(&path) {
+        if let Some(fork_bytes) = read_resource_fork(&path, state) {
             if let Ok(fork) = ResourceFork::parse(&fork_bytes) {
                 let stored: Vec<StoredResource> = fork
                     .all()
@@ -3149,7 +3161,7 @@ fn open_rf_perm(tb: &mut Toolbox, state: &XcmdState, regs: &mut dyn Registers) {
     let mut refnum: i16 = -1;
     let mut res_err: i16 = -43;
     if let Some(path) = resolve_volume_path(state, &name) {
-        if let Some(fork_bytes) = read_resource_fork_for(&path) {
+        if let Some(fork_bytes) = read_resource_fork(&path, state) {
             if let Ok(fork) = ResourceFork::parse(&fork_bytes) {
                 let stored: Vec<StoredResource> = fork
                     .all()
@@ -3243,6 +3255,21 @@ fn read_resource_fork_for(path: &Path) -> Option<Vec<u8>> {
     None
 }
 
+/// Resource forks beside the file first, then the backing image of a
+/// Linux-mounted HFS volume (whose kernel driver exposes only data forks).
+fn read_resource_fork(path: &Path, state: &XcmdState) -> Option<Vec<u8>> {
+    read_resource_fork_from(path, state.mounted_hfs.as_ref())
+}
+
+pub(crate) fn read_resource_fork_from(
+    path: &Path,
+    mounted_hfs: Option<&MountedHfs>,
+) -> Option<Vec<u8>> {
+    read_resource_fork_for(path).or_else(|| {
+        mounted_hfs.and_then(|mounted| mounted.read_resource_fork(path))
+    })
+}
+
 /// `_GetVolInfo` / `_HGetVInfo` subset: enough of `VolumeParam` for
 /// XDiskSpace and volume-name walkers.  The host volume is exposed as one
 /// volume with a stable 1 GiB / 512 MiB free geometry.
@@ -3266,9 +3293,9 @@ fn read_finf_sidecar(path: &Path) -> Option<(u32, u32, u16)> {
     Some((ty, creator, flags))
 }
 
-fn infer_finder_type(path: &Path, rsrc_len: u32) -> (u32, u32, u16) {
+fn infer_finder_type(path: &Path, state: &XcmdState, rsrc_len: u32) -> (u32, u32, u16) {
     if rsrc_len != 0 {
-        if let Some(fork_bytes) = read_resource_fork_for(path) {
+        if let Some(fork_bytes) = read_resource_fork(path, state) {
             if let Ok(fork) = ResourceFork::parse(&fork_bytes) {
                 let types: std::collections::BTreeSet<[u8; 4]> =
                     fork.all().iter().map(|r| r.res_type).collect();
@@ -3325,7 +3352,7 @@ fn get_file_info_param(tb: &mut Toolbox, state: &XcmdState, pb: u32) -> i16 {
     let len = std::fs::metadata(&path)
         .map(|m| m.len().min(u64::from(u32::MAX)) as u32)
         .unwrap_or(0);
-    let rsrc_len = read_resource_fork_for(&path)
+    let rsrc_len = read_resource_fork(&path, state)
         .map(|b| b.len().min(u32::MAX as usize) as u32)
         .unwrap_or(0);
     // Finder type/creator: extracted volumes keep Finder info in a `.finf`
@@ -3336,7 +3363,7 @@ fn get_file_info_param(tb: &mut Toolbox, state: &XcmdState, pb: u32) -> i16 {
     let finf = read_finf_sidecar(&path);
     let (ftype, creator, fflags) = match finf {
         Some((t, c, f)) => (t, c, f),
-        None => infer_finder_type(&path, rsrc_len),
+        None => infer_finder_type(&path, state, rsrc_len),
     };
     // FileParam layout from Inside Macintosh: Files.
     tb.mem.write_u16(pb.wrapping_add(24), fref.max(0) as u16); // ioFRefNum
@@ -3520,6 +3547,7 @@ mod tests {
         XcmdState {
             volume_root: Some(root),
             volume_name: name.to_owned(),
+            mounted_hfs: None,
             working_dir: None,
             files: BTreeMap::new(),
             next_ref: 100,
