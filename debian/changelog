@@ -1,3 +1,33 @@
+zacos9 (1.18.77) trixie; urgency=medium
+
+  * ZacOS 9 1.18.77 updates HyperCard stacks, classic archives, and Network
+    Browser connections.
+    
+    ZacCard stacks can now run their real 68k XCMD and XFCN code in a
+    sandboxed
+    helper, covering the Mac Toolbox, QuickDraw/Color QuickDraw, dialogs,
+    lists,
+    events, resources, QuickTime movies and PCM audio. It also loads
+    resource forks
+    from a mounted HFS disk or CD image by reading the backing image
+    directly, so
+    classic HyperCard stacks and QuickTime media work from read-only discs.
+    
+    The Sniffer now expands Mac self-extracting `.sea` archives (StuffIt and
+    DiskDoubler), preserves their resource forks, and places extracted
+    items on
+    the Desktop when the archive is on a read-only disk.
+    
+    The Network Browser now connects to computers whose AFP service is
+    announced
+    over IPv6 only by using their bracketed IPv6 address (with the
+    interface for a
+    link-local address), instead of an IPv6-only `.local` host name that
+    the usual
+    resolver setup cannot look up.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 17 Dec 2026 23:18:13 -0500
+
 zacos9 (1.18.76) trixie; urgency=medium
 
   * The Standard File Save dialog keeps Save available when the filename
