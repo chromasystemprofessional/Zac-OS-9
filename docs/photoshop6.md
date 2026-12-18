@@ -113,6 +113,13 @@ GIMP 3's single-window mode only supports left and right docks.  Photoshop
 6's full-width options bar therefore lives as the top Tool Options dock on
 the right instead of a thin strip under the menu bar.
 
+### File types
+
+The Photoshop 6 Workspace desktop entry declares Photoshop/PSD, GIMP XCF,
+PDF, SVG and common raster image types (PNG, JPEG, TIFF, GIF, BMP, WebP and
+others), so **File Translator** and Open With can choose the workspace for
+them.
+
 ## Automatic offer at login
 
 The generic `zacos9-classic-bridge` runs from an XDG autostart entry.  Its

@@ -244,7 +244,7 @@ Exec=$HOME/.local/bin/illustrator9 %F
 Icon=$HOME/.local/share/icons/illustrator9.png
 Terminal=false
 Categories=Graphics;
-MimeType=application/illustrator;application/pdf;image/svg+xml;
+MimeType=application/illustrator;application/pdf;application/postscript;image/x-eps;image/svg+xml;image/svg+xml-compressed;image/x-wmf;image/x-emf;application/vnd.corel-draw;
 OnlyShowIn=ZacOS9;
 DESKTOP
 
