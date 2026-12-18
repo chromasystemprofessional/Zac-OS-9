@@ -24,6 +24,21 @@ Systems' and Apple's.
   Debian's `rustc`/`cargo`. The upstream `AD_M68K_REGENERATE` path is not
   included; the committed opcode tables are used as they are.
 - `crates/ad-saver` is new: `zacos9-afterdark` (import, list, headless render).
+- `crates/ad-xcmd` is new: `zacos9-zaccard-xcmd`, the sandboxed 68k
+  HyperCard XCMD/XFCN helper for ZacCard. It adds HyperCard callbacks, a
+  read-only File Manager mapping for mounted HFS volumes, multi-file Resource
+  Manager with sidecar fork lookup, volume info, classic font lookup, QDOffscreen
+  GWorlds, patched-trap/old-vector chaining, Event Manager input injection,
+  Dialog Manager dialogs, List Manager (`Pack0`) lists, QuickTime Movie
+  Toolbox (`$AAAA`) metadata/dispatch, Cinepak and QuickTime Animation video
+  decoding with GWorld frame drawing and playback/callback timing, external
+  XCMD window events, `_HighLevelFSDispatch` FSMakeFSSpec and the
+  PtrToHand/Munger/PtrAndHand/ComponentDispatch/SizeWindow glue used by
+  QuickTime Tools and the Pyramids movie XCMD, on top of `ad-toolbox`. It
+  supports both a binary stdio server (`--serve`), including
+  delayed and live event posting for interactive dialogs, and a one-shot probe
+  CLI with `--event`. The helper hardens itself with Landlock read-only volume
+  access, seccomp syscall denial and rlimits before running external code.
 
 ## Build
 
@@ -36,7 +51,11 @@ CARGO_TARGET_DIR=/tmp/afterdark-target \
   --manifest-path emulation/afterdark/Cargo.toml -p ad-saver
 ```
 
-The binary is `$CARGO_TARGET_DIR/release/zacos9-afterdark`.
+The binary is `$CARGO_TARGET_DIR/release/zacos9-afterdark`. The ZacCard XCMD
+helper is built the same way with `emulation/afterdark/build-xcmd.sh OUTPUT
+TARGET_DIR [CARGO]` (or `cargo build --release --locked --offline
+--manifest-path emulation/afterdark/Cargo.toml -p ad-xcmd`) and installs as
+`zacos9-zaccard-xcmd`.
 
 ## Licence
 

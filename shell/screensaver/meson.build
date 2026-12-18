@@ -36,6 +36,15 @@ if build_afterdark
     install: true,
     install_dir: get_option('bindir'),
   )
+  afterdark_xcmd_build = find_program(afterdark_dir / 'build-xcmd.sh')
+  custom_target('zacos9-zaccard-xcmd',
+    output: 'zacos9-zaccard-xcmd',
+    command: [afterdark_xcmd_build, '@OUTPUT@', meson.current_build_dir() / 'afterdark-target', cargo],
+    depend_files: afterdark_sources,
+    build_by_default: true,
+    install: true,
+    install_dir: get_option('bindir'),
+  )
 endif
 
 saver_exe = executable('zacos9-screensaver',

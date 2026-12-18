@@ -50,7 +50,7 @@ pub mod write;
 pub use error::{Error, Result};
 pub use font::{BitmapFont, Glyph};
 pub use fork::{Resource, ResourceFork};
-pub use hfs::{ForkFile, resource_forks};
+pub use hfs::{ForkFile, PathFork, resource_forks, resource_forks_with_paths};
 pub use macbinary::{MacBinary, is_macbinary};
 pub use module::{
     AdModule, CodeHeader, CodeLayout, GmMessage, GmResult, SegmentHeader, TYPE_ADGM, TYPE_CCOD,

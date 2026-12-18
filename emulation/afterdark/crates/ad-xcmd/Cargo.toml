@@ -1,0 +1,16 @@
+[package]
+name = "ad-xcmd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ad-m68k = { path = "../ad-m68k" }
+ad-memory = { path = "../ad-memory" }
+ad-toolbox = { path = "../ad-toolbox" }
+ad-resource = { path = "../ad-resource" }
+
+[[bin]]
+name = "zacos9-zaccard-xcmd"
+path = "src/main.rs"

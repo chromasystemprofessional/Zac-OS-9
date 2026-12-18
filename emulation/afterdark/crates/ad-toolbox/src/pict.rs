@@ -200,6 +200,9 @@ struct InlineMap {
     bounds: Rect,
     pixel_size: u16,
     is_pixmap: bool,
+    pack_type: u16,
+    cmp_count: u16,
+    cmp_size: u16,
     /// Colour table read from the picture, as RGB triples by index.
     palette: Vec<[u8; 3]>,
 }
@@ -210,15 +213,19 @@ fn read_inline_map(r: &mut Reader<'_>, with_table: bool) -> Result<InlineMap, Pi
     let row_bytes = u32::from(row_word & 0x3FFF);
     let bounds = r.rect()?;
     let mut pixel_size = 1u16;
+    let mut pack_type = 0u16;
+    let mut cmp_count = 1u16;
+    let mut cmp_size = 1u16;
     let mut palette = Vec::new();
     if is_pixmap {
         r.skip(2)?; // pmVersion
-        r.skip(2)?; // packType
+        pack_type = r.u16()?;
         r.skip(4)?; // packSize
         r.skip(8)?; // hRes, vRes
         r.skip(2)?; // pixelType
         pixel_size = r.u16()?;
-        r.skip(4)?; // cmpCount, cmpSize
+        cmp_count = r.u16()?;
+        cmp_size = r.u16()?;
         r.skip(4)?; // planeBytes
         r.skip(4)?; // pmTable
         r.skip(4)?; // pmReserved
@@ -258,8 +265,293 @@ fn read_inline_map(r: &mut Reader<'_>, with_table: bool) -> Result<InlineMap, Pi
         bounds,
         pixel_size,
         is_pixmap,
+        pack_type,
+        cmp_count,
+        cmp_size,
         palette,
     })
+}
+
+/// PackBits where each packet's replicated unit is a big-endian `u16`
+/// (DirectBitsRect packType 3). The literal packet copies `flag + 1`
+/// 16-bit pixels verbatim; a run repeats the next pixel `1 - flag` times.
+fn unpack_bits_u16(
+    r: &mut Reader<'_>,
+    out: &mut [u8],
+    pixels: usize,
+) -> Result<(), PictError> {
+    let mut written = 0usize;
+    while written < pixels {
+        let flag = r.u8()? as i8;
+        if flag >= 0 {
+            let n = flag as usize + 1;
+            if written + n > pixels {
+                return Err(PictError::Truncated { at: r.at });
+            }
+            for i in 0..n {
+                let hi = r.u8()?;
+                let lo = r.u8()?;
+                let at = (written + i) * 2;
+                out[at] = hi;
+                out[at + 1] = lo;
+            }
+            written += n;
+        } else if flag != -128 {
+            let n = (1 - i32::from(flag)) as usize;
+            if written + n > pixels {
+                return Err(PictError::Truncated { at: r.at });
+            }
+            let hi = r.u8()?;
+            let lo = r.u8()?;
+            for i in 0..n {
+                let at = (written + i) * 2;
+                out[at] = hi;
+                out[at + 1] = lo;
+            }
+            written += n;
+        }
+    }
+    Ok(())
+}
+
+/// Byte-oriented PackBits into an exact-sized destination (packType 4 planes).
+fn unpack_bits_into(r: &mut Reader<'_>, out: &mut [u8]) -> Result<(), PictError> {
+    let mut written = 0usize;
+    while written < out.len() {
+        let flag = r.u8()? as i8;
+        if flag >= 0 {
+            let n = flag as usize + 1;
+            if written + n > out.len() {
+                return Err(PictError::Truncated { at: r.at });
+            }
+            for byte in &mut out[written..written + n] {
+                *byte = r.u8()?;
+            }
+            written += n;
+        } else if flag != -128 {
+            let n = (1 - i32::from(flag)) as usize;
+            if written + n > out.len() {
+                return Err(PictError::Truncated { at: r.at });
+            }
+            let byte = r.u8()?;
+            out[written..written + n].fill(byte);
+            written += n;
+        }
+    }
+    Ok(())
+}
+
+/// Skip the row payload of a DirectBitsRect we cannot decode, keeping the
+/// picture parser in sync with the next opcode.
+fn skip_direct_bits_rows(r: &mut Reader<'_>, map: &InlineMap) -> Result<(), PictError> {
+    let rows = map.bounds.height().max(0) as u32;
+    match map.pack_type {
+        0 | 1 => r.skip(map.row_bytes.saturating_mul(rows)),
+        2 => {
+            let width = map.bounds.width().max(0) as u32;
+            r.skip(width.saturating_mul(3).saturating_mul(rows))
+        }
+        3 | 4 => {
+            for _ in 0..rows {
+                let count = if map.row_bytes > 250 {
+                    u32::from(r.u16()?)
+                } else {
+                    u32::from(r.u8()?)
+                };
+                r.skip(count)?;
+            }
+            Ok(())
+        }
+        _ => {
+            if map.row_bytes >= 8 {
+                for _ in 0..rows {
+                    let count = if map.row_bytes > 250 {
+                        u32::from(r.u16()?)
+                    } else {
+                        u32::from(r.u8()?)
+                    };
+                    r.skip(count)?;
+                }
+                Ok(())
+            } else {
+                r.skip(map.row_bytes.saturating_mul(rows))
+            }
+        }
+    }
+}
+
+fn row_rgb16(row: &[u8], width: usize, out: &mut [[u8; 3]]) {
+    for (x, pixel) in out.iter_mut().enumerate().take(width) {
+        let p = u16::from_be_bytes([row[x * 2], row[x * 2 + 1]]);
+        let r5 = ((p >> 10) & 0x1F) as u8;
+        let g5 = ((p >> 5) & 0x1F) as u8;
+        let b5 = (p & 0x1F) as u8;
+        *pixel = [
+            (r5 << 3) | (r5 >> 2),
+            (g5 << 3) | (g5 >> 2),
+            (b5 << 3) | (b5 >> 2),
+        ];
+    }
+}
+
+fn row_rgb32(row: &[u8], width: usize, out: &mut [[u8; 3]]) {
+    for (x, pixel) in out.iter_mut().enumerate().take(width) {
+        *pixel = [row[x * 4 + 1], row[x * 4 + 2], row[x * 4 + 3]];
+    }
+}
+
+/// Decode the pixel rows of a DirectBitsRect/Rgn into RGB triples.
+/// Returns `None` for a packing/pixel shape this decoder doesn't handle;
+/// the caller has already consumed the row payload via `skip_direct_bits_rows`.
+fn decode_direct_bits(
+    r: &mut Reader<'_>,
+    map: &InlineMap,
+) -> Result<Option<(usize, usize, Vec<[u8; 3]>)>, PictError> {
+    let width = map.bounds.width().max(0) as usize;
+    let height = map.bounds.height().max(0) as usize;
+    if width == 0 || height == 0 || map.row_bytes == 0 || !map.is_pixmap {
+        return Ok(None);
+    }
+    let total = width.checked_mul(height);
+    if width > 16_384 || height > 16_384 || total.is_none_or(|n| n > 16_000_000) {
+        return Ok(None);
+    }
+    let total = total.unwrap_or(0);
+    let supported = match (map.pack_type, map.pixel_size) {
+        (0 | 1, 16) => map.cmp_count == 3 && map.cmp_size == 5 && map.row_bytes >= (width * 2) as u32,
+        (0 | 1, 32) => {
+            (map.cmp_count == 3 || map.cmp_count == 4)
+                && map.cmp_size == 8
+                && map.row_bytes >= (width * 4) as u32
+        }
+        (2, 32) => {
+            map.cmp_count == 3
+                && map.cmp_size == 8
+                && width.checked_mul(3).is_some_and(|n| n <= 16_000_000)
+        }
+        (3, 16) => map.cmp_count == 3 && map.cmp_size == 5,
+        (4, 32) => {
+            (map.cmp_count == 3 || map.cmp_count == 4)
+                && map.cmp_size == 8
+                && width.checked_mul(usize::from(map.cmp_count)).is_some()
+        }
+        _ => false,
+    };
+    if !supported {
+        skip_direct_bits_rows(r, map)?;
+        return Ok(None);
+    }
+
+    let mut pixels = vec![[0u8; 3]; total];
+    let mut row = vec![0u8; (map.row_bytes as usize).max(width * 2)];
+    match (map.pack_type, map.pixel_size) {
+        (0 | 1, 16) | (0 | 1, 32) => {
+            for line in pixels.chunks_mut(width) {
+                for byte in &mut row[..map.row_bytes as usize] {
+                    *byte = r.u8()?;
+                }
+                if map.pixel_size == 16 {
+                    row_rgb16(&row, width, line);
+                } else {
+                    row_rgb32(&row, width, line);
+                }
+            }
+        }
+        (2, 32) => {
+            let stride = width * 3;
+            let mut packed = vec![0u8; stride];
+            for line in pixels.chunks_mut(width) {
+                for byte in &mut packed {
+                    *byte = r.u8()?;
+                }
+                for (x, pixel) in line.iter_mut().enumerate() {
+                    *pixel = [packed[x * 3], packed[x * 3 + 1], packed[x * 3 + 2]];
+                }
+            }
+        }
+        (3, 16) => {
+            for line in pixels.chunks_mut(width) {
+                let _byte_count = if map.row_bytes > 250 {
+                    r.u16()?
+                } else {
+                    u16::from(r.u8()?)
+                };
+                unpack_bits_u16(r, &mut row[..width * 2], width)?;
+                row_rgb16(&row, width, line);
+            }
+        }
+        (4, 32) => {
+            let planes = usize::from(map.cmp_count);
+            let mut plane_rows = vec![vec![0u8; width]; planes];
+            for line in pixels.chunks_mut(width) {
+                let _byte_count = if map.row_bytes > 250 {
+                    r.u16()?
+                } else {
+                    u16::from(r.u8()?)
+                };
+                for plane in &mut plane_rows {
+                    unpack_bits_into(r, plane)?;
+                }
+                for (x, pixel) in line.iter_mut().enumerate() {
+                    let (r_at, g_at, b_at) = if planes == 4 { (1, 2, 3) } else { (0, 1, 2) };
+                    *pixel = [
+                        plane_rows[r_at][x],
+                        plane_rows[g_at][x],
+                        plane_rows[b_at][x],
+                    ];
+                }
+            }
+        }
+        _ => unreachable!("supported shape checked above"),
+    }
+    Ok(Some((width, height, pixels)))
+}
+
+/// Blit decoded direct-colour pixels, mapping RGB through the destination
+/// palette and applying the picture's transfer mode.
+#[allow(clippy::too_many_arguments, reason = "mirrors DrawPicture state")]
+fn blit_direct(
+    mem: &mut Memory,
+    pixels: &[[u8; 3]],
+    img_width: usize,
+    img_height: usize,
+    origin: Rect,
+    src_rect: &Rect,
+    dst: &Surface,
+    dst_rect: &Rect,
+    mode: i16,
+    fore: u8,
+    back: u8,
+    to_dest_index: &dyn Fn(&mut Memory, [u8; 3]) -> u8,
+) {
+    let mode = mode & !blit::mode::DITHER;
+    let (sw, sh) = (src_rect.width().max(1), src_rect.height().max(1));
+    let (dw, dh) = (dst_rect.width(), dst_rect.height());
+    if dw <= 0 || dh <= 0 {
+        return;
+    }
+    for dy in 0..dh {
+        let sy = i32::from(src_rect.top) + dy * sh / dh;
+        let py = sy - i32::from(origin.top);
+        if py < 0 || py >= img_height as i32 {
+            continue;
+        }
+        let out_y = i32::from(dst_rect.top) + dy;
+        for dx in 0..dw {
+            let sx = i32::from(src_rect.left) + dx * sw / dw;
+            let px = sx - i32::from(origin.left);
+            if px < 0 || px >= img_width as i32 {
+                continue;
+            }
+            let out_x = i32::from(dst_rect.left) + dx;
+            let rgb = pixels[py as usize * img_width + px as usize];
+            let value = to_dest_index(mem, rgb);
+            let old = dst.get(mem, out_x, out_y).unwrap_or(0);
+            if let Some(v) = blit::combine(mode, value, old, fore, back) {
+                dst.set(mem, out_x, out_y, v);
+            }
+        }
+    }
 }
 
 /// Draw a `PICT` into `dst`.
@@ -518,29 +810,32 @@ pub fn draw_picture(
                 r.skip(n)?;
             }
             0x009A | 0x009B => {
-                // DirectBitsRect/Rgn: 16- and 32-bit direct colour. Structure is
-                // read so it can be skipped exactly; the pixels are not drawn yet.
+                // DirectBitsRect/Rgn: 16- and 32-bit direct colour.
                 r.skip(4)?; // baseAddr placeholder
                 let m = read_inline_map(&mut r, false)?;
-                r.skip(8)?; // srcRect
-                r.skip(8)?; // dstRect
-                r.skip(2)?; // mode
+                let src_rect = r.rect()?;
+                let dst_rect = r.rect()?;
+                let mode = r.i16()?;
                 if opcode == 0x009B {
                     let size = u32::from(r.u16()?);
                     r.skip(size.saturating_sub(2))?;
                 }
-                let rows = m.bounds.height().max(0) as u32;
-                if m.row_bytes >= 8 {
-                    for _ in 0..rows {
-                        let count = if m.row_bytes > 250 {
-                            u32::from(r.u16()?)
-                        } else {
-                            u32::from(r.u8()?)
-                        };
-                        r.skip(count)?;
-                    }
-                } else {
-                    r.skip(m.row_bytes.saturating_mul(rows))?;
+                if let Some((width, height, pixels)) = decode_direct_bits(&mut r, &m)? {
+                    let dst_rect = st.map_rect(&dst_rect);
+                    blit_direct(
+                        r.mem,
+                        &pixels,
+                        width,
+                        height,
+                        m.bounds,
+                        &src_rect,
+                        dst,
+                        &dst_rect,
+                        mode,
+                        st.fore,
+                        st.back,
+                        to_dest_index,
+                    );
                 }
             }
 
@@ -1059,5 +1354,99 @@ mod tests {
         .expect("draw");
         assert_eq!(dst.get(&mut m, 2, 2), Some(123));
         assert_eq!(dst.get(&mut m, 12, 12), Some(0));
+    }
+
+    fn direct_bits_body(pack_type: u16, row_bytes: u16, pixel_data: &[u8]) -> Vec<u8> {
+        let mut body = vec![0x00, 0x9A]; // DirectBitsRect
+        body.extend_from_slice(&[0x00, 0x00, 0x00, 0xFF]); // baseAddr placeholder
+        body.extend_from_slice(&(0x8000 | row_bytes).to_be_bytes());
+        for v in [0i16, 0, 1, 2] {
+            body.extend_from_slice(&(v as u16).to_be_bytes()); // bounds: 2x1
+        }
+        body.extend_from_slice(&0u16.to_be_bytes()); // pmVersion
+        body.extend_from_slice(&pack_type.to_be_bytes());
+        body.extend_from_slice(&0u32.to_be_bytes()); // packSize
+        body.extend_from_slice(&0x0048_0000u32.to_be_bytes()); // hRes
+        body.extend_from_slice(&0x0048_0000u32.to_be_bytes()); // vRes
+        body.extend_from_slice(&16u16.to_be_bytes()); // pixelType
+        body.extend_from_slice(&16u16.to_be_bytes()); // pixelSize
+        body.extend_from_slice(&3u16.to_be_bytes()); // cmpCount
+        body.extend_from_slice(&5u16.to_be_bytes()); // cmpSize
+        body.extend_from_slice(&0u32.to_be_bytes()); // planeBytes
+        body.extend_from_slice(&0u32.to_be_bytes()); // pmTable
+        body.extend_from_slice(&0u32.to_be_bytes()); // pmReserved
+        for _ in 0..2 {
+            for v in [0i16, 0, 1, 2] {
+                body.extend_from_slice(&(v as u16).to_be_bytes()); // src/dstRect
+            }
+        }
+        body.extend_from_slice(&0x0040i16.to_be_bytes()); // ditherCopy
+        body.extend_from_slice(pixel_data);
+        body
+    }
+
+    #[test]
+    fn direct_bits_packtype3_decodes_packbits_u16_pixels() {
+        // Pyramids' main-menu PICT is DirectBitsRect packType 3: 16-bit
+        // A1R5G5B5 pixels, PackBits compressed with a u16 run unit.
+        let mut m = Memory::new();
+        let (dst, _) = dest(&mut m, 16, 16);
+        let mut pixels = vec![5u8]; // byteCount
+        pixels.push(1); // literal packet: two u16 pixels
+        pixels.extend_from_slice(&0x7C00u16.to_be_bytes()); // red
+        pixels.extend_from_slice(&0x03E0u16.to_be_bytes()); // green
+        let body = direct_bits_body(3, 4, &pixels);
+        let at = 0x0054_0000;
+        let len = pict_v2(&mut m, at, Rect::new(0, 0, 1, 2), &body);
+        let mapper = |_: &mut Memory, rgb: [u8; 3]| match rgb {
+            [255, 0, 0] => 11,
+            [0, 255, 0] => 22,
+            _ => 0,
+        };
+        draw_picture(
+            &mut m,
+            at,
+            len,
+            &dst,
+            &Rect::new(0, 0, 16, 16),
+            0,
+            0,
+            0x0055_0000,
+            0x1000,
+            &mapper,
+        )
+        .expect("draw");
+        assert_eq!(dst.get(&mut m, 0, 0), Some(11));
+        assert_eq!(dst.get(&mut m, 8, 0), Some(22));
+    }
+
+    #[test]
+    fn direct_bits_raw_16bpp_rows_draw_without_a_packbits_prefix() {
+        let mut m = Memory::new();
+        let (dst, _) = dest(&mut m, 16, 16);
+        let pixels = [0x00, 0x1F, 0x7C, 0x00]; // blue, red
+        let body = direct_bits_body(1, 4, &pixels);
+        let at = 0x0056_0000;
+        let len = pict_v2(&mut m, at, Rect::new(0, 0, 1, 2), &body);
+        let mapper = |_: &mut Memory, rgb: [u8; 3]| match rgb {
+            [0, 0, 255] => 33,
+            [255, 0, 0] => 44,
+            _ => 0,
+        };
+        draw_picture(
+            &mut m,
+            at,
+            len,
+            &dst,
+            &Rect::new(0, 0, 16, 16),
+            0,
+            0,
+            0x0057_0000,
+            0x1000,
+            &mapper,
+        )
+        .expect("draw");
+        assert_eq!(dst.get(&mut m, 0, 0), Some(33));
+        assert_eq!(dst.get(&mut m, 8, 0), Some(44));
     }
 }

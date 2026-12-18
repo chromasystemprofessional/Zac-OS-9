@@ -14,6 +14,8 @@
 //! fail on bytes that were accepted.
 
 use ad_resource::{BitmapFont, ResourceFork, font::font_id_parts};
+use crate::fontdata::{BUILTIN_GLYPH_ROWS, BUILTIN_MAC_HIGH};
+use std::sync::OnceLock;
 
 /// One strike, with whatever is known about which font it is.
 #[derive(Debug, Clone)]
@@ -118,9 +120,99 @@ impl FontBank {
                 _ => (3, 0),
             }
         };
-        let best = self.strikes.iter().min_by_key(|s| score(s))?;
+        let Some(best) = self.strikes.iter().min_by_key(|s| score(s)) else {
+            // No classic System/font-suitcase resources were supplied.  Still
+            // draw readable QuickDraw text (TextWindow, dialogs, externals)
+            // with a compact built-in fallback instead of a blank window.
+            return BitmapFont::parse(builtin_font_bytes()).ok();
+        };
         BitmapFont::parse(&best.bytes).ok()
     }
+}
+
+/// A complete synthetic `FONT` resource with 256 character codes, mapped to
+/// printable ASCII rows (MacRoman high bytes fold to their nearest ASCII
+/// glyph).  It is built once, lazily, only when the bank has no real strikes.
+fn builtin_font_bytes() -> &'static [u8] {
+    static FONT: OnceLock<Vec<u8>> = OnceLock::new();
+    FONT.get_or_init(build_builtin_font)
+}
+
+fn build_builtin_font() -> Vec<u8> {
+    const GLYPH_W: usize = 6;
+    const HEIGHT: usize = 13;
+    const ADVANCE: u8 = 7;
+    const CHARS: usize = 256;
+    const FIRST: u8 = 0;
+    const LAST: u8 = 255;
+
+    let total_bits = CHARS * GLYPH_W;
+    let row_words = total_bits.div_ceil(16);
+    let row_bytes = row_words * 2;
+    let strike_len = row_bytes * HEIGHT;
+    let loc_entries = CHARS + 2;
+    let loc_start = 26 + strike_len;
+    let ow_start = loc_start + loc_entries * 2;
+    let ow_t_loc = i16::try_from((ow_start - 16) / 2).unwrap_or(0);
+
+    let mut strike = vec![0u8; strike_len];
+    for byte in 0..=255u8 {
+        let ascii = if (0x20..=0x7e).contains(&byte) {
+            byte
+        } else if byte >= 0x80 {
+            BUILTIN_MAC_HIGH[usize::from(byte - 0x80)]
+        } else {
+            b' '
+        };
+        let glyph = usize::from(ascii.saturating_sub(0x20));
+        let col0 = usize::from(byte) * GLYPH_W;
+        for y in 0..HEIGHT {
+            let row = BUILTIN_GLYPH_ROWS[glyph * HEIGHT + y];
+            for x in 0..GLYPH_W {
+                if row & (1 << (5 - x)) == 0 {
+                    continue;
+                }
+                let bit = col0 + x;
+                strike[y * row_bytes + bit / 8] |= 0x80 >> (bit % 8);
+            }
+        }
+    }
+
+    fn put_i16(out: &mut Vec<u8>, v: i16) {
+        out.extend_from_slice(&v.to_be_bytes());
+    }
+    let mut out = Vec::with_capacity(ow_start + loc_entries * 2);
+    put_i16(&mut out, 0x9000u16 as i16); // proportional FONT, layout honored below
+    put_i16(&mut out, i16::from(FIRST));
+    put_i16(&mut out, i16::from(LAST));
+    put_i16(&mut out, i16::from(ADVANCE)); // widMax
+    put_i16(&mut out, 0); // kernMax
+    put_i16(&mut out, -2); // nDescent
+    put_i16(&mut out, GLYPH_W as i16); // fRectWidth
+    put_i16(&mut out, HEIGHT as i16); // fRectHeight
+    put_i16(&mut out, ow_t_loc);
+    put_i16(&mut out, 11); // ascent: baseline is 11 rows below the top of the cell
+    put_i16(&mut out, 2); // descent
+    put_i16(&mut out, 0); // leading
+    put_i16(&mut out, row_words as i16);
+    out.extend_from_slice(&strike);
+
+    // locTable: one bit offset per character, then the missing-character
+    // symbol (zero width) and the end sentinel.
+    for i in 0..CHARS {
+        put_i16(&mut out, (i * GLYPH_W) as i16);
+    }
+    put_i16(&mut out, total_bits as i16);
+    put_i16(&mut out, total_bits as i16);
+
+    // owTable: high byte left offset, low byte advance.  The parser accepts
+    // the documented length or the two-byte-short real System strikes; write a
+    // full table including the missing symbol and a terminator.
+    for _ in 0..CHARS + 1 {
+        put_i16(&mut out, i16::from(ADVANCE));
+    }
+    put_i16(&mut out, 0);
+    out
 }
 
 #[cfg(test)]
@@ -157,10 +249,18 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_bank_has_no_font() {
+    fn an_empty_bank_uses_the_builtin_fallback() {
         let bank = FontBank::default();
         assert!(bank.is_empty());
-        assert!(bank.best(0, 12).is_none());
+        let font = bank.best(0, 12).expect("built-in fallback");
+        assert_eq!(font.line_height(), 13);
+        assert_eq!(font.char_width(b'A'), 7);
+        let glyph = font.glyph(b'A').expect("A glyph");
+        assert!(glyph.bits > 0);
+        // MacRoman high bytes fold to ASCII rather than a blank missing box.
+        assert!(font.glyph(0x8e).is_some());
+        // The synthetic FONT resource itself must satisfy the real parser.
+        assert!(BitmapFont::parse(builtin_font_bytes()).is_ok());
     }
 
     #[test]

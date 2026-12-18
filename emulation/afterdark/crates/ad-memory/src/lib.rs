@@ -262,8 +262,13 @@ impl Memory {
     }
 
     /// Read `len` bytes out of emulated memory.
+    ///
+    /// `len` often comes straight from 68k code.  Clamp it to the size of the
+    /// emulated address space rather than asking the host allocator for an
+    /// arbitrary multi-gigabyte buffer (which aborts the process on OOM).
     #[must_use]
     pub fn read_bytes(&mut self, addr: u32, len: usize) -> Vec<u8> {
+        let len = len.min((RAM_SIZE as usize).saturating_add(HOST_ARENA_SIZE as usize));
         let mut out = vec![0u8; len];
         self.copy_out(addr, &mut out);
         out
@@ -453,8 +458,12 @@ impl Memory {
         match self.handles.remove(&h) {
             Some(b) => {
                 self.write_u32(h, 0);
-                self.give_span(b.data, b.size);
-                self.ptrs.remove(&b.data);
+                // The span on the free list must match the *aligned* size the
+                // allocator actually reserved, not the unaligned logical size
+                // recorded on the handle; freeing the latter leaves gaps that
+                // can later be coalesced into a live neighbour's span.
+                let span = self.ptrs.remove(&b.data).unwrap_or(Self::align(b.size));
+                self.give_span(b.data, span);
                 self.master_free.push(h);
             }
             None => self.record(h, 4, true, "DisposeHandle on an unknown handle"),
@@ -515,8 +524,16 @@ impl Memory {
             // difference every cycle, and nothing ever reports a problem —
             // allocation just starts failing later for no visible reason.
             let kept = Self::align(new_size.max(1));
-            if kept < block.size {
-                self.give_span(block.data.wrapping_add(kept), block.size - kept);
+            let allocated = self
+                .ptrs
+                .get(&block.data)
+                .copied()
+                .unwrap_or(Self::align(block.size.max(1)));
+            if kept < allocated {
+                self.give_span(
+                    block.data.wrapping_add(kept),
+                    allocated - kept,
+                );
                 if let Some(size) = self.ptrs.get_mut(&block.data) {
                     *size = kept;
                 }
@@ -531,6 +548,16 @@ impl Memory {
             return false;
         }
         self.block_move(block.data, fresh, block.size);
+        // Clear any tail beyond the old logical contents so a grown handle
+        // never exposes stale bytes to the guest.
+        let old_alloc = self
+            .ptrs
+            .get(&fresh)
+            .copied()
+            .unwrap_or_else(|| Self::align(new_size));
+        for i in block.size..old_alloc {
+            self.write_u8(fresh.wrapping_add(i), 0);
+        }
         self.write_u32(h, fresh);
         if let Some(b) = self.handles.get_mut(&h) {
             b.data = fresh;

@@ -934,33 +934,6 @@ impl QuickDraw {
         }
     }
 
-    /// Copy a rectangle of screen to another position, for `_CopyBits` and
-    /// `_ScrollRect`. Reads the source first so overlap cannot smear.
-    fn blit(&self, mem: &mut Memory, src: &Rect, dst: &Rect) {
-        let surf = self.dest(mem);
-        if src.is_empty() || dst.is_empty() {
-            return;
-        }
-        let (w, h) = (src.width().min(dst.width()), src.height().min(dst.height()));
-        let mut row = vec![0u8; w.max(0) as usize];
-        for dy in 0..h {
-            for (i, cell) in row.iter_mut().enumerate() {
-                let sx = i32::from(src.left) + i as i32;
-                let sy = i32::from(src.top) + dy;
-                *cell = surf.get(mem, sx, sy).unwrap_or(0);
-            }
-            for (i, v) in row.iter().enumerate() {
-                Self::plot_on(
-                    &surf,
-                    mem,
-                    i32::from(dst.left) + i as i32,
-                    i32::from(dst.top) + dy,
-                    *v,
-                );
-            }
-        }
-    }
-
     /// Read a region's bounding box.
     fn rgn_box(mem: &mut Memory, rgn: u32) -> Rect {
         match mem.deref_handle(rgn) {
@@ -1086,6 +1059,37 @@ impl QuickDraw {
     /// screen port is the deliberate exception (black on black, After Dark's
     /// own handover state, see `Screen::init_port`), and it is seeded by
     /// [`Self::seed_port_colours`] rather than special-cased here.
+    /// Draw a solid rect on the current port (used by host UI such as dialogs).
+    pub(crate) fn fill_rect_direct(&self, mem: &mut Memory, r: &Rect, colour: u8) {
+        self.fill_rect_mem(mem, r, colour);
+    }
+
+    /// Frame a rect on the current port with a one-pixel outline.
+    pub(crate) fn frame_rect_direct(&self, mem: &mut Memory, r: &Rect, colour: u8) {
+        self.frame_rect_mem(mem, r, colour);
+    }
+
+    /// Draw text at a specified baseline without perturbing the port's pen state.
+    pub(crate) fn draw_text_direct(
+        &mut self,
+        mem: &mut Memory,
+        h: i16,
+        v: i16,
+        bytes: &[u8],
+        colour: u8,
+    ) {
+        let old_fore = self.fore;
+        let old_h = self.pen_h;
+        let old_v = self.pen_v;
+        self.fore = colour;
+        self.pen_h = h;
+        self.pen_v = v;
+        self.draw_text_bytes(mem, bytes);
+        self.fore = old_fore;
+        self.pen_h = old_h;
+        self.pen_v = old_v;
+    }
+
     pub fn switch_port_colours(&mut self, old_port: u32, new_port: u32) {
         if old_port == new_port {
             return;
@@ -1269,6 +1273,26 @@ impl QuickDraw {
                     .write(mem, dst);
                 s.finish();
             }
+            // PROCEDURE Pt2Rect(pt1, pt2: Point; VAR dst: Rect);
+            // Points are passed by value as longs: high word = v, low = h.
+            0xA8AC => {
+                let mut s = Stack::new(regs);
+                let dst = s.pop_u32(mem);
+                let p2 = s.pop_u32(mem);
+                let p1 = s.pop_u32(mem);
+                let v1 = (p1 >> 16) as i16;
+                let h1 = (p1 & 0xFFFF) as i16;
+                let v2 = (p2 >> 16) as i16;
+                let h2 = (p2 & 0xFFFF) as i16;
+                Rect::new(
+                    v1.min(v2),
+                    h1.min(h2),
+                    v1.max(v2),
+                    h1.max(h2),
+                )
+                .write(mem, dst);
+                s.finish();
+            }
             // FUNCTION EmptyRect(r: Rect): BOOLEAN;
             0xA8AE => {
                 let mut s = Stack::new(regs);
@@ -1306,6 +1330,18 @@ impl QuickDraw {
                 let dst = Rect::read(mem, dst_rect);
                 let r = Rect::read(mem, target);
                 map_rect(&r, &src, &dst).write(mem, target);
+                s.finish();
+            }
+            // PROCEDURE InverRect(r: Rect);
+            0xA8A4 => {
+                let mut s = Stack::new(regs);
+                let addr = s.pop_u32(mem);
+                let r = Rect::read(mem, addr);
+                if self.recording {
+                    self.record_rect(&r);
+                } else {
+                    self.invert_rect_mem(mem, &r);
+                }
                 s.finish();
             }
             // PROCEDURE FillRect / PaintRect / EraseRect / InverRect / FrameRect
@@ -2512,9 +2548,41 @@ impl QuickDraw {
                 let dh = s.pop_i16(mem);
                 let ra = s.pop_u32(mem);
                 let r = Rect::read(mem, ra);
-                let dstr = r.offset(dh, dv).intersect(&r);
-                let srcr = dstr.offset(-dh, -dv);
-                self.blit(mem, &srcr, &dstr);
+                if !r.is_empty() {
+                    let surf = self.dest(mem);
+                    let w = i32::from(r.width());
+                    let h = i32::from(r.height());
+                    if w > 0 && h > 0 {
+                        let left = i32::from(r.left);
+                        let top = i32::from(r.top);
+                        let mut snapshot = vec![0u8; usize::try_from(w).unwrap_or(0) * usize::try_from(h).unwrap_or(0)];
+                        for y in 0..h {
+                            for x in 0..w {
+                                let idx = usize::try_from(y * w + x).unwrap_or(0);
+                                snapshot[idx] = surf.get(mem, left + x, top + y).unwrap_or(self.back);
+                            }
+                        }
+                        // Clear the whole scroll rectangle; the newly exposed
+                        // strip gets the current background colour, matching
+                        // QuickDraw's ScrollRect rather than leaving stale
+                        // pixels for a transparent text redraw to overlap.
+                        for y in 0..h {
+                            for x in 0..w {
+                                Self::plot_on(&surf, mem, left + x, top + y, self.back);
+                            }
+                        }
+                        for y in 0..h {
+                            for x in 0..w {
+                                let dx = left + x + i32::from(dh);
+                                let dy = top + y + i32::from(dv);
+                                if dx >= left && dx < left + w && dy >= top && dy < top + h {
+                                    let idx = usize::try_from(y * w + x).unwrap_or(0);
+                                    Self::plot_on(&surf, mem, dx, dy, snapshot[idx]);
+                                }
+                            }
+                        }
+                    }
+                }
                 if rgn != 0 {
                     Self::set_rgn_box(mem, rgn, &r);
                 }
@@ -2685,13 +2753,84 @@ impl QuickDraw {
                 }
                 s.finish();
             }
+            0xA850 | 0xA852 | 0xA853 | 0xA856 => {
+                // InitCursor, HideCursor, ShowCursor, ObscureCursor: no visible
+                // cursor on the headless host, but consume nothing and succeed.
+                Stack::new(regs).finish();
+            }
+            0xA851 => {
+                // PROCEDURE SetCursor(curs: CursHandle);
+                let mut s = Stack::new(regs);
+                let _curs = s.pop_u32(mem);
+                s.finish();
+            }
+            0xA866 => {
+                // PROCEDURE StuffHex(thingPtr: Ptr; s: Str255);
+                // Parses a hexadecimal string into raw bytes.  Power Tools'
+                // Ants uses it to build its marching-ant pattern.
+                let mut s = Stack::new(regs);
+                let str_ptr = s.pop_u32(mem);
+                let dest = s.pop_u32(mem);
+                s.finish();
+                let text = Self::pascal_bytes(mem, str_ptr);
+                let hex = |b: u8| -> Option<u8> {
+                    match b {
+                        b'0'..=b'9' => Some(b - b'0'),
+                        b'a'..=b'f' => Some(b - b'a' + 10),
+                        b'A'..=b'F' => Some(b - b'A' + 10),
+                        _ => None,
+                    }
+                };
+                let mut out = Vec::with_capacity(text.len() / 2);
+                let mut i = 0;
+                while i + 1 < text.len() {
+                    match (hex(text[i]), hex(text[i + 1])) {
+                        (Some(hi), Some(lo)) => out.push((hi << 4) | lo),
+                        _ => break,
+                    }
+                    i += 2;
+                }
+                if dest != 0 {
+                    mem.write_bytes(dest, &out);
+                }
+            }
             0xA900 => {
                 // PROCEDURE GetFNum(name: Str255; VAR num: INTEGER);
                 let mut s = Stack::new(regs);
                 let out = s.pop_u32(mem);
-                let _name = s.pop_u32(mem);
-                mem.write_u16(out, 0); // systemFont
+                let name_ptr = s.pop_u32(mem);
+                let name = Self::pascal_bytes(mem, name_ptr);
+                let key = String::from_utf8_lossy(&name).to_ascii_lowercase();
+                let id: i16 = match key.as_str() {
+                    "chicago" => 16383,
+                    "new york" => 2,
+                    "geneva" => 3,
+                    "monaco" => 4,
+                    "palatino" => 16,
+                    "times" => 20,
+                    "helvetica" => 21,
+                    "courier" => 22,
+                    "symbol" => 23,
+                    "charcoal" => 2002,
+                    "skia" => 2040,
+                    "arial" => 2001,
+                    "times new roman" => 2010,
+                    _ => 0,
+                };
+                mem.write_u16(out, id as u16);
                 s.finish();
+            }
+            0xA902 => {
+                // FUNCTION RealFont(fontNum, size: INTEGER): BOOLEAN;
+                let mut s = Stack::new(regs);
+                let size = s.pop_i16(mem);
+                let num = s.pop_i16(mem);
+                let known = matches!(
+                    num,
+                    2 | 3 | 4 | 16 | 20 | 21 | 22 | 23 | 2001 | 2002 | 2010 | 2040 | 16383
+                );
+                let ok = (known || (num > 0 && !self.fonts.is_empty())) && size > 0;
+                s.finish_bool(mem, ok);
             }
             // Pen state records.
             0xA898 | 0xA899 => {
@@ -2896,15 +3035,17 @@ pub fn map_rect(r: &Rect, src: &Rect, dst: &Rect) -> Rect {
 /// These eight constants predate Color QuickDraw and are still used by older
 /// modules.
 fn classic_colour_index(c: u32) -> u8 {
+    // Indices into `default_palette()`'s 6x6x6 cube (index 0 white, 255
+    // black): red/green/blue/cyan/magenta/yellow are the cube corners.
     match c {
         30 => 0,    // whiteColor
         33 => 255,  // blackColor
-        205 => 210, // redColor
-        341 => 145, // greenColor
-        409 => 35,  // blueColor
+        205 => 35,  // redColor
+        341 => 185, // greenColor
+        409 => 210, // blueColor
         273 => 180, // cyanColor
-        137 => 190, // magentaColor
-        69 => 60,   // yellowColor
+        137 => 30,  // magentaColor
+        69 => 5,    // yellowColor
         _ => 255,
     }
 }
@@ -2952,7 +3093,7 @@ pub fn hsv_to_rgb(hsv: [u16; 3]) -> [u16; 3] {
 pub fn is_quickdraw(canonical: u16) -> bool {
     matches!(canonical,
         0xA8A1..=0xA8AE      // rect calls
-        | 0xA8B0..=0xA8BB    // round rects and ovals
+        | 0xA8B0..=0xA8B4 | 0xA8B7..=0xA8BB // round rects and ovals
         | 0xA8BC             // SlopeFromAngle
         | 0xA8BE..=0xA8C2    // arcs
         | 0xA817             // CopyMask
@@ -2968,7 +3109,7 @@ pub fn is_quickdraw(canonical: u16) -> bool {
         | 0xA870 | 0xA871 | 0xA878 | 0xA87E | 0xA87F | 0xA880 | 0xA881 // points
         | 0xA8EC | 0xA8EF                              // CopyBits, ScrollRect
         | 0xA84D | 0xA867 | 0xA868 | 0xA869 | 0xA86A | 0xA86B | 0xA86C // fixed math
-        | 0xA883..=0xA88E | 0xA900                     // text
+        | 0xA883..=0xA88E | 0xA900 | 0xA902            // text
         | 0xA8F9 | 0xA8FB                              // MapPt, MapRgn
         | 0xA89B | 0xA89C | 0xA89D | 0xA89E           // pen state
         | 0xA87C | 0xA879 | 0xA87A | 0xA87B // clip state (SetPort/GetPort live in Toolbox)
@@ -2976,5 +3117,7 @@ pub fn is_quickdraw(canonical: u16) -> bool {
         | 0xA8FA                                      // MapRect
         | 0xAA14 | 0xAA15 | 0xAA16 | 0xAA17           // Color QuickDraw
         | 0xAA19 | 0xAA1A | 0xAA33 | 0xAA34 | 0xA865  // colour queries
+        | 0xA866                                      // StuffHex
+        | 0xA850..=0xA853 | 0xA856                    // cursor visibility
     )
 }

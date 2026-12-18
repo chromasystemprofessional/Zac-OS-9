@@ -8,6 +8,7 @@ members = [
     "crates/ad-host-v2",
     "crates/ad-runtime",
     "crates/ad-saver",
+    "crates/ad-xcmd",
 ]
 
 [workspace.package]

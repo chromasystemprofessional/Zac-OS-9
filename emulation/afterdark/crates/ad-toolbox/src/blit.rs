@@ -201,7 +201,7 @@ impl Surface {
 }
 
 /// Apply a boolean transfer mode to a destination pixel.
-fn combine(mode: i16, src: u8, dst: u8, fore: u8, back: u8) -> Option<u8> {
+pub(crate) fn combine(mode: i16, src: u8, dst: u8, fore: u8, back: u8) -> Option<u8> {
     Some(match mode & 0x07 {
         mode::SRC_COPY => src,
         // "Or" leaves the destination where the source is background.

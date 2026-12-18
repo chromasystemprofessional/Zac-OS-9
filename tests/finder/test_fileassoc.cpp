@@ -145,6 +145,10 @@ int main(int argc, char **argv) {
 	check(fileMimeType(base + "/Project.d").isEmpty(), "a folder has no document type");
 	check(fileMimeType(base + "/Broken alias.txt").isEmpty(),
 		"an alias to a missing original has no type");
+	const QString sea = base + "/Disk.sea";
+	writeAll(sea, QByteArray("DDAR\0\x01\x02\x03", 7));
+	check(fileMimeType(sea) == "application/x-stuffit",
+		"a Mac self-extracting archive gets the archive type");
 
 	/* ---- the default application ---- */
 	check(defaultAppFor("text/plain") == "zz-viewer.desktop", "the user's mimeapps.list default");

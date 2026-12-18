@@ -116,6 +116,27 @@ impl ResourceStore {
             .map(|e| e.data.as_slice())
     }
 
+    /// Number of distinct resource types (`_Count1Types`).
+    #[must_use]
+    pub fn count_types(&self) -> u16 {
+        let types: std::collections::BTreeSet<[u8; 4]> =
+            self.entries.iter().map(|e| e.res_type).collect();
+        u16::try_from(types.len()).unwrap_or(u16::MAX)
+    }
+
+    /// 1-based indexed resource type (`_Get1IxType` / `_GetIndType`).
+    #[must_use]
+    pub fn type_at(&self, index: i16) -> Option<[u8; 4]> {
+        if index < 1 {
+            return None;
+        }
+        let types: std::collections::BTreeSet<[u8; 4]> =
+            self.entries.iter().map(|e| e.res_type).collect();
+        types
+            .into_iter()
+            .nth(usize::from(index.unsigned_abs()).saturating_sub(1))
+    }
+
     /// `_CountResources`.
     #[must_use]
     pub fn count_of(&self, res_type: &[u8; 4]) -> u16 {
@@ -130,8 +151,12 @@ impl ResourceStore {
 
     /// `_GetResource` / `_Get1Resource`.
     ///
-    /// Returns 0 and sets `ResErr` to `resNotFound` when absent, which is what
-    /// the real Resource Manager does — modules branch on the nil handle.
+    /// Returns 0 when absent.  The real Resource Manager distinguishes a
+    /// missing resource ID from a missing resource *type*: an existing type
+    /// with an unknown ID sets `ResErr` to `resNotFound`, but a type absent
+    /// from the map altogether leaves `ResErr` at `noErr` (the caller is
+    /// expected to test the returned handle).  MacroMind Player relies on
+    /// that when probing optional resource types such as `VWLB`.
     pub fn get(&mut self, mem: &mut Memory, res_type: &[u8; 4], id: i16) -> u32 {
         if let Some(h) = self.loaded.get(&(*res_type, id)) {
             globals::LowMem::set_res_err(mem, 0);
@@ -142,7 +167,12 @@ impl ResourceStore {
             .iter()
             .find(|e| &e.res_type == res_type && e.id == id)
         else {
-            globals::LowMem::set_res_err(mem, crate::oserr::RES_NOT_FOUND);
+            let err = if self.entries.iter().any(|e| &e.res_type == res_type) {
+                crate::oserr::RES_NOT_FOUND
+            } else {
+                0
+            };
+            globals::LowMem::set_res_err(mem, err);
             return 0;
         };
         let size = u32::try_from(entry.data.len()).unwrap_or(0);
@@ -206,7 +236,12 @@ impl ResourceStore {
         match id {
             Some(id) => self.get(mem, res_type, id),
             None => {
-                globals::LowMem::set_res_err(mem, crate::oserr::RES_NOT_FOUND);
+                let err = if self.entries.iter().any(|e| &e.res_type == res_type) {
+                    crate::oserr::RES_NOT_FOUND
+                } else {
+                    0
+                };
+                globals::LowMem::set_res_err(mem, err);
                 0
             }
         }
@@ -294,6 +329,38 @@ impl ResourceStore {
             }
             None => false,
         }
+    }
+
+    /// `_SetResInfo`: change a loaded resource's ID and name.  The handle stays
+    /// the same and the store key moves to the new ID so later lookups and
+    /// durable writes see the rename.
+    pub fn set_info(&mut self, handle: u32, new_id: i16, name_bytes: Option<Vec<u8>>) -> bool {
+        let Some(((ty, old_id), _)) = self.loaded.iter().find(|(_, h)| **h == handle) else {
+            return false;
+        };
+        let (ty, old_id) = (*ty, *old_id);
+        let Some(entry) = self
+            .entries
+            .iter_mut()
+            .find(|e| e.res_type == ty && e.id == old_id)
+        else {
+            return false;
+        };
+        if let Some(bytes) = name_bytes {
+            if bytes.is_empty() {
+                entry.name = None;
+                entry.name_bytes = None;
+            } else {
+                entry.name = Some(ad_resource::macroman::decode(&bytes));
+                entry.name_bytes = Some(bytes);
+            }
+        }
+        entry.id = new_id;
+        self.loaded.remove(&(ty, old_id));
+        self.loaded.insert((ty, new_id), handle);
+        self.dirty.remove(&(ty, old_id));
+        self.dirty.insert((ty, new_id));
+        true
     }
 
     /// Replace a loaded resource's bytes from its handle — used by

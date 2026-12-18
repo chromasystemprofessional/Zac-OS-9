@@ -53,3 +53,13 @@ dependencies = [
  "ad-memory",
  "ad-resource",
 ]
+
+[[package]]
+name = "ad-xcmd"
+version = "0.1.0"
+dependencies = [
+ "ad-m68k",
+ "ad-memory",
+ "ad-resource",
+ "ad-toolbox",
+]
