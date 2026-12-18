@@ -51,6 +51,13 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.77 runs HyperCard XCMDs and opens Mac self-extracting archives:**
+  ZacCard stacks run real 68k XCMD/XFCN code in a sandboxed helper, including
+  resource forks on mounted HFS discs, and the Sniffer expands `.sea` archives
+  (StuffIt and DiskDoubler). The Network Browser also connects to AFP servers
+  announced over IPv6 only by bracketed IPv6 address. See
+  [HyperCard 2.4](docs/hypercard2.md), [The Sniffer](docs/user-guide.md) and
+  [Networking](docs/network.md).
 - **1.18.76 fixes saving from the Standard File Save dialog:** the button no
   longer turns into a disabled Open when the filename field loses focus or a
   folder is entered; Save stays available for the named file, Open appears

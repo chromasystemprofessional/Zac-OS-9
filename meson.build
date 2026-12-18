@@ -1,5 +1,5 @@
 project('zacos9', 'c',
-  version: '1.18.76',
+  version: '1.18.77',
   license: 'GPL-3.0-or-later',
   meson_version: '>=1.0.0',
   default_options: ['c_std=c11', 'cpp_std=c++17', 'warning_level=2', 'werror=false'],

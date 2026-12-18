@@ -1,0 +1,16 @@
+ZacOS 9 1.18.77 runs HyperCard XCMDs, expands Mac self-extracting archives,
+and connects to IPv6-only AFP servers.
+
+ZacCard stacks can run their real 68k XCMD and XFCN code in a sandboxed host:
+the Mac Toolbox, QuickDraw and Color QuickDraw, dialogs, lists, events,
+resources, QuickTime movies and PCM audio. Resource forks can be read from a
+mounted HFS disk or CD image by reading its backing image, so classic
+HyperCard stacks and QuickTime media work from read-only discs.
+
+The Sniffer expands Mac self-extracting `.sea` archives (StuffIt and
+DiskDoubler), preserves their resource forks, and puts extracted items on the
+Desktop when the archive is on a read-only disk.
+
+The Network Browser connects to AFP servers announced over IPv6 only by their
+bracketed IPv6 address (with the interface for a link-local address), instead
+of an IPv6-only `.local` host name the resolver setup cannot look up.
