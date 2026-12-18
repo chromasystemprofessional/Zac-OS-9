@@ -52,8 +52,10 @@ int main(int argc, char **argv) {
 	check(!parseAvahiBrowseLine(friendlyLine, &s),
 		"a line with the friendly type name (no -k) is not mistaken for AFP");
 
-	/* A non-default port is kept. An IPv6 resolution gives the host
-	 * name; parseAvahiBrowse keeps it only for a server with no IPv4. */
+	/* A non-default port is kept. An IPv6 address stays a bracketed
+	 * literal (with the interface for a link-local one): an IPv6-only
+	 * .local name can't be resolved by mdns4_minimal. parseAvahiBrowse
+	 * still prefers IPv4 when a server has both. */
 	const QString smbLine = "=;eth0;IPv4;OFFICE;_smb._tcp;local;"
 		"office.local;10.0.0.5;1445;";
 	check(parseAvahiBrowseLine(smbLine, &s), "a resolved SMB line parses");
@@ -61,8 +63,13 @@ int main(int argc, char **argv) {
 	check(s.address == "10.0.0.5:1445", "a non-default port is kept in the address");
 	const QString v6Line = "=;eth0;IPv6;OFFICE;_smb._tcp;local;"
 		"office.local;fe80::1;445;";
-	check(parseAvahiBrowseLine(v6Line, &s) && s.address == "office.local" && s.byHostName,
-		"an IPv6 resolution gives the server's host name");
+	check(parseAvahiBrowseLine(v6Line, &s) && s.address == "[fe80::1%eth0]" && s.ipv6 &&
+			s.host == "office.local",
+		"an IPv6 link-local resolution keeps its address and interface");
+	const QString v6PortLine = "=;wlp5s0;IPv6;STUDIO;_afpovertcp._tcp;local;"
+		"studio.local;fd28::2;5548;";
+	check(parseAvahiBrowseLine(v6PortLine, &s) && s.address == "[fd28::2]:5548" && s.ipv6,
+		"an IPv6 address with a non-default port is bracketed before the port");
 
 	/* Seen live (2026-10-10): two ZacOS computers announced their AFP
 	 * service over IPv6 alone for a while, though their .local names
@@ -76,14 +83,14 @@ int main(int argc, char **argv) {
 	bool mac = false, chroma = false;
 	for (const DiscoveredServer &d : servers) {
 		mac |= d.name == "MacBook Pro" && d.address == "192.168.2.43";
-		chroma |= d.name == "ChromaSystem Pro Server" && d.address == "adams-zacos-9.local";
+		chroma |= d.name == "ChromaSystem Pro Server" && d.address == "[fd28::2]";
 	}
 	const QString curly = "=;wlp3s0;IPv4;Adam\\226\\128\\153s\\032Computer;_afpovertcp._tcp;local;"
 		"adams-zacos-10.local;192.168.2.111;548;";
 	check(parseAvahiBrowseLine(curly, &s) && s.name == QString::fromUtf8("Adam\u2019s Computer"),
 		"a name's UTF-8 escapes are read as UTF-8 (Adam’s, not Adamâs)");
 	check(mac, "a server with IPv4 by its IPv4 address");
-	check(chroma, "a server announced over IPv6 alone by its host name");
+	check(chroma, "a server announced over IPv6 alone by its bracketed IPv6 address");
 
 	const QString otherType = "=;eth0;IPv4;Printer;_ipp._tcp;local;p.local;10.0.0.9;631;";
 	check(!parseAvahiBrowseLine(otherType, &s), "an unrelated service type is ignored");
@@ -191,6 +198,18 @@ int main(int argc, char **argv) {
 		{ server(DiscoveredServer::SMB, "192.168.2.150", "192.168.2.150") });
 	check(otherPort.size() == 1 && otherPort[0].kind == DiscoveredServer::AFP,
 		"AFP on another port still stands for its computer");
+	DiscoveredServer afpV6 = server(DiscoveredServer::AFP, "Mac", "[fd28::1]");
+	afpV6.host = "mac.local";
+	afpV6.ipv6 = true;
+	DiscoveredServer smbV6 = server(DiscoveredServer::SMB, "Mac", "[fd28::2]");
+	smbV6.host = "mac.local";
+	smbV6.ipv6 = true;
+	const std::vector<DiscoveredServer> v6Merged = mergeServers({ afpV6 }, {}, {});
+	check(v6Merged.size() == 1 && v6Merged[0].address == "[fd28::1]",
+		"an IPv6 AFP server keeps its bracketed address");
+	const std::vector<DiscoveredServer> v6Both = mergeServers({ afpV6, smbV6 }, {}, {});
+	check(v6Both.size() == 1 && v6Both[0].kind == DiscoveredServer::AFP,
+		"an IPv6 SMB announcement on the same .local host doesn't duplicate its AFP entry");
 	const std::vector<DiscoveredServer> renamed = mergeServers(
 		{ server(DiscoveredServer::SMB, "NAS", "192.168.2.160:4450") },
 		{ server(DiscoveredServer::SMB, "192.168.2.161", "192.168.2.161"),
@@ -232,7 +251,9 @@ int main(int argc, char **argv) {
 	check(isThisComputer("127.0.0.1", self) && isThisComputer("192.168.2.110", self) &&
 			isThisComputer("192.168.2.110:548", self) && isThisComputer("adams-zacos-9.local", self) &&
 			isThisComputer("ADAMS-ZACOS-9.local.", self) && isThisComputer("adam@192.168.2.110/Shared", self) &&
-			isThisComputer("[fe80::cc80:cc16:532c:4d3f]:548", self) && isThisComputer("[::1]", self) &&
+			isThisComputer("[fe80::cc80:cc16:532c:4d3f]:548", self) &&
+			isThisComputer("[fe80::cc80:cc16:532c:4d3f%wlan0]:548", self) &&
+			isThisComputer("[::1]", self) &&
 			isThisComputer("appletalk:ChromaSystem Pro Server", self),
 		"this computer is recognized by address, name, port, user, share and AppleTalk name");
 	check(!isThisComputer("192.168.2.111", self) && !isThisComputer("appletalk:PowerMac 7500", self) &&
