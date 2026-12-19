@@ -79,6 +79,15 @@ bool localVolumeEject(const LocalVolume &volume) {
 	return true;
 }
 bool localVolumePathShown(const QString &) { return false; }
+QString localVolumeLabelForPath(const QString &path) {
+	for (const LocalVolume &volume : fixtureVolumes) {
+		if (!volume.name.isEmpty() && volume.path.startsWith('/') &&
+				QDir::cleanPath(volume.path) == QDir::cleanPath(path)) {
+			return volume.name;
+		}
+	}
+	return {};
+}
 
 static void check(bool ok, const char *message) {
 	QTextStream(stdout) << (ok ? "ok    " : "FAIL  ") << message << "\n";
@@ -501,6 +510,13 @@ int main(int argc, char **argv) {
 	usbVolume.device = "/dev/sdz1";
 	fixtureVolumes.push_back(std::move(usbVolume));
 	desktop.refreshLocalVolumes();
+	check(displayName(usbPath) == "USB Disk", "a mounted volume is named by its label");
+	FolderWindow *volumeWindow = FolderWindow::open(usbPath);
+	check(volumeWindow && volumeWindow->windowTitle() == "USB Disk",
+		"a Sniffer window for a mounted volume is titled with its label");
+	if (volumeWindow) {
+		volumeWindow->close();
+	}
 	desktop.selectByName(QString());
 	desktop.m_localVolumes.back()->selected = true;
 	QLocalSocket usbStateClient;

@@ -40,6 +40,8 @@
 
 static int fails;
 
+QString localVolumeLabelForPath(const QString &) { return {}; }
+
 static void check(bool ok, const QString &what) {
 	QTextStream(stdout) << (ok ? "ok    " : "FAIL  ") << what << "\n";
 	fails += !ok;

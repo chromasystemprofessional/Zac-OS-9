@@ -568,6 +568,17 @@ std::vector<LocalVolume> localVolumes() {
 	return out;
 }
 
+QString localVolumeLabelForPath(const QString &path) {
+	const QString clean = QDir::cleanPath(path);
+	for (const LocalVolume &volume : localVolumes()) {
+		if (!volume.name.isEmpty() && volume.path.startsWith('/') &&
+				QDir::cleanPath(volume.path) == clean) {
+			return volume.name;
+		}
+	}
+	return {};
+}
+
 /* ---- change notifications ----------------------------------------------- */
 
 static std::vector<std::function<void()>> g_cbs;

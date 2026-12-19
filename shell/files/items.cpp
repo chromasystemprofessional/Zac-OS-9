@@ -33,6 +33,7 @@
 #include "vfs.h"
 #include "settings.h"
 #include "cueimage.h"
+#include "localvolumes.h"
 #include "tr.h"
 
 static constexpr int LABEL_MAX_INK = 400;   /* a whole name on one line (list view) */
@@ -348,6 +349,10 @@ QString displayName(const QString &path) {
 	}
 	if (QDir(path) == QDir(trashFilesPath())) {
 		return "Trash";
+	}
+	const QString volume = localVolumeLabelForPath(path);
+	if (!volume.isEmpty()) {
+		return volume;
 	}
 	return QFileInfo(path).fileName();
 }
