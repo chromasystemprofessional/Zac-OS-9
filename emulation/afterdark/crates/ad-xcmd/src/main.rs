@@ -21,7 +21,7 @@ fn usage() -> ! {
     eprintln!(
         "usage: zacos9-zaccard-xcmd --serve [--volume-root DIR] [--volume-name NAME]\n\
          \x20      zacos9-zaccard-xcmd --fork FILE (--resource NAME | --id N) [--function]\n\
-         \x20      [--arg VALUE]... [--event WHAT,MESSAGE,H,V[,MODIFIERS[,DELAY]]]...\n\
+         \x20      [--arg VALUE]... [--it VALUE] [--event WHAT,MESSAGE,H,V[,MODIFIERS[,DELAY]]]...\n\
          \x20      [--out FILE.ppm] [--summary] [--diag] [--flush]\n\
          \x20      [--budget CYCLES] [--volume-root DIR] [--volume-name NAME]\n\
          \x20      [--working-dir DIR] [--fonts DIR_OR_FORK]"
@@ -319,8 +319,16 @@ fn serve(argv: &[String]) -> ExitCode {
                 }
                 let name = read_blob(&mut cur)
                     .map(|b| ad_resource::macroman::decode(&b));
+                let it = read_blob(&mut cur).unwrap_or_default();
+                let card_width = read_u16(&mut cur).ok();
+                let card_height = read_u16(&mut cur).ok();
                 match (ok, name) {
-                    (true, Ok(name)) => match host.call_by_name_raw(&name, function, &args) {
+                    (true, Ok(name)) => {
+                        host.set_it(it);
+                        if let (Some(width), Some(height)) = (card_width, card_height) {
+                            host.set_card_size(width, height);
+                        }
+                        match host.call_by_name_raw(&name, function, &args) {
                         Ok(result) => {
                             let mut out = vec![0u8];
                             put_blob(&mut out, result.value.as_deref().unwrap_or("").as_bytes());
@@ -335,7 +343,8 @@ fn serve(argv: &[String]) -> ExitCode {
                             }
                             error_frame(&e.to_string())
                         }
-                    },
+                    }
+                    }
                     _ => error_frame("bad invoke request"),
                 }
             }
@@ -577,6 +586,7 @@ fn main() -> ExitCode {
     let mut id = None;
     let mut function = false;
     let mut args: Vec<String> = Vec::new();
+    let mut it_value = String::new();
     let mut out = None;
     let mut summary = false;
     let mut diag = false;
@@ -628,6 +638,11 @@ fn main() -> ExitCode {
                 i += 1;
                 let Some(v) = argv.get(i) else { usage() };
                 args.push(v.clone());
+            }
+            "--it" => {
+                i += 1;
+                let Some(v) = argv.get(i) else { usage() };
+                it_value = v.clone();
             }
             "--event" => {
                 i += 1;
@@ -704,6 +719,7 @@ fn main() -> ExitCode {
         host.set_cycle_budget(budget);
     }
     host.set_diag(diag);
+    host.set_it(it_value.into_bytes());
     if diag && host.font_count() > 0 {
         eprintln!("[fonts] {} strikes loaded", host.font_count());
     }
