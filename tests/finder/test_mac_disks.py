@@ -308,6 +308,7 @@ class PrivilegedTests(unittest.TestCase):
                         patch.object(helper, "container_mounts", return_value=[]), \
                         patch.object(helper, "mounted_paths",
                                      return_value={str(Path(directory) / "8-17")}), \
+                        patch.object(helper, "volume_name", return_value="Test Volume"), \
                         patch.object(helper, "run", side_effect=run):
                     if kind == "ext4":
                         with self.assertRaisesRegex(ValueError, "Not an HFS"):
@@ -324,12 +325,105 @@ class PrivilegedTests(unittest.TestCase):
                         self.assertEqual(len(calls), 1)
                         self.assertEqual(json.loads((Path(directory) / "8-17.json").read_text()), result)
                         continue
-                    args, descriptors = calls[1]
+                    if kind == "hfs":
+                        self.assertEqual(calls[1][0], ["/usr/sbin/modprobe", "mac_roman"])
+                        args, descriptors = calls[2]
+                    else:
+                        args, descriptors = calls[1]
                     self.assertIn("/proc/self/fd/3", args)
                     self.assertEqual(descriptors, (3,))
                     options = args[args.index("-X" if kind == "apfs" else "-o") + 1].split(",")
                     self.assertTrue({"ro", "nodev", "nosuid", "noexec"} <= set(options))
+                    if kind == "hfs":
+                        self.assertIn("codepage=macroman", options)
+                        self.assertIn("iocharset=utf8", options)
+                    else:
+                        self.assertNotIn("codepage=macroman", options)
+                        self.assertNotIn("iocharset=utf8", options)
+                    self.assertEqual(result["name"], "Test Volume")
                     self.assertEqual(json.loads((Path(directory) / "8-17.json").read_text()), result)
+
+    def test_volume_name_decodes_classic_hfs_mac_roman_header(self):
+        header = bytes([9]) + b"Test\xaa Vol" + bytes(27 - 9)
+        with patch.object(helper.os, "pread", return_value=header) as pread:
+            self.assertEqual(helper.volume_name("/dev/sdb1", 3, "hfs"), "Test™ Vol")
+            pread.assert_called_once_with(3, 28, 1024 + 36)
+        with patch.object(helper.os, "pread", return_value=b"\x00" * 28):
+            self.assertEqual(helper.volume_name("/dev/sdb1", 3, "hfs"), "")
+
+    def test_volume_name_reads_hfsplus_label_as_utf8(self):
+        completed = SimpleNamespace(returncode=0, stdout="HFS Plus ™ Test\n".encode())
+        with patch.object(helper.subprocess, "run", return_value=completed) as run:
+            self.assertEqual(helper.volume_name("/proc/self/fd/3", 3, "hfsplus"),
+                             "HFS Plus ™ Test")
+            args = run.call_args.args[0]
+            self.assertEqual(args, ["/usr/sbin/blkid", "-p", "-s", "LABEL", "-o", "value",
+                                    "/proc/self/fd/3"])
+            self.assertEqual(run.call_args.kwargs["pass_fds"], (3,))
+        with patch.object(helper.subprocess, "run",
+                          return_value=SimpleNamespace(returncode=2, stdout=b"")):
+            self.assertEqual(helper.volume_name("/proc/self/fd/3", 3, "hfsplus"), "")
+
+    def test_mount_uses_volume_header_when_blkid_cannot_probe(self):
+        with tempfile.TemporaryDirectory() as directory:
+            @contextlib.contextmanager
+            def root(uid):
+                yield Path(directory)
+
+            calls = []
+
+            def run(args, pass_fds=()):
+                calls.append((args, pass_fds))
+                if len(calls) == 1:
+                    raise ValueError("blkid: Input/output error")
+                return ""
+
+            label = bytes([7]) + b"Old HFS" + bytes(28 - 1 - 7)
+
+            def pread(fd, count, offset):
+                if offset == 1024:
+                    return b"BD"
+                if offset == 1024 + 36:
+                    return label
+                raise AssertionError(offset)
+
+            with patch.object(helper.os, "open", return_value=3), \
+                    patch.object(helper.os, "fstat", return_value=SimpleNamespace(
+                        st_mode=stat.S_IFBLK, st_rdev=os.makedev(8, 17))), \
+                    patch.object(helper.os, "pread", side_effect=pread), \
+                    patch.object(helper.os, "close"), \
+                    patch.object(helper, "mount_root", root), \
+                    patch.object(helper, "root_directory"), \
+                    patch.object(helper, "container_mounts", return_value=[]), \
+                    patch.object(helper, "mounted_paths",
+                                 return_value={str(Path(directory) / "8-17")}), \
+                    patch.object(helper, "run", side_effect=run):
+                result = helper.mount_device("mount", "/dev/sdb1", 1001)
+            self.assertEqual(result["device"], "/dev/sdb1")
+            self.assertEqual(result["name"], "Old HFS")
+            self.assertEqual(calls[1][0], ["/usr/sbin/modprobe", "mac_roman"])
+            args, descriptors = calls[2]
+            self.assertEqual(args[1:4], ["-t", "hfs", "-o"])
+            self.assertEqual(args[4], "ro,nodev,nosuid,noexec,codepage=macroman,iocharset=utf8")
+            self.assertEqual(descriptors, (3,))
+
+    def test_mount_rejects_unreadable_header_after_empty_probe(self):
+        with tempfile.TemporaryDirectory() as directory:
+            @contextlib.contextmanager
+            def root(uid):
+                yield Path(directory)
+
+            with patch.object(helper.os, "open", return_value=3), \
+                    patch.object(helper.os, "fstat", return_value=SimpleNamespace(
+                        st_mode=stat.S_IFBLK, st_rdev=os.makedev(8, 17))), \
+                    patch.object(helper.os, "pread", return_value=b"\x00\x00"), \
+                    patch.object(helper.os, "close"), \
+                    patch.object(helper, "mount_root", root), \
+                    patch.object(helper, "root_directory"), \
+                    patch.object(helper, "container_mounts", return_value=[]), \
+                    patch.object(helper, "run", return_value=""):
+                with self.assertRaisesRegex(ValueError, "Not an HFS"):
+                    helper.mount_device("mount", "/dev/sdb1", 1001)
 
     def test_apfs_uses_numeric_indexes_for_every_volume(self):
         with tempfile.TemporaryDirectory() as directory:

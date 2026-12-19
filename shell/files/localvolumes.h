@@ -45,6 +45,14 @@ struct LocalVolume {
 
 bool localVolumePathShown(const QString &path);
 
+/* QStorageInfo exposes a classic HFS volume label's MacRoman bytes as
+ * Latin-1 characters; decode them the same way the mount helper does. */
+QString localVolumeMacRomanLabel(const QString &name);
+
+/* The Finder name of the local volume mounted at `path`, or empty when
+ * `path` is not a mounted volume root. */
+QString localVolumeLabelForPath(const QString &path);
+
 /* Is this mount an installed ZacOS 9 system? Its Finder name comes from
  * /etc/zacos9/disk-name on that disk; version comes from the disk's dpkg
  * status. Both files are read with limits because the disk is untrusted. */

@@ -275,6 +275,65 @@ def mount_root(uid):
         os.close(fd)
 
 
+def volume_type(source, fd):
+    """The Mac filesystem type, from blkid or the volume header at 1024.
+
+    Old cartridges can have unreadable boot blocks. blkid then reports
+    nothing even though the master directory block (HFS) or volume header
+    (HFS+) at offset 1024 is fine and mount(8) can use it.
+    """
+    try:
+        filesystem = run(["/usr/sbin/blkid", "-p", "-s", "TYPE", "-o", "value",
+                          source], (fd,))
+    except ValueError:
+        filesystem = ""
+    if not filesystem:
+        try:
+            signature = os.pread(fd, 2, 1024)
+        except OSError:
+            signature = b""
+        if signature == b"BD":
+            filesystem = "hfs"
+        elif signature in (b"H+", b"HX"):
+            filesystem = "hfsplus"
+    return filesystem
+
+
+def hfs_volume_name(fd):
+    """Classic HFS volume name from drVN in the master directory block."""
+    try:
+        header = os.pread(fd, 28, 1024 + 36)
+    except OSError:
+        return ""
+    if len(header) != 28 or not 1 <= header[0] <= 27:
+        return ""
+    return header[1:1 + header[0]].decode("mac_roman")
+
+
+def blkid_label(source, fd):
+    """Raw volume-label bytes from blkid, or b"" when it cannot be read."""
+    try:
+        result = subprocess.run(
+            ["/usr/sbin/blkid", "-p", "-s", "LABEL", "-o", "value", source],
+            capture_output=True, timeout=30, pass_fds=(fd,), check=False,
+            env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C"})
+    except (OSError, subprocess.TimeoutExpired, ValueError):
+        return b""
+    if result.returncode:
+        return b""
+    raw = result.stdout
+    return raw[:-1] if raw.endswith(b"\n") else raw
+
+
+def volume_name(source, fd, filesystem):
+    """The label stored on the Mac volume, as UTF-8 text."""
+    if filesystem == "hfs":
+        return hfs_volume_name(fd)
+    if filesystem == "hfsplus":
+        return blkid_label(source, fd).decode("utf-8", errors="replace")
+    return ""
+
+
 def mount_device(operation, device, uid):
     if not DEVICE.fullmatch(device):
         raise ValueError("Specify a canonical Mac block device, not an arbitrary path")
@@ -314,8 +373,7 @@ def mount_device(operation, device, uid):
                 raise ValueError("This Mac container has leftover mounts; eject it before mounting again")
             root_directory(target)
             source = f"/proc/self/fd/{fd}"
-            filesystem = run(["/usr/sbin/blkid", "-p", "-s", "TYPE", "-o", "value",
-                              source], (fd,))
+            filesystem = volume_type(source, fd)
             if filesystem not in FILESYSTEMS:
                 raise ValueError("Not an HFS, HFS+ or APFS volume")
             if filesystem == "apfs":
@@ -332,13 +390,27 @@ def mount_device(operation, device, uid):
                     raise
             else:
                 paths = [str(target)]
-                run(["/usr/bin/mount", "-t", filesystem, "-o", "ro,nodev,nosuid,noexec",
+                options = "ro,nodev,nosuid,noexec"
+                if filesystem == "hfs":
+                    # Classic HFS stores names as MacRoman. Without the
+                    # codepage the kernel passes those bytes through raw, and
+                    # Qt's UTF-8 directory reader stops at the first non-UTF-8
+                    # entry, hiding every file after it. Load the table first:
+                    # mac-roman's module name has no nls_macroman alias for
+                    # request_module().
+                    run(["/usr/sbin/modprobe", "mac_roman"])
+                    options += ",codepage=macroman,iocharset=utf8"
+                run(["/usr/bin/mount", "-t", filesystem, "-o", options,
                      source, str(target)], (fd,))
             if not set(paths) <= mounted_paths():
                 raise ValueError("The mount tool exited without mounting the volume")
             result = {"device": device, "path": str(target), "paths": paths}
             if filesystem == "apfs":
                 result["volumes"] = volumes
+            else:
+                label = volume_name(source, fd, filesystem)
+                if label:
+                    result["name"] = label
             try:
                 record.write_text(json.dumps(result))
                 record.chmod(0o644)
