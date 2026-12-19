@@ -206,7 +206,10 @@ pictures import; unusually complex layouts may still need the Classic
 application to export first.
 
 The workspace registers `application/x-appleworks-document`, so a `.cwk`
-document can be opened from the Finder with **AppleWorks Workspace**.
+document can be opened from the Finder with **AppleWorks Workspace**.  Its
+desktop entry also declares OpenDocument, Microsoft Office (legacy and
+OOXML) and RTF types, so **File Translator** and Open With can choose
+AppleWorks Workspace for office documents too.
 
 ## Converting documents to OpenDocument
 

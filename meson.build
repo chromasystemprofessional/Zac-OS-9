@@ -108,6 +108,10 @@ test('classic-apps', find_program('python3'),
   args: [files('tests/tools/test_classic_apps.py'),
     meson.project_source_root()])
 
+# Workspace desktop entries declare all document types they can open.
+test('workspace-mimes', find_program('python3'),
+  args: [files('tests/tools/test_workspace_mimes.py'), meson.project_source_root()])
+
 # The AppleWorks LibreOffice interface settings merge without losing others.
 test('configure-profile', find_program('python3'),
   args: [files('tests/tools/test_configure_profile.py'),

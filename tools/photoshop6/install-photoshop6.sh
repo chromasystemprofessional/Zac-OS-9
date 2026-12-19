@@ -122,7 +122,7 @@ Exec=$PREFIX/bin/photoshop6 %F
 Icon=$HOME/.local/share/icons/photoshop6.png
 Terminal=false
 Categories=Graphics;2DGraphics;RasterGraphics;
-MimeType=image/vnd.adobe.photoshop;image/x-photoshop;image/psd;image/x-psd;
+MimeType=image/vnd.adobe.photoshop;image/x-photoshop;image/psd;image/x-psd;image/x-xcf;image/x-compressed-xcf;image/png;image/jpeg;image/gif;image/tiff;image/bmp;image/webp;image/x-tga;image/x-icon;image/x-portable-pixmap;image/x-portable-bitmap;image/x-portable-anymap;image/x-portable-graymap;application/pdf;image/svg+xml;
 OnlyShowIn=ZacOS9;
 StartupNotify=true
 DESKTOP

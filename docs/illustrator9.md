@@ -94,6 +94,12 @@ convert them, and refresh fontconfig.  Inkscape and other running
 applications must be restarted to see newly added fonts.
 
 
+### File types
+
+The Illustrator 9 Workspace desktop entry declares Illustrator, PDF,
+PostScript, EPS, SVG/SVGZ, WMF/EMF and CorelDRAW document types, so
+**File Translator** and Open With can choose the workspace for those files.
+
 ## Automatic offer at login
 
 The generic `zacos9-classic-bridge` runs from an XDG autostart entry.  Its
