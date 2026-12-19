@@ -240,10 +240,12 @@ The preview and every monitor use the same tiled image.
 Supported inputs include PNG, JPEG, BMP, GIF and TIFF; raw `.ppat`/`.pat`;
 classic Mac resource-fork files containing `ppat`, `PAT `, `PAT#`, `ppt#` or
 `PICT` resources; MacBinary `.bin`; BinHex `.hqx`; and AppleDouble `._` sidecars
-(keep the sidecar beside its original file). Standalone PICT pictures are also
-supported through ImageMagick. BinHex checksums and resource offsets are
-validated; unsupported packed pattern layouts or PICT drawing operations
-produce an import error rather than an incorrect pattern.
+(keep the sidecar beside its original file). Standalone PICT pictures are
+decoded natively by Picture Viewer, Finder previews and the Standard File
+preview; the wallpaper and pattern importer also accepts them. BinHex
+checksums and resource offsets are validated; unsupported packed pattern
+layouts or PICT drawing operations produce an import error rather than an
+incorrect pattern.
 
 Original files are not modified. Import errors appear in the Desktop tab
 (hover for full details) and session log. A removed selected tile falls back

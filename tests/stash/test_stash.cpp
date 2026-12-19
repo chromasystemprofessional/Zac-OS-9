@@ -74,6 +74,29 @@ int main(int argc, char **argv) {
 	QMimeData nothing;
 	CHECK(!window.add(&nothing));
 
+	/* A Macintosh PICT dropped from the Sniffer becomes a picture page. */
+	const QString pictFile = tmp.path() + "/Picture.PIC";
+	{
+		QByteArray p;
+		auto put16 = [&p](quint16 v) { p.append(char(v >> 8)); p.append(char(v)); };
+		auto rect = [&p, &put16](int bottom, int right) {
+			put16(0); put16(0); put16(quint16(qint16(bottom))); put16(quint16(qint16(right)));
+		};
+		put16(0); rect(1, 8); p.append(char(0x11)); p.append(char(0x01));
+		p.append(char(0x90)); put16(1); rect(1, 8); rect(1, 8); rect(1, 8);
+		put16(0); p.append(char(0x80)); p.append(char(0xFF));
+		QFile f(pictFile);
+		CHECK(f.open(QIODevice::WriteOnly) &&
+			f.write(QByteArray(512, '\0') + p) == 512 + p.size());
+	}
+	QMimeData pictData;
+	pictData.setUrls({ QUrl::fromLocalFile(pictFile) });
+	const int beforePict = window.stash().count();
+	CHECK(window.add(&pictData) && window.stash().count() == beforePict + 1);
+	CHECK(window.stash().clip(beforePict).kind == Clip::Picture &&
+		window.stash().clip(beforePict).image.size() == QSize(8, 1));
+	window.undo();
+
 	/* Paste goes after the page in view. */
 	window.showPage(0);
 	QApplication::clipboard()->setText("pasted");

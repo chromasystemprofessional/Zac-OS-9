@@ -39,6 +39,27 @@ static void settle() {
 	}
 }
 
+static QByteArray v1Pict(int width, int height, int rowBytes, const QByteArray &pixels) {
+	QByteArray p;
+	auto put16 = [&p](quint16 v) { p.append(char(v >> 8)); p.append(char(v)); };
+	auto rect = [&p, &put16](int bottom, int right) {
+		put16(0); put16(0); put16(quint16(qint16(bottom))); put16(quint16(qint16(right)));
+	};
+	put16(0);
+	rect(height, width);
+	p.append(char(0x11));
+	p.append(char(0x01));
+	p.append(char(0x90));
+	put16(quint16(rowBytes));
+	rect(height, width);
+	rect(height, width);
+	rect(height, width);
+	put16(0);
+	p.append(pixels);
+	p.append(char(0xFF));
+	return p;
+}
+
 int main(int argc, char **argv) {
 	QTemporaryDir dir;
 	qputenv("XDG_CONFIG_HOME", dir.path().toUtf8());
@@ -139,6 +160,25 @@ int main(int argc, char **argv) {
 	check(std::abs(window->scale() - fit) < 1e-9 && scroll->verticalScrollBar()->maximum() == 0,
 		"Fit to Screen brings the whole picture back");
 	window->close();
+
+	const QString pict = dir.path() + "/Mac PICT.PIC";
+	{
+		QFile f(pict);
+		check(f.open(QIODevice::WriteOnly) &&
+			f.write(QByteArray(512, '\0') + v1Pict(8, 1, 1, QByteArray(1, char(0x80)))) > 0,
+			"write a PICT fixture");
+	}
+	{
+		auto *pictWindow = new PictureWindow;
+		check(pictWindow->open(pict), "a Macintosh PICT file opens in Picture Viewer");
+		check(pictWindow->windowTitle() == "Mac PICT.PIC", "the PICT keeps its file name as the title");
+		auto *view = static_cast<PictureView *>(pictWindow->scrollArea()->widget());
+		check(view && view->image().size() == QSize(8, 1) &&
+			view->image().pixelColor(0, 0) == QColor(Qt::black) &&
+			view->image().pixelColor(1, 0) == QColor(Qt::white),
+			"the PICT's pixels appear in the viewer");
+		pictWindow->close();
+	}
 
 	auto *little = new PictureWindow;
 	check(little->open(small), "a small picture opens");

@@ -7,7 +7,9 @@
 #include "settings.h"
 #include "theme.h"
 #include "widgets.h"
+#include "fileassoc.h"
 #include "items.h"
+#include "pictimage.h"
 #include "tr.h"
 
 #include <QApplication>
@@ -383,12 +385,11 @@ public:
 		if (entry->file) {
 			const QFileInfo info(entry->realPath);
 			const qint64 size = info.size();
-			const QMimeType mime = QMimeDatabase().mimeTypeForFile(entry->realPath);
-			if (mime.name().startsWith("image/") && size < 32 * 1024 * 1024) {
-				QImageReader reader(entry->realPath);
-				reader.setAutoTransform(true);
-				m_image = reader.read();
-			} else if ((mime.name().startsWith("text/") || mime.name() == "application/json") &&
+			const QString mimeName = fileMimeType(entry->realPath);
+			const QMimeType mime = QMimeDatabase().mimeTypeForName(mimeName);
+			if (mimeName.startsWith("image/") && size < 32 * 1024 * 1024) {
+				m_image = loadPictureFile(entry->realPath, nullptr);
+			} else if ((mimeName.startsWith("text/") || mimeName == "application/json") &&
 					size < 512 * 1024) {
 				QFile file(entry->realPath);
 				if (file.open(QIODevice::ReadOnly)) {

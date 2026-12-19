@@ -23,6 +23,7 @@
 #include <cmath>
 
 #include "alert.h"
+#include "pictimage.h"
 #include "tr.h"
 
 /* zacos9-wm's menu bar and the frame it draws around the window
@@ -197,13 +198,8 @@ QSize PictureWindow::sizeFor(double scale) const {
 }
 
 bool PictureWindow::open(const QString &path, QString *error) {
-	QImageReader reader(path);
-	reader.setAutoTransform(true); // a camera's EXIF orientation
-	const QImage image = reader.read();
+	const QImage image = loadPictureFile(path, error);
 	if (image.isNull()) {
-		if (error) {
-			*error = reader.errorString();
-		}
 		return false;
 	}
 	m_path = QFileInfo(path).absoluteFilePath();
@@ -348,6 +344,12 @@ bool PictureWindow::chooseFile() {
 	QStringList filters;
 	for (const QByteArray &suffix : QImageReader::supportedImageFormats()) {
 		filters << "*." + QString::fromLatin1(suffix);
+	}
+	for (const char *suffix : { "pict", "pct", "pic", "pict1", "pict2" }) {
+		const QString pattern = QString("*.") + suffix;
+		if (!filters.contains(pattern)) {
+			filters << pattern;
+		}
 	}
 	const QString start = m_path.isEmpty()
 		? QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)

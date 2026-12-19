@@ -1,5 +1,8 @@
 #include "thumbnails.h"
 
+#include "fileassoc.h"
+#include "pictimage.h"
+
 #include <QApplication>
 #include <QBuffer>
 #include <QCache>
@@ -244,6 +247,9 @@ bool isThumbnailable(const QString &path) {
 	if (!info.isFile()) {
 		return false;
 	}
+	if (fileMimeType(info.absoluteFilePath()) == QLatin1String("image/x-pict")) {
+		return true;
+	}
 	static QMimeDatabase db;
 	const QMimeType mime = db.mimeTypeForFile(info);
 	if (!mime.name().startsWith(QLatin1String("image/"))) {
@@ -287,14 +293,22 @@ QImage normalThumbnail(const QString &canonicalPath) {
 		}
 	}
 
-	QImageReader reader(canonicalPath);
-	reader.setAutoTransform(true); /* camera photos stand the right way up */
-	const QSize full = reader.size();
-	if (full.isValid() && (full.width() > NORMAL_SIZE || full.height() > NORMAL_SIZE)) {
-		reader.setScaledSize(full.scaled(NORMAL_SIZE, NORMAL_SIZE, Qt::KeepAspectRatio)
-			.expandedTo(QSize(1, 1)));
+	QImage image;
+	if (fileMimeType(canonicalPath) == QLatin1String("image/x-pict")) {
+		image = loadPictureFile(canonicalPath, nullptr);
+	} else {
+		QImageReader reader(canonicalPath);
+		reader.setAutoTransform(true); /* camera photos stand the right way up */
+		const QSize full = reader.size();
+		if (full.isValid() && (full.width() > NORMAL_SIZE || full.height() > NORMAL_SIZE)) {
+			reader.setScaledSize(full.scaled(NORMAL_SIZE, NORMAL_SIZE, Qt::KeepAspectRatio)
+				.expandedTo(QSize(1, 1)));
+		}
+		image = reader.read();
+		if (image.isNull()) {
+			image = loadPictureFile(canonicalPath, nullptr);
+		}
 	}
-	QImage image = reader.read();
 	if (image.isNull()) {
 		return {};
 	}
