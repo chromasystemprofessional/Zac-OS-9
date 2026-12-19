@@ -135,6 +135,9 @@ struct XcmdState {
     globals: BTreeMap<Vec<u8>, Vec<u8>>,
     /// HyperCard's `it` variable in the calling handler, for EvalExpr.
     it_value: Vec<u8>,
+    /// Bounds of the calling stack's card, reported through EvalExpr.
+    card_width: u16,
+    card_height: u16,
     windows: BTreeMap<u32, WindowInfo>,
     quicktime: quicktime::QuickTimeState,
     dir_ids: BTreeMap<PathBuf, u32>,
@@ -375,6 +378,8 @@ impl XcmdHost {
                 gworlds: BTreeMap::new(),
                 globals: BTreeMap::new(),
                 it_value: Vec::new(),
+                card_width: 512,
+                card_height: 384,
                 windows: BTreeMap::new(),
                 quicktime: quicktime::QuickTimeState {
                     next_file_ref: 200,
@@ -484,6 +489,15 @@ impl XcmdHost {
     /// `item 1 of It`.
     pub fn set_it(&mut self, value: Vec<u8>) {
         self.state.it_value = value;
+    }
+
+    /// Set the calling stack's card size for EvalExpr callbacks such as
+    /// ColorizeHC's `the rect of this card`.
+    pub fn set_card_size(&mut self, width: u16, height: u16) {
+        if width > 0 && height > 0 {
+            self.state.card_width = width;
+            self.state.card_height = height;
+        }
     }
 
     pub fn instruction_trace(&self) -> Vec<u32> {
@@ -770,8 +784,8 @@ impl XcmdHost {
     /// buffer to the window port.  In a standalone helper call nothing else
     /// triggers that copy, so the probe can request one explicitly.
     pub fn simulate_screen_copy(&mut self) {
-        let width = 512u16;
-        let height = 384u16;
+        let width = self.state.card_width;
+        let height = self.state.card_height;
         let row_bytes = width / 8;
         let pixels = vec![0u8; usize::from(row_bytes) * usize::from(height)];
         self.simulate_screen_copy_with_bitmap(width, height, row_bytes, &pixels);
@@ -801,9 +815,9 @@ impl XcmdHost {
                 pixels[..usize::from(row_bytes) * usize::from(height)].to_vec(),
             )
         } else {
-            let w = 512u32;
-            let h = 384u32;
-            let rb = w / 8;
+            let w = u32::from(self.state.card_width.min(quickdraw::SCREEN_WIDTH));
+            let h = u32::from(self.state.card_height.min(quickdraw::SCREEN_HEIGHT));
+            let rb = ((w + 15) / 16) * 2;
             (w, h, rb, vec![0u8; (rb * h) as usize])
         };
         let pixels_ptr = self.tb.mem.new_ptr(rb * h, true);
@@ -867,8 +881,8 @@ impl XcmdHost {
     /// final offscreen-to-window copy would.  A no-op when no patch exists,
     /// so ordinary drawing XCMDs keep their direct screen output.
     pub fn flush_screen(&mut self) {
-        let width = 512u16;
-        let height = 384u16;
+        let width = self.state.card_width;
+        let height = self.state.card_height;
         let row_bytes = width / 8;
         let pixels = vec![0u8; usize::from(row_bytes) * usize::from(height)];
         self.flush_screen_with_bitmap(width, height, row_bytes, &pixels);
@@ -1862,7 +1876,9 @@ fn hypercard_callback(tb: &mut Toolbox, state: &mut XcmdState, block: u32, diag:
             let text = String::from_utf8_lossy(&expr).trim().to_ascii_lowercase();
             let value: Option<Vec<u8>> = match text.as_str() {
                 "the rect of this card" | "the rect of card window"
-                | "the rect of this card window" => Some(b"0,0,512,384".to_vec()),
+                | "the rect of this card window" => Some(
+                    format!("0,0,{},{}", state.card_width, state.card_height).into_bytes(),
+                ),
                 "the version" => Some(b"2.4.1".to_vec()),
                 // HyperCard's `the long version` is xxyyzzrr (major, minor,
                 // stage, release), used by movie XCMD to require 2.1+.
@@ -2812,6 +2828,12 @@ fn set_fpos_param(tb: &mut Toolbox, state: &mut XcmdState, pb: u32) -> i16 {
     0
 }
 
+fn card_bounds(state: &XcmdState) -> quickdraw::Rect {
+    let height = i16::try_from(state.card_height).unwrap_or(i16::MAX);
+    let width = i16::try_from(state.card_width).unwrap_or(i16::MAX);
+    quickdraw::Rect::new(0, 0, height, width)
+}
+
 fn qdoffscreen(tb: &mut Toolbox, state: &mut XcmdState, regs: &mut dyn Registers) {
     let selector = (regs.data(0) & 0xFFFF) as u16;
     let sp = regs.sp();
@@ -2829,7 +2851,7 @@ fn qdoffscreen(tb: &mut Toolbox, state: &mut XcmdState, regs: &mut dyn Registers
             let bounds = if bounds_ptr != 0 {
                 quickdraw::Rect::read(&mut tb.mem, bounds_ptr)
             } else {
-                quickdraw::Rect::new(0, 0, 384, 512)
+                card_bounds(state)
             };
             let err = new_gworld(tb, state, &bounds, depth.max(8), c_table, out_ptr);
             let new_sp = sp.wrapping_add(22);
@@ -2965,7 +2987,7 @@ fn qdoffscreen(tb: &mut Toolbox, state: &mut XcmdState, regs: &mut dyn Registers
             let bounds = if bounds_ptr != 0 {
                 quickdraw::Rect::read(&mut tb.mem, bounds_ptr)
             } else {
-                quickdraw::Rect::new(0, 0, 384, 512)
+                card_bounds(state)
             };
             if out_ptr != 0 {
                 let old = tb.mem.read_u32(out_ptr);
@@ -3584,6 +3606,8 @@ mod tests {
             gworlds: BTreeMap::new(),
             globals: BTreeMap::new(),
             it_value: Vec::new(),
+            card_width: 512,
+            card_height: 384,
             windows: BTreeMap::new(),
             quicktime: quicktime::QuickTimeState {
                 next_file_ref: 200,
@@ -3855,6 +3879,26 @@ mod tests {
             b"02418000",
             "movie/QuickTime XCMDs gate on the long version number"
         );
+    }
+
+    #[test]
+    fn callback_2_reports_the_stack_card_rect() {
+        let mut tb = Toolbox::new();
+        let mut state = test_state(PathBuf::new(), "Test");
+        state.card_width = 640;
+        state.card_height = 480;
+        for (expr, expected) in [
+            ("the rect of this card", b"0,0,640,480".as_slice()),
+            ("the rect of card window", b"0,0,640,480"),
+            ("the rect of this card window", b"0,0,640,480"),
+        ] {
+            let ptr = tb.mem.new_ptr(64, true);
+            write_pascal_at(&mut tb, ptr, expr);
+            let (res, outs) = callback_call(&mut tb, &mut state, 2, [ptr, 0, 0, 0]);
+            assert_eq!(res, 0);
+            let data = tb.mem.deref_handle(outs[0]).expect("result handle");
+            assert_eq!(read_c_string(&mut tb, data, 64), expected);
+        }
     }
 
     #[test]

@@ -320,9 +320,14 @@ fn serve(argv: &[String]) -> ExitCode {
                 let name = read_blob(&mut cur)
                     .map(|b| ad_resource::macroman::decode(&b));
                 let it = read_blob(&mut cur).unwrap_or_default();
+                let card_width = read_u16(&mut cur).ok();
+                let card_height = read_u16(&mut cur).ok();
                 match (ok, name) {
                     (true, Ok(name)) => {
                         host.set_it(it);
+                        if let (Some(width), Some(height)) = (card_width, card_height) {
+                            host.set_card_size(width, height);
+                        }
                         match host.call_by_name_raw(&name, function, &args) {
                         Ok(result) => {
                             let mut out = vec![0u8];
