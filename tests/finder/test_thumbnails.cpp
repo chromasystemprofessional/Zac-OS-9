@@ -106,6 +106,23 @@ int main(int argc, char **argv) {
 	check(wide.save(png, "PNG"), "create picture");
 	setModified(png, 1700000000);
 
+	const QString pict = base + "/Mac PICT.PIC";
+	{
+		QByteArray p;
+		auto put16 = [&p](quint16 v) { p.append(char(v >> 8)); p.append(char(v)); };
+		auto rect = [&p, &put16](int bottom, int right) {
+			put16(0); put16(0); put16(quint16(qint16(bottom))); put16(quint16(qint16(right)));
+		};
+		put16(0);
+		rect(1, 8);
+		p.append(char(0x11)); p.append(char(0x01)); p.append(char(0x90));
+		put16(1);
+		rect(1, 8); rect(1, 8); rect(1, 8);
+		put16(0);
+		p.append(char(0x80));
+		p.append(char(0xFF));
+		check(writeAll(pict, QByteArray(512, '\0') + p), "create a PICT picture");
+	}
 	const QString text = base + "/notes.txt";
 	QFile notes(text);
 	notes.open(QIODevice::WriteOnly);
@@ -118,7 +135,11 @@ int main(int argc, char **argv) {
 	bad.close();
 
 	check(isThumbnailable(png), "a PNG is a picture");
+	check(isThumbnailable(pict), "a Macintosh PICT is a picture");
 	check(!isThumbnailable(text) && !isThumbnailable(base), "text files and folders are not");
+	const QImage pictThumb = normalThumbnail(pict);
+	check(pictThumb.size() == QSize(8, 1) && pictThumb.pixel(0, 0) == qRgb(0, 0, 0) &&
+		pictThumb.pixel(1, 0) == qRgb(255, 255, 255), "a PICT gets a preview from its pixels");
 
 	/* The 128-pixel preview, stored where other software looks for it. */
 	const QImage normal = normalThumbnail(png);

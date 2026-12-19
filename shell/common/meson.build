@@ -4,7 +4,7 @@
 # and Restart from outside a session (the login window, the installer), and
 # running a program and waiting for it without freezing the window (process.h).
 shell_common = static_library('zacos9-shell',
-  'platinumshell.cpp', 'alert.cpp', 'power.cpp', 'process.cpp', 'conf.cpp', finder_protocol,
+  'platinumshell.cpp', 'alert.cpp', 'power.cpp', 'process.cpp', 'conf.cpp', 'pictimage.cpp', finder_protocol,
   dependencies: [platinum_dep, qt6, wayland_client],
 )
 shell_common_dep = declare_dependency(link_with: shell_common,
@@ -40,4 +40,13 @@ test('key-value-files',
     dependencies: [shell_common_dep, qt6],
     build_by_default: false,
   ),
+)
+
+test('pict-image',
+  executable('test-pict-image', '../../tests/common/test_pictimage.cpp',
+    dependencies: [shell_common_dep, qt6],
+    build_by_default: false,
+  ),
+  env: ['QT_QPA_PLATFORM=offscreen'],
+  timeout: 30,
 )

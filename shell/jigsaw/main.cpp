@@ -17,6 +17,7 @@
 #include "alert.h"
 #include "platinumshell.h"
 #include "settings.h"
+#include "pictimage.h"
 #include "tr.h"
 
 namespace {
@@ -38,7 +39,7 @@ public:
 	}
 
 	void loadPicture(const QString &path) {
-		QImage image(path);
+		QImage image = loadPictureFile(path, nullptr);
 		if (image.isNull()) {
 			/* No picture: a sunset of stripes, so there's still a puzzle. */
 			image = QImage(PICTURE_W, PICTURE_H, QImage::Format_RGB32);
@@ -204,7 +205,7 @@ public:
 		puzzle->addAction(tr9("New Puzzle"), QKeySequence::New, board, [board] { board->newPuzzle(); });
 		puzzle->addAction(tr9("Open Picture…"), QKeySequence::Open, this, [this, board] {
 			const QString path = QFileDialog::getOpenFileName(this, tr9("Open Picture"), QString(),
-				"Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.webp)");
+				"Pictures (*.png *.jpg *.jpeg *.gif *.bmp *.webp *.pict *.pct *.pic)");
 			if (!path.isEmpty()) {
 				board->loadPicture(path);
 			}

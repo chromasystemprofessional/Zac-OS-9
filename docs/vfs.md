@@ -122,11 +122,12 @@ pickers are outside this integration.
 Picture files show their picture instead of the document icon: on the
 Desktop, in icon and list views, in Find results and in Get Info. Any file
 whose type is `image/*` and which Qt can read (PNG, JPEG, GIF, BMP, WebP,
-SVG and the other installed image formats) qualifies; aliases show their
-original's picture. The preview is fitted into the icon square without being
-enlarged, framed in black on white, and follows a camera photo's recorded
-orientation. Files larger than 256 MB and unreadable pictures keep the
-document icon.
+SVG and the other installed image formats), or a Macintosh PICT decoded
+natively (including `.PIC` files recognized by their contents or a `.finf`
+`PICT` type), qualifies; aliases show their original's picture. The preview
+is fitted into the icon square without being enlarged, framed in black on
+white, and follows a camera photo's recorded orientation. Files larger than
+256 MB and unreadable pictures keep the document icon.
 
 Previews are decoded on two worker threads (`shell/files/thumbnails.cpp`),
 never while painting: the document icon shows until the preview is ready,

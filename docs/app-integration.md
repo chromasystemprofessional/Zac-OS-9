@@ -20,11 +20,13 @@ works for it:
 
 - **Picture Viewer** (`shell/picture/`, `zacos9-picture`): images
   double-clicked in the Finder open here; `share/xdg/zacos9-mimeapps.list`
-  makes it the default for image types. A user's own `~/.config/mimeapps.list`
-  still wins. It opens a picture fitted to the screen (never enlarged), sizes
-  its window to the picture (zacos9-wm leaves its place and size to it),
-  and zooms in fixed steps from 1/16 to 16× with the bar's
-  − / + buttons, ⌘+ / ⌘−, ⌘0, ⌘9 or ⌘-scroll. Drag to pan.
+  makes it the default for image types, including Macintosh PICT
+  (`image/x-pict`). A user's own `~/.config/mimeapps.list` still wins. It
+  decodes PICT natively as well as through Qt's image readers, opens a picture
+  fitted to the screen (never enlarged), sizes its window to the picture
+  (zacos9-wm leaves its place and size to it), and zooms in fixed steps from
+  1/16 to 16× with the bar's − / + buttons, ⌘+ / ⌘−, ⌘0, ⌘9 or ⌘-scroll.
+  Drag to pan.
 - **Standard application file chooser**: the session selects the ZacOS
   `FileChooser` portal for GTK and Qt standard dialogs. It is Mac OS 9's
   Standard File dialog, not a Qt file dialog: one window with the current

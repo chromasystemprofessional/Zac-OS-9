@@ -1,5 +1,7 @@
 #include "stash.h"
 
+#include "pictimage.h"
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -128,11 +130,15 @@ int Stash::insertMime(int at, const QMimeData *data) {
 			continue;
 		}
 		const QMimeType type = mimes.mimeTypeForFile(info);
-		QImageReader reader(path);
-		QImage image;
-		if (type.name().startsWith("image/") && reader.read(&image)) {
-			added += insertImage(at + added, image);
-		} else if (type.inherits("text/plain") && info.size() <= MAX_TEXT_FILE) {
+		if ((type.name().startsWith("image/") || isPictFile(path)) &&
+				info.size() <= 256LL * 1024 * 1024) {
+			const QImage image = loadPictureFile(path, nullptr);
+			if (!image.isNull()) {
+				added += insertImage(at + added, image);
+				continue;
+			}
+		}
+		if (type.inherits("text/plain") && info.size() <= MAX_TEXT_FILE) {
 			QFile f(path);
 			if (f.open(QIODevice::ReadOnly)) {
 				added += insertText(at + added, QString::fromUtf8(f.readAll()));

@@ -316,8 +316,9 @@ const QString &Item::kindName() {
 		} else if (kind == PL_ICON_ROM_GAMEBOY) {
 			kindText = tr9("Game Boy game");
 		} else {
-			static QMimeDatabase db;
-			kindText = db.mimeTypeForFile(path).comment();
+			const QString mime = fileMimeType(path);
+			const QMimeType type = QMimeDatabase().mimeTypeForName(mime);
+			kindText = type.comment().isEmpty() ? mime : type.comment();
 		}
 	}
 	return kindText;

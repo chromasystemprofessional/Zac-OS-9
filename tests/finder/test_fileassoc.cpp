@@ -149,6 +149,24 @@ int main(int argc, char **argv) {
 	writeAll(sea, QByteArray("DDAR\0\x01\x02\x03", 7));
 	check(fileMimeType(sea) == "application/x-stuffit",
 		"a Mac self-extracting archive gets the archive type");
+	const QString pict = base + "/Logo.PIC";
+	// A real v1 picture for content detection: size, 1x8 frame, Version, BitsRect.
+	QByteArray v1;
+	auto put16 = [&v1](quint16 v) { v1.append(char(v >> 8)); v1.append(char(v)); };
+	auto rect = [&v1, &put16](int bottom, int right) {
+		put16(0); put16(0); put16(quint16(qint16(bottom))); put16(quint16(qint16(right)));
+	};
+	put16(0); rect(1, 8); v1.append(char(0x11)); v1.append(char(0x01));
+	v1.append(char(0x90)); put16(1); rect(1, 8); rect(1, 8); rect(1, 8);
+	put16(0); v1.append(char(0x80)); v1.append(char(0xFF));
+	writeAll(pict, QByteArray(512, '\0') + v1);
+	check(fileMimeType(pict) == "image/x-pict",
+		"a Mac PICT with a .PIC suffix is a PICT, not Radiance HDR");
+	const QString typed = base + "/Classic Picture";
+	writeAll(typed, "not PICT data");
+	writeAll(base + "/.finf/Classic Picture", QByteArray("PICT\0\0\0\0", 8));
+	check(fileMimeType(typed) == "image/x-pict",
+		"a classic Mac 'PICT' file type is recognized from .finf");
 
 	/* ---- the default application ---- */
 	check(defaultAppFor("text/plain") == "zz-viewer.desktop", "the user's mimeapps.list default");

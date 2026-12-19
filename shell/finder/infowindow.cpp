@@ -2,6 +2,7 @@
 #include "netvolumes.h"
 #include "thumbnails.h"
 #include "fileassoc.h"
+#include "pictimage.h"
 #include "gpuinfo.h"
 #include "alias.h"
 #include "platinumshell.h"
@@ -283,8 +284,9 @@ InfoWindow::InfoWindow(const QString &path, pl_icon_kind kind, const QString &na
 	} else if (info.isDir()) {
 		m_kindText = tr9("folder");
 	} else {
-		static QMimeDatabase db;
-		m_kindText = db.mimeTypeForFile(info).comment();
+		const QString mime = fileMimeType(info.absoluteFilePath());
+		const QMimeType type = QMimeDatabase().mimeTypeForName(mime);
+		m_kindText = type.comment().isEmpty() ? mime : type.comment();
 		if (kind == PL_ICON_APPLICATION) {
 			m_kindText = tr9("application program");
 		}
@@ -1118,8 +1120,10 @@ void InfoWindow::dropEvent(QDropEvent *e) {
 				const QString suffix = QFileInfo(path).suffix().toLower();
 				if (suffix == "png" || suffix == "jpg" || suffix == "jpeg" ||
 						suffix == "gif" || suffix == "bmp" || suffix == "tiff" ||
-						suffix == "tif" || suffix == "webp" || suffix == "ico") {
-					image = QImage(path);
+						suffix == "tif" || suffix == "webp" || suffix == "ico" ||
+						suffix == "pict" || suffix == "pct" || suffix == "pic" ||
+						suffix == "pict1" || suffix == "pict2" || isPictFile(path)) {
+					image = loadPictureFile(path, nullptr);
 					if (!image.isNull()) {
 						break;
 					}

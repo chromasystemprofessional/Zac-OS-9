@@ -30,5 +30,7 @@ image/x-portable-anymap=zacos9-picture.desktop
 image/x-xbitmap=zacos9-picture.desktop
 image/x-xpixmap=zacos9-picture.desktop
 image/vnd.wap.wbmp=zacos9-picture.desktop
+image/x-pict=zacos9-picture.desktop
+image/pict=zacos9-picture.desktop
 # HyperCard stacks open in ZacCard, a ZacOS Extra.
 application/x-hypercard-stack=zaccard.desktop
