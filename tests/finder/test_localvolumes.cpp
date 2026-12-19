@@ -117,6 +117,20 @@ int main(int argc, char **argv) {
 	assert(named[0].name == "Chromasystem SSD" && named[0].path == container + "/4");
 	assert(named[1].name == "Chromasystem SSD - Data" && named[1].path == container + "/6");
 	assert(named[0].macDevice == "/dev/sdb2" && named[0].ejectable);
+	const QByteArray single = R"({"device":"/dev/sdb2",
+		"path":"/run/media/zacos9-mac/1001/8-18",
+		"paths":["/run/media/zacos9-mac/1001/8-18"],
+		"name":"National Parks of America"})";
+	const auto singleNamed = localVolumeMacNames(single, container, { container });
+	assert(singleNamed.size() == 1);
+	assert(singleNamed[0].name == "National Parks of America" &&
+		singleNamed[0].path == container && singleNamed[0].macDevice == "/dev/sdb2");
+	assert(localVolumeMacNames(single, container, {}).empty());
+	assert(localVolumeMacRomanLabel(QString("HyperAtlas") + QChar(0x00AA) + " World")
+		== QString("HyperAtlas") + QChar(0x2122) + " World");
+	assert(localVolumeMacRomanLabel(QString("Caf") + QChar(0x008E))
+		== QString("Caf") + QChar(0x00E9));
+	assert(localVolumeMacRomanLabel("Plain ASCII") == "Plain ASCII");
 	/* An installed ZacOS 9 disk is recognized by its own marker, and only
 	 * when dpkg confirms the package. */
 	{

@@ -16,6 +16,15 @@ image's loop device is allowed to write to the source. Mounts also disable
 device nodes, setuid programs and executable files. Linux does not offer safe
 write support for every Mac filesystem, especially APFS.
 
+Desktop icons use each Mac volume's own label instead of the loop-device
+name. Classic HFS stores volume and file names in MacRoman; the helper decodes
+the volume label and mounts HFS with the `mac_roman` codepage and
+`iocharset=utf8`, so characters such as ™ are preserved. Without the codepage
+Qt stops listing a folder at the first non-UTF-8 name and hides the rest,
+including HyperCard stacks. HFS+ labels come from the stored Unicode name.
+Existing mounts from older versions also read the label back from the mounted
+volume; ejecting and remounting stores it in the mount record.
+
 For ISO/UDF, FAT/exFAT, ext, NTFS, MBR/GPT and CUE/BIN images, see
 [Removable media](removable-media.md).
 
