@@ -51,6 +51,16 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.78 adds native Macintosh PICT pictures and names Mac disk images:**
+  Picture Viewer, Sniffer previews and the Standard File preview read PICT v1
+  and v2 files natively, including indexed and direct-colour bitmaps,
+  PackBits, file headers and resource-fork PICTs. Mounted Mac disk images show
+  their volume labels on the desktop and in Sniffer window titles, with HFS
+  MacRoman names decoded properly. The HyperCard XCMD helper fixes People at
+  Leisure and National Parks of America, and the AppleWorks, Illustrator 9 and
+  Photoshop 6 workspaces register their document types. See
+  [The Sniffer](docs/user-guide.md), [Mac disks](docs/mac-disks.md) and
+  [HyperCard 2.4](docs/hypercard2.md).
 - **1.18.77 runs HyperCard XCMDs and opens Mac self-extracting archives:**
   ZacCard stacks run real 68k XCMD/XFCN code in a sandboxed helper, including
   resource forks on mounted HFS discs, and the Sniffer expands `.sea` archives

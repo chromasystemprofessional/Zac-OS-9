@@ -1,0 +1,21 @@
+ZacOS 9 1.18.78 adds native Macintosh PICT pictures, names Mac disk images
+by their volumes, and updates HyperCard and workspace file handling.
+
+Picture Viewer and the Sniffer now read Macintosh PICT files natively: PICT
+version 1 and 2 pictures, indexed and direct-colour bitmaps, PackBits and
+component-packed rows, file headers and resource-fork PICTs. PICT files have
+Finder previews, open from the Sniffer and Standard File previews, and can be
+dropped into Stash, Jigsaw and custom icons.
+
+Mounted Mac disk images show their volume labels on the Desktop and as
+Sniffer window titles, with classic HFS MacRoman names decoded properly
+(including the ™ character). HFS volumes also mount with the MacRoman
+codepage so filenames with Macintosh characters remain visible.
+
+The HyperCard XCMD helper now receives the handler's `it` value and the
+stack's real card size, fixing People at Leisure's BarButton and ColorizeHC's
+full-width overlays on 640x480 stacks such as National Parks of America.
+
+The AppleWorks, Illustrator 9 and Photoshop 6 workspace installers declare
+their document types, so File Translator and Open With can offer those
+workspaces for office and graphics documents.
