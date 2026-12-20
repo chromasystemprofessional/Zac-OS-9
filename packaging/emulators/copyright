@@ -2,14 +2,12 @@ Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: macemu (SheepShaver, Basilisk II)
 Source: https://github.com/kanjitalk755/macemu/tree/@COMMIT@
 Comment: Built from commit @COMMIT@ with the ZacOS 9 Classic bridge patch
- (zacos9-classic-bridge.patch, from emulation/patches in the ZacOS 9 source
- tree). The patch changes SheepShaver/src/emul_op.cpp,
- SheepShaver/src/include/emul_op.h, SheepShaver/src/Unix/video_x.cpp and the
- shared BasiliskII/src/SDL/video_sdl*.cpp event loops; all remain under
- GPL-2.0-or-later. The
- complete patched source, including the patch file, is distributed alongside
- this package as zacos9-emulators_@VERSION@.source.tar.gz, and the patch is
- also available in the ZacOS 9 source tree.
+ (zacos9-classic-bridge.patch) and the Linux x86_64 JIT stability and
+ unprivileged low-memory patch (zacos9-linux-x86_64-jit.patch), both from
+ emulation/patches in the ZacOS 9 source tree; all remain under
+ GPL-2.0-or-later. The complete patched source, including both patch files, is
+ distributed alongside this package as zacos9-emulators_@VERSION@.source.tar.gz,
+ and the patches are also available in the ZacOS 9 source tree.
  .
  No Macintosh ROMs or system software are included.
 

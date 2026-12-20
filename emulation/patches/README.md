@@ -57,3 +57,24 @@ patched source is distributed with the emulator package; see
 
 No Apple ROMs, system software, fonts or other Apple files are part of the
 patch. The guest helper is original code in `emulation/classic-open`.
+
+## SheepShaver Linux x86_64 JIT fixes
+
+`sheepshaver-linux-x86_64-jit.patch` fixes Kheperix JIT crashes (`Illegal instruction`
+cascade, FPU `NaN` corruption, `SIGSEGV`) and enables unprivileged low-memory
+boot (`mmap_min_addr > 0` without `cap_sys_rawio`) on Linux x86_64 with modern
+GCC:
+
+- Includes `dyngen-exec.h` in `ppc-dyngen.hpp` before `#ifndef REG_T3` so
+  `codegen.reg_F3` stays at `0x1008a8` instead of shifting `+8` bytes.
+- Aligns `AREG1`–`AREG4` to `r12`–`r15` in `amd64/dyngen-target-exec.h` when
+  `USE_DYNGEN_PRECOMPILED` is defined.
+- Adds serializing `cpuid` + `"memory"` clobber in `flush_icache_range` /
+  `dg_set_jmp_target`, fixes signed `rel32` checks in `basic-dyngen.hpp`, and
+  adds atomic `spcflags` accessors, `pause`/release spinlocks, and cache
+  invalidation barriers (plus runtime offset assertions in `enable_jit`).
+- Enables `USE_BSS_LOWMEM` (`gZeroPage`/`gKernelData` in BSS with patched
+  precompiled ops and `-no-pie -Wl,-T,ldscripts/linux-x86_64.ld`).
+
+It applies cleanly on top of `sheepshaver-classic-bridge.patch` at the same
+pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).

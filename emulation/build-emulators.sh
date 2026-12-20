@@ -16,6 +16,7 @@ MACEMU_REPO=https://github.com/kanjitalk755/macemu.git
 MACEMU_COMMIT=${MACEMU_COMMIT:-892eeb74ab9d70dfb034138a0b39057b14f275bc}
 # A standalone copy has no emulation/patches; take the same patch from main.
 PATCH_URL=${ZACOS9_PATCH_URL:-https://raw.githubusercontent.com/chromasystemprofessional/Zac-OS-9/main/emulation/patches/sheepshaver-classic-bridge.patch}
+JIT_PATCH_URL=${ZACOS9_JIT_PATCH_URL:-https://raw.githubusercontent.com/chromasystemprofessional/Zac-OS-9/main/emulation/patches/sheepshaver-linux-x86_64-jit.patch}
 
 self=$(realpath "$0")
 script_dir=$(dirname "$self")
@@ -37,11 +38,13 @@ if [ -f "$script_dir/../meson.build" ] && [ -d "$script_dir/../emulation/patches
 	src=$root/build/emulators/macemu
 	out=$root/build/emulators/bin
 	patch=$root/emulation/patches/sheepshaver-classic-bridge.patch
+	jit_patch=$root/emulation/patches/sheepshaver-linux-x86_64-jit.patch
 	tree=yes
 else
 	src=${XDG_CACHE_HOME:-$HOME/.cache}/zacos9/emulators/macemu
 	out=$HOME/.local/libexec/zacos9
 	patch=${XDG_CACHE_HOME:-$HOME/.cache}/zacos9/emulators/sheepshaver-classic-bridge.patch
+	jit_patch=${XDG_CACHE_HOME:-$HOME/.cache}/zacos9/emulators/sheepshaver-linux-x86_64-jit.patch
 	tree=
 fi
 
@@ -85,6 +88,27 @@ if [ -f "$patch" ] && ! git -C "$src" apply "$patch"; then
 		"building without it (direct launching will not be available)." >&2
 fi
 
+if [ ! -f "$jit_patch" ]; then
+	if [ -n "$tree" ]; then
+		echo "build-emulators.sh: $jit_patch is missing." >&2
+		exit 1
+	fi
+	mkdir -p "$(dirname "$jit_patch")"
+	if ! curl -fsSL "$JIT_PATCH_URL" -o "$jit_patch"; then
+		rm -f "$jit_patch"
+		echo "build-emulators.sh: could not fetch the Linux x86_64 JIT patch;" \
+			"building without it." >&2
+	fi
+fi
+if [ -f "$jit_patch" ] && ! git -C "$src" apply "$jit_patch"; then
+	if [ -n "$tree" ]; then
+		echo "build-emulators.sh: could not apply $jit_patch." >&2
+		exit 1
+	fi
+	echo "build-emulators.sh: the fetched Linux x86_64 JIT patch does not apply;" \
+		"building without it." >&2
+fi
+
 # Reproducible binaries: the pinned commit's timestamp replaces the build
 # time, and the source path is mapped out of the debug information and
 # __FILE__ strings. The source is built in place, under $src.
@@ -96,15 +120,24 @@ export CFLAGS CXXFLAGS
 mkdir -p "$out"
 
 # SheepShaver: SDL video and audio, no GTK preferences editor (our own
-# setup assistant writes the prefs file).
-cd "$src/SheepShaver"
-make links >/dev/null
-cd src/Unix
-NO_CONFIGURE=1 ./autogen.sh >/dev/null
-./configure --enable-sdl-video --enable-sdl-audio --without-gtk \
-	--disable-vosf >/dev/null
-make -j"$jobs" >/dev/null
-cp SheepShaver "$out/"
+# setup assistant writes the prefs file). Isolate x86_64 JIT flags to this
+# subshell so Basilisk II and non-x86_64 builds are unaffected.
+(
+	cd "$src/SheepShaver"
+	make links >/dev/null
+	cd src/Unix
+	NO_CONFIGURE=1 ./autogen.sh >/dev/null
+	if [ "$(uname -m)" = "x86_64" ]; then
+		SS_FLAGS="-O2 -mtune=generic -mno-avx -mno-avx2 -mno-red-zone -fno-pie -fno-strict-aliasing -fno-delete-null-pointer-checks -fno-reorder-blocks -fno-reorder-blocks-and-partition -fno-optimize-sibling-calls -fwrapv"
+		export CFLAGS="$CFLAGS $SS_FLAGS"
+		export CXXFLAGS="$CXXFLAGS $SS_FLAGS"
+		export LDFLAGS="${LDFLAGS:-} -no-pie"
+	fi
+	./configure --enable-jit --enable-sdl-video --enable-sdl-audio --without-gtk \
+		--disable-vosf >/dev/null
+	make -j"$jobs" >/dev/null
+	cp SheepShaver "$out/"
+)
 
 # Basilisk II.
 cd "$src/BasiliskII/src/Unix"
