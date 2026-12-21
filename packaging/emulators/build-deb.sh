@@ -38,6 +38,7 @@ $name ($version) trixie; urgency=medium
 
   * SheepShaver and Basilisk II from macemu commit $commit.
   * SheepShaver includes the ZacOS 9 Classic bridge patch.
+  * SheepShaver includes the Linux x86_64 JIT stability and unprivileged low-memory patch.
 
  -- adamjlawson-ctrl <adamjlawson@gmail.com>  $(git -C "$src" log -1 --format=%cD)
 EOF
@@ -94,17 +95,12 @@ mkdir -p "$work/source"
 git -C "$src" archive --format=tar --prefix="macemu-$commit/" \
 	-o "$work/source.tar" "$commit"
 tar -C "$work/source" -xf "$work/source.tar"
-install -D -m 644 "$src/SheepShaver/src/emul_op.cpp" \
-	"$srcstage/SheepShaver/src/emul_op.cpp"
-install -D -m 644 "$src/SheepShaver/src/include/emul_op.h" \
-	"$srcstage/SheepShaver/src/include/emul_op.h"
-install -D -m 644 "$src/SheepShaver/src/Unix/video_x.cpp" \
-	"$srcstage/SheepShaver/src/Unix/video_x.cpp"
-for sdl in video_sdl.cpp video_sdl2.cpp video_sdl3.cpp; do
-	install -D -m 644 "$src/BasiliskII/src/SDL/$sdl" \
-		"$srcstage/BasiliskII/src/SDL/$sdl"
+git -C "$src" diff --name-only | while IFS= read -r f; do
+	install -D -m 644 "$src/$f" "$srcstage/$f"
 done
 cp "$root/emulation/patches/sheepshaver-classic-bridge.patch" \
 	"$srcstage/zacos9-classic-bridge.patch"
+cp "$root/emulation/patches/sheepshaver-linux-x86_64-jit.patch" \
+	"$srcstage/zacos9-linux-x86_64-jit.patch"
 sh "$here/source-tarball.sh" "$srcstage" "$epoch" \
 	"$out/${name}_${version}.source.tar.gz"
