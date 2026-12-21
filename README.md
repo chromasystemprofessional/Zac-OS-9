@@ -51,6 +51,13 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.79 fixes SheepShaver's JIT on Linux x86_64 and its low-memory boot:**
+  with the PowerPC JIT enabled, SheepShaver no longer crashes during Mac OS
+  8.1 boot on modern Intel and AMD x86_64 processors (illegal instructions,
+  FPU register corruption and segmentation faults). It keeps the Mac's low
+  memory in its own data segment, so it boots with `vm.mmap_min_addr`
+  restrictions and without `CAP_SYS_RAWIO`, and runs natively on Wayland. See
+  [Classic Mac OS](emulation/README.md).
 - **1.18.78 adds native Macintosh PICT pictures and names Mac disk images:**
   Picture Viewer, Sniffer previews and the Standard File preview read PICT v1
   and v2 files natively, including indexed and direct-colour bitmaps,

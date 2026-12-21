@@ -110,11 +110,14 @@ check '[ "$status" = 0 ] && [ -x "$built/SheepShaver" ] && [ -x "$built/Basilisk
 	"a standalone copy builds into the user's libexec"
 check '[ -f "$home/.cache/zacos9/emulators/sheepshaver-classic-bridge.patch" ]' \
 	"and fetches the Classic bridge patch"
+check '[ -f "$home/.cache/zacos9/emulators/sheepshaver-linux-x86_64-jit.patch" ]' \
+	"and fetches the Linux x86_64 JIT patch"
 
 # A source checkout: builds beside the tree and uses the patch in it.
 mkdir -p "$work/tree/emulation/patches"
 cp "$script" "$work/tree/emulation/build-emulators.sh"
 printf 'stand-in patch\n' >"$work/tree/emulation/patches/sheepshaver-classic-bridge.patch"
+printf 'stand-in patch\n' >"$work/tree/emulation/patches/sheepshaver-linux-x86_64-jit.patch"
 : >"$work/tree/meson.build"
 mkdir -p "$work/checkout-home"
 run "$work/checkout-home" "$work/tree/emulation/build-emulators.sh" >"$work/tree.log" 2>&1
