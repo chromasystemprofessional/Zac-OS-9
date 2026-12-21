@@ -36,6 +36,10 @@ Supported containers:
 - Raw filesystem images and Apple Partition Map/GPT disk images (`.img`,
   `.dsk`, `.hfv`, `.hda`, `.image`, and recognized `.cdr`/`.toast`/`.iso` files).
 - Disk Copy 4.2 images, with the data portion separated from header and tags.
+- Disk Copy 6 NDIF images whose `bcem` resource map arrives in a `._name`
+  AppleDouble companion, `.rsrc` copy or HFS named fork; stored, zero and
+  ADC-compressed chunks are rebuilt into a raw copy. KenCode chunks are
+  refused.
 - Unencrypted UDIF `.dmg` files, expanded with `dmg2img`.
 - `.sparseimage` files, read through `libmodi` and copied to a sparse raw file.
 - `.sparsebundle` directories, reconstructed from their band files.
@@ -83,8 +87,11 @@ filesystem that Sniffer is browsing.
 ## Limits
 
 This is not universal Mac-format or encryption support. MFS, CoreStorage,
-FileVault/encrypted images, APFS Fusion configurations, and older proprietary
-image formats are not supported by this integration. APFS support is limited
+FileVault/encrypted images, APFS Fusion configurations, KenCode-compressed
+Disk Copy images and older proprietary image formats are not supported by
+this integration. A compressed Disk Copy 6 image needs its resource fork
+(the `._name` AppleDouble companion or another copied resource fork); a data
+fork alone cannot be decoded. APFS support is limited
 to the installed `libfsapfs` reader; some compressed files, newer features or
 damaged volumes may not be readable. Image format errors are reported;
 recognized Mac-volume mount failures are not passed to disk initialization.

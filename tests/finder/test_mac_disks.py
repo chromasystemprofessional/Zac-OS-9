@@ -29,6 +29,70 @@ images = load("mac_disks", sys.argv.pop(1))
 helper = load("mac_mount", sys.argv.pop(1))
 
 
+def resource_fork(resources):
+    data_offset = 256
+    data = bytearray()
+    offsets = []
+    for _, _, body in resources:
+        offsets.append(len(data))
+        data += struct.pack(">I", len(body)) + body
+    types = []
+    for kind, _, _ in resources:
+        if kind not in types:
+            types.append(kind)
+    type_list = bytearray(struct.pack(">H", len(types) - 1))
+    reference_list = 2 + 8 * len(types)
+    for kind in types:
+        designated = [index for index, resource in enumerate(resources)
+                      if resource[0] == kind]
+        type_list += kind + struct.pack(">HH", len(designated) - 1, reference_list)
+        reference_list += 12 * len(designated)
+    for kind in types:
+        for index, (resource_kind, resource_id, _) in enumerate(resources):
+            if resource_kind != kind:
+                continue
+            type_list += struct.pack(">hH", resource_id, 0xFFFF)
+            type_list += b"\0" + offsets[index].to_bytes(3, "big") + bytes(4)
+    map_data = bytearray(struct.pack(">IIII", data_offset, data_offset + len(data),
+                                     len(data), 28 + len(type_list)))
+    map_data += struct.pack(">IHHHH", 0, 0, 0, 28, 28 + len(type_list))
+    map_data += type_list
+    fork = bytearray(struct.pack(">IIII", data_offset, data_offset + len(data),
+                                 len(data), len(map_data)))
+    fork += bytes(data_offset - 16) + data + map_data
+    return bytes(fork)
+
+
+def apple_double(fork):
+    return (struct.pack(">II16sH", 0x00051607, 0x00020000, bytes(16), 1) +
+            struct.pack(">III", 2, 38, len(fork)) + fork)
+
+
+def adc_literals(data):
+    encoded = bytearray()
+    for at in range(0, len(data), 128):
+        piece = data[at:at + 128]
+        encoded.append(0x80 | (len(piece) - 1))
+        encoded += piece
+    return bytes(encoded)
+
+
+def ndif_bcem(blocks, chunks):
+    bcem = bytearray(128 + 12 * len(chunks))
+    struct.pack_into(">H", bcem, 0, 11)
+    name = b"Test Disk"
+    bcem[4] = len(name)
+    bcem[5:5 + len(name)] = name
+    struct.pack_into(">IIII", bcem, 68, blocks, 0, 0, 0)
+    struct.pack_into(">I", bcem, 124, len(chunks))
+    for index, (block, kind, offset, length) in enumerate(chunks):
+        at = 128 + 12 * index
+        bcem[at:at + 3] = block.to_bytes(3, "big")
+        bcem[at + 3] = kind
+        struct.pack_into(">II", bcem, at + 4, offset, length)
+    return bytes(bcem)
+
+
 class ImageTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -60,6 +124,50 @@ class ImageTests(unittest.TestCase):
         image.write_bytes(original[:-1])
         with self.assertRaisesRegex(ValueError, "Disk Copy"):
             images.prepare_image(image, self.output)
+
+    def test_diskcopy6_ndif_decodes_adc_and_stored_chunks(self):
+        first = adc_literals(b"P" * 512)
+        last_expected = b"wxyz" * 3 + b"A" * 500
+        last = (b"\x83wxyz" + bytes((0x04, 0x03)) +
+                bytes((0x40, 0x00, 0x03)) + adc_literals(b"A" * 500))
+        stored = b"Z" * 512
+        data = first + stored + last
+        chunks = [
+            (0, 0x00, 0, 0),
+            (1, 0x83, 0, len(first)),
+            (2, 0x02, len(first), len(stored)),
+            (3, 0x83, len(first) + len(stored), len(last)),
+            (4, 0xFF, len(data), 0),
+        ]
+        image = self.root / "Compressed.img"
+        image.write_bytes(data)
+        sidecar = self.root / "._Compressed.img"
+        sidecar.write_bytes(apple_double(resource_fork([
+            (b"bcem", 128, ndif_bcem(4, chunks)),
+        ])))
+        original = data, sidecar.read_bytes()
+        prepared = images.prepare_image(image, self.output)
+        self.assertEqual(prepared, self.output / "image.raw")
+        self.assertEqual(prepared.read_bytes(),
+                         bytes(512) + b"P" * 512 + stored + last_expected)
+        self.assertEqual((image.read_bytes(), sidecar.read_bytes()), original)
+
+    def test_diskcopy6_rejects_bad_map_and_compression(self):
+        image = self.root / "Bad.img"
+        chunks = [(0, 0x81, 0, 0), (1, 0xFF, 0, 0)]
+        image.write_bytes(b"compressed")
+        sidecar = self.root / "._Bad.img"
+        for bcem, message in (
+            (b"\0" * 127, "Disk Copy 6 image"),
+            (ndif_bcem(1, chunks), "compression type"),
+            (ndif_bcem(1, [(0, 0x02, 0, 513), (1, 0xFF, 0, 0)]), "chunk map"),
+        ):
+            with self.subTest(message=message):
+                sidecar.write_bytes(apple_double(resource_fork([
+                    (b"bcem", 128, bcem),
+                ])))
+                with self.assertRaisesRegex(ValueError, message):
+                    images.prepare_image(image, self.output)
 
     def bundle(self):
         bundle = self.root / "HD.sparsebundle"

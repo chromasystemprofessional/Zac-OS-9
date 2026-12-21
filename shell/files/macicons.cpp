@@ -153,6 +153,34 @@ static QByteArray readFork(const QString &path) {
 	return looksLikeResourceFork(data) ? data : QByteArray();
 }
 
+static QStringList forkResourceTypes(const QByteArray &fork) {
+	QStringList types;
+	if (fork.size() < 16) {
+		return types;
+	}
+	const quint32 mapOffset = be32(fork, 4);
+	const quint32 mapLength = be32(fork, 12);
+	if (mapOffset < 16 || mapLength < 28 ||
+			static_cast<qint64>(mapOffset) + mapLength > fork.size()) {
+		return types;
+	}
+	const qint64 mapEnd = static_cast<qint64>(mapOffset) + mapLength;
+	const int typeList = static_cast<int>(mapOffset) +
+		be16(fork, static_cast<int>(mapOffset) + 24);
+	if (typeList + 2 > mapEnd) {
+		return types;
+	}
+	const int count = be16(fork, typeList) + 1;
+	if (count > 4096) {
+		return types;
+	}
+	int at = typeList + 2;
+	for (int i = 0; i < count && at + 8 <= mapEnd; i++, at += 8) {
+		types << QString::fromLatin1(fork.mid(at, 4));
+	}
+	return types;
+}
+
 QStringList macResourceTypes(const QString &path) {
 	QStringList types;
 	const QFileInfo info(path);
@@ -164,35 +192,30 @@ QStringList macResourceTypes(const QString &path) {
 	const QStringList forks{ path, path + "/..namedfork/rsrc",
 		dir + "/._" + base, dir + "/.rsrc/" + base };
 	for (const QString &candidate : forks) {
-		const QByteArray fork = readFork(candidate);
-		if (fork.size() < 16) {
-			continue;
-		}
-		const quint32 mapOffset = be32(fork, 4);
-		const quint32 mapLength = be32(fork, 12);
-		if (mapOffset < 16 || mapLength < 28 ||
-				static_cast<qint64>(mapOffset) + mapLength > fork.size()) {
-			continue;
-		}
-		const qint64 mapEnd = static_cast<qint64>(mapOffset) + mapLength;
-		const int typeList = static_cast<int>(mapOffset) +
-			be16(fork, static_cast<int>(mapOffset) + 24);
-		if (typeList + 2 > mapEnd) {
-			continue;
-		}
-		const int count = be16(fork, typeList) + 1;
-		if (count > 4096) {
-			continue;
-		}
-		int at = typeList + 2;
-		for (int i = 0; i < count && at + 8 <= mapEnd; i++, at += 8) {
-			types << QString::fromLatin1(fork.mid(at, 4));
-		}
+		types = forkResourceTypes(readFork(candidate));
 		if (!types.isEmpty()) {
 			break;
 		}
 	}
 	return types;
+}
+
+bool macHasResourceType(const QString &path, const char *type) {
+	const QFileInfo info(path);
+	if (!info.exists() || info.isDir()) {
+		return false;
+	}
+	const QString dir = info.absolutePath();
+	const QString base = info.fileName();
+	const QStringList forks{ path + "/..namedfork/rsrc",
+		dir + "/._" + base, dir + "/.rsrc/" + base };
+	const QString wanted = QString::fromLatin1(type);
+	for (const QString &candidate : forks) {
+		if (forkResourceTypes(readFork(candidate)).contains(wanted)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /* The icon resources in a fork, by type, keeping the first of each. The
