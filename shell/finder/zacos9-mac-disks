@@ -18,6 +18,7 @@ installed_helper = Path(__file__).resolve().parent.parent / "libexec/zacos9/zaco
 HELPER = str(installed_helper) if installed_helper.is_file() else "/usr/libexec/zacos9/zacos9-mac-mount"
 MAC_TYPES = {"hfs", "hfsplus", "apfs"}
 MAX_IMAGE = 2 * 1024**4
+MAX_RESOURCE_FORK = 64 * 1024 * 1024
 
 
 def mounted_paths():
@@ -86,6 +87,211 @@ def copy_range(source, output, size):
             raise ValueError("Truncated disk image")
         output.write(data)
         remaining -= len(data)
+
+
+def looks_like_resource_fork(data):
+    if len(data) < 16:
+        return False
+    data_offset, map_offset, data_length, map_length = struct.unpack_from(">IIII", data, 0)
+    return (data_offset >= 16 and map_offset >= 16 and map_length >= 28 and
+            data_offset + data_length <= len(data) and
+            map_offset + map_length <= len(data))
+
+
+def apple_double_resource_fork(data):
+    if (len(data) < 26 or data[:4] != b"\x00\x05\x16\x07" or
+            data[4:8] != b"\x00\x02\x00\x00"):
+        return None
+    count = struct.unpack_from(">H", data, 24)[0]
+    table_end = 26 + 12 * count
+    if count > 1024 or table_end > len(data):
+        return None
+    for index in range(count):
+        kind, offset, length = struct.unpack_from(">III", data, 26 + 12 * index)
+        if kind != 2:
+            continue
+        if offset < table_end or offset + length > len(data):
+            return None
+        return data[offset:offset + length]
+    return None
+
+
+def read_resource_fork(source):
+    """The resource fork beside a file, as AppleDouble, .rsrc or named fork."""
+    candidates = (Path(str(source) + "/..namedfork/rsrc"),
+                  source.parent / ("._" + source.name),
+                  source.parent / ".rsrc" / source.name)
+    for candidate in candidates:
+        try:
+            info = candidate.lstat()
+        except OSError:
+            continue
+        if (not stat.S_ISREG(info.st_mode) or info.st_size <= 0 or
+                info.st_size > MAX_RESOURCE_FORK):
+            continue
+        try:
+            with candidate.open("rb") as stream:
+                data = stream.read(MAX_RESOURCE_FORK + 1)
+        except OSError:
+            continue
+        if len(data) > MAX_RESOURCE_FORK:
+            continue
+        fork = apple_double_resource_fork(data)
+        if fork is not None:
+            return fork
+        if looks_like_resource_fork(data):
+            return data
+    return None
+
+
+def resource_data(fork, wanted):
+    """The first resource of `wanted` type in a classic Mac resource fork."""
+    if fork is None or len(fork) < 16:
+        return None
+    data_offset, map_offset, data_length, map_length = struct.unpack_from(">IIII", fork, 0)
+    if (data_offset < 16 or map_offset < 16 or map_length < 28 or
+            data_offset + data_length > len(fork) or
+            map_offset + map_length > len(fork)):
+        return None
+    map_end = map_offset + map_length
+    type_list = map_offset + struct.unpack_from(">H", fork, map_offset + 24)[0]
+    if type_list < map_offset + 28 or type_list + 2 > map_end:
+        return None
+    count = struct.unpack_from(">H", fork, type_list)[0] + 1
+    if count > 4096:
+        return None
+    pos = type_list + 2
+    for _ in range(count):
+        if pos + 8 > map_end:
+            return None
+        kind = fork[pos:pos + 4]
+        resources = struct.unpack_from(">H", fork, pos + 4)[0] + 1
+        references = type_list + struct.unpack_from(">H", fork, pos + 6)[0]
+        pos += 8
+        if kind != wanted:
+            continue
+        if resources > 20000 or references < type_list or references + 12 * resources > map_end:
+            return None
+        for index in range(resources):
+            reference = references + 12 * index
+            offset = data_offset + int.from_bytes(fork[reference + 5:reference + 8], "big")
+            if offset + 4 > len(fork):
+                continue
+            length = struct.unpack_from(">I", fork, offset)[0]
+            if offset + 4 + length > len(fork):
+                continue
+            return fork[offset + 4:offset + 4 + length]
+        return None
+    return None
+
+
+def adc_decode(stream, length, output, expected):
+    """Expand one Apple Data Compression chunk into output."""
+    remaining = length
+
+    def take(count):
+        nonlocal remaining
+        if count > remaining:
+            raise ValueError("Truncated Disk Copy 6 compressed chunk")
+        data = stream.read(count)
+        if len(data) != count:
+            raise ValueError("Truncated Disk Copy 6 image")
+        remaining -= count
+        return data
+
+    produced = 0
+    history = bytearray()
+
+    def emit(data):
+        nonlocal produced
+        if produced + len(data) > expected:
+            raise ValueError("Disk Copy 6 chunk expands past its sectors")
+        output.write(data)
+        produced += len(data)
+        history.extend(data)
+        if len(history) > 65536 + 4096:
+            del history[:len(history) - 65536]
+
+    def copy_backref(distance, count):
+        nonlocal produced
+        if distance > len(history):
+            raise ValueError("Invalid Disk Copy 6 back-reference")
+        copied = bytearray()
+        for _ in range(count):
+            if produced >= expected:
+                raise ValueError("Disk Copy 6 chunk expands past its sectors")
+            value = history[-distance]
+            copied.append(value)
+            history.append(value)
+            produced += 1
+        output.write(copied)
+        if len(history) > 65536 + 4096:
+            del history[:len(history) - 65536]
+
+    while remaining:
+        first = take(1)[0]
+        if first & 0x80:
+            emit(take((first & 0x7f) + 1))
+        elif first & 0x40:
+            distance = struct.unpack(">H", take(2))[0] + 1
+            copy_backref(distance, (first & 0x3f) + 4)
+        else:
+            distance = (((first & 3) << 8) | take(1)[0]) + 1
+            copy_backref(distance, ((first >> 2) & 0x0f) + 3)
+    if produced != expected:
+        raise ValueError("Disk Copy 6 compressed chunk has the wrong length")
+
+
+def parse_bcem(bcem, source_size):
+    if len(bcem) < 128 or struct.unpack_from(">H", bcem, 0)[0] not in (10, 11, 12):
+        raise ValueError("Invalid or unsupported Disk Copy 6 image")
+    blocks = struct.unpack_from(">I", bcem, 68)[0]
+    if not 0 < blocks <= MAX_IMAGE // 512:
+        raise ValueError("Invalid or oversized Disk Copy 6 image")
+    count = struct.unpack_from(">I", bcem, 124)[0]
+    if count == 0 or count > (len(bcem) - 128) // 12:
+        raise ValueError("Invalid Disk Copy 6 chunk count")
+    chunks = []
+    previous = 0
+    for index in range(count):
+        at = 128 + 12 * index
+        block = int.from_bytes(bcem[at:at + 3], "big")
+        kind = bcem[at + 3]
+        offset, length = struct.unpack_from(">II", bcem, at + 4)
+        if kind == 0xff:
+            break
+        if kind not in (0, 2, 0x83):
+            raise ValueError(f"Unsupported Disk Copy 6 compression type 0x{kind:02x}")
+        if block < previous or block >= blocks or offset + length > source_size:
+            raise ValueError("Invalid Disk Copy 6 chunk map")
+        chunks.append((block, kind, offset, length))
+        previous = block
+    if not chunks:
+        raise ValueError("Invalid Disk Copy 6 chunk map")
+    for index, (block, kind, _, length) in enumerate(chunks):
+        next_block = chunks[index + 1][0] if index + 1 < len(chunks) else blocks
+        if next_block <= block:
+            raise ValueError("Invalid Disk Copy 6 chunk map")
+        if kind == 2 and length != (next_block - block) * 512:
+            raise ValueError("Invalid Disk Copy 6 stored chunk")
+    return blocks, chunks
+
+
+def decode_ndif(source, destination, bcem):
+    blocks, chunks = parse_bcem(bcem, source.stat().st_size)
+    with source.open("rb") as stream, destination.open("wb") as output:
+        output.truncate(blocks * 512)
+        for index, (block, kind, offset, length) in enumerate(chunks):
+            if kind == 0:
+                continue
+            next_block = chunks[index + 1][0] if index + 1 < len(chunks) else blocks
+            expected = (next_block - block) * 512
+            stream.seek(offset)
+            output.seek(block * 512)
+            if kind == 2:
+                copy_range(stream, output, length)
+            else:
+                adc_decode(stream, length, output, expected)
 
 
 def sparsebundle(source, destination):
@@ -220,6 +426,12 @@ def prepare_image(source, directory):
             stream.seek(84)
             with target.open("wb") as output:
                 copy_range(stream, output, size)
+            return target
+    fork = read_resource_fork(source)
+    if fork is not None:
+        bcem = resource_data(fork, b"bcem")
+        if bcem is not None:
+            decode_ndif(source, target, bcem)
             return target
     return source
 
