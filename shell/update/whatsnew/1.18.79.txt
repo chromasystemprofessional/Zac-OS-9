@@ -1,0 +1,15 @@
+ZacOS 9 1.18.79 fixes SheepShaver on Linux x86_64 and updates the bundled
+Classic emulators.
+
+With the PowerPC JIT enabled, SheepShaver no longer crashes during Mac OS 8.1
+boot on modern Intel and AMD x86_64 processors with illegal-instruction
+cascades, FPU register corruption or segmentation faults. The bundled build
+uses portable x86_64 flags so one binary runs across Intel and AMD machines.
+
+SheepShaver also keeps the Mac's low memory and Kernel Data in its own BSS
+segment, so it can boot with `vm.mmap_min_addr` restrictions and without
+`CAP_SYS_RAWIO`, and it runs natively on Wayland instead of forcing XWayland.
+
+The fixes are in the bundled `zacos9-emulators` package and in
+`emulation/build-emulators.sh` for standalone builds; Basilisk II is
+unchanged.
