@@ -96,6 +96,7 @@ private:
 	QString m_title;
 	QString m_problem; /* why there are no results (the index isn't running...) */
 	std::vector<std::unique_ptr<Item>> m_items;
+	QString m_anchorPath; /* where a Shift-click range starts; see FolderWindow */
 	bool m_searching = true;
 	QThread *m_worker = nullptr;
 	int m_scrollY = 0;
