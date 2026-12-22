@@ -69,10 +69,11 @@ Internal names such as `zacos9-finder`, its application ID, D-Bus interfaces and
 `shell/finder/` remain unchanged for compatibility.
 
 Select multiple items as in Mac OS: drag a dotted selection rectangle from blank
-space on the desktop or in an icon/list window, Shift-click to add or remove an
-item, Shift-drag to toggle the items covered, or choose **Edit > Select All**
-(Command-A). In list view, start a rectangle in a blank column; it selects rows
-whose icon or name it crosses and scrolls when dragged past the window edge.
+space on the desktop or in an icon/list window, click one item and Shift-click
+another to select all the items between them, Shift-drag to toggle the items
+covered, or choose **Edit > Select All** (Command-A). In list view, start a
+rectangle in a blank column; it selects rows whose icon or name it crosses and
+scrolls when dragged past the window edge.
 Drag any selected item to move the whole selection into another folder; hold
 Option while dropping to copy instead.
 

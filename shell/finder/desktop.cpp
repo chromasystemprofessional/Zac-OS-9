@@ -706,6 +706,9 @@ void Desktop::setViewOptions(const ViewOptions &options) {
 }
 
 void Desktop::itemRenamed(const QString &from, const QString &to) {
+	if (m_anchorPath == from) {
+		m_anchorPath = to;
+	}
 	auto it = m_state.icons.find(from);
 	if (it != m_state.icons.end()) {
 		QPoint pos = *it;
@@ -872,8 +875,12 @@ void Desktop::selectByName(const QString &name) {
 	for (Item *item : fixedItems()) {
 		item->selected = false;
 	}
+	m_anchorPath.clear();
 	for (auto &item : m_files) {
 		item->selected = item->name == name;
+		if (item->selected && m_anchorPath.isEmpty()) {
+			m_anchorPath = item->path;
+		}
 	}
 	update();
 }
@@ -884,6 +891,63 @@ std::vector<Item *> Desktop::allItems() {
 		all.push_back(item.get());
 	}
 	return all;
+}
+
+/* The order a Shift-click ranges over: icon reading order, top to bottom
+ * and left to right. */
+std::vector<Item *> Desktop::selectionOrder() {
+	std::vector<Item *> items = allItems();
+	std::sort(items.begin(), items.end(), [](const Item *a, const Item *b) {
+		if (a->pos.y() != b->pos.y()) {
+			return a->pos.y() < b->pos.y();
+		}
+		if (a->pos.x() != b->pos.x()) {
+			return a->pos.x() < b->pos.x();
+		}
+		return a->visibleName() < b->visibleName();
+	});
+	return items;
+}
+
+Item *Desktop::anchorItem() {
+	if (m_anchorPath.isEmpty()) {
+		return nullptr;
+	}
+	for (Item *item : selectionOrder()) {
+		if (item->path == m_anchorPath) {
+			return item;
+		}
+	}
+	return nullptr;
+}
+
+/* Shift-click: select every icon from the anchor to `target`, inclusive.
+ * With no anchor (nothing was clicked yet), the click starts a new
+ * selection there. */
+void Desktop::selectRangeTo(Item *target) {
+	if (!target) {
+		return;
+	}
+	Item *anchor = anchorItem();
+	std::vector<Item *> order = selectionOrder();
+	auto first = anchor ? std::find(order.begin(), order.end(), anchor) : order.end();
+	auto last = std::find(order.begin(), order.end(), target);
+	if (first == order.end() || last == order.end()) {
+		for (Item *item : allItems()) {
+			item->selected = item == target;
+		}
+		m_anchorPath = target->path;
+		return;
+	}
+	if (first > last) {
+		std::swap(first, last);
+	}
+	for (Item *item : allItems()) {
+		item->selected = false;
+	}
+	for (auto it = first; it != last + 1; ++it) {
+		(*it)->selected = true;
+	}
 }
 
 bool Desktop::renamable(const Item *item) const {
@@ -917,6 +981,7 @@ void Desktop::mousePressEvent(QMouseEvent *e) {
 			for (Item *item : allItems()) {
 				item->selected = item == hit;
 			}
+			m_anchorPath = hit ? hit->path : QString();
 		}
 		update();
 		Finder::instance().showContextMenu(this, hit);
@@ -931,19 +996,25 @@ void Desktop::mousePressEvent(QMouseEvent *e) {
 		m_renamePressPos = pos;
 		m_renameTimer.start(QApplication::doubleClickInterval());
 	}
-	/* Checked before the loop: once it selects the icon, testing
-	 * hit->selected would stop it clearing the icons after it, and a
-	 * drag would carry their stale selection along too. */
-	const bool hitSelected = hit && hit->selected;
-	for (Item *item : allItems()) {
-		if (extend) {
-			if (item == hit) {
-				item->selected = !item->selected;
-			}
-		} else if (!hitSelected) {
-			/* Pressing a selected icon keeps the selection, to drag them all. */
-			item->selected = item == hit;
+	if (extend) {
+		if (hit) {
+			selectRangeTo(hit);
 		}
+	} else {
+		/* Checked before the loop: once it selects the icon, testing
+		 * hit->selected would stop it clearing the icons after it, and a
+		 * drag would carry their stale selection along too. */
+		const bool hitSelected = hit && hit->selected;
+		for (Item *item : allItems()) {
+			if (!hitSelected) {
+				/* Pressing a selected icon keeps the selection, to drag them all. */
+				item->selected = item == hit;
+			}
+		}
+		m_anchorPath = hit ? hit->path : QString();
+	}
+	if (!hit) {
+		m_anchorPath.clear();
 	}
 	/* Pressing a selected icon keeps the selection, to drag them all; a
 	 * plain click that never drags collapses it on release (below). A
@@ -973,6 +1044,7 @@ void Desktop::mouseDoubleClickEvent(QMouseEvent *e) {
 		for (Item *item : allItems()) {
 			item->selected = item == hit;
 		}
+		m_anchorPath = hit->path;
 		update();
 		Finder::instance().notifyState();
 		if ((e->modifiers() & Qt::AltModifier) &&
@@ -985,9 +1057,11 @@ void Desktop::mouseDoubleClickEvent(QMouseEvent *e) {
 
 void Desktop::selectAll() {
 	m_editor.commit();
-	for (Item *item : allItems()) {
+	const std::vector<Item *> items = allItems();
+	for (Item *item : items) {
 		item->selected = true;
 	}
+	m_anchorPath = items.empty() ? QString() : items.front()->path;
 	update();
 	Finder::instance().notifyState();
 }

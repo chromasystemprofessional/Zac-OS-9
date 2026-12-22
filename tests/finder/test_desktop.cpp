@@ -643,6 +643,65 @@ int main(int argc, char **argv) {
 	settle();
 	check(hasFile(desktop, "External file") && hasFile(desktop, "External folder"),
 		"filesystem watcher displays external Desktop files and folders");
+	{
+		/* Shift-clicking a desktop icon selects the batch between it and
+		 * the last icon clicked, in reading order. */
+		for (const char *name : { "Range A", "Range B", "Range C", "Range D" }) {
+			write(path + "/" + name);
+		}
+		check(waitFor([&] {
+			return hasFile(desktop, "Range A") && hasFile(desktop, "Range B") &&
+				hasFile(desktop, "Range C") && hasFile(desktop, "Range D");
+		}), "create desktop range selection fixtures");
+		auto find = [&](const QString &name) -> Item * {
+			for (auto &item : desktop.m_files) {
+				if (item->name == name) {
+					return item.get();
+				}
+			}
+			return nullptr;
+		};
+		Item *a = find("Range A"), *b = find("Range B"), *c = find("Range C"), *d = find("Range D");
+		const auto click = [&](Item *item, Qt::KeyboardModifiers mods) {
+			const QPoint pos = item->pos + QPoint(PL_ICON_LARGE / 2, PL_ICON_LARGE / 2);
+			QMouseEvent press(QEvent::MouseButtonPress, QPointF(pos), QPointF(pos),
+				Qt::LeftButton, Qt::LeftButton, mods);
+			desktop.mousePressEvent(&press);
+			QMouseEvent release(QEvent::MouseButtonRelease, QPointF(pos), QPointF(pos),
+				Qt::LeftButton, Qt::NoButton, mods);
+			desktop.mouseReleaseEvent(&release);
+		};
+		const auto selected = [&] {
+			QStringList names;
+			for (Item *item : desktop.selectedItems()) {
+				names << item->name;
+			}
+			names.sort();
+			return names;
+		};
+		check(a && b && c && d, "find the desktop range selection fixtures");
+		if (a && b && c && d) {
+			click(a, Qt::NoModifier);
+			click(d, Qt::ShiftModifier);
+			check(selected() == QStringList{ "Range A", "Range B", "Range C", "Range D" },
+				"Shift-clicking a desktop icon selects the batch between them");
+			click(d, Qt::NoModifier);
+			click(b, Qt::ShiftModifier);
+			check(selected() == QStringList{ "Range B", "Range C", "Range D" },
+				"Shift-clicking upward selects a desktop range in reading order");
+			click(b, Qt::NoModifier);
+			click(c, Qt::ShiftModifier);
+			check(selected() == QStringList{ "Range B", "Range C" },
+				"a further Shift-click extends from the same desktop anchor");
+		}
+		for (const char *name : { "Range A", "Range B", "Range C", "Range D" }) {
+			QFile::remove(path + "/" + name);
+		}
+		check(waitFor([&] {
+			return !hasFile(desktop, "Range A") && !hasFile(desktop, "Range B") &&
+				!hasFile(desktop, "Range C") && !hasFile(desktop, "Range D");
+		}), "remove desktop range selection fixtures");
+	}
 	check(desktop.m_disk && desktop.m_trash &&
 		desktop.m_disk->isVirtual && !desktop.m_trash->path.isEmpty(),
 		"startup disk and Trash remain separate from real Desktop files");

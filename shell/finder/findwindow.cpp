@@ -6,6 +6,7 @@
 #include "fileassoc.h"
 
 #include <QApplication>
+#include <algorithm>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QDate>
@@ -564,8 +565,12 @@ std::vector<Item *> FoundWindow::selectedItems() {
 }
 
 void FoundWindow::selectByName(const QString &name) {
+	m_anchorPath.clear();
 	for (auto &item : m_items) {
 		item->selected = item->name == name;
+		if (item->selected && m_anchorPath.isEmpty()) {
+			m_anchorPath = item->path;
+		}
 	}
 	update();
 }
@@ -734,12 +739,35 @@ void FoundWindow::mousePressEvent(QMouseEvent *e) {
 	Item *hit = itemAt(pos);
 	if (e->modifiers() & Qt::ShiftModifier) {
 		if (hit) {
-			hit->selected = !hit->selected;
+			int anchor = -1, target = -1;
+			for (size_t i = 0; i < m_items.size(); i++) {
+				if (m_items[i]->path == m_anchorPath) {
+					anchor = static_cast<int>(i);
+				}
+				if (m_items[i].get() == hit) {
+					target = static_cast<int>(i);
+				}
+			}
+			if (anchor < 0 || target < 0) {
+				for (auto &item : m_items) {
+					item->selected = item.get() == hit;
+				}
+				m_anchorPath = hit->path;
+			} else {
+				if (anchor > target) {
+					std::swap(anchor, target);
+				}
+				for (size_t i = 0; i < m_items.size(); i++) {
+					m_items[i]->selected = static_cast<int>(i) >= anchor &&
+						static_cast<int>(i) <= target;
+				}
+			}
 		}
 	} else {
 		for (auto &item : m_items) {
 			item->selected = item.get() == hit;
 		}
+		m_anchorPath = hit ? hit->path : QString();
 	}
 	update();
 	Finder::instance().notifyState();
@@ -795,6 +823,9 @@ void FoundWindow::keyPressEvent(QKeyEvent *e) {
 		index = std::clamp<int>(index, 0, static_cast<int>(m_items.size()) - 1);
 		for (size_t i = 0; i < m_items.size(); i++) {
 			m_items[i]->selected = static_cast<int>(i) == index;
+		}
+		if (index >= 0 && index < static_cast<int>(m_items.size())) {
+			m_anchorPath = m_items[index]->path;
 		}
 		if (index * ROW_H < m_scrollY) {
 			scrollTo(index * ROW_H);
