@@ -16,8 +16,9 @@ the system Inkscape as a fallback.
 
 ## Install paths
 
-The package installs the application, launcher and Applications entry; the
-per-user install is also supported for a source build.
+The package installs the application; the setup helper writes the per-user
+launcher, Applications entry, keymap and cursors for both packaged and source
+installs, so an older package entry is replaced by the current one.
 
 The supported user install is self-contained:
 
@@ -44,9 +45,9 @@ The `zacos9-illustrator9` package uses:
 | What | Path |
 | --- | --- |
 | Application | `/usr/lib/zacos9/illustrator9` |
-| Launcher | `/usr/bin/illustrator9` |
+| Packaged launcher (shadowed by the user launcher above) | `/usr/bin/illustrator9` |
 | Profile | `~/.config/inkscape-ai9` (per user) |
-| Extractor and templates | `/usr/share/zacos9/tools/ai9` |
+| Extractor, templates, cursor builder, keymap and shortcut checker | `/usr/share/zacos9/tools/ai9` |
 
 ## Bringing the artwork over from Old Dog
 
@@ -82,8 +83,14 @@ profile. Cursor overrides already present in the profile are kept.
    - the Macintosh HD image in Old Dog, `~/Classic/Macintosh HD (PPC).dsk`,
      read with `tools/mac-hfs.py`
 
-   It extracts the AI9 resource fork, rebuilds `icons/AI9`, and preserves the
-   user's existing profile, preferences and palette state.
+   It extracts the AI9 resource fork, rebuilds `icons/AI9`, builds the AI9
+   cursor set into `icons/AI9/cursors`, and preserves the user's existing
+   profile, preferences and palette state. It copies
+   `adobe-illustrator-ai9.xml` beside the fork's other keymaps, or into
+   `~/.config/inkscape-ai9/keys` when the package's key directory is
+   root-owned, and selects it in `preferences.xml` unless the user chose
+   another keymap. It also refreshes the user launcher and Applications entry
+   with the current MIME types and file-dialog setting.
 
 3. Launch **Illustrator 9 Workspace** from Applications, or run:
 
