@@ -1,0 +1,5 @@
+ZacOS 9 1.18.81 fixes setting up the Illustrator 9 and Photoshop 6 workspaces on other computers.
+
+The Illustrator 9 setup helper now installs the AI9 keymap, tool cursors and borrowed toolbox icons alongside the application, selects the AI9 keymap in the profile, and rewrites the per-user launcher and Applications entry with the current document types and file-dialog setting, even when the release package is already installed.
+
+The Photoshop 6 workspace installs Debian's GIMP 3 through Software's helper when it is missing, waits for the workspace profile before Classic Applications considers it set up, and recognizes Debian's gimp-3.0 and gimp-3 processes in its launcher. Its desktop entry quotes the launcher path, and the Photoshop 6 shortcut audit is installed with the workspace.

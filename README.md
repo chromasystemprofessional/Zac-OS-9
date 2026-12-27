@@ -51,6 +51,15 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.81 completes the Illustrator 9 and Photoshop 6 workspace setup:**
+  the Illustrator 9 setup helper ships and installs the AI9 keymap, tool
+  cursors, borrowed toolbox icons and refreshed launcher and Applications
+  entry around either the release package or a source build. The Photoshop 6
+  workspace installs GIMP 3 when missing, waits for its profile before
+  considering it installed, finds Debian's `gimp-3.0` process, quotes its
+  desktop entry and installs its shortcut audit. See
+  [Illustrator 9](docs/illustrator9.md) and
+  [Photoshop 6](docs/photoshop6.md).
 - **1.18.80 mounts compressed Disk Copy 6 disk images and selects Sniffer ranges:**
   Finder recognises NDIF chunk maps in AppleDouble sidecars, resource-fork
   copies and HFS named forks, rebuilds stored, zero-filled and ADC-compressed
