@@ -1492,6 +1492,20 @@ int main(int argc, char **argv) {
 		image.close();
 		check(isMacDiskImage(image.fileName()), "APFS and GPT raw images are recognized");
 	}
+	{
+		const QString compressed = root + "/Compressed Disk.img";
+		const QByteArray data(16 * 1024, '\0');
+		QByteArray bcem(128, '\0');
+		bcem[1] = 11;
+		check(writeBytes(compressed, data) &&
+			!isMacDiskImage(compressed) && iconKindFor(compressed) == PL_ICON_DOCUMENT,
+			"a compressed Disk Copy image without its resource map stays a document");
+		check(writeBytes(root + "/._Compressed Disk.img", appleDouble(resourceFork({
+			MacResource{ "bcem", 128, bcem },
+		}))), "a Disk Copy 6 image gets its AppleDouble resource map");
+		check(isMacDiskImage(compressed) && iconKindFor(compressed) == PL_ICON_DISK_IMAGE,
+			"a Disk Copy 6 compressed image is recognized even when smaller than 400K");
+	}
 
 	/* ---- generic disk image recognition ------------------------------- */
 	{

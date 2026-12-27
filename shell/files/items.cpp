@@ -720,22 +720,29 @@ bool isMacDiskImage(const QString &path) {
 			info.suffix().compare("sparseimage", Qt::CaseInsensitive) == 0)) {
 		return true;
 	}
-	if (!info.isFile() || info.size() < 400 * 1024 ||
-			!suffixes.contains(info.suffix().toLower())) {
+	if (!info.isFile() || !suffixes.contains(info.suffix().toLower())) {
 		return false;
 	}
-	QFile f(path);
-	if (!f.open(QIODevice::ReadOnly)) {
-		return false;
+	if (info.size() >= 400 * 1024) {
+		QFile f(path);
+		if (f.open(QIODevice::ReadOnly)) {
+			const QByteArray head = f.read(1026);
+			if (head.size() == 1026) {
+				const QByteArray sig = head.mid(1024, 2);
+				if (sig == "BD" || sig == "H+" || sig == "HX" || head.startsWith("ER") ||
+						head.mid(32, 4) == "NXSB" ||
+						head.mid(512, 8) == "EFI PART" ||
+						(head.mid(82, 2) == QByteArray("\x01\x00", 2) &&
+						 static_cast<unsigned char>(head[0]) <= 63)) {
+					return true;
+				}
+			}
+		}
 	}
-	const QByteArray head = f.read(1026);
-	if (head.size() < 1026) {
-		return false;
-	}
-	const QByteArray sig = head.mid(1024, 2);
-	return sig == "BD" || sig == "H+" || sig == "HX" || head.startsWith("ER") ||
-		head.mid(32, 4) == "NXSB" || head.mid(512, 8) == "EFI PART" ||
-		(head.mid(82, 2) == QByteArray("\x01\x00", 2) && static_cast<unsigned char>(head[0]) <= 63);
+	/* Disk Copy 6's compressed NDIF images have no header in the data
+	 * fork; their 'bcem' resource map in the sidecar says how to rebuild
+	 * the disk, and can be smaller than a raw 400K floppy. */
+	return macHasResourceType(path, "bcem");
 }
 
 int readLabel(const QString &path) {

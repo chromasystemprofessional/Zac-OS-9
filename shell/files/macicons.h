@@ -25,3 +25,8 @@ QImage macResourceIconImage(const QString &path);
  * from a classic Sound Sets file (snd/snd#/sdid), so a drop goes to the
  * right Appearance folder. */
 QStringList macResourceTypes(const QString &path);
+
+/* Whether the resource fork beside a file (not its data fork) holds a
+ * resource of `type`, for example Disk Copy 6's 'bcem' map in a "._"
+ * AppleDouble companion. */
+bool macHasResourceType(const QString &path, const char *type);
