@@ -308,7 +308,10 @@
 {prefix}/share/zacos9/store/catalog.json
 {prefix}/share/zacos9/themes/Default/theme.conf
 {prefix}/share/zacos9/themes/Silver Coat Dark/theme.conf
+{prefix}/share/zacos9/tools/ai9/adobe-illustrator-ai9.xml
 {prefix}/share/zacos9/tools/ai9/ai9-assets.py
+{prefix}/share/zacos9/tools/ai9/ai9-cursors.py
+{prefix}/share/zacos9/tools/ai9/ai9-shortcuts.py
 {prefix}/share/zacos9/tools/ai9/dialogs-state-ai9.ini
 {prefix}/share/zacos9/tools/ai9/illustrator9.png
 {prefix}/share/zacos9/tools/ai9/install-illustrator9.sh

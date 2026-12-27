@@ -254,7 +254,10 @@ usr/share/zacos9/tools/appleworks/convert-appleworks.py
 usr/share/zacos9/tools/appleworks/install-appleworks.sh
 usr/share/zacos9/tools/appleworks/make-default-template.py
 usr/share/zacos9/tools/appleworks/make-document-template.py
+usr/share/zacos9/tools/ai9/adobe-illustrator-ai9.xml
 usr/share/zacos9/tools/ai9/ai9-assets.py
+usr/share/zacos9/tools/ai9/ai9-cursors.py
+usr/share/zacos9/tools/ai9/ai9-shortcuts.py
 usr/share/zacos9/tools/ai9/install-illustrator9.sh
 usr/share/zacos9/tools/ai9/preferences-template.xml
 usr/share/zacos9/tools/ai9/dialogs-state-ai9.ini
