@@ -112,6 +112,10 @@ test('classic-apps', find_program('python3'),
 test('workspace-mimes', find_program('python3'),
   args: [files('tests/tools/test_workspace_mimes.py'), meson.project_source_root()])
 
+# The AI9 setup helper ships and installs the keymap, cursors and launcher.
+test('ai9-workspace-install', find_program('python3'),
+  args: [files('tests/tools/test_ai9_workspace_install.py'), meson.project_source_root()])
+
 # The AppleWorks LibreOffice interface settings merge without losing others.
 test('configure-profile', find_program('python3'),
   args: [files('tests/tools/test_configure_profile.py'),
@@ -202,7 +206,10 @@ install_data('tools/fonts/zacos9-type1-to-ttf',
   install_mode: 'rwxr-xr-x')
 
 install_data(
+  'tools/ai9/adobe-illustrator-ai9.xml',
   'tools/ai9/ai9-assets.py',
+  'tools/ai9/ai9-cursors.py',
+  'tools/ai9/ai9-shortcuts.py',
   'tools/ai9/preferences-template.xml',
   'tools/ai9/dialogs-state-ai9.ini',
   'tools/ai9/illustrator9.png',

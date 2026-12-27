@@ -179,6 +179,17 @@ else
     fi
 fi
 
+# Where Inkscape's shared data lives: the fork's prefix, or the system
+# Inkscape when the package could not be installed and the fallback link was
+# used.
+if [ -d "$PREFIX/share/inkscape" ]; then
+    INKSCAPE_SHARE="$PREFIX/share/inkscape"
+elif [ -d /usr/share/inkscape ]; then
+    INKSCAPE_SHARE=/usr/share/inkscape
+else
+    INKSCAPE_SHARE=
+fi
+
 # 2. The user's own Illustrator 9 app is the source of the artwork.
 if ! ls "$AI9_SOURCE/.rsrc/"Adobe\ Illustrator* >/dev/null 2>&1; then
     if [ -f "$AI9_DISK" ]; then
@@ -204,19 +215,105 @@ mkdir -p "$PROFILE"
 say "Extracting AI9 icons into $PROFILE/icons/AI9"
 python3 "$HERE/ai9-assets.py" --source "$AI9_SOURCE" --profile "$PROFILE"
 
+if [ -n "$INKSCAPE_SHARE" ] && [ -d "$INKSCAPE_SHARE/icons/Dash/cursors" ]; then
+    DASH="$INKSCAPE_SHARE/icons/Dash/cursors"
+else
+    DASH=
+fi
+say "Extracting AI9 cursors into $PROFILE/icons/AI9/cursors"
+python3 "$HERE/ai9-cursors.py" --source "$AI9_SOURCE" --profile "$PROFILE" \
+    --dash "$DASH"
+
+# The extracted AI9 set has no Shape Builder or Symbol Sprayer icon. Borrow
+# Inkscape's symbolic tools for those two new toolbox buttons, keeping any
+# icon the user already put there.
+copy_tool_icon() {
+    name=$1
+    source=$2
+    fallback=$3
+    dest="$PROFILE/icons/AI9/scalable/actions/$name.svg"
+    [ -f "$dest" ] && return
+    if [ -n "$source" ] && [ -f "$source" ]; then
+        cp "$source" "$dest"
+    elif [ -f "$PROFILE/icons/AI9/scalable/actions/$fallback.svg" ]; then
+        cp "$PROFILE/icons/AI9/scalable/actions/$fallback.svg" "$dest"
+    fi
+    if [ -f "$dest" ]; then
+        mkdir -p "$PROFILE/icons/AI9/symbolic/actions"
+        cp "$dest" "$PROFILE/icons/AI9/symbolic/actions/$name-symbolic.svg" 2>/dev/null || true
+    fi
+}
+if [ -n "$INKSCAPE_SHARE" ]; then
+    DASH_ICONS="$INKSCAPE_SHARE/icons/Dash"
+else
+    DASH_ICONS=
+fi
+copy_tool_icon ai9tool-shapebuilder \
+    "${DASH_ICONS:+$DASH_ICONS/symbolic/actions/draw-booleans-symbolic.svg}" \
+    ai9tool-rect
+copy_tool_icon ai9tool-spray \
+    "${DASH_ICONS:+$DASH_ICONS/symbolic/actions/tool-spray-symbolic.svg}" \
+    ai9tool-brush
+copy_tool_icon ai9tool-paintbucket \
+    "${DASH_ICONS:+$DASH_ICONS/symbolic/actions/paint-solid-symbolic.svg}" \
+    ai9tool-brush
+
+# The AI9 keymap lives beside the fork's other keymaps, not in the profile:
+# keys/default.xml is read as user overrides and replaces the defaults for
+# every action it names. A copy of the old CS2 or AI9 map found there is
+# moved aside (a real user override is kept).
+KEYMAP=adobe-illustrator-ai9.xml
+SHORTCUT=$KEYMAP
+if [ -n "$INKSCAPE_SHARE" ] && [ -d "$INKSCAPE_SHARE/keys" ] &&
+   [ -w "$INKSCAPE_SHARE/keys" ]; then
+    cp "$HERE/$KEYMAP" "$INKSCAPE_SHARE/keys/$KEYMAP"
+else
+    # A packaged key directory belongs to root. Keep the keymap in the user's
+    # profile instead, with the base bindings it includes.
+    mkdir -p "$PROFILE/keys"
+    cp "$HERE/$KEYMAP" "$PROFILE/keys/$KEYMAP"
+    if [ -n "$INKSCAPE_SHARE" ] && [ -f "$INKSCAPE_SHARE/keys/inkscape.xml" ]; then
+        cp "$INKSCAPE_SHARE/keys/inkscape.xml" "$PROFILE/keys/inkscape.xml"
+    fi
+    SHORTCUT="$PROFILE/keys/$KEYMAP"
+fi
+if [ -f "$PROFILE/keys/default.xml" ] &&
+   grep -qE 'name="(Illustrator 9 workspace|Adobe Illustrator 9|Adobe Illustrator)"' \
+        "$PROFILE/keys/default.xml"; then
+    mv "$PROFILE/keys/default.xml" "$PROFILE/keys/default.xml.before-ai9-keymap"
+    say "Moved the old copied keymap aside: $PROFILE/keys/default.xml.before-ai9-keymap"
+fi
+
 # 3. Profile defaults.  Never overwrite a profile the user has already tuned.
 [ -f "$PROFILE/preferences.xml" ] || cp "$HERE/preferences-template.xml" "$PROFILE/preferences.xml"
 [ -f "$PROFILE/dialogs-state-ai9.ini" ] || cp "$HERE/dialogs-state-ai9.ini" "$PROFILE/dialogs-state-ai9.ini"
+python3 - "$PROFILE/preferences.xml" "$SHORTCUT" <<'PY'
+import os
+import sys
+import xml.etree.ElementTree as ET
 
-# 4. The package already supplies the launcher and Applications entry.  A
-#    source build gets a per-user launcher, as before.
-if [ "$PREFIX" = "/usr/lib/zacos9/illustrator9" ]; then
-    launcher=/usr/bin/illustrator9
-    entries=/usr/share/applications/illustrator9-workspace.desktop
-    say "Using the packaged launcher and Applications entry"
-else
-    mkdir -p "$HOME/.local/bin"
-    cat > "$HOME/.local/bin/illustrator9" <<'LAUNCH'
+path, keymap = sys.argv[1], sys.argv[2]
+tree = ET.parse(path)
+root = tree.getroot()
+for group in root.iter("group"):
+    if group.get("id") != "kbshortcuts":
+        continue
+    current = group.get("shortcutfile")
+    base = os.path.basename(current) if current else ""
+    # Leave a keymap the user picked deliberately alone; replace the old CS2
+    # default, an older AI9 name, or fill in a missing value.
+    if (current in (None, "", "adobe-illustrator-cs2.xml", "adobe-illustrator-ai9.xml")
+            or base in ("adobe-illustrator-cs2.xml", "adobe-illustrator-ai9.xml")):
+        group.set("shortcutfile", keymap)
+        tree.write(path, encoding="UTF-8", xml_declaration=True)
+    break
+PY
+
+# 4. Stable launcher, independent of the source checkout.  Write the user's
+#    launcher and Applications entry even when the package is installed: they
+#    keep the current MIME types, file-dialog setting and palette reset.
+mkdir -p "$HOME/.local/bin"
+cat > "$HOME/.local/bin/illustrator9" <<'LAUNCH'
 #!/bin/sh
 export INKSCAPE_AI9=1
 # Keep Inkscape's own GTK file chooser: it expects GTK_RESPONSE_OK.
@@ -230,21 +327,22 @@ if [ -f "$state" ]; then
 fi
 exec "@PREFIX@/bin/inkscape" "$@"
 LAUNCH
-    python3 - "$HOME/.local/bin/illustrator9" "$PREFIX" <<'PY'
+python3 - "$HOME/.local/bin/illustrator9" "$PREFIX" <<'PY'
 import sys
 
 path, prefix = sys.argv[1], sys.argv[2]
 text = open(path, encoding="utf-8").read().replace("@PREFIX@", prefix)
 open(path, "w", encoding="utf-8").write(text)
 PY
-    chmod 755 "$HOME/.local/bin/illustrator9"
+chmod 755 "$HOME/.local/bin/illustrator9"
 
-    mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons"
-    if [ ! -f "$HOME/.local/share/icons/illustrator9.png" ]; then
-        cp "$HERE/illustrator9.png" "$HOME/.local/share/icons/illustrator9.png" 2>/dev/null || true
-    fi
-    python3 - "$HOME/.local/share/applications/illustrator9-workspace.desktop" \
-        "$HOME/.local/bin/illustrator9" "$HOME/.local/share/icons/illustrator9.png" <<'PY'
+# 5. Desktop entry and icon.
+mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons"
+if [ ! -f "$HOME/.local/share/icons/illustrator9.png" ]; then
+    cp "$HERE/illustrator9.png" "$HOME/.local/share/icons/illustrator9.png" 2>/dev/null || true
+fi
+python3 - "$HOME/.local/share/applications/illustrator9-workspace.desktop" \
+    "$HOME/.local/bin/illustrator9" "$HOME/.local/share/icons/illustrator9.png" <<'PY'
 import sys
 
 def exec_quote(text):
@@ -274,11 +372,10 @@ OnlyShowIn=ZacOS9;
 open(path, "w", encoding="utf-8").write(entry)
 PY
 
-    launcher=$HOME/.local/bin/illustrator9
-    entries=$HOME/.local/share/applications/illustrator9-workspace.desktop
-    command -v update-desktop-database >/dev/null 2>&1 &&
-        update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
-fi
+launcher=$HOME/.local/bin/illustrator9
+entries=$HOME/.local/share/applications/illustrator9-workspace.desktop
+command -v update-desktop-database >/dev/null 2>&1 &&
+    update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
 
 say "Done."
 say "  app:      $PREFIX"
