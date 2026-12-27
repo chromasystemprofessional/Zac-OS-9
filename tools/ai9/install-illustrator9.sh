@@ -219,6 +219,8 @@ else
     cat > "$HOME/.local/bin/illustrator9" <<'LAUNCH'
 #!/bin/sh
 export INKSCAPE_AI9=1
+# Keep Inkscape's own GTK file chooser: it expects GTK_RESPONSE_OK.
+export ZACOS9_GTK_PORTAL=0
 export INKSCAPE_PROFILE_DIR="${INKSCAPE_PROFILE_DIR:-$HOME/.config/inkscape-ai9}"
 state="$INKSCAPE_PROFILE_DIR/dialogs-state-ai9.ini"
 target="$INKSCAPE_PROFILE_DIR/dialogs-state-ex.ini"
@@ -228,25 +230,49 @@ if [ -f "$state" ]; then
 fi
 exec "@PREFIX@/bin/inkscape" "$@"
 LAUNCH
-    sed -i "s|@PREFIX@|$PREFIX|g" "$HOME/.local/bin/illustrator9"
+    python3 - "$HOME/.local/bin/illustrator9" "$PREFIX" <<'PY'
+import sys
+
+path, prefix = sys.argv[1], sys.argv[2]
+text = open(path, encoding="utf-8").read().replace("@PREFIX@", prefix)
+open(path, "w", encoding="utf-8").write(text)
+PY
     chmod 755 "$HOME/.local/bin/illustrator9"
 
     mkdir -p "$HOME/.local/share/applications" "$HOME/.local/share/icons"
     if [ ! -f "$HOME/.local/share/icons/illustrator9.png" ]; then
         cp "$HERE/illustrator9.png" "$HOME/.local/share/icons/illustrator9.png" 2>/dev/null || true
     fi
-    cat > "$HOME/.local/share/applications/illustrator9-workspace.desktop" <<DESKTOP
-[Desktop Entry]
+    python3 - "$HOME/.local/share/applications/illustrator9-workspace.desktop" \
+        "$HOME/.local/bin/illustrator9" "$HOME/.local/share/icons/illustrator9.png" <<'PY'
+import sys
+
+def exec_quote(text):
+    out = ['"']
+    for ch in text:
+        if ch in '"\\`$':
+            out.append('\\' + ch)
+        elif ch == '%':
+            out.append('%%')
+        else:
+            out.append(ch)
+    out.append('"')
+    return ''.join(out)
+
+path, launcher, icon = sys.argv[1:4]
+entry = f"""[Desktop Entry]
 Type=Application
 Name=Illustrator 9 Workspace
 Comment=Inkscape fork styled after Illustrator 9
-Exec=$HOME/.local/bin/illustrator9 %F
-Icon=$HOME/.local/share/icons/illustrator9.png
+Exec={exec_quote(launcher)} %F
+Icon={icon}
 Terminal=false
 Categories=Graphics;
 MimeType=application/illustrator;application/pdf;application/postscript;image/x-eps;image/svg+xml;image/svg+xml-compressed;image/x-wmf;image/x-emf;application/vnd.corel-draw;
 OnlyShowIn=ZacOS9;
-DESKTOP
+"""
+open(path, "w", encoding="utf-8").write(entry)
+PY
 
     launcher=$HOME/.local/bin/illustrator9
     entries=$HOME/.local/share/applications/illustrator9-workspace.desktop

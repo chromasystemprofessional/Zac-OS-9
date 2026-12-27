@@ -61,6 +61,17 @@ def main():
         assert (cursor_dir / "pen.svg").read_text() != tool.cursor_svg(image, hx, hy)
         print("ok    AI9-generated and Inkscape tool cursors are installed")
 
+        # The same pixels with the wrong hotspot are repaired too, while the
+        # first backup is not overwritten.
+        saved = cursor_dir / "pen.svg.before-ai9-cursors"
+        saved_before = saved.read_text()
+        (cursor_dir / "pen.svg").write_text(tool.cursor_svg(image, hx + 3, hy))
+        done = dict(tool.repair(by_name, profile, dash=dash))
+        assert done["pen.svg"].startswith("wrote from 'Pen Start'"), done
+        assert tool.embedded_hotspot(cursor_dir / "pen.svg") == (hx, hy)
+        assert saved.read_text() == saved_before, "backup overwritten on repair"
+        print("ok    a wrong hotspot is repaired and the first backup is kept")
+
         # A hand-made vector cursor is a user choice and is kept.
         (cursor_dir / "pen.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"/>\n')
         before = (cursor_dir / "pen.svg").read_text()

@@ -169,6 +169,12 @@ test('ai9-tool-keys', find_program('python3'),
   is_parallel: false,
   timeout: 180)
 
+# The AI9 startup screen skips recent files that no longer exist.
+test('ai9-start-screen', find_program('python3'),
+  args: [files('tests/ai9/test_start_screen.py')],
+  is_parallel: false,
+  timeout: 120)
+
 # What the drawing, node, paint, mesh, pages and view tools produce.
 test('ai9-tool-behavior', find_program('python3'),
   args: [files('tests/ai9/test_tool_behavior.py')],

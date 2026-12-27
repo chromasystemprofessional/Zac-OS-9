@@ -11,6 +11,7 @@ import struct
 import sys
 import tempfile
 from collections import OrderedDict
+from pathlib import Path
 
 
 def build_resource_fork(resources):
@@ -119,6 +120,19 @@ def main():
     assert mapping.get("v") == "win.tool-switch('Select')", mapping
     assert "s" not in mapping, "the user override replaced Select's default keys"
     print("ok    a user keymap replaces the action's defaults")
+
+    # A profile-local keymap (as installed for a root-owned package) is found
+    # even when the default keys directory is elsewhere.
+    with tempfile.TemporaryDirectory() as profile_dir:
+        profile = Path(profile_dir)
+        (profile / "keys").mkdir()
+        (profile / "preferences.xml").write_text(
+            '<inkscape><group id="kbshortcuts" shortcutfile="local.xml"/></inkscape>')
+        (profile / "keys" / "local.xml").write_text(
+            '<keys><bind gaction="win.tool-switch(\'Select\')" keys="v"/></keys>')
+        fallback, _, note = tool.keymap_from_profile(profile, profile / "missing")
+        assert fallback.get("v") == "win.tool-switch('Select')", (fallback, note)
+    print("ok    a keymap in the profile's keys folder is found")
 
 
 main()
