@@ -1,0 +1,20 @@
+ZacOS 9 1.18.80 mounts compressed Disk Copy 6 disk images, selects ranges
+in the Sniffer, and fixes the Illustrator 9 workspace.
+
+The Finder and disk helper now recognise Disk Copy 6 NDIF images whose chunk
+map lives in the AppleDouble `._name` sidecar, a resource-fork copy or an HFS
+named fork. Stored, zero-filled and ADC-compressed chunks are rebuilt into a
+raw image and mounted read-only, so compressed 800K disk images open from the
+Sniffer; unsupported chunk types are refused with an error.
+
+In the Sniffer, Shift-clicking after a plain selection selects the whole
+visible range from the anchor to the clicked item in icon, list, desktop and
+Find results. Repeated Shift-clicks extend from the same anchor, while
+Shift-drag still toggles individual items.
+
+The Illustrator 9 workspace lays out its palette columns without covering
+the document on narrow screens, uses Inkscape's own GTK file chooser for Open
+and Save, and safely quotes the generated launcher and desktop entry. Its
+cursor and shortcut tools repair wrong cursor hotspots without replacing the
+first backup and find the keymap in packaged or profile-local installs, and
+the welcome screen skips recent documents whose files no longer exist.

@@ -51,6 +51,16 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.80 mounts compressed Disk Copy 6 disk images and selects Sniffer ranges:**
+  Finder recognises NDIF chunk maps in AppleDouble sidecars, resource-fork
+  copies and HFS named forks, rebuilds stored, zero-filled and ADC-compressed
+  chunks, and mounts the images read-only. Shift-click in the Sniffer selects
+  the visible range in icons, lists, the desktop and Find results. The
+  Illustrator 9 workspace reserves palette columns on narrow screens, uses
+  Inkscape's own GTK file chooser, repairs cursor hotspots and keymap lookup,
+  and its welcome screen skips missing recent files. See
+  [Mac disks](docs/mac-disks.md), [The Sniffer](docs/user-guide.md) and
+  [Illustrator 9](docs/illustrator9.md).
 - **1.18.79 fixes SheepShaver's JIT on Linux x86_64 and its low-memory boot:**
   with the PowerPC JIT enabled, SheepShaver no longer crashes during Mac OS
   8.1 boot on modern Intel and AMD x86_64 processors (illegal instructions,
