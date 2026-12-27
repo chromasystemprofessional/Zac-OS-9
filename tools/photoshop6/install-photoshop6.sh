@@ -12,11 +12,38 @@ HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 TOOLS=$(dirname "$HERE")
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}/zacos9/photoshop6
 GIMP_DATA=${GIMP3_DATADIR:-/usr/share/gimp/3.0}
+APPSTORE_HELPER=${ZACOS9_APPSTORE_HELPER:-/usr/libexec/zacos9/zacos9-appstore-helper}
 
 say() { printf '%s\n' "$*"; }
 die() { printf 'install-photoshop6: %s\n' "$*" >&2; exit 1; }
 
-command -v gimp >/dev/null 2>&1 || die "GIMP 3 is not installed."
+install_gimp() {
+    if [ -x "$APPSTORE_HELPER" ]; then
+        if [ "$(id -u)" -eq 0 ]; then
+            "$APPSTORE_HELPER" install gimp
+        elif command -v pkexec >/dev/null 2>&1; then
+            pkexec "$APPSTORE_HELPER" install gimp
+        else
+            return 1
+        fi
+    elif [ "$(id -u)" -eq 0 ]; then
+        /usr/bin/apt-get install -y gimp
+    elif command -v pkexec >/dev/null 2>&1; then
+        pkexec /usr/bin/apt-get install -y gimp
+    else
+        return 1
+    fi
+}
+
+# The workspace is a GIMP 3 profile. Install Debian's GIMP when it is missing,
+# through Software's helper so administrators do not need another trip to
+# Software first.
+if ! command -v gimp >/dev/null 2>&1; then
+    say "GIMP 3 is not installed; installing it from Debian's archive"
+    install_gimp || say "Could not install GIMP through Software's helper"
+fi
+command -v gimp >/dev/null 2>&1 ||
+    die "GIMP 3 is not installed. Install 'GIMP' in Software, or install the gimp package."
 [ -d "$GIMP_DATA/themes/Default" ] || die "no GIMP 3 data at $GIMP_DATA"
 
 # 1. The user's own Photoshop 6 application is the source of the artwork.
@@ -91,7 +118,11 @@ profile="${GIMP3_DIRECTORY:-$HOME/.config/gimp-photoshop6}"
 export GIMP3_DIRECTORY="$profile"
 
 running=
-for pid in $(pgrep -x gimp 2>/dev/null || true); do
+# Debian's gimp is gimp-3.0; other systems may call the process gimp or
+# gimp-3. Accept all of them so a running workspace is reused.
+for pid in $(pgrep -x gimp 2>/dev/null || true) \
+           $(pgrep -x gimp-3.0 2>/dev/null || true) \
+           $(pgrep -x gimp-3 2>/dev/null || true); do
     if [ -r "/proc/$pid/environ" ] && \
        tr '\0' '\n' < "/proc/$pid/environ" | grep -Fqx "GIMP3_DIRECTORY=$profile"; then
         running=1
@@ -113,19 +144,37 @@ chmod 755 "$PREFIX/bin/photoshop6"
 
 cp "$PROFILE/photoshop6.png" "$HOME/.local/share/icons/photoshop6.png"
 
-cat > "$HOME/.local/share/applications/photoshop6-workspace.desktop" <<DESKTOP
-[Desktop Entry]
+python3 - "$HOME/.local/share/applications/photoshop6-workspace.desktop" \
+    "$PREFIX/bin/photoshop6" "$HOME/.local/share/icons/photoshop6.png" <<'PY'
+import sys
+
+def exec_quote(text):
+    out = ['"']
+    for ch in text:
+        if ch in '"\\`$':
+            out.append('\\' + ch)
+        elif ch == '%':
+            out.append('%%')
+        else:
+            out.append(ch)
+    out.append('"')
+    return ''.join(out)
+
+path, launcher, icon = sys.argv[1:4]
+entry = f"""[Desktop Entry]
 Type=Application
 Name=Photoshop 6 Workspace
 Comment=GIMP 3 workspace styled after Photoshop 6
-Exec=$PREFIX/bin/photoshop6 %F
-Icon=$HOME/.local/share/icons/photoshop6.png
+Exec={exec_quote(launcher)} %F
+Icon={icon}
 Terminal=false
 Categories=Graphics;2DGraphics;RasterGraphics;
 MimeType=image/vnd.adobe.photoshop;image/x-photoshop;image/psd;image/x-psd;image/x-xcf;image/x-compressed-xcf;image/png;image/jpeg;image/gif;image/tiff;image/bmp;image/webp;image/x-tga;image/x-icon;image/x-portable-pixmap;image/x-portable-bitmap;image/x-portable-anymap;image/x-portable-graymap;application/pdf;image/svg+xml;
 OnlyShowIn=ZacOS9;
 StartupNotify=true
-DESKTOP
+"""
+open(path, "w", encoding="utf-8").write(entry)
+PY
 
 command -v update-desktop-database >/dev/null 2>&1 && \
     update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true

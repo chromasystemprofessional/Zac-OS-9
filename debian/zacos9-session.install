@@ -282,6 +282,7 @@ usr/share/zacos9/tools/claris-emailer/fork/patches/0017-claris-emailer-run-scrip
 usr/share/zacos9/tools/claris-emailer/fork/series
 usr/share/zacos9/tools/claris-emailer/install-claris-emailer.sh
 usr/share/zacos9/tools/photoshop6/ps6-assets.py
+usr/share/zacos9/tools/photoshop6/ps6-shortcuts.py
 usr/share/zacos9/tools/photoshop6/install-photoshop6.sh
 usr/share/zacos9/tools/photoshop6/gimprc-template
 usr/share/zacos9/tools/photoshop6/sessionrc-template

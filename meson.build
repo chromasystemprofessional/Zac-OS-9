@@ -112,6 +112,11 @@ test('classic-apps', find_program('python3'),
 test('workspace-mimes', find_program('python3'),
   args: [files('tests/tools/test_workspace_mimes.py'), meson.project_source_root()])
 
+# The Photoshop 6 setup helper installs GIMP, detects its process and ships
+# the shortcut audit.
+test('ps6-workspace-install', find_program('python3'),
+  args: [files('tests/tools/test_ps6_workspace_install.py'), meson.project_source_root()])
+
 # The AppleWorks LibreOffice interface settings merge without losing others.
 test('configure-profile', find_program('python3'),
   args: [files('tests/tools/test_configure_profile.py'),
@@ -232,6 +237,7 @@ install_data('tools/ai9/install-illustrator9.sh',
 
 install_data(
   'tools/photoshop6/ps6-assets.py',
+  'tools/photoshop6/ps6-shortcuts.py',
   'tools/photoshop6/gimprc-template',
   'tools/photoshop6/sessionrc-template',
   'tools/photoshop6/toolrc-template',
