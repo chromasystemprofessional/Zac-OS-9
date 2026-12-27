@@ -1,6 +1,6 @@
 /*
- * Sniffer's Mac OS selection gestures: selection rectangles in icon and
- * list views, Shift toggling, Select All, and moving several selected
+ * Sniffer's selection gestures: selection rectangles in icon and list
+ * views, Shift-click ranges, Select All, and moving several selected
  * items into another folder with one drop.
  */
 #include <QApplication>
@@ -222,15 +222,22 @@ int main(int argc, char **argv) {
 	check(selectedNames(w) == QSet<QString>{ icons[0]->name, icons[2]->name },
 		"Shift-dragging toggles covered icons from the existing selection");
 
+	const QPoint firstIcon = w->toWindow(icons[0]->pos + QPoint(16, 16));
 	const QPoint fourthIcon = w->toWindow(icons[3]->pos + QPoint(16, 16));
+	mouse(w, QEvent::MouseButtonPress, firstIcon, Qt::LeftButton);
+	mouse(w, QEvent::MouseButtonRelease, firstIcon, Qt::NoButton);
+	mouse(w, QEvent::MouseButtonPress, thirdIcon, Qt::LeftButton, Qt::ShiftModifier);
+	mouse(w, QEvent::MouseButtonRelease, thirdIcon, Qt::NoButton, Qt::ShiftModifier);
+	check(selectedNames(w) == QSet<QString>{ icons[0]->name, icons[1]->name, icons[2]->name },
+		"Shift-clicking another icon selects the range between them");
 	mouse(w, QEvent::MouseButtonPress, fourthIcon, Qt::LeftButton, Qt::ShiftModifier);
 	mouse(w, QEvent::MouseButtonRelease, fourthIcon, Qt::NoButton, Qt::ShiftModifier);
-	check(selectedNames(w) == QSet<QString>{ icons[0]->name, icons[2]->name, icons[3]->name },
-		"Shift-clicking adds an icon");
-	mouse(w, QEvent::MouseButtonPress, fourthIcon, Qt::LeftButton, Qt::ShiftModifier);
-	mouse(w, QEvent::MouseButtonRelease, fourthIcon, Qt::NoButton, Qt::ShiftModifier);
-	check(selectedNames(w) == QSet<QString>{ icons[0]->name, icons[2]->name },
-		"Shift-clicking a selected icon removes it");
+	check(selectedNames(w).size() == 4,
+		"a further Shift-click extends the range from the same anchor");
+	mouse(w, QEvent::MouseButtonPress, firstIcon, Qt::LeftButton, Qt::ShiftModifier);
+	mouse(w, QEvent::MouseButtonRelease, firstIcon, Qt::NoButton, Qt::ShiftModifier);
+	check(selectedNames(w) == QSet<QString>{ icons[0]->name },
+		"Shift-clicking back to the anchor selects only it");
 
 	QKeyEvent selectAll(QEvent::KeyPress, Qt::Key_A, Qt::ControlModifier, "a");
 	QApplication::sendEvent(w, &selectAll);
@@ -288,6 +295,26 @@ int main(int argc, char **argv) {
 	mouse(w, QEvent::MouseButtonRelease, nameFirst, Qt::NoButton);
 	check(selectedNames(w) == QSet<QString>{ w->m_rows[0].item->name },
 		"releasing without a drag selects only the clicked name");
+	const QPoint nameThird(56, listTop + 2 * 19 + 8);
+	const QPoint nameFourth(56, listTop + 3 * 19 + 8);
+	const QPoint nameSecond(56, listTop + 19 + 8);
+	mouse(w, QEvent::MouseButtonPress, nameThird, Qt::LeftButton, Qt::ShiftModifier);
+	mouse(w, QEvent::MouseButtonRelease, nameThird, Qt::NoButton, Qt::ShiftModifier);
+	check(selectedNames(w) == QSet<QString>{ w->m_rows[0].item->name,
+		w->m_rows[1].item->name, w->m_rows[2].item->name },
+		"Shift-clicking a list row selects the rows between it and the anchor");
+	mouse(w, QEvent::MouseButtonPress, nameFourth, Qt::LeftButton, Qt::ShiftModifier);
+	mouse(w, QEvent::MouseButtonRelease, nameFourth, Qt::NoButton, Qt::ShiftModifier);
+	check(selectedNames(w).size() == 4,
+		"a further Shift-click extends the list range from the same anchor");
+	mouse(w, QEvent::MouseButtonPress, nameFourth, Qt::LeftButton);
+	mouse(w, QEvent::MouseButtonRelease, nameFourth, Qt::NoButton);
+	mouse(w, QEvent::MouseButtonPress, nameSecond, Qt::LeftButton, Qt::ShiftModifier);
+	mouse(w, QEvent::MouseButtonRelease, nameSecond, Qt::NoButton, Qt::ShiftModifier);
+	check(selectedNames(w) == QSet<QString>{ w->m_rows[1].item->name,
+		w->m_rows[2].item->name, w->m_rows[3].item->name },
+		"Shift-clicking upward selects a backward list range");
+	w->selectByName(w->m_rows[0].item->name);
 
 	/* issue 187: a click on the selected row's name edits it, in list view too. */
 	Item *listItem = w->m_rows[0].item;

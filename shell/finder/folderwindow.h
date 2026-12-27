@@ -236,6 +236,13 @@ private:
 	QSet<Item *> m_marqueeBase;
 	QTimer m_marqueeScroll;
 	std::vector<Item *> visibleItems();
+	std::vector<Item *> selectionOrder();
+	Item *anchorItem();
+	void selectRangeTo(Item *target);
+	/* The item a Shift-click ranges from: where the last plain selection
+	 * (a click, arrow or type-select) landed. A path, not a pointer, so a
+	 * reload can replace the Item objects. */
+	QString m_anchorPath;
 	QRect selectionRect(Item *item);
 	bool listSelectableAt(QPoint windowPos, Item *item);
 	void updateMarquee(QPoint windowPos);

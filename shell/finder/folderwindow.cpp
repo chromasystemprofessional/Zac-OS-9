@@ -524,8 +524,12 @@ std::vector<Item *> FolderWindow::selectedItems() {
 
 void FolderWindow::selectByName(const QString &name) {
 	forEachItem([&](Item *item) { item->selected = false; });
+	m_anchorPath.clear();
 	for (auto &item : m_items) {
 		item->selected = item->name == name;
+		if (item->selected && m_anchorPath.isEmpty()) {
+			m_anchorPath = item->path;
+		}
 	}
 	update();
 }
@@ -545,12 +549,69 @@ std::vector<Item *> FolderWindow::visibleItems() {
 	return items;
 }
 
+/* The order a Shift-click ranges over: list rows in display order,
+ * icons in reading order (top to bottom, left to right). */
+std::vector<Item *> FolderWindow::selectionOrder() {
+	std::vector<Item *> items = visibleItems();
+	if (m_mode == ViewMode::Icons) {
+		std::sort(items.begin(), items.end(), [](const Item *a, const Item *b) {
+			if (a->pos.y() != b->pos.y()) {
+				return a->pos.y() < b->pos.y();
+			}
+			if (a->pos.x() != b->pos.x()) {
+				return a->pos.x() < b->pos.x();
+			}
+			return a->visibleName() < b->visibleName();
+		});
+	}
+	return items;
+}
+
+Item *FolderWindow::anchorItem() {
+	if (m_anchorPath.isEmpty()) {
+		return nullptr;
+	}
+	for (Item *item : selectionOrder()) {
+		if (item->path == m_anchorPath) {
+			return item;
+		}
+	}
+	return nullptr;
+}
+
+/* Shift-click: select every visible item from the anchor to `target`,
+ * inclusive. With no anchor (nothing was clicked yet), the click starts
+ * a new selection there. */
+void FolderWindow::selectRangeTo(Item *target) {
+	if (!target) {
+		return;
+	}
+	Item *anchor = anchorItem();
+	std::vector<Item *> order = selectionOrder();
+	auto first = anchor ? std::find(order.begin(), order.end(), anchor) : order.end();
+	auto last = std::find(order.begin(), order.end(), target);
+	if (first == order.end() || last == order.end()) {
+		forEachItem([&](Item *item) { item->selected = item == target; });
+		m_anchorPath = target->path;
+		return;
+	}
+	if (first > last) {
+		std::swap(first, last);
+	}
+	forEachItem([](Item *item) { item->selected = false; });
+	for (auto it = first; it != last + 1; ++it) {
+		(*it)->selected = true;
+	}
+}
+
 void FolderWindow::selectAll() {
 	m_editor.commit();
 	forEachItem([](Item *item) { item->selected = false; });
-	for (Item *item : visibleItems()) {
+	const std::vector<Item *> items = visibleItems();
+	for (Item *item : items) {
 		item->selected = true;
 	}
+	m_anchorPath = items.empty() ? QString() : items.front()->path;
 	update();
 	Finder::instance().notifyState();
 }
@@ -1608,6 +1669,7 @@ void FolderWindow::showContextMenuAt(QPoint pos) {
 	}
 	if (!hit || !hit->selected) {
 		forEachItem([&](Item *item) { item->selected = item == hit; });
+		m_anchorPath = hit ? hit->path : QString();
 	}
 	update();
 	Finder::instance().showContextMenu(this, hit);
@@ -1749,11 +1811,17 @@ void FolderWindow::mousePressEvent(QMouseEvent *e) {
 	}
 	if (extend) {
 		if (hit) {
-			hit->selected = !hit->selected;
+			selectRangeTo(hit);
 		}
 	} else if (!hit || !hit->selected) {
 		/* Pressing a selected icon keeps the selection, to drag them all. */
 		forEachItem([&](Item *item) { item->selected = item == hit; });
+		m_anchorPath = hit ? hit->path : QString();
+	} else {
+		m_anchorPath = hit->path;
+	}
+	if (!hit) {
+		m_anchorPath.clear();
 	}
 	/* Pressing a selected icon keeps the selection, to drag them all; a
 	 * plain click that never drags collapses it on release (below). A
@@ -1789,6 +1857,7 @@ void FolderWindow::contextClick(QPoint pos) {
 	}
 	if (!hit || !hit->selected) {
 		forEachItem([&](Item *item) { item->selected = item == hit; });
+		m_anchorPath = hit ? hit->path : QString();
 	}
 	update();
 	Finder::instance().showContextMenu(this, hit);
@@ -1977,6 +2046,7 @@ void FolderWindow::mouseReleaseEvent(QMouseEvent *) {
 		update();
 		if (open) {
 			forEachItem([&](Item *item) { item->selected = item == b; });
+			m_anchorPath = b->path;
 			Finder::instance().notifyState();
 			Finder::instance().openSelection();
 		}
@@ -2005,6 +2075,7 @@ void FolderWindow::mouseDoubleClickEvent(QMouseEvent *e) {
 	if (Item *hit = itemAt(e->position().toPoint(), &onTriangle);
 			hit && !onTriangle && listSelectableAt(e->position().toPoint(), hit)) {
 		forEachItem([&](Item *item) { item->selected = item == hit; });
+		m_anchorPath = hit->path;
 		update();
 		Finder::instance().notifyState();
 		if ((e->modifiers() & Qt::AltModifier) &&
@@ -2085,6 +2156,7 @@ void FolderWindow::keyPressEvent(QKeyEvent *e) {
 				static_cast<int>(items.size());
 			forEachItem([](Item *item) { item->selected = false; });
 			items[index]->selected = true;
+			m_anchorPath = items[index]->path;
 			update();
 			Finder::instance().notifyState();
 		}
@@ -2117,6 +2189,7 @@ void FolderWindow::keyPressEvent(QKeyEvent *e) {
 		if (match != items.end()) {
 			forEachItem([](Item *item) { item->selected = false; });
 			(*match)->selected = true;
+			m_anchorPath = (*match)->path;
 			update();
 			Finder::instance().notifyState();
 			e->accept();
@@ -2173,6 +2246,7 @@ void FolderWindow::keyPressEvent(QKeyEvent *e) {
 		if (next) {
 			if (!(e->modifiers() & Qt::ShiftModifier)) {
 				forEachItem([](Item *item) { item->selected = false; });
+				m_anchorPath = next->path;
 			}
 			next->selected = true;
 			update();

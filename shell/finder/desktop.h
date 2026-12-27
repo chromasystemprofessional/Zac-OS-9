@@ -86,10 +86,17 @@ private:
 	void updateHoverTooltip(QPoint pos);
 	void clearHoverTooltip();
 	std::vector<Item *> allItems();
+	std::vector<Item *> selectionOrder();
+	Item *anchorItem();
+	void selectRangeTo(Item *target);
 
 	Item *m_pressItem = nullptr;
 	QPoint m_pressPos;
 	QPoint m_dragStart;
+
+	/* The item a Shift-click ranges from: where the last plain selection
+	 * landed. Kept by path because volume polling can replace items. */
+	QString m_anchorPath;
 
 	/* Selection rectangle; with Shift it toggles from its first selection. */
 	bool m_marquee = false;

@@ -174,7 +174,7 @@ Section 3 lists every feature; section 5 is the plan.
 | Button view; drag a button by its name | p. 23 | ✅ | |
 | **View Options** dialog (per view); Set to Standard Views | p. 24, 415 | ✅ | New folders inherit their parent window's view, else the standard views. |
 | **Pop-up windows**: as Pop-up Window, tabs along the bottom of the screen, spring open on drag | p. 27 | ✅ | A frame style of `zacos9-wm` (`platinum-shell-v1` 14: `popup`, `set_popup_tab`, `popup_tab`, `popup_detach`): the tab opens and closes it, a click elsewhere or another window coming forward closes it, drag along to move, drag up to make it a window, a drag resting on the tab springs it open, its top corners resize it. The Sniffer remembers it and the tab's place per folder. Tab drawn to match the title bar, not measured. |
-| Select by typing, Tab/Shift-Tab alphabetically, arrows, Shift-click, drag-select | p. 33 | ✅ | Finder type-select and alphabetical Tab/Shift-Tab are covered by `finder-selection`; arrow, Shift-click and drag selection are covered there too. |
+| Select by typing, Tab/Shift-Tab alphabetically, arrows, Shift-click, drag-select | p. 33 | ✅ | Finder type-select and alphabetical Tab/Shift-Tab are covered by `finder-selection`; arrow, Shift-click range and drag selection are covered there too. |
 | Rename by clicking the name; Undo while editing | p. 31 | ✅ | |
 | Option-drag copies; ⌘-Option-drag makes an alias | p. 34–37 | ✅ | |
 | Paste a picture over the icon in Get Info for a custom icon | p. 32 | ✅ | Get Info copies/pastes through the Clipboard and stores bounded 32x32 PNG metadata in `user.zacos9.custom-icon`; Finder icons refresh after changes. |
