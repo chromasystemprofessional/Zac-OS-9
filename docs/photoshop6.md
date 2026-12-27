@@ -37,7 +37,11 @@ No Adobe artwork is shipped with ZacOS.  The installer reads the user's own
 Photoshop 6 application and writes its splash, toolbox icons and application
 icon into the user's profile.
 
-1. Install GIMP 3, which Debian provides as `gimp` 3.0.
+1. GIMP 3 is Debian's `gimp` 3.0 package. The installer installs it from
+   Debian's archive when it is missing, through Software's helper
+   (`zacos9-appstore-helper`); a `pkexec` prompt only appears when the
+   administrator's polkit rule asks for one. You can also install GIMP from
+   Software beforehand.
 2. Run the installer:
 
    ```sh
@@ -52,11 +56,11 @@ icon into the user's profile.
 
 3. The installer finds Photoshop 6 in this order:
 
+   - `PS6_SOURCE=/path/to/Photoshop 6.0` if given explicitly
    - `~/Classic/Photoshop 6.0` (an extracted copy with `.rsrc`)
    - another extracted copy in `~/Classic`
    - the Macintosh HD image in Old Dog, `~/Classic/Macintosh HD (PPC).dsk`,
      read with `tools/mac-hfs.py`
-   - `PS6_SOURCE=/path/to/Photoshop 6.0` if given explicitly
 
    It extracts the resource fork, rebuilds
    `~/.config/gimp-photoshop6/icons/Photoshop6`, rebuilds the GIMP theme from
@@ -133,13 +137,22 @@ it shows a **Classic Applications** window with:
 > Set up **Photoshop 6 Workspace**
 > **Set Up**   **Later**   **Don't Ask**
 
-**Set Up** runs the installer and asset extractor, then says the workspace is
-in Applications.  **Later** remembers the choice for 14 days.  **Don't Ask**
-stops the offer.  If the workspace is already set up, the check exits silently;
-if Old Dog has no Photoshop 6, it also exits silently.
+**Set Up** installs GIMP 3 when it is missing, runs the installer and asset
+extractor, then says the workspace is in Applications.  **Later** remembers
+the choice for 14 days.  **Don't Ask** stops the offer.  If the workspace is
+already set up, the check exits silently; if Old Dog has no Photoshop 6, it
+also exits silently.
 
 See [Classic applications](classic-apps.md) for the catalog, registry and
 adapter design.
+
+### Tool shortcut audit
+
+The installed workspace includes
+`/usr/share/zacos9/tools/photoshop6/ps6-shortcuts.py` (from a source checkout,
+`tools/photoshop6/ps6-shortcuts.py`). It compares Photoshop 6's toolbox keys
+with `shortcutsrc-template` and the saved profile keymap; `--check` exits 1
+when a key is missing or a GIMP default takes it over.
 
 ## What still comes from GIMP
 

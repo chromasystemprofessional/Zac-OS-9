@@ -361,6 +361,7 @@
 {prefix}/share/zacos9/tools/photoshop6/gimprc-template
 {prefix}/share/zacos9/tools/photoshop6/install-photoshop6.sh
 {prefix}/share/zacos9/tools/photoshop6/ps6-assets.py
+{prefix}/share/zacos9/tools/photoshop6/ps6-shortcuts.py
 {prefix}/share/zacos9/tools/photoshop6/sessionrc-template
 {prefix}/share/zacos9/tools/photoshop6/shortcutsrc-template
 {prefix}/share/zacos9/tools/photoshop6/themes/Photoshop6/gimp-light.css

@@ -33,7 +33,8 @@
           "~/.local/bin/photoshop6",
           "/usr/lib/zacos9/photoshop6/bin/photoshop6"
         ],
-        "package": "zacos9-photoshop6"
+        "package": "gimp",
+        "ready": "~/.config/gimp-photoshop6/icons/Photoshop6/index.theme"
       },
       "prompt": "Photoshop 6 is installed in Old Dog. Set up the native Photoshop 6 workspace in your Applications folder?",
       "setup": "/usr/share/zacos9/tools/photoshop6/install-photoshop6.sh"
