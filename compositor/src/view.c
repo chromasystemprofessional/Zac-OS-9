@@ -5,6 +5,47 @@
 #include "server.h"
 
 static bool ai9_palette_title(const char *title);
+static bool is_ai9_app(const char *app_id);
+
+/* AI9 floating dialogs are named after their current panel; the document
+ * window's title ends in " - Inkscape". Keep the two apart, and only treat
+ * Inkscape's own windows as palettes. */
+static bool is_ai9_palette_view(const char *app_id, const char *title) {
+	return is_ai9_app(app_id) && title && !strstr(title, " - Inkscape") &&
+		ai9_palette_title(title);
+}
+
+/* AI9's six palette groups are laid out as rows down the right edge, wrapping
+ * left only when the screen is too short. Return the number of rows and
+ * columns used, and the horizontal pitch between columns. On narrow screens,
+ * compress the pitch so every column stays on screen. */
+static void ai9_palette_grid(struct wlr_box area, int *rows, int *columns,
+		int *column_pitch) {
+	const int AI9_PALETTE_SLOTS = 6;
+	const int pitch = 330, pitch_x = 440;
+	int r = (area.height - 8) / pitch;
+	if (r < 1) {
+		r = 1;
+	}
+	int c = (AI9_PALETTE_SLOTS + r - 1) / r;
+	if (c < 1) {
+		c = 1;
+	}
+	const int base_x = area.x + area.width - 438;
+	int px = pitch_x;
+	if (c > 1 && base_x > area.x) {
+		const int fit = (base_x - area.x) / (c - 1);
+		if (fit < px) {
+			px = fit;
+		}
+	}
+	if (px < 1) {
+		px = 1;
+	}
+	*rows = r;
+	*columns = c;
+	*column_pitch = px;
+}
 
 /* Default minimum content size when the client doesn't state one. */
 #define VIEW_MIN_W 100
@@ -224,8 +265,7 @@ void view_update_frame(struct plat_view *view) {
 	const bool popup = hint == DECOR_STYLE_POPUP;
 	const bool shell = view->server->frontdesk && view->app_id &&
 		strcmp(view->app_id, "zacos9-frontdesk") == 0;
-	const bool ai9_palette = view->frame->title_str &&
-		ai9_palette_title(view->frame->title_str);
+	const bool ai9_palette = is_ai9_palette_view(view->app_id, view->frame->title_str);
 	frame_set_style(view->frame, (shell || ai9_palette) ? DECOR_STYLE_NONE
 		: popup ? DECOR_STYLE_POPUP
 		: dialog ? DECOR_STYLE_MOVABLE_MODAL : DECOR_STYLE_DOCUMENT);
@@ -257,6 +297,8 @@ void view_update_frame(struct plat_view *view) {
 }
 
 void view_set_title(struct plat_view *view, const char *title) {
+	const bool was_palette = is_ai9_palette_view(view->app_id, view->frame->title_str);
+	const bool is_palette = is_ai9_palette_view(view->app_id, title);
 	frame_set_title(view->frame, title);
 	if (!view->fullscreen) {
 		frame_commit(view->frame);
@@ -264,7 +306,9 @@ void view_set_title(struct plat_view *view, const char *title) {
 	if (view->toplevel_handle) {
 		wlr_foreign_toplevel_handle_v1_set_title(view->toplevel_handle, title ? title : "");
 	}
-	if (view->mapped && ai9_palette_title(title)) {
+	/* A dialog that changes its leading tab changes its palette title too;
+	 * update its frame style when it enters or leaves the palette set. */
+	if (view->mapped && (was_palette || is_palette)) {
 		view_update_frame(view);
 	}
 }
@@ -396,10 +440,18 @@ static void view_ai9_map(struct plat_view *view) {
 	if (wlr_box_empty(&area)) {
 		return;
 	}
+	int rows, columns, column_pitch;
+	ai9_palette_grid(area, &rows, &columns, &column_pitch);
 	if (title && strstr(title, " - Inkscape")) {
-		/* Fill the workspace between the tool palette and the palette
-		 * groups, as AI9's document window does. */
-		int width = area.width - 128 - 438 - 10;
+		/* Fill the workspace between the tool palette and every palette
+		 * column, as AI9's document window does. On a screen too narrow
+		 * for all the columns plus a usable canvas, keep one column's
+		 * worth of canvas rather than dropping the document to nothing. */
+		const int palette_width = 438 + (columns - 1) * column_pitch;
+		int width = area.width - 128 - palette_width - 10;
+		if (width <= 600) {
+			width = area.width - 128 - 438 - 10;
+		}
 		int height = area.height - 30 - 10;
 		if (width > 600 && height > 400) {
 			struct wlr_box box = {
@@ -420,27 +472,31 @@ static void view_ai9_map(struct plat_view *view) {
 	int slot = 0;
 	struct plat_view *other;
 	wl_list_for_each(other, &server->views, link) {
-		if (other->mapped && other->frame && ai9_palette_title(other->frame->title_str)) {
+		if (other->mapped && is_ai9_palette_view(other->app_id,
+				other->frame ? other->frame->title_str : NULL)) {
 			slot++;
 		}
 	}
-	/* The document window is sized to stop just short of this column, so
+	/* The document window is sized to stop just short of these columns, so
 	 * the palettes sit immediately to its right. */
 	int base_x = area.x + area.width - 438;
 	int base_y = area.y + 30;
+	if (base_x < area.x) {
+		base_x = area.x;
+	}
 
 	/* Inkscape's stock dialogs have a content minimum of roughly 430 x 320;
 	 * stay at that size and wrap into another column instead of letting
-	 * them overlap. */
-	const int pitch = 330, width = 430, height = 320, column_pitch = 440;
-	int rows = (area.height - 8) / pitch;
-	if (rows < 1) {
-		rows = 1;
-	}
+	 * them overlap the document. */
+	const int pitch = 330, width = 430, height = 320;
 	int column = slot / rows;
 	int row = slot % rows;
+	int x = base_x - column * column_pitch;
+	if (x < area.x) {
+		x = area.x;
+	}
 	struct wlr_box box = {
-		.x = base_x - column * column_pitch,
+		.x = x,
 		.y = base_y + row * pitch,
 		.width = width,
 		.height = height,

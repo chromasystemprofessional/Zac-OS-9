@@ -118,6 +118,19 @@ def embedded_image(path):
         return None
 
 
+def embedded_hotspot(path):
+    """The (hot_x, hot_y) of a generated cursor SVG, or None."""
+    try:
+        text = Path(path).read_text()
+    except OSError:
+        return None
+    x = re.search(r'inkscape:hotspot_x="(-?\d+)"', text)
+    y = re.search(r'inkscape:hotspot_y="(-?\d+)"', text)
+    if not x or not y:
+        return None
+    return int(x.group(1)), int(y.group(1))
+
+
 def copy_shared(dash, cursor_dir):
     for name in ("cursors.css", "-common.svg"):
         source = Path(dash) / name
@@ -140,7 +153,11 @@ def copy_dash(dash, cursor_dir):
 
 def backup(target):
     if target.exists():
-        target.replace(target.with_name(target.name + ".before-ai9-cursors"))
+        saved = target.with_name(target.name + ".before-ai9-cursors")
+        # Keep the first copy: later runs should not replace the original
+        # pre-AI9 cursor with a previously generated one.
+        if not saved.exists():
+            target.replace(saved)
 
 
 def repair(by_name, profile, force=False, dash=None):
@@ -163,8 +180,10 @@ def repair(by_name, profile, force=False, dash=None):
         image, hot_x, hot_y = decode(body)
         target = cursor_dir / filename
         current = embedded_image(target)
+        hotspot = embedded_hotspot(target)
         if current is not None and not force:
-            if current.size == image.size and current.tobytes() == image.tobytes():
+            if (current.size == image.size and current.tobytes() == image.tobytes()
+                    and hotspot == (hot_x, hot_y)):
                 done.append((filename, "already correct"))
                 continue
         if target.exists() and current is None and not force:

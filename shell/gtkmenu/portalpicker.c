@@ -25,8 +25,11 @@ struct portal_request {
 static guint next_token;
 
 /* The GTK 3 programs the ZacOS workspaces use: LibreOffice, Inkscape (the
- * Illustrator 9 workspace) and GIMP (the Photoshop 6 workspace). Other GTK
- * 3 programs can opt in with ZACOS9_GTK_PORTAL=1. */
+ * Illustrator 9 workspace) and GIMP (the Photoshop 6 workspace). Inkscape's
+ * own dialog loop treats the hide signal as a cancel and expects
+ * GTK_RESPONSE_OK, so until the bridge handles its dialog contract it is
+ * left to show its GTK file chooser. Other GTK 3 programs can opt in with
+ * ZACOS9_GTK_PORTAL=1. */
 static gboolean portal_picker_enabled(void) {
 	static int enabled = -1;
 	if (enabled >= 0) {
@@ -46,7 +49,7 @@ static gboolean portal_picker_enabled(void) {
 		fclose(f);
 	}
 	enabled = strstr(comm, "soffice") != NULL || strstr(comm, "libreoffice") != NULL ||
-		strstr(comm, "inkscape") != NULL || strstr(comm, "gimp") != NULL;
+		strstr(comm, "gimp") != NULL;
 	return enabled != 0;
 }
 

@@ -34,7 +34,10 @@ The supported user install is self-contained:
 
 The launcher is independent of the source checkout; it always runs the
 installed application and resets the six palette groups from
-`~/.config/inkscape-ai9/dialogs-state-ai9.ini`.
+`~/.config/inkscape-ai9/dialogs-state-ai9.ini`. It sets
+`ZACOS9_GTK_PORTAL=0` so Inkscape keeps its own GTK file chooser; the ZacOS
+portal picker cannot drive Inkscape's dialog loop, which expects
+`GTK_RESPONSE_OK`.
 
 The `zacos9-illustrator9` package uses:
 
@@ -74,10 +77,10 @@ profile. Cursor overrides already present in the profile are kept.
 
 2. The installer finds Illustrator 9 in this order:
 
+   - `AI9_SOURCE=/path/to/Adobe Illustrator 9.0` if given explicitly
    - `~/Classic/Adobe Illustrator 9.0` (an extracted copy with `.rsrc`)
    - the Macintosh HD image in Old Dog, `~/Classic/Macintosh HD (PPC).dsk`,
      read with `tools/mac-hfs.py`
-   - `AI9_SOURCE=/path/to/Adobe Illustrator 9.0` if given explicitly
 
    It extracts the AI9 resource fork, rebuilds `icons/AI9`, and preserves the
    user's existing profile, preferences and palette state.
@@ -131,5 +134,9 @@ and Swatches panels have custom AI9 controls (fill/stroke, stroke width,
 opacity, CMYK sliders and the compact swatch grid).
 
 The compositor places the palette groups beside the document and keeps the
-toolbox and palettes above the document when it gets focus. These rules live
-in `compositor/src/view.c`.
+toolbox and palettes above the document when it gets focus. It reserves room
+for every palette column and compresses their spacing on narrower screens;
+these rules live in `compositor/src/view.c`.
+
+The fork's welcome screen skips recent documents whose file no longer exists,
+so a deleted temporary file cannot make Open appear to do nothing.

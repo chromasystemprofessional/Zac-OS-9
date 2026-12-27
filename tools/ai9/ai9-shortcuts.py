@@ -231,6 +231,10 @@ def keymap_from_profile(profile, keys_dir):
     path = Path(shortcut)
     if not path.is_absolute():
         path = Path(keys_dir).expanduser() / shortcut
+        if not path.is_file():
+            profile_path = profile / "keys" / shortcut
+            if profile_path.is_file():
+                path = profile_path
     action_keys, mapping = {}, {}
     if path.is_file():
         apply_binds(load_keymap(path), False, action_keys, mapping)
@@ -247,6 +251,30 @@ def keymap_from_profile(profile, keys_dir):
 def action_label(action):
     match = re.search(r"tool-switch\('([^']+)'\)", action)
     return match.group(1) if match else action
+
+
+def first_existing(candidates):
+    for candidate in candidates:
+        path = Path(candidate).expanduser()
+        if path.exists():
+            return str(path)
+    return str(Path(candidates[0]).expanduser())
+
+
+def default_keys_dir():
+    return first_existing((
+        "~/.local/opt/inkscape-ai9/share/inkscape/keys",
+        "/usr/lib/zacos9/illustrator9/share/inkscape/keys",
+        "/usr/share/inkscape/keys",
+    ))
+
+
+def default_toolbar():
+    return first_existing((
+        "~/.local/opt/inkscape-ai9/share/inkscape/ui/toolbar-tool.ui",
+        "/usr/lib/zacos9/illustrator9/share/inkscape/ui/toolbar-tool.ui",
+        "/usr/share/inkscape/ui/toolbar-tool.ui",
+    ))
 
 
 def toolbox_targets(path):
@@ -323,9 +351,9 @@ def main(argv=None):
     parser.add_argument("--keymap", help="an Inkscape keymap to check directly")
     parser.add_argument("--profile", default="~/.config/inkscape-ai9",
                         help="the workspace profile (preferences.xml and keys/)")
-    parser.add_argument("--keys-dir", default="~/.local/opt/inkscape-ai9/share/inkscape/keys",
+    parser.add_argument("--keys-dir", default=default_keys_dir(),
                         help="where relative shortcutfile names are resolved")
-    parser.add_argument("--toolbar", default="~/.local/opt/inkscape-ai9/share/inkscape/ui/toolbar-tool.ui",
+    parser.add_argument("--toolbar", default=default_toolbar(),
                         help="the AI9 toolbox UI, to check which tools have buttons")
     parser.add_argument("--json", action="store_true", help="machine-readable output")
     parser.add_argument("--check", action="store_true",
