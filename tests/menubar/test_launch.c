@@ -76,6 +76,35 @@ int main(int argc, char **argv) {
 	assert(g_file_set_contents(blood_desktop, "[Desktop Entry]\nName=Bloodhound (Search)\nExec=zacos9-bloodhound\n", -1, NULL));
 	assert(setenv("XDG_DATA_DIRS", data, 1) == 0);
 	assert(setenv("XDG_DATA_HOME", data, 1) == 0);
+	/* Applications in the Zac menu: one ordinary app, one utility, one
+	 * classic app, and entries the Applications folder leaves out. */
+	char base_dir[760], base_file[800], test_file[820];
+	snprintf(base_dir, sizeof(base_dir), "%s/zacos9", data);
+	assert(g_mkdir_with_parents(base_dir, 0700) == 0);
+	snprintf(base_file, sizeof(base_file), "%s/base-applications", base_dir);
+	assert(g_file_set_contents(base_file, "baseline.desktop\n", -1, NULL));
+	const struct {
+		const char *id, *body;
+	} test_apps[] = {
+		{ "browser.desktop",
+			"[Desktop Entry]\nType=Application\nName=Test Browser\nExec=/bin/true\nCategories=Network;\n" },
+		{ "utility.desktop",
+			"[Desktop Entry]\nType=Application\nName=Test Utility\nExec=/bin/true\nCategories=Utility;\n" },
+		{ "classic.desktop",
+			"[Desktop Entry]\nType=Application\nName=Test Classic\nExec=/bin/true\nCategories=X-ZacOS9-MacClassicApp;\n" },
+		{ "hidden.desktop",
+			"[Desktop Entry]\nType=Application\nName=Hidden App\nExec=/bin/true\nHidden=true\n" },
+		{ "nodisplay.desktop",
+			"[Desktop Entry]\nType=Application\nName=NoDisplay App\nExec=/bin/true\nNoDisplay=true\n" },
+		{ "baseline.desktop",
+			"[Desktop Entry]\nType=Application\nName=Baseline App\nExec=/bin/true\nCategories=Network;\n" },
+		{ "zacos9-internal.desktop",
+			"[Desktop Entry]\nType=Application\nName=Internal App\nExec=zacos9-internal\nCategories=Network;\n" },
+	};
+	for (size_t i = 0; i < sizeof(test_apps) / sizeof(test_apps[0]); i++) {
+		snprintf(test_file, sizeof(test_file), "%s/%s", apps, test_apps[i].id);
+		assert(g_file_set_contents(test_file, test_apps[i].body, -1, NULL));
+	}
 	/* Plotter was put in the Disabled folder: it isn't offered again. */
 	char disabled[640], plot_off[700];
 	snprintf(disabled, sizeof(disabled), "%s/zacos9/ZacOS 9 Menu Items (Disabled)", config);
@@ -127,6 +156,25 @@ int main(int argc, char **argv) {
 
 	struct mb_menu menu = { 0 };
 	launch_fill_logo_menu(&menu, NULL, 0);
+	struct mb_item *applications = item_named(&menu, "Applications");
+	assert(applications && applications->enabled && applications->submenu);
+	struct mb_menu *app_menu = applications->submenu;
+	struct mb_item *browser = item_named(app_menu, "Test Browser");
+	assert(browser && browser->action == ACT_LAUNCH &&
+		strcmp(browser->arg, "/bin/true") == 0);
+	assert(!contains_item(app_menu, "Hidden App") &&
+		!contains_item(app_menu, "NoDisplay App") &&
+		!contains_item(app_menu, "Baseline App") &&
+		!contains_item(app_menu, "Internal App") &&
+		!contains_item(app_menu, "Calculator"));
+	struct mb_item *utilities = item_named(app_menu, "Utilities");
+	assert(utilities && utilities->submenu &&
+		item_named(utilities->submenu, "Test Utility") &&
+		!contains_item(utilities->submenu, "Test Browser"));
+	struct mb_item *classic = item_named(app_menu, "Mac Classic Apps");
+	assert(classic && classic->submenu &&
+		item_named(classic->submenu, "Test Classic"));
+	puts("ok: Applications in the Zac menu lists installed apps and folders");
 	struct mb_item *automated = item_named(&menu, "Automated Tasks");
 	assert(automated && automated->enabled && automated->submenu);
 	assert(automated->submenu->n == 1);
