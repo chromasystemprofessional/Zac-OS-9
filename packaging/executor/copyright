@@ -1,0 +1,58 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Executor 2000
+Source: https://github.com/autc04/executor/tree/@COMMIT@
+Comment: Built from commit @COMMIT@ with the ZacOS 9 Wayland patch
+ (executor-rootless-fullscreen.patch, from emulation/patches in the ZacOS 9
+ source tree). The patch adds per-window ZacOS toplevels, a menu-bar
+ bridge, clipboard and sound support, and keyboard mapping. The complete
+ patched source, including its submodules and the patch file, is distributed
+ alongside this
+ package as zacos9-executor_@VERSION@.source.tar.gz.
+ .
+ Executor 2000 re-implements the classic Mac Toolbox: no Macintosh ROMs or
+ Apple system software are included.
+ .
+ Executor is under the MIT license. Most bundled components carry the same
+ or compatible licenses; the optional cxmon debugger in cxmon/ is
+ GPL-2.0-or-later, and the license texts of all submodules are in the source
+ archive.
+
+Files: *
+Copyright: 1986-2004 Abacus Research & Development, Inc.
+Copyright: 2018-2026 Wolfgang Thaller and Executor 2000 contributors
+Copyright: 2026 the ZacOS 9 contributors (Wayland patch)
+License: MIT
+ Permission is hereby granted, free of charge, to any person obtaining a
+ copy of this software and associated documentation files (the "Software"),
+ to deal in the Software without restriction, including without limitation
+ the rights to use, copy, modify, merge, publish, distribute, sublicense,
+ and/or sell copies of the Software, and to permit persons to whom the
+ Software is furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+ DEALINGS IN THE SOFTWARE.
+
+Files: cxmon/*
+Copyright: 1989-2024 the cxmon contributors
+License: GPL-2+
+ This program is free software; you can redistribute it and/or modify it
+ under the terms of the GNU General Public License as published by the Free
+ Software Foundation; either version 2 of the License, or (at your option)
+ any later version.
+ .
+ On Debian systems, the full text of the GNU General Public License
+ version 2 can be found in /usr/share/common-licenses/GPL-2.
+
+Files: lmdb/* lmdbxx/*
+Copyright: 2011-2026 the LMDB and lmdbxx contributors
+License: OpenLDAP-2.8 and BSD-3-clause
+ The complete license texts are in lmdb/LICENSE and lmdbxx/LICENSE in the
+ source archive.

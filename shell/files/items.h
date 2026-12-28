@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QByteArray>
 #include <QDateTime>
 #include <QImage>
 #include <QPoint>
@@ -196,6 +197,16 @@ bool isWindowsExecutable(const QString &path);
  * "Unix" volume, whose Finder info (in .finf/<name>, SheepShaver's ExtFS
  * format) has type 'APPL'. Opening one starts Classic. */
 bool isClassicApplication(const QString &path);
+/* A classic Mac OS application that carries 68K code (CODE resource 0) and
+ * can run natively in Executor 2000; PowerPC-only apps go to Old Dog. */
+bool isClassicApplication68k(const QString &path);
+/* A classic Mac file's Finder info (the first 8 bytes of .finf/<name>: type
+ * and creator), when it has one. */
+bool classicFileInfo(const QString &path, QByteArray *type = nullptr,
+	QByteArray *creator = nullptr);
+/* The 68K classic app in ~/Classic (or $ZACOS9_EXECUTOR_DIR) whose creator
+ * matches a classic document's, or empty when there is none. */
+QString classicApplicationForDocument(const QString &path);
 
 /* The extended attribute holding an item's label, as a decimal index. */
 inline constexpr const char *LABEL_ATTR = "user.zacos9.label";

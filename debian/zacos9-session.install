@@ -21,6 +21,7 @@ usr/bin/zacos9-datetime
 usr/bin/zacos9-desktop-places
 usr/bin/zacos9-disksetup
 usr/bin/zacos9-dogears
+usr/bin/zacos9-executor
 usr/bin/zacos9-expand
 usr/bin/zacos9-fcitx-autostart
 usr/bin/zacos9-file-portal

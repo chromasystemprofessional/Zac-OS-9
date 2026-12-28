@@ -5,7 +5,7 @@
 # permissions.
 #
 #   scripts/build-debs.sh                        # zacos9
-#   scripts/build-debs.sh --emulators            # and zacos9-emulators
+#   scripts/build-debs.sh --emulators            # and zacos9-emulators, zacos9-executor
 #   scripts/build-debs.sh --claris-emailer       # and zacos9-claris-emailer
 #
 # The package is built from what `git add -A` would commit: tracked and
@@ -113,6 +113,7 @@ cp "$work"/*.deb "$out/"
 
 if [ -n "$want_emulators" ]; then
 	sh "$root/packaging/emulators/build-deb.sh"
+	sh "$root/packaging/executor/build-deb.sh"
 fi
 if [ -n "$want_claris" ]; then
 	# Claws Mail's source comes from Debian's source packages.

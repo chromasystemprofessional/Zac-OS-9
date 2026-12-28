@@ -1,0 +1,203 @@
+"""zacos9-classic: launch Executor 2000 with apps, disks and one session.
+
+usage: test_open.py LAUNCHER
+"""
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+launcher = sys.argv[1]
+failures = 0
+
+
+def check(ok, what):
+    global failures
+    print(("ok    " if ok else "FAIL  ") + what)
+    failures += not ok
+
+
+def hfs(path, size=512 * 1024):
+    data = bytearray(size)
+    data[1024:1026] = b"BD"
+    path.write_bytes(bytes(data))
+
+
+with tempfile.TemporaryDirectory() as d:
+    root = Path(d)
+    home, classic, emulators, runtime = (
+        root / "home", root / "home" / "Classic", root / "emulators", root / "run")
+    for folder in (classic, emulators, runtime, home / "Apps"):
+        folder.mkdir(parents=True)
+    disk = classic / "A.dsk"
+    hfs(disk)
+    extra = root / "Extra.dsk"
+    hfs(extra)
+    app = home / "Apps" / "Test App"
+    app.write_text("an application")
+    doc = home / "Apps" / "Notes"
+    doc.write_text("notes")
+    doc2 = home / "Apps" / "More Notes"
+    doc2.write_text("more notes")
+    outside = root / "outside.App"
+    outside.write_text("an application")
+    record = root / "executor-record"
+    fake = emulators / "executor"
+    fake.write_text(
+        "#!/bin/sh\n"
+        "{ printf 'args:'\n"
+        "  for a in \"$@\"; do printf ' [%s]' \"$a\"; done\n"
+        "  printf '\\nMacVolumes=%s\\n' \"${MacVolumes-}\"\n"
+        f"}} > {shlex.quote(str(record))}\n")
+    fake.chmod(0o755)
+
+    env = {k: v for k, v in os.environ.items()
+           if not k.startswith(("XDG_", "ZACOS9_"))}
+    env.update(
+        HOME=str(home),
+        ZACOS9_EXECUTOR_DIR=str(classic),
+        ZACOS9_EMULATORS=str(emulators),
+        XDG_RUNTIME_DIR=str(runtime),
+    )
+
+    def run(*args, env=env):
+        result = subprocess.run([launcher, *args], env=env,
+                                capture_output=True, text=True, timeout=30)
+        return result.returncode, result.stdout.splitlines(), result.stderr
+
+    def recorded():
+        return record.read_text() if record.exists() else ""
+
+    def volumes():
+        for line in recorded().splitlines():
+            if line.startswith("MacVolumes="):
+                return line[11:].split(";") if line[11:] else []
+        return []
+
+    code, out, err = run("--check", "--open", str(app), "--document", str(doc))
+    check(code == 0 and f"executor: {fake}" in out, "--check names Executor")
+    check(f"disk: {disk}" in out, "--check lists the disk image in Classic")
+    check(f"open: {app}" in out, "--check maps --open to the host file")
+    check(f"document: {doc}" in out, "--check maps --document to the host file")
+    check(not record.exists(), "--check runs no session")
+    check(not (home / ".executor").exists(), "--check writes no Executor config")
+
+    code, out, err = run("--open", str(app))
+    check(code == 0 and recorded() == f"args: [{app}]\nMacVolumes={disk}\n",
+          "opening an app runs Executor with that app and the Classic disks")
+    check((home / ".executor" / "printers.ini").exists() and
+          "Default Printer=lp" in (home / ".executor" / "printers.ini").read_text(),
+          "Executor's print dialog gets the CUPS default printer")
+    check("Printer=Default Printer" in
+          (home / ".executor" / "printdef.ini").read_text(),
+          "and it is the default printer")
+
+    record.unlink()
+    code, out, err = run("--open", str(app), "--document", str(doc))
+    check(code == 0 and recorded().startswith(f"args: [{app}] [{doc}]\n"),
+          "--document follows the app as Executor's next argument")
+
+    record.unlink()
+    code, out, err = run("--open", str(app), "--document", str(doc), "--document", str(doc2))
+    check(code == 0 and recorded().startswith(f"args: [{app}] [{doc}] [{doc2}]\n"),
+          "several documents keep their order")
+
+    code, out, err = run("--document", str(doc))
+    check(code == 2 and "needs --open" in err,
+          "--document without --open is refused")
+
+    code, out, err = run("--open", str(app), "--document", str(home / "Apps" / "Missing"))
+    check(code == 2 and "document" in err and "not found" in err,
+          "a missing document is refused")
+
+    record.unlink()
+    code, out, err = run("--disk", str(extra), "--open", str(app))
+    check(code == 0 and recorded().startswith(f"args: [{app}]\n") and
+          sorted(volumes()) == sorted([str(extra), str(disk)]),
+          "--disk adds a Mac volume from anywhere")
+
+    record.unlink()
+    code, out, err = run()
+    check(code == 0 and recorded().startswith("args:\n") and
+          volumes() == [str(disk)],
+          "a plain launch starts Executor on the Classic disks")
+
+    record.unlink()
+    code, out, err = run("--open", str(outside))
+    check(code == 0 and recorded().startswith(f"args: [{outside}]\n"),
+          "an app outside the home folder opens directly")
+
+    record.unlink()
+    code, out, err = run("--open", str(home / "Apps" / "Missing"))
+    check(code == 2 and "not found" in err and not record.exists(),
+          "a missing app is refused")
+
+    code, out, err = run("--open", str(home / "Apps"))
+    check(code == 2 and "not a Classic application" in err,
+          "a folder is not a Classic application")
+
+    code, out, err = run("--disk", str(root / "Missing.dsk"))
+    check(code == 2 and "was not found" in err,
+          "a missing disk image is refused")
+
+    # A plain Browser launch keeps one session, but each --open app runs in
+    # its own Executor process, so another app can open while it is running.
+    record.unlink(missing_ok=True)
+    (runtime / "zacos9-executor").mkdir(parents=True, exist_ok=True)
+    sleeper = subprocess.Popen(["sleep", "30"])
+    try:
+        (runtime / "zacos9-executor" / "session.pid").write_text(f"{sleeper.pid}\n")
+        code, out, err = run()
+        check(code == 0 and "already running" in err and not record.exists(),
+              "a plain launch leaves a running session alone")
+        code, out, err = run("--open", str(app))
+        check(code == 0 and recorded().startswith(f"args: [{app}]\n"),
+              "a second 68K app opens in its own Executor process")
+        record.unlink(missing_ok=True)
+        code, out, err = run("--check", "--open", str(app))
+        check(code == 0 and "already running" not in err,
+              "--check allows another 68K app beside a running session")
+    finally:
+        sleeper.terminate()
+        sleeper.wait()
+
+    # A checkout whose path has a space must still find Executor: the
+    # variable is not word-split.
+    record.unlink(missing_ok=True)
+    spaced = root / "emu lators"
+    spaced.mkdir()
+    shutil.copy2(fake, spaced / "executor")
+    code, out, err = run("--open", str(app), env={**env, "ZACOS9_EMULATORS": str(spaced)})
+    check(code == 0 and recorded().startswith(f"args: [{app}]\n"),
+          "an emulator folder whose path has a space is found")
+
+    # A fresh Debian install has no Executor: say where it comes from.
+    empty = root / "no-emulators"
+    empty.mkdir()
+    code, out, err = run(env={**env, "ZACOS9_EMULATORS": str(empty)})
+    check(code == 2 and "ZacOS 9 ISO" in err and
+          "emulation/build-executor.sh" in err,
+          "a missing executor points at the ISO or a source build")
+
+    # A standalone build-executor.sh writes here, and the installed
+    # desktop finds it without ZACOS9_EMULATORS.
+    record.unlink(missing_ok=True)
+    local = home / ".local" / "libexec" / "zacos9"
+    local.mkdir(parents=True)
+    shutil.copy2(fake, local / "executor")
+    env_local = {k: v for k, v in env.items() if k != "ZACOS9_EMULATORS"}
+    code, out, err = run("--open", str(app), env=env_local)
+    check(code == 0 and recorded().startswith(f"args: [{app}]\n"),
+          "an executor in the user's libexec is found")
+
+    # No Classic folder is fine: Executor opens its own Browser.
+    shutil.rmtree(classic)
+    record.unlink(missing_ok=True)
+    code, out, err = run("--open", str(app))
+    check(code == 0 and recorded() == f"args: [{app}]\nMacVolumes=\n",
+          "a missing Classic folder mounts no disks and needs no setup")
+
+sys.exit(1 if failures else 0)

@@ -1534,6 +1534,7 @@ static void shell_window_position(void *data, struct platinum_shell_v1 *shell,
 }
 
 static void shell_active_client(void *data, struct platinum_shell_v1 *shell, uint32_t pid) {
+	executorlink_set_active_pid(pid);
 	appmenu_set_active_pid(pid);
 }
 
@@ -1762,6 +1763,7 @@ int main(void) {
 		appmenu_init();
 		imemenu_init(); /* on appmenu's GLib context */
 	}
+	executorlink_init();
 	/* The Pack (the Application palette) comes back if it was left open. */
 	char pack_open[16];
 	if (pl_setting("pack-open", pack_open, sizeof(pack_open)) && strcmp(pack_open, "true") == 0) {
@@ -1802,7 +1804,7 @@ int main(void) {
 			wl_display_dispatch_pending(g.display);
 		}
 		wl_display_flush(g.display);
-		struct pollfd fds[6 + 16] = {
+		struct pollfd fds[6 + 16 + 1 + 16] = {
 			{ .fd = wl_display_get_fd(g.display), .events = POLLIN },
 			{ .fd = g.clock_fd, .events = POLLIN },
 			{ .fd = g.blink_fd, .events = POLLIN },
@@ -1818,7 +1820,8 @@ int main(void) {
 			timeout = logout;
 		}
 		int n_glib = appmenu_poll_prepare(fds + 6, 16, &timeout);
-		if (poll(fds, 6 + n_glib, timeout) < 0 && errno != EINTR) {
+		int n_executor = executorlink_poll_prepare(fds + 6 + n_glib, 17);
+		if (poll(fds, 6 + n_glib + n_executor, timeout) < 0 && errno != EINTR) {
 			wl_display_cancel_read(g.display);
 			break;
 		}
@@ -1867,6 +1870,9 @@ int main(void) {
 			menubar_apps_changed(); /* state arrives shortly; rebuild then too */
 		}
 		appmenu_poll_dispatch(fds + 6); /* D-Bus: other programs' menus */
+		if (executorlink_poll_dispatch(fds + 6 + n_glib, n_executor)) {
+			menubar_apps_changed(); /* Executor 2000 changed its menus */
+		}
 		logout_tick();
 	}
 	return 0;

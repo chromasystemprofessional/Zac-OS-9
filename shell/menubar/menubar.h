@@ -74,6 +74,7 @@ enum action {
 	ACT_EDIT_CLEAR,
 	ACT_FINDER,       /* arg: Finder command name */
 	ACT_DBUSMENU,     /* arg: dbusmenu "sender path id" or opaque GTK route */
+	ACT_EXECUTOR_MENU, /* arg: "pid:menuID:item" in an Executor 2000 window */
 	ACT_KEYBOARD_LAYOUT, /* arg: the layout's index */
 	ACT_IME,          /* arg: the label of Fcitx's menu item to click (imemenu.c) */
 };
@@ -202,6 +203,15 @@ void appmenu_perform(const char *arg);
 int appmenu_poll_prepare(struct pollfd *fds, int max, int *timeout);
 void appmenu_poll_dispatch(const struct pollfd *fds);
 
+/* ---- Executor 2000's own menus (executorlink.c) -------------------------- */
+
+void executorlink_init(void);
+int executorlink_poll_prepare(struct pollfd *fds, int max);
+bool executorlink_poll_dispatch(const struct pollfd *fds, int n);
+void executorlink_set_active_pid(uint32_t pid);
+bool executorlink_add_menus(struct mb_menu *menus, int *n, int max);
+void executorlink_perform(const char *arg);
+
 /* ---- apple-menu-equivalent items and launching (launch.c) ---------------- */
 
 void launch(const char *command);
@@ -234,6 +244,7 @@ struct finder_state {
 	int cuttable;         /* the selection can be cut (real items, not disks) */
 	int burn_image;       /* exactly one selected burnable disk image */
 	int burn_disc;        /* exactly one selected blank optical disc */
+	int classic_old_dog;  /* one 68K Classic app selected: can open in Old Dog */
 };
 
 bool finder_connect(void);

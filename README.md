@@ -248,6 +248,11 @@ list every change.
   emulators come on the ISO and in the `zacos9-emulators` release package.
   On a Debian install, install it from the ZacOS repository or build it from
   the source tree ([emulation/README.md](emulation/README.md)).
+- **Native classic Mac apps**: double-click a 68K Classic application in the
+  Sniffer and **Executor 2000** runs it directly on the ZacOS desktop with no
+  Macintosh ROM or Mac OS install; its windows get ZacOS frames and its menus
+  appear in the ZacOS menu bar. PowerPC-only apps stay with Old Dog
+  ([Executor 2000](docs/executor.md)).
 - **Games**: console cartridges and discs wear their own icons, and the Game
   Player extra runs NES, Super NES, Sega, Game Boy, Game Boy Advance,
   PlayStation and Nintendo 64 games in a Platinum-framed window.

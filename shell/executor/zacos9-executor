@@ -1,0 +1,215 @@
+#!/bin/sh
+# zacos9-executor: launch classic Mac programs natively with Executor 2000.
+#
+#   zacos9-executor [--check] [--disk IMAGE]... [--open APP] [--document FILE]...
+#
+# This is a separate compatibility layer beside Old Dog (which keeps running
+# full Mac OS in SheepShaver/Basilisk II). Executor 2000 needs no Macintosh
+# ROM and no Apple system software: it re-implements the Mac Toolbox the way
+# Wine re-implements Windows and draws Mac windows over the ZacOS desktop.
+#
+# Mac applications and HFS disk images live in ~/Classic (or
+# $ZACOS9_EXECUTOR_DIR / $ZACOS9_CLASSIC_DIR). Every Mac image found there is
+# attached as a Mac volume; --disk IMAGE attaches one from anywhere.
+#
+# --open APP starts APP, a classic Mac application file on this computer;
+# --document FILE opens a classic document in it (repeatable). Each --open
+# starts its own Executor process, so several 68K apps can run at once.
+# --check only reports what would run; problems go to stderr, one line,
+# with exit status 2.
+set -eu
+
+usage="usage: zacos9-executor [--check] [--disk IMAGE]... [--open APP] [--document FILE]..."
+classic_dir=${ZACOS9_EXECUTOR_DIR:-${ZACOS9_CLASSIC_DIR:-$HOME/Classic}}
+self_dir=$(cd "$(dirname "$0")" && pwd)
+check=false
+extra_disks=""
+extra_docs=""
+open_path=""
+
+while [ $# -gt 0 ]; do
+	case $1 in
+	--check) check=true ;;
+	--disk) [ $# -ge 2 ] || { echo "$usage" >&2; exit 64; }; shift; extra_disks="$extra_disks
+$1" ;;
+	--open) [ $# -ge 2 ] || { echo "$usage" >&2; exit 64; }; shift; open_path=$1 ;;
+	--document) [ $# -ge 2 ] || { echo "$usage" >&2; exit 64; }; shift; extra_docs="$extra_docs
+$1" ;;
+	*) echo "$usage" >&2; exit 64 ;;
+	esac
+	shift
+done
+
+fail() {
+	echo "$1" >&2
+	exit 2
+}
+
+runtime_dir() {
+	if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+		echo "$XDG_RUNTIME_DIR/zacos9-executor"
+	else
+		echo "/tmp/zacos9-executor-$(id -u)"
+	fi
+}
+
+session_alive() {
+	[ -f "$pidfile" ] || return 1
+	pid=$(cat "$pidfile" 2>/dev/null) || return 1
+	case $pid in ''|*[!0-9]*) return 1 ;; esac
+	kill -0 "$pid" 2>/dev/null
+}
+
+candidates() {
+	[ -d "$classic_dir" ] || return 0
+	find -H "$classic_dir" -maxdepth 3 -type f 2>/dev/null
+}
+
+# HFS ("BD"), HFS+ ("H+"/"HX") at 1024, or an Apple partition map ("ER").
+is_mac_disk() {
+	sig=$(dd if="$1" bs=1 skip=1024 count=2 2>/dev/null)
+	case $sig in BD|H+|HX) return 0 ;; esac
+	[ "$(dd if="$1" bs=1 count=2 2>/dev/null)" = "ER" ]
+}
+
+find_disks() {
+	seen=""
+	candidates | while IFS= read -r f; do
+		[ -n "$f" ] || continue
+		size=$(wc -c <"$f")
+		[ "$size" -ge 409600 ] || continue
+		# The same image in two folders is attached once.
+		id="$size:$(basename "$f")"
+		case $seen in *"|$id|"*) continue ;; esac
+		seen="$seen|$id|"
+		# .dsk/.hfv are Mac disk images even when still blank.
+		case $f in *.dsk|*.hfv) echo "$f"; continue ;; esac
+		is_mac_disk "$f" && echo "$f"
+	done
+}
+
+# A standalone build-executor.sh or the zacos9-executor package puts
+# Executor in the user's own or system libexec.
+program_path() {
+	for dir in "${ZACOS9_EXECUTOR_BIN:-}" "${ZACOS9_EMULATORS:-}" \
+			"$self_dir/../emulators/bin" \
+			"$self_dir/../../emulators/bin" \
+			"$self_dir/../../build/emulators/bin" \
+			"$self_dir/../libexec/zacos9" \
+			"$self_dir/../../libexec/zacos9" \
+			"$HOME/.local/libexec/zacos9"; do
+		[ -n "$dir" ] || continue
+		if [ -x "$dir/$1" ]; then
+			printf '%s\n' "$(cd "$dir" && pwd)/$1"
+			return 0
+		fi
+	done
+	command -v "$1"
+}
+
+exe=$(program_path executor) || fail "Executor 2000 isn't installed. The ZacOS 9 ISO includes it; from a source checkout, build it with emulation/build-executor.sh."
+
+if [ -n "$open_path" ]; then
+	case $open_path in /*) ;; *) open_path=$(pwd)/$open_path ;; esac
+	[ -e "$open_path" ] || fail "The Classic application \"$open_path\" was not found."
+	[ -f "$open_path" ] || fail "\"$open_path\" is not a Classic application."
+fi
+
+documents=""
+old_ifs=$IFS
+IFS='
+'
+if [ -n "$extra_docs" ]; then
+	[ -n "$open_path" ] || fail "--document needs --open APP."
+	for d in $extra_docs; do
+		case $d in /*) ;; *) d=$(pwd)/$d ;; esac
+		[ -f "$d" ] || fail "The document \"$d\" was not found."
+		documents="$documents
+$d"
+	done
+fi
+for d in $extra_disks; do
+	[ -f "$d" ] || fail "The disk image \"$d\" was not found."
+done
+IFS=$old_ifs
+
+disks=$(printf '%s\n%s\n' "$extra_disks" "$(find_disks)" | grep . | awk '!seen[$0]++' || true)
+volumes=$(printf '%s\n' "$disks" | awk 'NF { printf "%s%s", sep, $0; sep = ";" }')
+
+runtime=$(runtime_dir)
+pidfile=$runtime/session.pid
+
+if $check; then
+	echo "executor: $exe"
+	printf '%s\n' "$disks" | awk 'NF { print "disk: " $0 }'
+	[ -z "$open_path" ] || echo "open: $open_path"
+	printf '%s\n' "$documents" | awk 'NF { print "document: " $0 }'
+	exit 0
+fi
+
+# Executor reads its print dialog's choices from ~/.executor. Give it a
+# default printer that pipes PostScript to the system's CUPS lp command, and
+# show it in Mac print dialogs. An existing custom printer choice is kept.
+prepare_executor_config() {
+	conf=$HOME/.executor
+	mkdir -p "$conf"
+	if [ ! -f "$conf/printers.ini" ]; then
+		cat > "$conf/printers.ini" <<'EOF'
+[Paper Size]
+A4=595 842
+Letter=612 792
+Legal=612 1008
+
+[Printer]
+Default Printer=lp
+PostScript File=/tmp/execout*.ps
+EOF
+	elif ! grep -q '^Default Printer=' "$conf/printers.ini"; then
+		awk '{ print } /^\[Printer\]$/ { print "Default Printer=lp" }' \
+			"$conf/printers.ini" > "$conf/printers.ini.tmp" &&
+			mv "$conf/printers.ini.tmp" "$conf/printers.ini"
+	fi
+	if [ ! -f "$conf/printdef.ini" ]; then
+		cat > "$conf/printdef.ini" <<'EOF'
+[Defaults]
+Printer=Default Printer
+Paper Size=Letter
+Port=Printer Port 1
+Orientation=Portrait
+EOF
+	elif grep -Eq '^Printer=(PostScript File|lpr)?$' "$conf/printdef.ini"; then
+		sed 's/^Printer=.*/Printer=Default Printer/' "$conf/printdef.ini" \
+			> "$conf/printdef.ini.tmp" && mv "$conf/printdef.ini.tmp" "$conf/printdef.ini"
+	fi
+}
+
+# Executor mounts the host's / as the Mac volume "vol", so --open takes the
+# host path directly; MacVolumes is its list of HFS images to attach.
+prepare_executor_config
+export MacVolumes="$volumes"
+
+# Each app gets its own Executor process, so several 68K apps can be open at
+# once; the app's documents follow it as Executor's positional arguments.
+if [ -n "$open_path" ]; then
+	set -- "$open_path"
+	if [ -n "$documents" ]; then
+		old_ifs=$IFS
+		IFS='
+'
+		for d in $documents; do
+			set -- "$@" "$d"
+		done
+		IFS=$old_ifs
+	fi
+	exec "$exe" "$@"
+fi
+
+# A plain launch (Executor's Browser) keeps one session.
+mkdir -p "$runtime"
+chmod 700 "$runtime" 2>/dev/null || true
+if session_alive; then
+	echo "Executor 2000 is already running." >&2
+	exit 0
+fi
+printf '%s\n' "$$" > "$pidfile"
+exec "$exe"

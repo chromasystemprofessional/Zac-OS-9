@@ -311,12 +311,14 @@ QString Finder::stateLine() {
 		 (isDiskImage(items[0]->path) && !isMacDiskImage(items[0]->path)));
 	const bool burnDisc = items.size() == 1 && items[0]->isLocalVolume &&
 		items[0]->mediaKind == MediaKind::OpticalBlank;
-	return QStringLiteral("state selection=%1 window=%2 trash=%3 view=%4 label=%5 erase=%6 network=%7 unmount=%8 sort=%9 columns=%10 custom=%11 popup=%12 popups=%13 documents=%14 clipboard=%15 cuttable=%16 burn_image=%17 burn_disc=%18")
+	const bool classicOldDog = items.size() == 1 && items[0]->kind == PL_ICON_CLASSIC &&
+		isClassicApplication68k(items[0]->path);
+	return QStringLiteral("state selection=%1 window=%2 trash=%3 view=%4 label=%5 erase=%6 network=%7 unmount=%8 sort=%9 columns=%10 custom=%11 popup=%12 popups=%13 documents=%14 clipboard=%15 cuttable=%16 burn_image=%17 burn_disc=%18 classic_old_dog=%19")
 		.arg(selection).arg(window ? 1 : 0).arg(full ? 1 : 0).arg(list).arg(label).arg(erase ? 1 : 0)
 		.arg(network ? 1 : 0).arg(unmount ? 1 : 0).arg(sort).arg(columns).arg(custom ? 1 : 0)
 		.arg(popup ? 1 : 0).arg(platinumHasPopupWindows() ? 1 : 0).arg(documents ? 1 : 0)
 		.arg(clipboard ? 1 : 0).arg(cuttable ? 1 : 0).arg(burnImage ? 1 : 0)
-		.arg(burnDisc ? 1 : 0);
+		.arg(burnDisc ? 1 : 0).arg(classicOldDog ? 1 : 0);
 }
 
 void Finder::notifyState() {
@@ -505,6 +507,15 @@ void Finder::command(const QString &name) {
 			}
 		}
 		launchClassic(disks);
+	} else if (name == "open-in-old-dog") {
+		if (FinderView *view = front()) {
+			for (Item *item : view->selectedItems()) {
+				if (item->kind == PL_ICON_CLASSIC && isClassicApplication68k(item->path)) {
+					launchClassic({}, item->path);
+					break;
+				}
+			}
+		}
 	} else if (name == "refresh") {
 		/* The fallback when a desktop entry appears without the
 		 * application directories changing in a way we can see. */
@@ -794,8 +805,17 @@ void Finder::openItem(Item *item) {
 		} else if (item->kind == PL_ICON_WINDOWS) {
 			launchWindows(item->path);
 		} else if (item->kind == PL_ICON_CLASSIC) {
-			/* The Mac opens it through Classic Open Helper. */
-			launchClassic({}, item->path);
+			if (isClassicApplication68k(item->path)) {
+				/* 68K programs run natively in Executor 2000. */
+				launchExecutor(item->path);
+			} else {
+				/* PowerPC-only (and unreadable) apps use Old Dog's Mac OS. */
+				launchClassic({}, item->path);
+			}
+		} else if (const QString classicApp = classicApplicationForDocument(item->path);
+				!classicApp.isEmpty()) {
+			/* A classic document: open it in its 68K application. */
+			launchExecutor(classicApp, { item->path });
 		} else if (isExpandable(item->path)) {
 			expandArchive(item->path);
 		} else if (item->kind == PL_ICON_CLIPPING) {
@@ -1148,6 +1168,10 @@ static QString classicLauncher() {
 	return siblingProgram("zacos9-classic");
 }
 
+static QString executorLauncher() {
+	return siblingProgram("zacos9-executor");
+}
+
 /* Windows programs open in the Windows Installer (shell/wininstall), which
  * installs them, or runs one that needs no installing. */
 void Finder::launchWindows(const QString &exe) {
@@ -1465,6 +1489,53 @@ void Finder::launchClassic(const QStringList &disks, const QString &openPath) {
 	/* Checking the Classic folder on a cold cache under load can take
 	 * longer than the old 15 seconds. */
 	timeout->start(30000);
+}
+
+void Finder::launchExecutor(const QString &openPath, const QStringList &documents) {
+	QStringList args = { "--open", openPath };
+	for (const QString &document : documents) {
+		args << "--document" << document;
+	}
+	const uint32_t cookie = platinumBeginLaunch();
+	auto *check = new QProcess(QCoreApplication::instance());
+	auto *timeout = new QTimer(check);
+	timeout->setSingleShot(true);
+	QObject::connect(timeout, &QTimer::timeout, check, [check] {
+		check->setProperty("launchTimedOut", true);
+		check->kill();
+	});
+	QObject::connect(check, &QProcess::errorOccurred, check,
+		[this, check, cookie, openPath](QProcess::ProcessError error) {
+			if (error == QProcess::FailedToStart) {
+				platinumCancelLaunch(cookie);
+				check->deleteLater();
+				/* No Executor installed: classic behaviour is Old Dog. */
+				launchClassic({}, openPath);
+			}
+		});
+	QObject::connect(check, &QProcess::finished, check,
+		[this, check, timeout, args, cookie, openPath](int code, QProcess::ExitStatus status) {
+			timeout->stop();
+			platinumCancelLaunch(cookie);
+			if (status != QProcess::NormalExit || code != 0) {
+				QString why = QString::fromUtf8(check->readAllStandardError()).trimmed();
+				if (why.contains("isn't installed")) {
+					/* Executor missing: Old Dog still runs the program. */
+					launchClassic({}, openPath);
+				} else {
+					if (why.isEmpty()) {
+						why = check->property("launchTimedOut").toBool()
+							? "Executor 2000's startup check timed out." : "Executor 2000 could not be started.";
+					}
+					Alert::ask(why, "OK", QString());
+				}
+			} else if (!platinumStartApplication(executorLauncher(), args)) {
+				Alert::ask(tr9("Executor 2000 could not be started."), "OK", QString());
+			}
+			check->deleteLater();
+		});
+	check->start(executorLauncher(), QStringList{ "--check" } + args);
+	timeout->start(15000);
 }
 
 static bool isSpecial(const Item *item) {

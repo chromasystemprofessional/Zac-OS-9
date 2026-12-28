@@ -22,6 +22,7 @@ The package divides into:
 | `zacos9-greeter` | 2 | the optional greetd login window |
 | `zacos9` | 94 | boot, installer, Setup Assistant, Software/Update |
 | `zacos9-emulators` | separate | optional Classic emulators, unchanged |
+| `zacos9-executor` | separate | optional native Mac app layer (Executor 2000) |
 
 `tests/baseline/installed-files.txt` lists 315 entries. Six Plymouth
 `happy-zac-*.png` files are installed to both `share/plymouth` and

@@ -132,6 +132,7 @@ qt_menu_fixture = executable('qt-menu-fixture', '../tests/finder/qt_menu_fixture
   dependencies: qt6)
 subdir('menubar')
 subdir('classic')
+subdir('executor')
 subdir('wine')
 subdir('lock')
 subdir('screensaver')

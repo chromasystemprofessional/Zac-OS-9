@@ -169,3 +169,36 @@ or open it inside the Mac.
   helper needs the patched SheepShaver built here; an unpatched emulator does
   not have the bridge. Applications inside guest disk images and documents
   are not handled yet.
+
+## Executor 2000: launching Mac apps natively
+
+Separately from Old Dog's full Mac OS, **Executor 2000** runs classic Mac
+programs directly in ZacOS with their windows over the desktop and no
+Macintosh ROM or Apple system software. It is built by
+`emulation/build-executor.sh` (which fetches the pinned Executor revision,
+applies [`patches/executor-rootless-fullscreen.patch`](patches/README.md) and
+installs `executor` in `build/emulators/bin` or `~/.local/libexec/zacos9`) and
+started by `zacos9-executor`:
+
+```sh
+sh emulation/build-executor.sh
+zacos9-executor                 # open Executor's browser
+zacos9-executor --open APP      # run a classic Mac application file
+zacos9-executor --open APP --document FILE   # open a document in it
+zacos9-executor --disk IMAGE    # attach another HFS disk image
+zacos9-executor --check         # show what would run
+```
+
+Mac applications and HFS images are found in `~/Classic` (or
+`$ZACOS9_EXECUTOR_DIR` / `$ZACOS9_CLASSIC_DIR`); Executor keeps its own
+System Folder and file map in `~/.executor` and mounts the host `/` as its
+`vol` volume. **Zac menu ▸ Executor 2000** starts it too. Double-clicking a
+68K classic application in the Sniffer opens it natively in Executor (`CODE`
+resource 0 in its `.rsrc` fork); double-clicking a classic document finds the
+68K app with the same creator and opens the document in it; each app runs in
+its own Executor process, so several can be open at once. Each Mac window is a
+ZacOS-framed toplevel, the app's menus appear in the ZacOS menu bar, sound
+plays through PipeWire and Print goes to the default CUPS printer. PowerPC-only
+apps (and documents for them) stay with Old Dog. It coexists with Old Dog: the
+Old Dog launcher, ROMs, startup disks and Windows remain as they were. The
+`zacos9-executor` package carries the binary for the ISO.

@@ -1,0 +1,2425 @@
+diff --git a/src/config/front-ends/wayland/wayland.cpp b/src/config/front-ends/wayland/wayland.cpp
+index 6710493..6be6e0e 100644
+--- a/src/config/front-ends/wayland/wayland.cpp
++++ b/src/config/front-ends/wayland/wayland.cpp
+@@ -2,12 +2,26 @@
+ #include <../x/x_keycodes.h>
+ 
+ #include <QuickDraw.h>
++#include <WindowMgr.h>
+ #include <quickdraw/region.h>
++#include <wind/wind.h>
++#include <base/emulator_thread.h>
++#include <util/string.h>
++#include <rsys/keyboard.h>
++
++#include <wayland-client.h>
+ 
+ #include <cstdlib>
++#include <cstring>
+ #include <iostream>
+ #include <algorithm>
+ #include <cmath>
++#include <cerrno>
++#include <iconv.h>
++#include <cstdio>
++#include <set>
++#include <sys/wait.h>
++#include <MemoryMgr.h>
+ 
+ #include <unistd.h>
+ #include <sys/types.h>
+@@ -27,6 +41,39 @@ using namespace std::chrono_literals;
+ static constexpr int kResponsivenessPollMs = 100;
+ static constexpr int kFadeFrameMs = 16;
+ 
++/* Wayland gives evdev key codes, while Executor's table is indexed by X11
++ * key code (evdev + 8).  ZacOS maps the Super key to the Mac Command key and
++ * Alt to Option, and its keyboard has the usual X11 navigation keys (the
++ * upstream table's navigation/modifier entries are for an older layout). */
++static unsigned char macKeyForKey(uint32_t key)
++{
++    switch(key)
++    {
++        case KEY_LEFTMETA: case KEY_RIGHTMETA: return MKV_CLOVER;
++        case KEY_LEFTALT: return MKV_LEFTOPTION;
++        case KEY_RIGHTALT: return MKV_RIGHTOPTION;
++        case KEY_LEFTCTRL: return MKV_LEFTCNTL;
++        case KEY_RIGHTCTRL: return MKV_RIGHTCNTL;
++        case KEY_LEFTSHIFT: return MKV_LEFTSHIFT;
++        case KEY_RIGHTSHIFT: return MKV_RIGHTSHIFT;
++        case KEY_CAPSLOCK: return MKV_CAPS;
++        case KEY_LEFT: return MKV_LEFTARROW;
++        case KEY_RIGHT: return MKV_RIGHTARROW;
++        case KEY_UP: return MKV_UPARROW;
++        case KEY_DOWN: return MKV_DOWNARROW;
++        case KEY_HOME: return MKV_HOME;
++        case KEY_END: return MKV_END;
++        case KEY_PAGEUP: return MKV_PAGEUP;
++        case KEY_PAGEDOWN: return MKV_PAGEDOWN;
++        case KEY_DELETE: return MKV_DELFORWARD;
++        case KEY_INSERT: return MKV_HELP;
++        default:
++            if(key + 8 < sizeof(x_keycode_to_mac_virt))
++                return x_keycode_to_mac_virt[key + 8];
++            return 0xFF;
++    }
++}
++
+ template<typename... Args>
+ std::shared_ptr<std::tuple<Args...>> argCollector(std::function<void (Args...)>& f)
+ {
+@@ -55,7 +102,7 @@ WaylandVideoDriver::SharedMem::~SharedMem()
+ }
+ 
+ WaylandVideoDriver::Buffer::Buffer(shm_t& shm, int w, int h)
+-    : mem_(w * h * 4), 
++    : mem_(w * h * 4),
+     wlbuffer_(shm.create_pool(mem_.fd(), mem_.size())
+             .create_buffer(0, w, h, w*4, wayland::shm_format::argb8888)),
+     width_(w), height_(h)
+@@ -63,19 +110,172 @@ WaylandVideoDriver::Buffer::Buffer(shm_t& shm, int w, int h)
+     std::fill(data(), data() + w * h, 0);
+ }
+ 
++
++namespace
++{
++/* A tiny client-side copy of ZacOS's platinum-shell-v1 interface.  Only
++ * set_window_style (opcode 0) is used; binding version 1 keeps the event set
++ * to window_position, which the no-op listener ignores. */
++static const struct wl_interface *platinum_shell_v1_types[] = {
++    nullptr,
++    nullptr,
++    nullptr,
++    nullptr,
++    nullptr,
++    &wl_surface_interface,
++    nullptr,
++    &wl_surface_interface,
++    nullptr,
++    nullptr,
++    nullptr,
++    nullptr,
++    nullptr,
++    nullptr,
++    &wl_callback_interface,
++    nullptr,
++    &wl_surface_interface,
++    nullptr,
++    nullptr,
++    &wl_surface_interface,
++    &wl_surface_interface,
++    nullptr,
++    &wl_surface_interface,
++    nullptr,
++    &wl_surface_interface,
++    nullptr,
++    nullptr,
++    &wl_surface_interface,
++    nullptr,
++    &wl_surface_interface,
++    &wl_surface_interface,
++    nullptr,
++    &wl_surface_interface,
++    &wl_surface_interface,
++};
++
++static const struct wl_message platinum_shell_v1_requests[] = {
++    { "set_window_style", "ou", platinum_shell_v1_types + 5 },
++    { "set_window_position", "oii", platinum_shell_v1_types + 7 },
++    { "destroy", "", platinum_shell_v1_types + 0 },
++    { "begin_launch", "3uus", platinum_shell_v1_types + 0 },
++    { "update_launch", "3uu", platinum_shell_v1_types + 0 },
++    { "cancel_launch", "3u", platinum_shell_v1_types + 0 },
++    { "keep_awake", "5nusu", platinum_shell_v1_types + 10 },
++    { "user_activity", "5", platinum_shell_v1_types + 0 },
++    { "lock", "6nu", platinum_shell_v1_types + 14 },
++    { "force_quit", "7s", platinum_shell_v1_types + 0 },
++    { "activate_app", "8s", platinum_shell_v1_types + 0 },
++    { "set_standard_size", "9ouu", platinum_shell_v1_types + 16 },
++    { "enable_title_menu", "10o", platinum_shell_v1_types + 19 },
++    { "set_keyboard_layout", "11u", platinum_shell_v1_types + 0 },
++    { "set_proxy_icon", "12ou", platinum_shell_v1_types + 20 },
++    { "set_popup_tab", "14oi", platinum_shell_v1_types + 22 },
++    { "close_app_window", "16s", platinum_shell_v1_types + 0 },
++    { "text_field", "17u", platinum_shell_v1_types + 0 },
++};
++
++static const struct wl_message platinum_shell_v1_events[] = {
++    { "window_position", "oii", platinum_shell_v1_types + 24 },
++    { "active_client", "2u", platinum_shell_v1_types + 0 },
++    { "active_gtk_menu", "4sssss", platinum_shell_v1_types + 0 },
++    { "switch_app", "8i", platinum_shell_v1_types + 0 },
++    { "title_menu", "10ou", platinum_shell_v1_types + 27 },
++    { "keyboard_layouts", "11su", platinum_shell_v1_types + 0 },
++    { "proxy_drag", "12o", platinum_shell_v1_types + 29 },
++    { "sticky_keys", "13uuu", platinum_shell_v1_types + 0 },
++    { "popup_tab", "14oi", platinum_shell_v1_types + 30 },
++    { "popup_detach", "14o", platinum_shell_v1_types + 32 },
++    { "drag_spring", "15o", platinum_shell_v1_types + 33 },
++};
++
++static const struct wl_interface *platinum_keep_awake_types[] = { nullptr };
++static const struct wl_message platinum_keep_awake_requests[] = {
++    { "destroy", "", platinum_keep_awake_types },
++};
++static const struct wl_interface platinum_keep_awake_v1_interface = {
++    "platinum_keep_awake_v1", 1, 1, platinum_keep_awake_requests, 0, nullptr,
++};
++
++static const struct wl_interface platinum_shell_v1_interface = {
++    "platinum_shell_v1", 17,
++    18, platinum_shell_v1_requests,
++    11, platinum_shell_v1_events,
++};
++
++void platinumShellIgnoreEvent()
++{
++}
++
++void (*platinumShellListener[18])() = {
++    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++};
++}
++
++struct WaylandVideoDriver::MacSurface
++{
++    uintptr_t id = 0;
++    wayland::surface_t surface;
++    wayland::xdg_surface_t xdgSurface;
++    wayland::xdg_toplevel_t toplevel;
++    wayland::viewport_t viewport;
++    Buffer buffer;
++    std::string title;
++    int contentLeft = 0, contentTop = 0, contentRight = 0, contentBottom = 0;
++    int bufferW = 0, bufferH = 0, hostW = 0, hostH = 0;
++    int viewportW = 0, viewportH = 0;
++    int fixedW = 0, fixedH = 0;
++    bool dialog = false, goAway = false;
++    bool everConfigured = false;
++    bool mapped = false;
++    bool needsAck = false;
++    uint32_t configureSerial = 0;
++    bool waitingResize = false;
++    int requestedHostW = 0, requestedHostH = 0;
++    std::chrono::steady_clock::time_point resizeRequestTime;
++    bool activated = false;
++    bool pointerInside = false;
++    double pointerX = 0, pointerY = 0;
++    bool fullDirty = true;
++    bool forceCommit = false;
++    bool geometryDirty = false;
++    bool titleDirty = false;
++    int styleSent = -1;
++};
++
+ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener, int& argc, char* argv[])
+     : VideoDriver(eventListener)
+ {
+     wakeFd_ = eventfd(0, 0);
+ 
++    uint32_t seatName = 0, seatVersion = 0;
++    uint32_t platinumName = 0, platinumVersion = 0;
+     registry_ = display_.get_registry();
+-    registry_.on_global() = [this] (uint32_t name, const std::string& interface, uint32_t version) {
++    registry_.on_global() = [this, &seatName, &seatVersion, &platinumName, &platinumVersion] (uint32_t name, const std::string& interface, uint32_t version) {
+         if(interface == compositor_t::interface_name)
+-            registry_.bind(name, compositor_, version);
++            registry_.bind(name, compositor_, std::min<uint32_t>(version, 5));
+         else if(interface == xdg_wm_base_t::interface_name)
+-            registry_.bind(name, xdg_wm_base_, version);
++            registry_.bind(name, xdg_wm_base_, std::min<uint32_t>(version, 4));
++        else if(interface == platinum_shell_v1_interface.name)
++        {
++            platinumName = name;
++            platinumVersion = version;
++        }
+         else if(interface == seat_t::interface_name)
+-            registry_.bind(name, seat_, version);
++        {
++            /* Bind the seat after its handlers are ready, so a seat without
++             * a pointer or keyboard (a headless compositor) is not asked for
++             * one. */
++            seatName = name;
++            seatVersion = version;
++        }
+         else if(interface == shm_t::interface_name)
+             registry_.bind(name, shm_, version);
+         else if(interface == output_t::interface_name)
+@@ -92,6 +292,16 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+                     outputScales_[id] = factor;
+                     if(id == currentOutputId_)
+                         outputScale_ = factor;
++                    updateOutputLogicalSize();
++                }
++            };
++            output.on_mode() = [this, id](output_mode mode, int32_t w, int32_t h, int32_t) {
++                if((static_cast<uint32_t>(mode) & static_cast<uint32_t>(output_mode::current))
++                   && w > 0 && h > 0)
++                {
++                    std::lock_guard lk(mutex_);
++                    outputSizes_[id] = { w, h };
++                    updateOutputLogicalSize();
+                 }
+             };
+         }
+@@ -108,6 +318,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+      * event below refines this once we know which output the window is on. */
+     for(const auto& entry : outputScales_)
+         outputScale_ = std::max(outputScale_, entry.second);
++    updateOutputLogicalSize();
++    if(platinumName)
++        setupPlatinumShell(platinumName, platinumVersion);
+ 
+     xdg_wm_base_.on_ping() = [this] (uint32_t serial) { xdg_wm_base_.pong(serial); };
+ 
+@@ -128,8 +341,8 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+ 
+     xdg_surface_ = xdg_wm_base_.get_xdg_surface(surface_);
+     xdg_toplevel_ = xdg_surface_.get_toplevel();
+-    xdg_toplevel_.set_title("Executor");
+-    xdg_toplevel_.set_app_id("io.github.autc04.executor");
++    xdg_toplevel_.set_title("Executor 2000");
++    xdg_toplevel_.set_app_id("org.zacos9.executor");
+     xdg_toplevel_.set_min_size(VDRIVER_MIN_SCREEN_WIDTH, VDRIVER_MIN_SCREEN_HEIGHT);
+ 
+     auto toplevelConfigureArgs = argCollector(xdg_toplevel_.on_configure());
+@@ -143,18 +356,20 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+         std::vector<xdg_toplevel_state> states = inStates;
+ 
+         bool maximized = std::find(states.begin(), states.end(), xdg_toplevel_state::maximized) != states.end();
++        bool fullscreen = std::find(states.begin(), states.end(), xdg_toplevel_state::fullscreen) != states.end();
++        bool rootless = maximized || fullscreen;
+         bool activated = std::find(states.begin(), states.end(), xdg_toplevel_state::activated) != states.end();
+ 
+         if(activated != activated_)
+         {
+             if(activated)
+                 callbacks_->resumeEvent(true);
+-            else 
++            else
+                 callbacks_->suspendEvent();
+             activated_ = activated;
+         }
+ 
+-        if(!maximized && configuredShape_.maximized)
++        if(!rootless && configuredShape_.maximized)
+         {
+             if(!inWidth)
+             {
+@@ -164,9 +379,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+         }
+ 
+         std::lock_guard lk(mutex_);
+-        
+-        configuredShape_ = { serial, width, height, maximized };
+-        
++
++        configuredShape_ = { serial, width, height, rootless };
++
+         if(state_ == State::idle || state_ == State::unconfigured)
+         {
+             state_ = State::waitingForModeSwitch;
+@@ -185,94 +400,699 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+         callbacks_->requestQuit();
+     };
+ 
+-    pointer_ = seat_.get_pointer();
+-    pointer_.on_button() = [this] (uint32_t serial, uint32_t time, uint32_t button, pointer_button_state state) {
+-        if(button == BTN_LEFT)
+-        {
+-            if(state == pointer_button_state::pressed)
+-                lastMouseDownSerial_ = serial;
++    cursorBuffer_ = Buffer(shm_, 16,16);
++    cursorSurface_ = compositor_.create_surface();
++    hotSpot_ = {0,0};
+ 
+-            if(state == pointer_button_state::pressed
+-                && !committedShape_.maximized
+-                && mouseX_ > committedShape_.width - 16 && mouseY_ > committedShape_.height - 16)
++    cursorSurface_.attach(cursorBuffer_.wlbuffer(), 0, 0);
++    cursorSurface_.commit();
++
++    auto setupPointer = [this] {
++        if(pointer_)
++            return;
++        pointer_ = seat_.get_pointer();
++        pointer_.on_button() = [this] (uint32_t serial, uint32_t time, uint32_t button, pointer_button_state state) {
++            if(button == BTN_LEFT)
+             {
+-                xdg_toplevel_.resize(seat_, serial, xdg_toplevel_resize_edge::bottom_right);
++                if(state == pointer_button_state::pressed)
++                    lastMouseDownSerial_ = serial;
++
++                if(perWindowMode_)
++                {
++                    MacSurface *ms = pointerMacSurface_;
++                    if(ms)
++                    {
++                        double guestX = ms->contentLeft
++                            + ms->pointerX * (ms->hostW > 0 ? ms->bufferW : 1) / (ms->hostW > 0 ? ms->hostW : 1);
++                        double guestY = ms->contentTop
++                            + ms->pointerY * (ms->hostH > 0 ? ms->bufferH : 1) / (ms->hostH > 0 ? ms->hostH : 1);
++                        callbacks_->mouseMoved(guestX, guestY);
++                    }
++                    callbacks_->mouseButtonEvent(state == pointer_button_state::pressed);
++                    return;
++                }
++
++                if(state == pointer_button_state::pressed
++                    && !committedShape_.maximized
++                    && mouseX_ > committedShape_.width - 16 && mouseY_ > committedShape_.height - 16)
++                {
++                    xdg_toplevel_.resize(seat_, serial, xdg_toplevel_resize_edge::bottom_right);
++                }
++                else
++                    callbacks_->mouseButtonEvent(state == pointer_button_state::pressed);
++            }
++        };
++        pointer_.on_motion() = [this] (uint32_t serial, double x, double y) {
++            mouseX_ = x;
++            mouseY_ = y;
++
++            if(perWindowMode_)
++            {
++                MacSurface *ms = pointerMacSurface_;
++                if(!ms)
++                    return;
++                ms->pointerX = x;
++                ms->pointerY = y;
++                double guestX = ms->contentLeft
++                    + x * (ms->hostW > 0 ? ms->bufferW : 1) / (ms->hostW > 0 ? ms->hostW : 1);
++                double guestY = ms->contentTop
++                    + y * (ms->hostH > 0 ? ms->bufferH : 1) / (ms->hostH > 0 ? ms->hostH : 1);
++                callbacks_->mouseMoved(guestX, guestY);
++                return;
++            }
++
++            double guestX = x, guestY = y;
++            {
++                std::lock_guard lk(mutex_);
++                if(committedShape_.width > 0 && committedShape_.height > 0
++                    && guestWidth_ > 0 && guestHeight_ > 0)
++                {
++                    guestX = x * guestWidth_ / committedShape_.width;
++                    guestY = y * guestHeight_ / committedShape_.height;
++                }
++            }
++            callbacks_->mouseMoved(guestX, guestY);
++        };
++        pointer_.on_axis() = [this] (uint32_t time, pointer_axis axis, double value) {
++            int dx = 0, dy = 0;
++
++            if(std::getenv("EXECUTOR_WHEEL_DEBUG"))
++                std::cerr << "[wheel] wayland axis=" << (int)axis
++                          << " value=" << value << std::endl;
++
++            if(value == 0.0)
++                return;
++
++            /* Wayland reports positive values as scrolling down/right. */
++            if(axis == pointer_axis::vertical_scroll)
++                dy = value > 0 ? -1 : 1;
++            else if(axis == pointer_axis::horizontal_scroll)
++                dx = value > 0 ? 1 : -1;
++
++            if(dx == 0 && dy == 0)
++                return;
++
++            double guestX = mouseX_, guestY = mouseY_;
++            if(perWindowMode_)
++            {
++                MacSurface *ms = pointerMacSurface_;
++                if(!ms)
++                    return;
++                guestX = ms->contentLeft
++                    + ms->pointerX * (ms->hostW > 0 ? ms->bufferW : 1) / (ms->hostW > 0 ? ms->hostW : 1);
++                guestY = ms->contentTop
++                    + ms->pointerY * (ms->hostH > 0 ? ms->bufferH : 1) / (ms->hostH > 0 ? ms->hostH : 1);
+             }
+             else
+-                callbacks_->mouseButtonEvent(state == pointer_button_state::pressed);
+-        }
++            {
++                std::lock_guard lk(mutex_);
++                if(committedShape_.width > 0 && committedShape_.height > 0
++                    && guestWidth_ > 0 && guestHeight_ > 0)
++                {
++                    guestX = mouseX_ * guestWidth_ / committedShape_.width;
++                    guestY = mouseY_ * guestHeight_ / committedShape_.height;
++                }
++            }
++            callbacks_->mouseWheelEvent(dx, dy, (int)guestX, (int)guestY);
++        };
++        pointer_.on_enter() = [this](uint32_t serial, surface_t surface, double x, double y) {
++            pointer_.set_cursor(serial, cursorSurface_, hotSpot_.first, hotSpot_.second);
++            cursorEnterSerial_ = serial;
++            if(perWindowMode_)
++            {
++                MacSurface *ms = findMacSurfaceBySurface(surface);
++                pointerMacSurface_ = ms;
++                if(ms)
++                {
++                    ms->pointerInside = true;
++                    ms->pointerX = x;
++                    ms->pointerY = y;
++                    double guestX = ms->contentLeft
++                        + x * (ms->hostW > 0 ? ms->bufferW : 1) / (ms->hostW > 0 ? ms->hostW : 1);
++                    double guestY = ms->contentTop
++                        + y * (ms->hostH > 0 ? ms->bufferH : 1) / (ms->hostH > 0 ? ms->hostH : 1);
++                    callbacks_->mouseMoved(guestX, guestY);
++                }
++            }
++        };
++        pointer_.on_leave() = [this](uint32_t serial, surface_t surface) {
++            if(perWindowMode_)
++            {
++                MacSurface *ms = findMacSurfaceBySurface(surface);
++                if(ms)
++                    ms->pointerInside = false;
++                if(pointerMacSurface_ == ms)
++                    pointerMacSurface_ = nullptr;
++            }
++        };
++    };
++
++    auto setupKeyboard = [this] {
++        if(keyboard_)
++            return;
++        keyboard_ = seat_.get_keyboard();
++        keyboard_.on_key() = [this] (uint32_t serial, uint32_t time, uint32_t key, keyboard_key_state state) {
++            bool down = state == keyboard_key_state::pressed;
++
++            std::cout << "key: " << std::hex << key << std::dec << " " << (down ? "down" : "up") << std::endl;
++
++            auto mkvkey = macKeyForKey(key);
++
++            callbacks_->keyboardEvent(down, mkvkey);
++        };
+     };
+-    pointer_.on_motion() = [this] (uint32_t serial, double x, double y) {
+-        mouseX_ = x;
+-        mouseY_ = y;
+ 
+-        double guestX = x, guestY = y;
++    if(seatName)
++    {
++        registry_.bind(seatName, seat_, seatVersion);
++        seat_.on_capabilities() = [setupPointer, setupKeyboard](seat_capability capabilities) {
++            if(capabilities & seat_capability::pointer)
++                setupPointer();
++            if(capabilities & seat_capability::keyboard)
++                setupKeyboard();
++        };
++        display_.roundtrip();
++    }
++}
++
++
++
++void WaylandVideoDriver::setupPlatinumShell(uint32_t name, uint32_t version)
++{
++    if(!registry_)
++        return;
++    auto *registry = reinterpret_cast<struct wl_registry *>(registry_.c_ptr());
++    struct wl_proxy *shell = reinterpret_cast<struct wl_proxy *>(
++        wl_registry_bind(registry, name, &platinum_shell_v1_interface,
++                         std::min<uint32_t>(version, 1)));
++    if(!shell)
++        return;
++    for(auto &entry : platinumShellListener)
++        entry = platinumShellIgnoreEvent;
++    wl_proxy_add_listener(shell, platinumShellListener, nullptr);
++    platinumShell_ = shell;
++}
++
++void WaylandVideoDriver::setMacSurfaceStyle(MacSurface &surface, uint32_t style)
++{
++    if(!platinumShell_)
++        return;
++    auto *shell = static_cast<struct wl_proxy *>(platinumShell_);
++    wl_proxy_marshal_flags(shell, 0 /* set_window_style */, nullptr,
++                           wl_proxy_get_version(shell), 0,
++                           surface.surface.c_ptr(), style);
++}
++
++WaylandVideoDriver::MacSurface *WaylandVideoDriver::findMacSurfaceById(uintptr_t id)
++{
++    for(auto &surface : macSurfaces_)
++        if(surface->id == id)
++            return surface.get();
++    return nullptr;
++}
++
++WaylandVideoDriver::MacSurface *WaylandVideoDriver::findMacSurfaceBySurface(const wayland::surface_t &surface)
++{
++    for(auto &entry : macSurfaces_)
++        if(entry->surface == surface)
++            return entry.get();
++    return nullptr;
++}
++
++void WaylandVideoDriver::updateOutputLogicalSize()
++{
++    int width = 0, height = 0;
++    for(const auto &entry : outputSizes_)
++    {
++        int scale = 1;
++        auto it = outputScales_.find(entry.first);
++        if(it != outputScales_.end() && it->second > 0)
++            scale = it->second;
++        int logicalW = entry.second.first / scale;
++        int logicalH = entry.second.second / scale;
++        if(logicalW > width)
++            width = logicalW;
++        if(logicalH > height)
++            height = logicalH;
++    }
++    logicalScreenWidth_ = width > 0 ? width : 1024;
++    logicalScreenHeight_ = height > 0 ? height : 768;
++}
++
++int WaylandVideoDriver::logicalWidthForGuest(int guestWidth) const
++{
++    if(guestWidth_ <= 0 || logicalScreenWidth_ <= 0)
++        return guestWidth;
++    return std::max(1, (int)std::lround(double(guestWidth) * logicalScreenWidth_ / guestWidth_));
++}
++
++int WaylandVideoDriver::logicalHeightForGuest(int guestHeight) const
++{
++    if(guestHeight_ <= 0 || logicalScreenHeight_ <= 0)
++        return guestHeight;
++    return std::max(1, (int)std::lround(double(guestHeight) * logicalScreenHeight_ / guestHeight_));
++}
++
++int WaylandVideoDriver::guestWidthForLogical(int logicalWidth) const
++{
++    if(guestWidth_ <= 0 || logicalScreenWidth_ <= 0)
++        return logicalWidth;
++    return std::max(1, (int)std::lround(double(logicalWidth) * guestWidth_ / logicalScreenWidth_));
++}
++
++int WaylandVideoDriver::guestHeightForLogical(int logicalHeight) const
++{
++    if(guestHeight_ <= 0 || logicalScreenHeight_ <= 0)
++        return logicalHeight;
++    return std::max(1, (int)std::lround(double(logicalHeight) * guestHeight_ / logicalScreenHeight_));
++}
++
++void WaylandVideoDriver::updateSurfaceActivation(uintptr_t id, bool activated)
++{
++    if(activated)
++        activatedSurfaces_.insert(id);
++    else
++        activatedSurfaces_.erase(id);
++    bool now = !activatedSurfaces_.empty();
++    if(now != anySurfaceActivated_)
++    {
++        anySurfaceActivated_ = now;
++        if(now)
++            callbacks_->resumeEvent(true);
++        else
++            callbacks_->suspendEvent();
++    }
++    if(activated)
++    {
++        ROMlib_host_select_window(id);
++        Executor::wakeEmulatorThread();
++    }
++}
++
++void WaylandVideoDriver::setHostWindows(std::vector<Executor::HostWindow> windows)
++{
++    {
++        std::lock_guard lk(mutex_);
++        pendingHostWindows_ = std::move(windows);
++        pendingHostWindowsDirty_ = true;
++        windowUpdatePending_ = true;
++    }
++    wakeEventLoop();
++}
++
++void WaylandVideoDriver::processPerWindowUpdates()
++{
++    std::vector<Executor::HostWindow> windows;
++    Executor::DirtyRects::Rects dirtyRects;
++    Framebuffer fb;
++    {
++        std::lock_guard lk(mutex_);
++        if(pendingHostWindowsDirty_)
++        {
++            windows = pendingHostWindows_;
++            pendingHostWindowsDirty_ = false;
++        }
++        else
++            windows = currentHostWindows_;
++        currentHostWindows_ = windows;
++        dirtyRects = dirtyRects_.getAndClear();
++        fb = framebuffer_;
++        windowUpdatePending_ = false;
++    }
++
++    std::map<uintptr_t, const Executor::HostWindow *> byId;
++    for(const auto &window : windows)
++        byId[window.id] = &window;
++
++    for(size_t i = 0; i < macSurfaces_.size();)
++    {
++        MacSurface *ms = macSurfaces_[i].get();
++        if(!byId.count(ms->id))
+         {
+-            std::lock_guard lk(mutex_);
+-            if(committedShape_.width > 0 && committedShape_.height > 0
+-                && guestWidth_ > 0 && guestHeight_ > 0)
++            if(pointerMacSurface_ == ms)
++                pointerMacSurface_ = nullptr;
++            bool wasActivated = ms->activated;
++            macSurfaces_.erase(macSurfaces_.begin() + i);
++            if(wasActivated)
++                updateSurfaceActivation(ms->id, false);
++            continue;
++        }
++        ++i;
++    }
++
++    bool committedAny = false;
++    for(const Executor::HostWindow &info : windows)
++    {
++        int contentW = info.contentRight - info.contentLeft;
++        int contentH = info.contentBottom - info.contentTop;
++        if(contentW <= 0 || contentH <= 0)
++            continue;
++
++        MacSurface *ms = findMacSurfaceById(info.id);
++        if(!ms)
++        {
++            auto created = std::make_unique<MacSurface>();
++            ms = created.get();
++            ms->id = info.id;
++            ms->title = info.title;
++            ms->contentLeft = info.contentLeft;
++            ms->contentTop = info.contentTop;
++            ms->contentRight = info.contentRight;
++            ms->contentBottom = info.contentBottom;
++            ms->dialog = info.dialog;
++            ms->goAway = info.goAway;
++            ms->hostW = logicalWidthForGuest(contentW);
++            ms->hostH = logicalHeightForGuest(contentH);
++            ms->fullDirty = true;
++            ms->forceCommit = true;
++
++            ms->surface = compositor_.create_surface();
++            if(viewporter_)
++                ms->viewport = viewporter_.get_viewport(ms->surface);
++            ms->xdgSurface = xdg_wm_base_.get_xdg_surface(ms->surface);
++            ms->toplevel = ms->xdgSurface.get_toplevel();
++            ms->toplevel.set_app_id("org.zacos9.executor");
++            ms->toplevel.set_title(ms->title);
++            if(info.dialog)
++            {
++                ms->toplevel.set_min_size(ms->hostW, ms->hostH);
++                ms->toplevel.set_max_size(ms->hostW, ms->hostH);
++                ms->fixedW = ms->hostW;
++                ms->fixedH = ms->hostH;
++            }
++            int style = info.dialog ? 1 : 0;
++            setMacSurfaceStyle(*ms, style);
++            ms->styleSent = style;
++
++            auto configureArgs = argCollector(ms->toplevel.on_configure());
++            uintptr_t id = ms->id;
++            ms->xdgSurface.on_configure() = [this, id, configureArgs] (uint32_t serial) {
++                auto [inWidth, inHeight, inStates] = *configureArgs;
++                MacSurface *surface = findMacSurfaceById(id);
++                if(!surface)
++                    return;
++                std::vector<xdg_toplevel_state> states = inStates;
++                bool activated = std::find(states.begin(), states.end(),
++                                           xdg_toplevel_state::activated) != states.end();
++                if(activated != surface->activated)
++                {
++                    surface->activated = activated;
++                    updateSurfaceActivation(id, activated);
++                }
++                surface->everConfigured = true;
++                surface->needsAck = true;
++                surface->configureSerial = serial;
++                int currentW = surface->hostW;
++                int currentH = surface->hostH;
++                if(inWidth > 0 && inHeight > 0)
++                {
++                    if(inWidth != currentW || inHeight != currentH)
++                    {
++                        int guestW = guestWidthForLogical(inWidth);
++                        int guestH = guestHeightForLogical(inHeight);
++                        int nowW = surface->contentRight - surface->contentLeft;
++                        int nowH = surface->contentBottom - surface->contentTop;
++                        if(guestW != nowW || guestH != nowH)
++                        {
++                            surface->waitingResize = true;
++                            surface->requestedHostW = inWidth;
++                            surface->requestedHostH = inHeight;
++                            surface->resizeRequestTime = std::chrono::steady_clock::now();
++                            ROMlib_host_resize_window(id, guestW, guestH);
++                            Executor::wakeEmulatorThread();
++                        }
++                    }
++                    else if(surface->waitingResize)
++                    {
++                        surface->requestedHostW = inWidth;
++                        surface->requestedHostH = inHeight;
++                    }
++                }
++                surface->forceCommit = true;
++                windowUpdatePending_ = true;
++                wakeEventLoop();
++            };
++            ms->toplevel.on_close() = [this, id] () {
++                ROMlib_host_close_window(id);
++                Executor::wakeEmulatorThread();
++            };
++            ms->surface.commit();
++            committedAny = true;
++            macSurfaces_.push_back(std::move(created));
++        }
++        else
++        {
++            int oldContentW = ms->contentRight - ms->contentLeft;
++            int oldContentH = ms->contentBottom - ms->contentTop;
++            int oldLeft = ms->contentLeft, oldTop = ms->contentTop;
++            if(info.contentLeft != oldLeft || info.contentTop != oldTop
++               || contentW != oldContentW || contentH != oldContentH)
+             {
+-                guestX = x * guestWidth_ / committedShape_.width;
+-                guestY = y * guestHeight_ / committedShape_.height;
++                ms->contentLeft = info.contentLeft;
++                ms->contentTop = info.contentTop;
++                ms->contentRight = info.contentRight;
++                ms->contentBottom = info.contentBottom;
++                ms->fullDirty = true;
++                ms->forceCommit = true;
+             }
++            if(info.title != ms->title)
++            {
++                ms->title = info.title;
++                ms->toplevel.set_title(ms->title);
++                ms->titleDirty = true;
++                ms->forceCommit = true;
++            }
++            if(info.dialog != ms->dialog)
++            {
++                ms->dialog = info.dialog;
++                ms->forceCommit = true;
++            }
++            int style = info.dialog ? 1 : 0;
++            if(ms->styleSent != style)
++            {
++                setMacSurfaceStyle(*ms, style);
++                ms->styleSent = style;
++                ms->forceCommit = true;
++            }
++            ms->goAway = info.goAway;
+         }
+-        callbacks_->mouseMoved(guestX, guestY);
+-    };
+-    pointer_.on_axis() = [this] (uint32_t time, pointer_axis axis, double value) {
+-        int dx = 0, dy = 0;
+ 
+-        if(std::getenv("EXECUTOR_WHEEL_DEBUG"))
+-            std::cerr << "[wheel] wayland axis=" << (int)axis
+-                      << " value=" << value << std::endl;
++        int desiredHostW = logicalWidthForGuest(contentW);
++        int desiredHostH = logicalHeightForGuest(contentH);
++        if(ms->dialog && (ms->fixedW != desiredHostW || ms->fixedH != desiredHostH))
++        {
++            ms->fixedW = desiredHostW;
++            ms->fixedH = desiredHostH;
++            ms->toplevel.set_min_size(desiredHostW, desiredHostH);
++            ms->toplevel.set_max_size(desiredHostW, desiredHostH);
++            ms->forceCommit = true;
++        }
++        if(!ms->dialog && (ms->fixedW != 0 || ms->fixedH != 0))
++        {
++            ms->fixedW = ms->fixedH = 0;
++            ms->toplevel.set_min_size(0, 0);
++            ms->toplevel.set_max_size(0, 0);
++            ms->forceCommit = true;
++        }
+ 
+-        if(value == 0.0)
+-            return;
++        if(ms->waitingResize)
++        {
++            if((desiredHostW == ms->requestedHostW && desiredHostH == ms->requestedHostH)
++               || std::chrono::steady_clock::now() - ms->resizeRequestTime > std::chrono::milliseconds(800))
++            {
++                ms->waitingResize = false;
++                ms->fullDirty = true;
++                ms->forceCommit = true;
++            }
++        }
+ 
+-        /* Wayland reports positive values as scrolling down/right. */
+-        if(axis == pointer_axis::vertical_scroll)
+-            dy = value > 0 ? -1 : 1;
+-        else if(axis == pointer_axis::horizontal_scroll)
+-            dx = value > 0 ? 1 : -1;
++        if(!ms->everConfigured || ms->waitingResize)
++            continue;
+ 
+-        if(dx == 0 && dy == 0)
+-            return;
++        int desiredBufW = contentW;
++        int desiredBufH = contentH;
++        if(desiredBufW != ms->bufferW || desiredBufH != ms->bufferH
++           || desiredBufW != ms->buffer.width() || desiredBufH != ms->buffer.height())
++        {
++            ms->buffer = Buffer(shm_, desiredBufW, desiredBufH);
++            ms->bufferW = desiredBufW;
++            ms->bufferH = desiredBufH;
++            ms->fullDirty = true;
++            ms->forceCommit = true;
++        }
+ 
+-        double guestX = mouseX_, guestY = mouseY_;
++        Executor::DirtyRects::Rects localRects;
++        if(ms->fullDirty)
++            localRects.push_back({ ms->contentTop, ms->contentLeft,
++                                   ms->contentBottom, ms->contentRight });
++        else
+         {
+-            std::lock_guard lk(mutex_);
+-            if(committedShape_.width > 0 && committedShape_.height > 0
+-                && guestWidth_ > 0 && guestHeight_ > 0)
++            for(const auto &r : dirtyRects)
+             {
+-                guestX = mouseX_ * guestWidth_ / committedShape_.width;
+-                guestY = mouseY_ * guestHeight_ / committedShape_.height;
++                int left = std::max(r.left, ms->contentLeft);
++                int top = std::max(r.top, ms->contentTop);
++                int right = std::min(r.right, ms->contentRight);
++                int bottom = std::min(r.bottom, ms->contentBottom);
++                if(right > left && bottom > top)
++                    localRects.push_back({ top, left, bottom, right });
++            }
++            if(localRects.size() > Executor::DirtyRects::MAX_DIRTY_RECTS)
++            {
++                localRects.clear();
++                localRects.push_back({ ms->contentTop, ms->contentLeft,
++                                       ms->contentBottom, ms->contentRight });
+             }
+         }
+-        callbacks_->mouseWheelEvent(dx, dy, (int)guestX, (int)guestY);
+-    };
+ 
+-    keyboard_ = seat_.get_keyboard();
+-    keyboard_.on_key() = [this] (uint32_t serial, uint32_t time, uint32_t key, keyboard_key_state state) {
+-        bool down = state == keyboard_key_state::pressed;
++        bool rendered = false;
++        if(!localRects.empty())
++        {
++            blitFramebuffer(fb, ms->buffer.data(), ms->bufferW, ms->bufferH,
++                            localRects, {}, ms->contentLeft, ms->contentTop,
++                            0, nullptr);
++            for(const auto &r : localRects)
++                ms->surface.damage_buffer(r.left - ms->contentLeft, r.top - ms->contentTop,
++                                          r.right - r.left, r.bottom - r.top);
++            rendered = true;
++        }
+ 
+-        std::cout << "key: " << std::hex << key << std::dec << " " << (down ? "down" : "up") << std::endl;
++        bool needCommit = rendered || ms->forceCommit || ms->needsAck || !ms->mapped;
++        if(needCommit)
++        {
++            if(ms->viewport && (ms->viewportW != desiredHostW || ms->viewportH != desiredHostH))
++            {
++                ms->viewport.set_destination(desiredHostW, desiredHostH);
++                ms->viewportW = desiredHostW;
++                ms->viewportH = desiredHostH;
++            }
++            if(ms->needsAck)
++            {
++                ms->xdgSurface.ack_configure(ms->configureSerial);
++                ms->needsAck = false;
++            }
++            ms->surface.attach(ms->buffer.wlbuffer(), 0, 0);
++            ms->surface.commit();
++            ms->mapped = true;
++            ms->hostW = desiredHostW;
++            ms->hostH = desiredHostH;
++            ms->fullDirty = false;
++            ms->forceCommit = false;
++            ms->geometryDirty = false;
++            ms->titleDirty = false;
++            committedAny = true;
++        }
++    }
+ 
+-        auto mkvkey = x_keycode_to_mac_virt[key + 8];
++    if(committedAny)
++        display_.flush();
++}
+ 
+-        callbacks_->keyboardEvent(down, mkvkey);
+-    };
++namespace
++{
++std::string convertCharset(const char *data, size_t len, const char *from, const char *to)
++{
++    iconv_t converter = iconv_open(to, from);
++    if(converter == (iconv_t)-1)
++        return std::string(data, len);
++    std::string converted(len * 4 + 16, '\0');
++    char *input = const_cast<char *>(data);
++    size_t inputLeft = len;
++    char *output = converted.data();
++    size_t outputLeft = converted.size();
++    const size_t result = iconv(converter, &input, &inputLeft, &output, &outputLeft);
++    std::string value;
++    if(result != (size_t)-1 && inputLeft == 0)
++        value.assign(converted.data(), output - converted.data());
++    else
++        value.assign(data, len);
++    iconv_close(converter);
++    return value;
++}
+ 
+-    pointer_.on_enter() = [this](uint32_t serial, surface_t surface, double x, double y) {
+-        pointer_.set_cursor(serial, cursorSurface_, hotSpot_.first, hotSpot_.second);
+-        cursorEnterSerial_ = serial;
+-    };
++std::string macToHostText(const char *data, size_t len)
++{
++    std::string raw(data, len);
++    for(char &c : raw)
++        if(c == '\r')
++            c = '\n';
++    return convertCharset(raw.data(), raw.size(), "MACINTOSH", "UTF-8");
++}
+ 
++std::string hostToMacText(const std::string &utf8)
++{
++    const std::string mac = convertCharset(utf8.data(), utf8.size(), "UTF-8", "MACINTOSH");
++    std::string result;
++    result.reserve(mac.size());
++    for(size_t i = 0; i < mac.size(); i++)
++    {
++        const char c = mac[i];
++        if(c == '\r')
++        {
++            if(i + 1 < mac.size() && mac[i + 1] == '\n')
++                i++;
++            result.push_back('\r');
++        }
++        else if(c == '\n')
++            result.push_back('\r');
++        else
++            result.push_back(c);
++    }
++    return result;
++}
+ 
+-    cursorBuffer_ = Buffer(shm_, 16,16);
+-    cursorSurface_ = compositor_.create_surface();
+-    hotSpot_ = {0,0};
+-    
+-    cursorSurface_.attach(cursorBuffer_.wlbuffer(), 0, 0);
+-    cursorSurface_.commit();
++void copyWaylandText(const std::string &text)
++{
++    FILE *pipe = popen("wl-copy --type 'text/plain;charset=utf-8' 2>/dev/null", "w");
++    if(!pipe)
++        return;
++    if(!text.empty())
++        fwrite(text.data(), 1, text.size(), pipe);
++    pclose(pipe);
++}
++
++bool pasteWaylandText(std::string &out)
++{
++    const char *commands[] = {
++        "timeout 2 wl-paste --no-newline --type 'text/plain;charset=utf-8' 2>/dev/null",
++        "timeout 2 wl-paste --no-newline --type 'text/plain' 2>/dev/null",
++    };
++    out.clear();
++    for(const char *command : commands)
++    {
++        FILE *pipe = popen(command, "r");
++        if(!pipe)
++            continue;
++        std::string data;
++        char buffer[4096];
++        for(;;)
++        {
++            errno = 0;
++            const size_t n = fread(buffer, 1, sizeof buffer, pipe);
++            const size_t room = (4u << 20) - data.size();
++            if(n > 0 && room > 0)
++                data.append(buffer, std::min(n, room));
++            if(n < sizeof buffer)
++            {
++                if(ferror(pipe) && errno == EINTR)
++                {
++                    /* Executor's timer interrupt can interrupt stdio. */
++                    clearerr(pipe);
++                    continue;
++                }
++                break;
++            }
++            if(room == 0)
++                break;
++        }
++        const int status = pclose(pipe);
++        if(status != -1 && WIFEXITED(status) && WEXITSTATUS(status) == 0)
++        {
++            out = std::move(data);
++            return true;
++        }
++    }
++    return false;
++}
+ }
+ 
+ int WaylandVideoDriver::guestWidthFor(int logicalWidth) const
+@@ -305,7 +1125,7 @@ WaylandVideoDriver::~WaylandVideoDriver()
+ 
+ void WaylandVideoDriver::runEventLoop()
+ {
+-    int waylandFd = display_.get_fd();    
++    int waylandFd = display_.get_fd();
+     pollfd fds[] = {
+         { waylandFd, POLLIN, 0 },
+         { wakeFd_, POLLIN, 0 }
+@@ -318,9 +1138,20 @@ void WaylandVideoDriver::runEventLoop()
+ 
+         display_.dispatch_pending();
+ 
++        if(perWindowMode_ && windowUpdatePending_.load())
++        {
++            auto now = std::chrono::steady_clock::now();
++            if(!haveWindowFrame_ || now - lastWindowFrame_ >= std::chrono::milliseconds(16))
++            {
++                processPerWindowUpdates();
++                lastWindowFrame_ = now;
++                haveWindowFrame_ = true;
++            }
++        }
++
+         /* Re-evaluate the captured-mouse state even while the guest is stuck in
+          * a loop that never calls SystemTask/WaitNextEvent. */
+-        bool feedbackActive = updateResponsivenessFeedback();
++        bool feedbackActive = perWindowMode_ ? false : updateResponsivenessFeedback();
+         {
+             std::lock_guard lk(mutex_);
+             if(feedbackActive || clickCaptureDirty_)
+@@ -348,6 +1179,19 @@ void WaylandVideoDriver::runEventLoop()
+         if(timeout < 0 || timeout > pollCapMs)
+             timeout = pollCapMs;
+ 
++        if(perWindowMode_ && windowUpdatePending_.load())
++        {
++            int waitMs = 0;
++            if(haveWindowFrame_)
++            {
++                auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
++                    std::chrono::steady_clock::now() - lastWindowFrame_).count();
++                waitMs = (int)std::max<int64_t>(0, 16 - elapsed);
++            }
++            if(timeout < 0 || waitMs < timeout)
++                timeout = waitMs;
++        }
++
+         if(timedOut)
+             noteUpdatesDone();
+ 
+@@ -385,16 +1229,47 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
+     if(bpp)
+         requestedBpp_ = bpp;
+ 
++    if(perWindowMode_)
++    {
++        if(requestedBpp_ != framebuffer_.bpp)
++        {
++            framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_);
++            std::fill(framebuffer_.data.get(),
++                      framebuffer_.data.get() + framebuffer_.rowBytes * framebuffer_.height, 0);
++            framebuffer_.rootless = true;
++            for(auto &surface : macSurfaces_)
++                surface->fullDirty = true;
++            windowUpdatePending_ = true;
++            wakeEventLoop();
++        }
++        return true;
++    }
++
+     if(state_ == State::unconfigured)
+     {
+-        if(width && height)
++        if(!width || !height)
+         {
+-            configuredShape_.width = width;
+-            configuredShape_.height = height;
++            /* Rootless mode: one Wayland toplevel per Mac window, and no
++             * full-screen surface of our own. */
++            perWindowMode_ = true;
++            int logicalW = logicalScreenWidth_ > 0 ? logicalScreenWidth_ : VDRIVER_DEFAULT_SCREEN_WIDTH;
++            int logicalH = logicalScreenHeight_ > 0 ? logicalScreenHeight_ : VDRIVER_DEFAULT_SCREEN_HEIGHT;
++            configuredShape_ = { 0, logicalW, logicalH, true };
++            allocatedShape_ = committedShape_ = configuredShape_;
++            guestWidth_ = std::max(VDRIVER_MIN_SCREEN_WIDTH, guestWidthFor(logicalW));
++            guestHeight_ = std::max(VDRIVER_MIN_SCREEN_HEIGHT, guestHeightFor(logicalH));
++            framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_);
++            std::fill(framebuffer_.data.get(),
++                      framebuffer_.data.get() + framebuffer_.rowBytes * framebuffer_.height, 0);
++            framebuffer_.rootless = true;
++            dirtyRects_.clear();
++            state_ = State::idle;
++            windowUpdatePending_ = true;
++            return true;
+         }
+-        else
+-            xdg_toplevel_.set_maximized();
+-        //xdg_toplevel_.set_fullscreen({});
++
++        configuredShape_.width = width;
++        configuredShape_.height = height;
+ 
+         surface_.commit();
+         display_.flush();
+@@ -432,6 +1307,8 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
+ 
+ bool WaylandVideoDriver::handleMenuBarDrag()
+ {
++    if(perWindowMode_)
++        return false;
+     xdg_toplevel_.move(seat_, lastMouseDownSerial_);
+     return true;
+ }
+@@ -481,7 +1358,7 @@ bool WaylandVideoDriver::updateMode()
+ 
+         framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_);
+         std::fill(framebuffer_.data.get(), framebuffer_.data.get() + framebuffer_.rowBytes * framebuffer_.height, 0);
+-    
++
+         framebuffer_.rootless = configuredShape_.maximized;
+ 
+         if(sizeChanged || guestSizeChanged)
+@@ -491,7 +1368,7 @@ bool WaylandVideoDriver::updateMode()
+             else
+                 pendingRootlessRegion_ = { 0, 0, (int16_t)guestWidth_, RGN_STOP,
+                             (int16_t)guestHeight_, 0, (int16_t)guestWidth_, RGN_STOP, RGN_STOP };
+-            
++
+             rootlessRegionDirty_ = true;
+             surface_.set_input_region({});
+         }
+@@ -499,7 +1376,7 @@ bool WaylandVideoDriver::updateMode()
+         allocatedShape_ = configuredShape_;
+ 
+         updateTimeout_ = std::chrono::steady_clock::now() + 100ms;
+-        
++
+         dirtyRects_.clear();
+         dirtyRects_.add(0, 0, guestHeight_, guestWidth_);
+ 
+@@ -513,7 +1390,7 @@ bool WaylandVideoDriver::updateMode()
+         allocatedShape_ = configuredShape_;
+         state_ = State::idle;
+         stateChanged_.notify_all();
+-        
++
+         requestUpdate();
+     }
+ 
+@@ -543,6 +1420,12 @@ bool WaylandVideoDriver::requestFrame()
+ 
+ void WaylandVideoDriver::requestUpdate()
+ {
++    if(perWindowMode_)
++    {
++        windowUpdatePending_ = true;
++        wakeEventLoop();
++        return;
++    }
+     if(requestFrame())
+     {
+         surface_.commit();
+@@ -660,6 +1543,30 @@ void WaylandVideoDriver::setClickCapture(bool capture)
+     clickCaptureDirty_ = true;
+ }
+ 
++void WaylandVideoDriver::putScrap(OSType type, LONGINT length, char *p, int scrap_cnt)
++{
++    if(type != "TEXT"_4 || length < 0 || !p)
++        return;
++    const size_t n = std::min<size_t>(size_t(length), 4u << 20);
++    copyWaylandText(macToHostText(p, n));
++}
++
++LONGINT WaylandVideoDriver::getScrap(OSType type, Handle h)
++{
++    if(type != "TEXT"_4)
++        return -1;
++    std::string host;
++    if(!pasteWaylandText(host))
++        return -1;
++    const std::string mac = hostToMacText(host);
++    SetHandleSize((Handle)h, (Size)mac.size());
++    if(LM(MemErr) != noErr)
++        return -1;
++    if(!mac.empty())
++        memcpy(*h, mac.data(), mac.size());
++    return (LONGINT)mac.size();
++}
++
+ void WaylandVideoDriver::setCursor(char *cursor_data, uint16_t cursor_mask[16], int hotspot_x, int hotspot_y)
+ {
+     uint32_t *dst = reinterpret_cast<uint32_t*>(cursorBuffer_.data());
+diff --git a/src/config/front-ends/wayland/wayland.h b/src/config/front-ends/wayland/wayland.h
+index e3ef2f4..faea8ad 100644
+--- a/src/config/front-ends/wayland/wayland.h
++++ b/src/config/front-ends/wayland/wayland.h
+@@ -5,11 +5,15 @@
+ #include <wayland-client.hpp>
+ #include <wayland-client-protocol-extra.hpp>
+ 
+-#include <mutex>
+-#include <vector>
+-#include <map>
++#include <atomic>
+ #include <chrono>
+ #include <condition_variable>
++#include <map>
++#include <memory>
++#include <mutex>
++#include <set>
++#include <string>
++#include <vector>
+ 
+ class WaylandVideoDriver : public Executor::VideoDriver
+ {
+@@ -132,6 +136,35 @@ class WaylandVideoDriver : public Executor::VideoDriver
+     std::atomic_bool exitMainThread_ = false;
+     
+ 
++    struct MacSurface;
++
++    bool perWindowMode_ = false;
++    std::atomic_bool windowUpdatePending_{false};
++    std::vector<Executor::HostWindow> pendingHostWindows_;
++    bool pendingHostWindowsDirty_ = false;
++    std::vector<Executor::HostWindow> currentHostWindows_;
++    std::vector<std::unique_ptr<MacSurface>> macSurfaces_;
++    MacSurface *pointerMacSurface_ = nullptr;
++    std::set<uintptr_t> activatedSurfaces_;
++    bool anySurfaceActivated_ = false;
++    std::chrono::steady_clock::time_point lastWindowFrame_;
++    bool haveWindowFrame_ = false;
++    int logicalScreenWidth_ = 1024, logicalScreenHeight_ = 768;
++    std::map<uint32_t, std::pair<int,int>> outputSizes_;
++    void *platinumShell_ = nullptr;
++
++    MacSurface *findMacSurfaceById(uintptr_t id);
++    MacSurface *findMacSurfaceBySurface(const wayland::surface_t &surface);
++    void setupPlatinumShell(uint32_t name, uint32_t version);
++    void setMacSurfaceStyle(MacSurface &surface, uint32_t style);
++    void updateSurfaceActivation(uintptr_t id, bool activated);
++    int logicalWidthForGuest(int guestWidth) const;
++    int logicalHeightForGuest(int guestHeight) const;
++    int guestWidthForLogical(int logicalWidth) const;
++    int guestHeightForLogical(int logicalHeight) const;
++    void updateOutputLogicalSize();
++    void processPerWindowUpdates();
++
+     enum class State
+     {
+         unconfigured,
+@@ -176,6 +209,7 @@ class WaylandVideoDriver : public Executor::VideoDriver
+     void requestUpdate() override;
+ 
+     void setClickCapture(bool capture) override;
++    void setHostWindows(std::vector<Executor::HostWindow> windows) override;
+ 
+ public:
+     WaylandVideoDriver(Executor::IEventListener *eventListener, int& argc, char* argv[]);
+@@ -184,6 +218,9 @@ public:
+     bool setMode(int width, int height, int bpp,
+                                 bool grayscale_p) override;
+ 
++    void putScrap(Executor::OSType type, Executor::LONGINT length, char *p, int scrap_cnt) override;
++    Executor::LONGINT getScrap(Executor::OSType type, Executor::Handle h) override;
++
+     void setCursor(char *cursor_data, uint16_t cursor_mask[16], int hotspot_x, int hotspot_y) override;
+     void setCursorVisible(bool show_p) override;
+ 
+diff --git a/src/menu/menu.cpp b/src/menu/menu.cpp
+index e38ac5b..34aa6c1 100644
+--- a/src/menu/menu.cpp
++++ b/src/menu/menu.cpp
+@@ -38,9 +38,28 @@
+ #include <rsys/toolevent.h>
+ #include <rsys/desk.h>
+ #include <vdriver/vdriver.h>
++#include <base/emulator_thread.h>
++
++#include <arpa/inet.h>
++#include <iconv.h>
++#include <sys/socket.h>
++#include <sys/un.h>
++#include <unistd.h>
++#include <cerrno>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <chrono>
++#include <map>
++#include <mutex>
++#include <string>
++#include <thread>
++#include <vector>
+ 
+ using namespace Executor;
+ 
++namespace { void publishHostMenus(); }
++
+ typedef void (*menuhookp)(void);
+ 
+ typedef LONGINT (*mbarhookp)(Rect *rp);
+@@ -81,6 +100,7 @@ void Executor::C_DrawMenuBar()
+         LM(TheMenu) = 0;
+         MBDFCALL(mbDraw, 0, 0L);
+     }
++    publishHostMenus();
+ }
+ 
+ #define HIEROFFX \
+@@ -91,6 +111,401 @@ void Executor::C_DrawMenuBar()
+ 
+ #define MINMENULISTSIZE ((Size)sizeof(INTEGER) * 4 + sizeof(GUEST<Handle>))
+ 
++namespace
++{
++std::mutex menuBridgeMutex;
++int menuBridgeFd = -1;
++int menuBridgeGeneration = 0;
++LONGINT pendingHostMenuSelection = 0;
++
++std::string menuRomanToUtf8(const char *data, size_t len)
++{
++    if(!len)
++        return {};
++    iconv_t converter = iconv_open("UTF-8", "MACINTOSH");
++    if(converter == (iconv_t)-1)
++        return std::string(data, len);
++    std::string converted(len * 4 + 16, '\0');
++    char *input = const_cast<char *>(data);
++    size_t inputLeft = len;
++    char *output = converted.data();
++    size_t outputLeft = converted.size();
++    const size_t result = iconv(converter, &input, &inputLeft, &output, &outputLeft);
++    std::string value;
++    if(result != (size_t)-1 && inputLeft == 0)
++        value.assign(converted.data(), output - converted.data());
++    else
++        value.assign(data, len);
++    iconv_close(converter);
++    return value;
++}
++
++std::string escapeMenuField(const std::string &value)
++{
++    std::string out;
++    out.reserve(value.size());
++    for(unsigned char c : value)
++    {
++        switch(c)
++        {
++            case '\\': out += "\\\\"; break;
++            case '\t': out += "\\t"; break;
++            case '\n': out += "\\n"; break;
++            case '\r': out += "\\r"; break;
++            default: out.push_back((char)c); break;
++        }
++    }
++    return out;
++}
++
++std::string menuBridgePath()
++{
++    const char *runtime = std::getenv("XDG_RUNTIME_DIR");
++    const char *display = std::getenv("WAYLAND_DISPLAY");
++    std::string dir = runtime && *runtime ? runtime : "/tmp";
++    std::string name = display && *display ? display : "wayland-0";
++    for(char &c : name)
++        if(c == '/' || c == '\0')
++            c = '_';
++    return dir + "/zacos9-menubar-" + name + ".sock";
++}
++
++void queueHostMenuSelection(int menuID, int item)
++{
++    pendingHostMenuSelection = ((LONGINT)(int16_t)menuID << 16) | (uint16_t)item;
++    Point p;
++    if(MENULIST && (*MENULIST)->muoff >= (int)sizeof(muelem))
++        p.h = (*MENULIST)->mulist[0].muleft.get() + 1;
++    else
++        p.h = 12;
++    p.v = 1;
++    LM(MouseLocation) = p;
++    LM(MouseLocation2) = p;
++    LM(MBState) = 0;
++    PostEvent(mouseDown, 0);
++    LM(MBState) = 0xFF;
++}
++
++void menuBridgeReader(int fd)
++{
++    std::string pending;
++    for(;;)
++    {
++        char chunk[1024];
++        ssize_t n = ::read(fd, chunk, sizeof chunk);
++        if(n < 0 && errno == EINTR)
++            continue;
++        if(n <= 0)
++            break;
++        pending.append(chunk, (size_t)n);
++        size_t newline;
++        while((newline = pending.find('\n')) != std::string::npos)
++        {
++            std::string line = pending.substr(0, newline);
++            pending.erase(0, newline + 1);
++            int menuID = 0, item = 0;
++            if(std::sscanf(line.c_str(), "S\t%d\t%d", &menuID, &item) == 2)
++            {
++                runOnEmulatorThread([menuID, item] {
++                    queueHostMenuSelection(menuID, item);
++                });
++            }
++        }
++    }
++    std::lock_guard lk(menuBridgeMutex);
++    if(menuBridgeFd == fd)
++    {
++        ::close(fd);
++        menuBridgeFd = -1;
++    }
++}
++
++bool sendMenuBridgeDataLocked(const std::string &data)
++{
++    if(menuBridgeFd >= 0)
++    {
++        size_t offset = 0;
++        while(offset < data.size())
++        {
++            ssize_t n = ::send(menuBridgeFd, data.data() + offset,
++                               data.size() - offset, MSG_NOSIGNAL);
++            if(n < 0 && errno == EINTR)
++                continue;
++            if(n <= 0)
++            {
++                ::close(menuBridgeFd);
++                menuBridgeFd = -1;
++                return false;
++            }
++            offset += (size_t)n;
++        }
++        return true;
++    }
++
++    int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
++    if(fd < 0)
++        return false;
++    sockaddr_un addr {};
++    addr.sun_family = AF_UNIX;
++    std::string path = menuBridgePath();
++    if(path.size() >= sizeof addr.sun_path)
++    {
++        ::close(fd);
++        return false;
++    }
++    std::strncpy(addr.sun_path, path.c_str(), sizeof addr.sun_path - 1);
++    if(::connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof addr) < 0)
++    {
++        ::close(fd);
++        return false;
++    }
++    menuBridgeFd = fd;
++    std::string hello = "PID\t" + std::to_string((long)getpid()) + "\n";
++    if(!sendMenuBridgeDataLocked(hello))
++        return false;
++    std::thread(menuBridgeReader, fd).detach();
++    return sendMenuBridgeDataLocked(data);
++}
++
++std::string buildMenuBridgeSnapshot()
++{
++    if(!LM(MenuList) || !MENULIST)
++        return {};
++
++    struct BridgeItem
++    {
++        int itemNo = 0;
++        int submenu = 0;
++        int flags = 0;
++        std::string key, label;
++    };
++    struct BridgeMenu
++    {
++        MenuHandle handle = nullptr;
++        int index = 0;
++        int menuID = 0;
++        std::string title;
++        std::vector<BridgeItem> items;
++    };
++
++    std::vector<BridgeMenu> menus;
++    std::map<uintptr_t, int> indices;
++    std::vector<int> topOrder;
++
++    auto addMenu = [&](MenuHandle mh) -> int {
++        if(!mh)
++            return 0;
++        uintptr_t key = reinterpret_cast<uintptr_t>(mh);
++        auto it = indices.find(key);
++        if(it != indices.end())
++            return it->second;
++        int index = (int)menus.size() + 1;
++        indices[key] = index;
++        BridgeMenu menu;
++        menu.handle = mh;
++        menu.index = index;
++        menu.menuID = (*mh)->menuID;
++        StringPtr title = (*mh)->menuData;
++        menu.title = menuRomanToUtf8((char *)title + 1, (unsigned char)title[0]);
++        menus.push_back(std::move(menu));
++        return index;
++    };
++
++    muelem *topEnd = (*MENULIST)->mulist + (*MENULIST)->muoff / sizeof(muelem);
++    for(muelem *mp = (*MENULIST)->mulist; mp != topEnd; mp++)
++    {
++        MenuHandle mh = mp->muhandle;
++        if(!mh)
++            continue;
++        StringPtr title = (*mh)->menuData;
++        if(title[0] == 1 && (unsigned char)title[1] == 0x14)
++            continue; /* the Apple menu is ZacOS's own logo menu */
++        int index = addMenu(mh);
++        if(index)
++            topOrder.push_back(index);
++    }
++
++    muelem *hierStart = (muelem *)((char *)(*MENULIST) + (*MENULIST)->muoff) + 2;
++    muelem *hierEnd = (*MENULIST)->mulist + HIEROFF / sizeof(muelem);
++    for(muelem *mp = hierStart; mp != hierEnd; mp++)
++        addMenu(mp->muhandle);
++
++    for(BridgeMenu &menu : menus)
++    {
++        MenuHandle mh = menu.handle;
++        LONGINT enableFlags = (*mh)->enableFlags;
++        char *p = (char *)*mh + SIZEOFMINFO + (*mh)->menuData[0];
++        int itemNo = 1;
++        while(*p && itemNo < 256)
++        {
++            StringPtr label = (StringPtr)p;
++            mextp ext = (mextp)(p + (unsigned char)label[0] + 1);
++            BridgeItem item;
++            item.itemNo = itemNo;
++            item.label = menuRomanToUtf8((char *)label + 1, (unsigned char)label[0]);
++            bool separator = label[0] == 1 && label[1] == '-';
++            bool enabled = itemNo < 32 && (enableFlags & 1)
++                && (enableFlags & ((LONGINT)1 << itemNo));
++            bool checked = (unsigned char)ext->mmarker == checkMark;
++            unsigned char keyeq = (unsigned char)ext->mkeyeq;
++            int submenu = 0;
++            if(keyeq == 0x1B)
++            {
++                /* Submenus are found by the menu ID in the marker byte. */
++                int subID = (unsigned char)ext->mmarker;
++                for(const BridgeMenu &candidate : menus)
++                {
++                    if(candidate.menuID == subID)
++                    {
++                        submenu = candidate.index;
++                        break;
++                    }
++                }
++            }
++            if(separator)
++                item.flags |= 4;
++            if(enabled)
++                item.flags |= 1;
++            if(checked)
++                item.flags |= 2;
++            item.submenu = submenu;
++            if(!submenu && keyeq >= 0x20 && keyeq < 0x7F)
++                item.key.assign(1, (char)keyeq);
++            menu.items.push_back(std::move(item));
++            p += (unsigned char)label[0] + SIZEOFMEXT;
++            itemNo++;
++        }
++    }
++
++    int generation = ++menuBridgeGeneration;
++    std::string out;
++    out += "B\t" + std::to_string(generation) + "\n";
++    for(const BridgeMenu &menu : menus)
++    {
++        char line[128];
++        std::snprintf(line, sizeof line, "M\t%d\t%d\t", menu.index, menu.menuID);
++        out += line;
++        out += escapeMenuField(menu.title);
++        out += "\n";
++    }
++    for(int index : topOrder)
++    {
++        out += "T\t" + std::to_string(index) + "\n";
++    }
++    for(const BridgeMenu &menu : menus)
++    {
++        for(const BridgeItem &item : menu.items)
++        {
++            char line[128];
++            std::snprintf(line, sizeof line, "I\t%d\t%d\t%d\t%d\t",
++                          menu.index, item.itemNo, item.submenu, item.flags);
++            out += line;
++            out += escapeMenuField(item.key);
++            out += "\t";
++            out += escapeMenuField(item.label);
++            out += "\n";
++        }
++    }
++    out += "E\t" + std::to_string(generation) + "\n";
++    return out;
++}
++
++uint64_t hashMenuBytes(uint64_t hash, const void *data, size_t size)
++{
++    const unsigned char *bytes = static_cast<const unsigned char *>(data);
++    for(size_t i = 0; i < size; i++)
++    {
++        hash ^= bytes[i];
++        hash *= 1099511628211ull;
++    }
++    return hash;
++}
++
++uint64_t computeMenuSignature()
++{
++    if(!LM(MenuList) || !MENULIST)
++        return 0;
++    uint64_t hash = 1469598103934665603ull;
++    hash = hashMenuBytes(hash, &(*MENULIST)->muoff, sizeof(GUEST<INTEGER>));
++    hash = hashMenuBytes(hash, &(*MENULIST)->muright, sizeof(GUEST<INTEGER>));
++
++    std::vector<MenuHandle> handles;
++    muelem *topEnd = (*MENULIST)->mulist + (*MENULIST)->muoff / sizeof(muelem);
++    for(muelem *mp = (*MENULIST)->mulist; mp != topEnd; mp++)
++        handles.push_back(mp->muhandle);
++    muelem *hierStart = (muelem *)((char *)(*MENULIST) + (*MENULIST)->muoff) + 2;
++    muelem *hierEnd = (*MENULIST)->mulist + HIEROFF / sizeof(muelem);
++    for(muelem *mp = hierStart; mp != hierEnd; mp++)
++        handles.push_back(mp->muhandle);
++
++    for(MenuHandle mh : handles)
++    {
++        if(!mh)
++            continue;
++        size_t ptr = reinterpret_cast<uintptr_t>(mh);
++        hash = hashMenuBytes(hash, &ptr, sizeof ptr);
++        hash = hashMenuBytes(hash, &(*mh)->menuID, sizeof(GUEST<INTEGER>));
++        hash = hashMenuBytes(hash, &(*mh)->enableFlags, sizeof(GUEST<LONGINT>));
++        hash = hashMenuBytes(hash, &(*mh)->menuWidth, sizeof(GUEST<INTEGER>));
++        hash = hashMenuBytes(hash, &(*mh)->menuHeight, sizeof(GUEST<INTEGER>));
++        StringPtr title = (*mh)->menuData;
++        hash = hashMenuBytes(hash, title, 1 + (unsigned char)title[0]);
++        char *p = (char *)*mh + SIZEOFMINFO + (*mh)->menuData[0];
++        int itemNo = 1;
++        while(*p && itemNo < 256)
++        {
++            StringPtr label = (StringPtr)p;
++            mextp ext = (mextp)(p + (unsigned char)label[0] + 1);
++            hash = hashMenuBytes(hash, label, 1 + (unsigned char)label[0]);
++            hash = hashMenuBytes(hash, ext, 4);
++            p += (unsigned char)label[0] + SIZEOFMEXT;
++            itemNo++;
++        }
++    }
++    return hash;
++}
++
++bool hasPublishedMenus = false;
++uint64_t lastPublishedSignature = 0;
++bool hasAttemptedBridge = false;
++uint64_t lastAttemptSignature = 0;
++std::chrono::steady_clock::time_point lastBridgeAttempt;
++
++void publishHostMenus()
++{
++    if(!LM(MenuList) || !MENULIST)
++        return;
++    uint64_t signature = computeMenuSignature();
++    bool connected;
++    {
++        std::lock_guard lk(menuBridgeMutex);
++        connected = menuBridgeFd >= 0;
++    }
++    if(connected && hasPublishedMenus && signature == lastPublishedSignature)
++        return;
++    auto now = std::chrono::steady_clock::now();
++    if(!connected && hasAttemptedBridge && signature == lastAttemptSignature
++       && now - lastBridgeAttempt < std::chrono::milliseconds(2000))
++        return;
++    hasAttemptedBridge = true;
++    lastAttemptSignature = signature;
++    lastBridgeAttempt = now;
++    std::string snapshot = buildMenuBridgeSnapshot();
++    std::lock_guard lk(menuBridgeMutex);
++    if(sendMenuBridgeDataLocked(snapshot))
++    {
++        hasPublishedMenus = true;
++        lastPublishedSignature = signature;
++    }
++}
++}
++
++void Executor::ROMlib_publish_menus_if_changed()
++{
++    publishHostMenus();
++}
++
++
+ void Executor::C_ClearMenuBar()
+ {
+     if(LM(MenuList))
+@@ -447,6 +862,7 @@ void Executor::C_AppendMenu(MenuHandle mh, ConstStringPtr str)
+             app(tempstr, icon, marker, style, keyequiv, disflag, &endinf);
+         dirtymenusize(mh);
+     }
++    publishHostMenus();
+ }
+ 
+ static void handleinsert(Handle h, StringPtr strp)
+@@ -532,6 +948,7 @@ void Executor::C_AppendResMenu(MenuHandle mh, ResType restype)
+     /* FIXME - IMI-353 says to call SetResLoad(true), but we only do
+    * this "if (mh)".
+    */
++    publishHostMenus();
+ }
+ 
+ mextp Executor::ROMlib_mitemtop(MenuHandle mh, INTEGER item,
+@@ -583,6 +1000,7 @@ void Executor::C_DeleteMenuItem(MenuHandle mh, INTEGER item) /* IMIV-56 */
+         }
+         dirtymenusize(mh);
+     }
++    publishHostMenus();
+ }
+ 
+ static void xInsertResMenu(MenuHandle mh, ConstStringPtr str, ResType restype,
+@@ -645,6 +1063,7 @@ static void xInsertResMenu(MenuHandle mh, ConstStringPtr str, ResType restype,
+             DisposeHandle(h);
+         }
+     }
++    publishHostMenus();
+ }
+ 
+ void Executor::C_InsertResMenu(MenuHandle mh, ResType restype, INTEGER after)
+@@ -718,6 +1137,7 @@ void Executor::C_InsertMenu(MenuHandle mh, INTEGER before)
+         }
+         HIEROFFX = HIEROFF + sizeof(muelem);
+     }
++    publishHostMenus();
+ }
+ 
+ void Executor::C_DeleteMenu(int16_t mid)
+@@ -754,6 +1174,7 @@ void Executor::C_DeleteMenu(int16_t mid)
+                (Ptr)0, (int32_t)sizeof(muelem), (Ptr) "", (int32_t)0);
+     }
+     HIEROFFX = HIEROFF - sizeof(muelem);
++    publishHostMenus();
+ }
+ 
+ typedef mbartype *mbarptr;
+@@ -817,6 +1238,7 @@ void Executor::C_SetMenuBar(Handle ml)
+     temph = ml;
+     HandToHand(&temph);
+     LM(MenuList) = temph;
++    publishHostMenus();
+ }
+ 
+ enum
+@@ -1317,6 +1739,14 @@ LONGINT Executor::C_MenuSelect(Point p)
+     Rect spooeyr;
+     LONGINT retval;
+ 
++    publishHostMenus();
++    if(pendingHostMenuSelection)
++    {
++        retval = pendingHostMenuSelection;
++        pendingHostMenuSelection = 0;
++        return retval;
++    }
++
+     LM(TopMenuItem) = LM(MBarHeight);
+     retval = ROMlib_menuhelper((MenuHandle)0, &spooeyr, 0, false, 0);
+     return retval;
+@@ -1397,6 +1827,7 @@ static Boolean findroot(INTEGER menuid, INTEGER *root_unswp)
+ 
+ LONGINT Executor::C_MenuKey(CharParameter thec)
+ {
++    publishHostMenus();
+     muelem *mp, *mpend;
+     startendpairs mps;
+     unsigned char *p;
+@@ -1484,6 +1915,7 @@ void Executor::C_SetMenuItemText(MenuHandle mh, INTEGER item, ConstStringPtr str
+         str255assign((char *)*mh + soff, str);
+         dirtymenusize(mh);
+     }
++    publishHostMenus();
+ }
+ 
+ void Executor::C_GetMenuItemText(MenuHandle mh, INTEGER item, StringPtr str)
+@@ -1500,12 +1932,14 @@ void Executor::C_DisableItem(MenuHandle mh, INTEGER item)
+ {
+     if(mh)
+         (*mh)->enableFlags = (*mh)->enableFlags & ~((LONGINT)1 << item);
++    publishHostMenus();
+ }
+ 
+ void Executor::C_EnableItem(MenuHandle mh, INTEGER item)
+ {
+     if(mh)
+         (*mh)->enableFlags = (*mh)->enableFlags | (LONGINT)1 << item;
++    publishHostMenus();
+ }
+ 
+ void Executor::C_CheckItem(MenuHandle mh, INTEGER item, Boolean cflag)
+@@ -1517,6 +1951,7 @@ void Executor::C_CheckItem(MenuHandle mh, INTEGER item, Boolean cflag)
+         if((mep = ROMlib_mitemtop(mh, item, (StringPtr *)0)))
+             mep->mmarker = cflag ? checkMark : 0;
+     }
++    publishHostMenus();
+ }
+ 
+ void Executor::C_SetItemMark(MenuHandle mh, INTEGER item, CharParameter mark)
+@@ -1525,6 +1960,7 @@ void Executor::C_SetItemMark(MenuHandle mh, INTEGER item, CharParameter mark)
+ 
+     if((mep = ROMlib_mitemtop(mh, item, (StringPtr *)0)))
+         mep->mmarker = mark;
++    publishHostMenus();
+ }
+ 
+ void Executor::C_GetItemMark(MenuHandle mh, INTEGER item, GUEST<INTEGER> *markp)
+@@ -1544,6 +1980,7 @@ void Executor::C_SetItemIcon(MenuHandle mh, INTEGER item, Byte icon)
+         mep->micon = icon;
+         dirtymenusize(mh);
+     }
++    publishHostMenus();
+ }
+ 
+ void Executor::C_GetItemIcon(MenuHandle mh, INTEGER item, GUEST<INTEGER> *iconp)
+@@ -1563,6 +2000,7 @@ void Executor::C_SetItemStyle(MenuHandle mh, INTEGER item, INTEGER style)
+         mep->mstyle = style;
+         dirtymenusize(mh);
+     }
++    publishHostMenus();
+ }
+ 
+ void Executor::C_GetItemStyle(MenuHandle mh, INTEGER item,
+@@ -1591,6 +2029,10 @@ MenuHandle Executor::C_GetMenuHandle(INTEGER mid)
+ {
+     MenuHandle retval;
+ 
++    /* SimpleText, like some older apps, updates the menu enable bit directly
++     * after fetching each handle; publish here to catch the previous one. */
++    publishHostMenus();
++
+     if(!LM(MenuList))
+         retval = 0;
+     else
+@@ -1674,4 +2116,4 @@ Executor::ROMlib_mbdfcall(INTEGER msg, INTEGER param1, LONGINT param2)
+ int16_t Executor::C_GetMBarHeight()
+ {
+     return LM(MBarHeight);
+-}
+\ No newline at end of file
++}
+diff --git a/src/menu/menu.h b/src/menu/menu.h
+index bae097d..e928965 100644
+--- a/src/menu/menu.h
++++ b/src/menu/menu.h
+@@ -190,6 +190,7 @@ struct mbdfentry
+ extern void ROMlib_menucall(INTEGER mess, MenuHandle themenu, Rect *menrect,
+                             Point hit, GUEST<INTEGER> *which);
+ extern LONGINT ROMlib_mbdfcall(INTEGER msg, INTEGER param1, LONGINT param2);
++void ROMlib_publish_menus_if_changed();
+ 
+ #define MENUCALL ROMlib_menucall
+ #define MBDFCALL ROMlib_mbdfcall
+diff --git a/src/sound/sounddriver.cpp b/src/sound/sounddriver.cpp
+index 6272fca..c8a1062 100644
+--- a/src/sound/sounddriver.cpp
++++ b/src/sound/sounddriver.cpp
+@@ -1,11 +1,15 @@
+-/* Copyright 1996 by Abacus Research and
+- * Development, Inc.  All rights reserved.
+- */
+-
+ #include <base/common.h>
+ #include <sound/sounddriver.h>
+ #include <sound/soundfake.h>
+ 
++#include <cerrno>
++#include <csignal>
++#include <cstdio>
++#include <cstring>
++#include <fcntl.h>
++#include <sys/wait.h>
++#include <unistd.h>
++
+ namespace Executor
+ {
+ 
+@@ -16,10 +20,115 @@ SoundDriver::~SoundDriver()
+ {
+ }
+ 
++namespace
++{
++
++/* The fake driver times the Sound Manager's buffers in real time; this one
++ * also writes those mixed u8 mono buffers to a host Audio player. */
++class HostSound : public SoundFake
++{
++public:
++    bool sound_init() override
++    {
++        const bool ok = SoundFake::sound_init();
++        if(playerFd_ < 0)
++        {
++            int fds[2];
++            if(pipe(fds) == 0)
++            {
++                const pid_t pid = fork();
++                if(pid == 0)
++                {
++                    dup2(fds[0], STDIN_FILENO);
++                    close(fds[0]);
++                    close(fds[1]);
++                    execlp("pw-cat", "pw-cat", "--playback", "--raw",
++                           "--format", "u8", "--rate", "22255",
++                           "--channels", "1", "-", static_cast<char *>(nullptr));
++                    _exit(127);
++                }
++                close(fds[0]);
++                if(pid > 0)
++                {
++                    signal(SIGPIPE, SIG_IGN);
++                    const int flags = fcntl(fds[1], F_GETFL, 0);
++                    if(flags >= 0)
++                        fcntl(fds[1], F_SETFL, flags | O_NONBLOCK);
++                    playerFd_ = fds[1];
++                    playerPid_ = pid;
++                }
++                else
++                    close(fds[1]);
++            }
++        }
++        return ok;
++    }
++
++    void sound_shutdown() override
++    {
++        if(playerFd_ >= 0)
++        {
++            close(playerFd_);
++            playerFd_ = -1;
++        }
++        if(playerPid_ > 0)
++        {
++            waitpid(playerPid_, nullptr, WNOHANG);
++            playerPid_ = -1;
++        }
++        SoundFake::sound_shutdown();
++    }
++
++    HungerInfo HungerStart() override
++    {
++        HungerInfo info = SoundFake::HungerStart();
++        currentBuf_ = info.buf;
++        currentSize_ = info.bufsize;
++        return info;
++    }
++
++    void HungerFinish() override
++    {
++        if(playerFd_ >= 0 && currentBuf_ && currentSize_ > 0)
++        {
++            int offset = 0;
++            while(offset < currentSize_)
++            {
++                const ssize_t n = write(playerFd_, currentBuf_ + offset,
++                                        size_t(currentSize_ - offset));
++                if(n > 0)
++                    offset += int(n);
++                else if(n < 0 && errno == EINTR)
++                    continue;
++                else
++                    break;
++            }
++        }
++        SoundFake::HungerFinish();
++    }
++
++    void sound_stop() override
++    {
++        SoundFake::sound_stop();
++    }
++
++    bool sound_silent() override
++    {
++        return false;
++    }
++
++private:
++    int playerFd_ = -1;
++    pid_t playerPid_ = -1;
++    unsigned char *currentBuf_ = nullptr;
++    int currentSize_ = 0;
++};
++}
++
+ void sound_init(void)
+ {
+     if (!sound_driver)
+-        sound_driver = new SoundFake();
++        sound_driver = new HostSound();
+ 
+     sound_driver->sound_init();
+ }
+diff --git a/src/toolevent.cpp b/src/toolevent.cpp
+index 769129e..0b9bd10 100644
+--- a/src/toolevent.cpp
++++ b/src/toolevent.cpp
+@@ -47,6 +47,7 @@
+ #include <menu/menu.h>
+ #include <base/traps.impl.h>
+ #include <rsys/screen-dump.h>
++#include <wind/wind.h>
+ 
+ #include <algorithm>
+ 
+@@ -231,6 +232,8 @@ static bool shouldBeSuspended = false;
+ static Boolean doevent(INTEGER em, EventRecord *evt,
+                        Boolean remflag) /* no DA support */
+ {
++    ROMlib_poll_host_requests();
++    ROMlib_publish_menus_if_changed();
+     Boolean retval;
+     GUEST<ULONGINT> now_s;
+     ULONGINT now;
+diff --git a/src/vdriver/vdriver.h b/src/vdriver/vdriver.h
+index 63e4517..b4f6d2e 100644
+--- a/src/vdriver/vdriver.h
++++ b/src/vdriver/vdriver.h
+@@ -60,6 +60,20 @@ struct Framebuffer
+     Framebuffer(int w, int h, int d);
+ };
+ 
++struct HostWindow
++{
++    uintptr_t id = 0;
++    std::string title;
++    int contentLeft = 0, contentTop = 0, contentRight = 0, contentBottom = 0;
++    int structLeft = 0, structTop = 0, structRight = 0, structBottom = 0;
++    bool dialog = false;
++    bool goAway = false;
++    bool zoom = false;
++    bool grow = false;
++    bool active = false;
++    bool front = false;
++};
++
+ class IEventListener
+ {
+ public:
+@@ -129,6 +143,9 @@ public:
+ 
+     virtual void setRootlessRegion(RgnHandle rgn);
+ 
++    /* In rootless mode, the visible Mac windows for a per-window front end. */
++    virtual void setHostWindows(std::vector<HostWindow> windows) {}
++
+         // TODO: should move to sound driver?
+     virtual void beepAtUser();
+ 
+diff --git a/src/wind/wind.h b/src/wind/wind.h
+index 2044baf..775a3f4 100644
+--- a/src/wind/wind.h
++++ b/src/wind/wind.h
+@@ -45,6 +45,13 @@ void ROMlib_rootless_openmenu(Rect r);
+ void ROMlib_rootless_closemenu();
+ bool ROMlib_rootless_drawdesk(RgnHandle desk);
+ 
++/* Front-end requests for Mac windows, applied at the next event call on the
++ * emulator thread. */
++void ROMlib_host_close_window(uintptr_t id);
++void ROMlib_host_resize_window(uintptr_t id, int width, int height);
++void ROMlib_host_select_window(uintptr_t id);
++void ROMlib_poll_host_requests();
++
+ 
+ typedef void (*draghookp)(void);
+ 
+diff --git a/src/wind/windDisplay.cpp b/src/wind/windDisplay.cpp
+index de42c26..404d363 100644
+--- a/src/wind/windDisplay.cpp
++++ b/src/wind/windDisplay.cpp
+@@ -8,6 +8,7 @@
+ #include <WindowMgr.h>
+ #include <OSUtil.h>
+ #include <MemoryMgr.h>
++#include <vdriver/vdriver.h>
+ 
+ /* get {C}PORT_... accessors */
+ #include <quickdraw/cquick.h>
+@@ -30,6 +31,8 @@ void Executor::C_SetWTitle(WindowPtr w, ConstStringPtr t)
+         ClipAbove((WindowPeek)w);
+         WINDCALL(w, wDraw, 0);
+     }
++    if(vdriver->isRootless() && WINDOW_VISIBLE(w))
++        ROMlib_rootless_update();
+ }
+ 
+ void Executor::C_GetWTitle(WindowPtr w, StringPtr t)
+@@ -76,6 +79,8 @@ void Executor::C_HiliteWindow(WindowPtr w, Boolean flag)
+         WINDOW_HILITED(w) = false;
+         WINDCALL(w, wDraw, 0);
+     }
++    if(vdriver->isRootless() && WINDOW_VISIBLE(w))
++        ROMlib_rootless_update();
+ }
+ 
+ void Executor::C_BringToFront(WindowPtr w)
+@@ -112,6 +117,8 @@ void Executor::C_BringToFront(WindowPtr w)
+                 CalcVisBehind((WindowPeek)w, hidden);
+                 DisposeRgn(hidden);
+             }
++            if(vdriver->isRootless())
++                ROMlib_rootless_update();
+         }
+     }
+ }
+diff --git a/src/wind/windRootless.cpp b/src/wind/windRootless.cpp
+index b23488d..3fe801b 100644
+--- a/src/wind/windRootless.cpp
++++ b/src/wind/windRootless.cpp
+@@ -1,8 +1,15 @@
+ #include <wind/wind.h>
+ #include <vdriver/vdriver.h>
+ #include <MenuMgr.h>
++#include <EventMgr.h>
++#include <OSEvent.h>
+ 
++#include <iconv.h>
++#include <algorithm>
++#include <cstring>
+ #include <iostream>
++#include <mutex>
++#include <string>
+ #include <vector>
+ 
+ using namespace Executor;
+@@ -11,6 +18,126 @@ static std::vector<Rect> rootlessMenus;
+ 
+ // #define LOG_ROOTLESS
+ 
++namespace
++{
++std::string macRomanToUtf8(const unsigned char *data, size_t len)
++{
++    if(!len)
++        return {};
++    iconv_t converter = iconv_open("UTF-8", "MACINTOSH");
++    if(converter == (iconv_t)-1)
++        return std::string(reinterpret_cast<const char *>(data), len);
++    std::string converted(len * 4 + 16, '\0');
++    char *input = const_cast<char *>(reinterpret_cast<const char *>(data));
++    size_t inputLeft = len;
++    char *output = converted.data();
++    size_t outputLeft = converted.size();
++    const size_t result = iconv(converter, &input, &inputLeft, &output, &outputLeft);
++    std::string value;
++    if(result != (size_t)-1 && inputLeft == 0)
++        value.assign(converted.data(), output - converted.data());
++    else
++        value.assign(reinterpret_cast<const char *>(data), len);
++    iconv_close(converter);
++    return value;
++}
++
++struct HostRequest
++{
++    enum Type { Close, Resize, Select };
++    Type type;
++    uintptr_t id;
++    int width = 0, height = 0;
++};
++
++std::mutex hostRequestsMutex;
++std::vector<HostRequest> hostRequests;
++
++void queueHostRequest(HostRequest request)
++{
++    std::lock_guard lk(hostRequestsMutex);
++    hostRequests.push_back(request);
++}
++
++WindowPeek findWindow(uintptr_t id)
++{
++    for(WindowPeek wp = LM(WindowList); wp; wp = WINDOW_NEXT_WINDOW(wp))
++        if(reinterpret_cast<uintptr_t>(wp) == id)
++            return wp;
++    return nullptr;
++}
++
++void postHostClick(int h, int v)
++{
++    Point p;
++    p.h = (short)h;
++    p.v = (short)v;
++    LM(MouseLocation) = p;
++    LM(MouseLocation2) = p;
++    LM(MBState) = 0;
++    PostEvent(mouseDown, 0);
++    LM(MBState) = 0xFF;
++    PostEvent(mouseUp, 0);
++}
++}
++
++void Executor::ROMlib_host_close_window(uintptr_t id)
++{
++    queueHostRequest({ HostRequest::Close, id });
++}
++
++void Executor::ROMlib_host_resize_window(uintptr_t id, int width, int height)
++{
++    queueHostRequest({ HostRequest::Resize, id, width, height });
++}
++
++void Executor::ROMlib_host_select_window(uintptr_t id)
++{
++    queueHostRequest({ HostRequest::Select, id });
++}
++
++void Executor::ROMlib_poll_host_requests()
++{
++    std::vector<HostRequest> requests;
++    {
++        std::lock_guard lk(hostRequestsMutex);
++        requests.swap(hostRequests);
++    }
++    for(HostRequest request : requests)
++    {
++        WindowPeek wp = findWindow(request.id);
++        if(!wp || !WINDOW_VISIBLE(wp))
++            continue;
++        switch(request.type)
++        {
++            case HostRequest::Select:
++                if(FrontWindow() != (WindowPtr)wp)
++                    C_SelectWindow((WindowPtr)wp);
++                break;
++            case HostRequest::Resize:
++                if(request.width > 0 && request.height > 0)
++                {
++                    if(request.width > 4096)
++                        request.width = 4096;
++                    if(request.height > 4096)
++                        request.height = 4096;
++                    C_SizeWindow((WindowPtr)wp, (INTEGER)request.width,
++                                 (INTEGER)request.height, true);
++                }
++                break;
++            case HostRequest::Close:
++                if(WINDOW_GO_AWAY_FLAG(wp))
++                {
++                    if(FrontWindow() != (WindowPtr)wp)
++                        C_SelectWindow((WindowPtr)wp);
++                    Rect r = (*WINDOW_CONT_REGION(wp))->rgnBBox;
++                    postHostClick(r.left.get() + 14, r.top.get() - 10);
++                }
++                break;
++        }
++    }
++}
++
+ void Executor::ROMlib_rootless_update(RgnHandle extra)
+ {
+ #ifdef LOG_ROOTLESS
+@@ -21,13 +148,52 @@ void Executor::ROMlib_rootless_update(RgnHandle extra)
+         RgnHandle rgn = NewRgn();
+         SetRectRgn(rgn, 0,0, qdGlobals().screenBits.bounds.right, LM(MBarHeight));
+ 
++        std::vector<HostWindow> windows;
++        bool firstVisible = true;
+         for(WindowPeek wp = LM(WindowList); wp; wp = WINDOW_NEXT_WINDOW(wp))
+         {
+             if(WINDOW_VISIBLE(wp))
+             {
+                 UnionRgn(rgn, WINDOW_STRUCT_REGION(wp), rgn);
++
++                HostWindow info;
++                info.id = reinterpret_cast<uintptr_t>(wp);
++                StringHandle title = WINDOW_TITLE(wp);
++                if(title && *title)
++                {
++                    if(StringPtr s = toHost(*title))
++                    {
++                        unsigned len = s[0];
++                        if(len > 255)
++                            len = 255;
++                        info.title = macRomanToUtf8(
++                            reinterpret_cast<const unsigned char *>(s + 1), len);
++                    }
++                }
++                Rect cr = (*WINDOW_CONT_REGION(wp))->rgnBBox;
++                Rect sr = (*WINDOW_STRUCT_REGION(wp))->rgnBBox;
++                info.contentLeft = cr.left.get();
++                info.contentTop = cr.top.get();
++                info.contentRight = cr.right.get();
++                info.contentBottom = cr.bottom.get();
++                info.structLeft = sr.left.get();
++                info.structTop = sr.top.get();
++                info.structRight = sr.right.get();
++                info.structBottom = sr.bottom.get();
++                int variant = C_GetWVariant((WindowPtr)wp);
++                int varcode = variant & ~8;
++                info.dialog = WINDOW_KIND(wp) == dialogKind
++                    || varcode == 1 || varcode == 2 || varcode == 3 || varcode == 5;
++                info.goAway = WINDOW_GO_AWAY_FLAG(wp);
++                info.zoom = (variant & 8) != 0;
++                info.grow = !info.dialog;
++                info.active = WINDOW_HILITED(wp);
++                info.front = firstVisible;
++                firstVisible = false;
++                windows.push_back(std::move(info));
+             }
+         }
++        vdriver->setHostWindows(std::move(windows));
+         RgnHandle tmp = NewRgn();
+         for(Rect r : rootlessMenus)
+         {   // N.B: do not declare "r" as Rect&,

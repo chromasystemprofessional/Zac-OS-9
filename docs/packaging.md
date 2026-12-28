@@ -7,7 +7,7 @@ WSL distro), from the project folder.
 
 ```sh
 scripts/build-debs.sh               # build/packages/zacos9*.deb
-scripts/build-debs.sh --emulators   # and zacos9-emulators_*.deb
+scripts/build-debs.sh --emulators   # and zacos9-emulators_*.deb, zacos9-executor_*.deb
 ```
 
 - **zacos9-session** is the desktop:
@@ -38,6 +38,12 @@ scripts/build-debs.sh --emulators   # and zacos9-emulators_*.deb
   - The emulators are GPL-2. Their source is written next to the package as
     `zacos9-emulators_*.source.tar.gz`, and must go wherever the package goes.
   - No ROMs or Mac OS system software are included.
+
+- **zacos9-executor** is the additional native classic Mac app layer beside
+  Old Dog: Executor 2000, built by `emulation/build-executor.sh` with the
+  ZacOS Wayland patch and installed in `/usr/libexec/zacos9/executor` for
+  `zacos9-executor`. It needs no ROM or Mac OS and is optional like
+  `zacos9-emulators`; its source archive is written beside the package.
 
 The packages are built from what `git add -A` would commit. That means the
 tracked files plus any new ones, minus everything `.gitignore` excludes. Build
