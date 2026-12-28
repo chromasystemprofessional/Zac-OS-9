@@ -189,9 +189,55 @@ class _Volume:
 			parent = entry["id"]
 		return parent
 
+	def find_entry(self, path):
+		"""The catalog entry (file or folder) at a slash-separated path."""
+		parts = [part for part in path.split("/") if part]
+		if not parts:
+			raise MacVolumeError("empty path")
+		parent = 2
+		for part in parts[:-1]:
+			entry = self._folder(parent, part)
+			if entry is None:
+				raise MacVolumeError("no folder " + repr(part) + " in " + repr(path))
+			parent = entry["id"]
+		for entry in self.children.get(parent, []):
+			if entry["name"].casefold() == parts[-1].casefold():
+				return entry
+		raise MacVolumeError("no file or folder " + repr(parts[-1]) + " in " + repr(path))
+
 	def copy_tree(self, source, destination, merge=False):
 		root = self.find_folder(source)
 		self._copy_folder(root, destination, merge, set())
+
+	def copy_entry(self, source, destination, merge=False):
+		"""Copy one catalog entry (file or folder) into destination."""
+		entry = self.find_entry(source)
+		name = _safe_name(entry["name"])
+		if name in (".rsrc", ".finf", ".DS_Store"):
+			raise MacVolumeError("unsafe Mac file name: " + repr(entry["name"]))
+		if entry["folder"]:
+			self._copy_folder(entry["id"], os.path.join(destination, name), merge, set())
+		else:
+			self._copy_file(entry, destination, name, merge)
+
+	def _copy_file(self, entry, destination, name, merge):
+		os.makedirs(destination, exist_ok=True)
+		target = os.path.join(destination, name)
+		if not merge or not os.path.exists(target):
+			with open(target, "wb") as stream:
+				stream.write(self.fork(entry, resource=False))
+		resource = self.fork(entry, resource=True)
+		if resource:
+			forks = os.path.join(destination, ".rsrc")
+			os.makedirs(forks, exist_ok=True)
+			with open(os.path.join(forks, name), "wb") as stream:
+				stream.write(resource)
+		finfo = entry.get("finfo")
+		if finfo:
+			info = os.path.join(destination, ".finf")
+			os.makedirs(info, exist_ok=True)
+			with open(os.path.join(info, name), "wb") as stream:
+				stream.write(finfo)
 
 	def _copy_folder(self, folder_id, destination, merge, seen):
 		if folder_id in seen:
@@ -205,19 +251,10 @@ class _Volume:
 			name = _safe_name(entry["name"])
 			if name in (".rsrc", ".finf", ".DS_Store"):
 				continue
-			target = os.path.join(destination, name)
 			if entry["folder"]:
-				self._copy_folder(entry["id"], target, merge, seen)
-				continue
-			if not merge or not os.path.exists(target):
-				with open(target, "wb") as stream:
-					stream.write(self.fork(entry, resource=False))
-			resource = self.fork(entry, resource=True)
-			if resource:
-				forks = os.path.join(destination, ".rsrc")
-				os.makedirs(forks, exist_ok=True)
-				with open(os.path.join(forks, name), "wb") as stream:
-					stream.write(resource)
+				self._copy_folder(entry["id"], os.path.join(destination, name), merge, seen)
+			else:
+				self._copy_file(entry, destination, name, merge)
 		seen.remove(folder_id)
 
 
@@ -275,7 +312,8 @@ class HFSVolume(_Volume):
 					"data_size": _u32(node, record + 26),
 					"rsrc_size": _u32(node, record + 36),
 					"data_extents": _extents16(node, record + 74, 3),
-					"rsrc_extents": _extents16(node, record + 86, 3)})
+					"rsrc_extents": _extents16(node, record + 86, 3),
+					"finfo": bytes(node[record + 4:record + 20]) + bytes(16)})
 		if self.extents:
 			node_size = _u16(self.extents, 32)
 			first_leaf = _u32(self.extents, 24)
@@ -369,7 +407,8 @@ class HFSPlusVolume(_Volume):
 					"data_size": _u64(node, record + 88),
 					"rsrc_size": _u64(node, record + 168),
 					"data_extents": _extents(node, record + 104, 8),
-					"rsrc_extents": _extents(node, record + 184, 8)})
+					"rsrc_extents": _extents(node, record + 184, 8),
+					"finfo": bytes(node[record + 48:record + 80])})
 		if self.extents:
 			node_size = _u16(self.extents, 32)
 			first_leaf = _u32(self.extents, 24)
@@ -475,6 +514,8 @@ def main():
 	parser.add_argument("--image", required=True, help="the HFS or HFS+ disk image")
 	parser.add_argument("--source", default="System Folder",
 		help="folder to copy (default: System Folder)")
+	parser.add_argument("--entry",
+		help="copy this one file or folder into --destination, keeping its name")
 	parser.add_argument("--destination", help="where to copy it")
 	parser.add_argument("--merge", action="store_true",
 		help="keep existing data files and add/repair their resource forks")
@@ -493,7 +534,10 @@ def main():
 			return 0
 		if not args.destination:
 			raise MacVolumeError("--destination is required when copying")
-		volume.copy_tree(args.source, args.destination, args.merge)
+		if args.entry:
+			volume.copy_entry(args.entry, args.destination, args.merge)
+		else:
+			volume.copy_tree(args.source, args.destination, args.merge)
 		return 0
 	except MacVolumeError as error:
 		print("mac-hfs: " + str(error), file=sys.stderr)

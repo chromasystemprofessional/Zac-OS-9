@@ -9,10 +9,14 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <algorithm>
+#include <unistd.h>
 
 static constexpr int MAX_SCAN_DEPTH = 4;
 
@@ -359,6 +363,139 @@ bool prepareMacInstallStaging(const QString &installer, QString *staging, QStrin
 		*staging = canonical.isEmpty() ? dir : canonical;
 	}
 	return true;
+}
+
+static QString loopBackingForDevice(const QString &device) {
+	const QString kernel = QFileInfo(device).fileName();
+	if (!kernel.startsWith(QLatin1String("loop"))) {
+		return QString();
+	}
+	auto readBacking = [](const QString &name) {
+		QFile file("/sys/class/block/" + name + "/loop/backing_file");
+		if (!file.open(QIODevice::ReadOnly)) {
+			return QString();
+		}
+		return QString::fromUtf8(file.read(4096)).trimmed();
+	};
+	QString backing = readBacking(kernel);
+	if (backing.isEmpty()) {
+		const int partition = kernel.indexOf('p', 4);
+		if (partition > 4 && partition + 1 < kernel.size()) {
+			backing = readBacking(kernel.left(partition));
+		}
+	}
+	return backing;
+}
+
+bool macVolumeImageForPath(const QString &path, QString *image, QString *entry) {
+	if (image) {
+		image->clear();
+	}
+	if (entry) {
+		entry->clear();
+	}
+	if (path.isEmpty() || !QFileInfo(path).isFile()) {
+		return false;
+	}
+	const QString clean = QDir::cleanPath(path);
+	QString records = qEnvironmentVariable("ZACOS9_MAC_MOUNT_RECORDS");
+	if (records.isEmpty()) {
+		records = "/run/media/zacos9-mac/" + QString::number(getuid());
+	}
+	QString bestImage, bestEntry;
+	int bestLength = -1;
+	for (const QFileInfo &recordInfo : QDir(records).entryInfoList(
+			{ "*.json" }, QDir::Files | QDir::NoSymLinks)) {
+		QFile record(recordInfo.absoluteFilePath());
+		if (!record.open(QIODevice::ReadOnly) || record.size() > 65536) {
+			continue;
+		}
+		const QJsonObject info = QJsonDocument::fromJson(record.readAll()).object();
+		QString backing = info.value("backingImage").toString();
+		if (backing.isEmpty()) {
+			backing = loopBackingForDevice(info.value("device").toString());
+		}
+		if (!backing.isEmpty() && !backing.startsWith('/')) {
+			backing.prepend('/');
+		}
+		if (backing.isEmpty() || !QFileInfo(backing).isFile()) {
+			continue;
+		}
+		QStringList roots;
+		for (const QJsonValue &value : info.value("paths").toArray()) {
+			roots << value.toString();
+		}
+		if (roots.isEmpty()) {
+			roots << info.value("path").toString();
+		}
+		for (const QString &rootValue : roots) {
+			const QString root = QDir::cleanPath(rootValue);
+			if (root.isEmpty() || root == "/" || (!clean.startsWith(root + "/") &&
+					clean != root)) {
+				continue;
+			}
+			if (clean == root) {
+				continue;
+			}
+			if (root.size() <= bestLength) {
+				continue;
+			}
+			bestLength = root.size();
+			bestImage = QFileInfo(backing).absoluteFilePath();
+			bestEntry = clean.mid(root.size() + 1);
+		}
+	}
+	if (bestLength < 0 || bestEntry.isEmpty()) {
+		return false;
+	}
+	if (image) {
+		*image = bestImage;
+	}
+	if (entry) {
+		*entry = bestEntry;
+	}
+	return true;
+}
+
+QString placeExtractedClassicApp(const QString &extracted, bool asInstaller, QString *error) {
+	if (error) {
+		error->clear();
+	}
+	const QFileInfo info(extracted);
+	if (!info.isFile() || !isClassicApplication(extracted)) {
+		if (error) {
+			*error = "The extracted item isn't a classic Mac application.";
+		}
+		return QString();
+	}
+	const bool is68k = isClassicApplication68k(extracted);
+	const QString destinationDir = (asInstaller || !is68k)
+		? macClassicRoot() : macClassicAppsDirectory();
+	if (!QDir().mkpath(destinationDir)) {
+		if (error) {
+			*error = "The Mac Classic Apps folder couldn't be created.";
+		}
+		return QString();
+	}
+	const QString name = info.fileName();
+	const QString destName = uniqueDestination(destinationDir, name);
+	const QString destination = destinationDir + "/" + destName;
+	const QString parent = info.absolutePath();
+	if (!moveClassicPath(extracted, destination)) {
+		if (error) {
+			*error = "The application couldn't be moved into place.";
+		}
+		return QString();
+	}
+	if (!moveSidecar(parent, destinationDir, name, destName, ".finf") ||
+			!moveSidecar(parent, destinationDir, name, destName, ".rsrc")) {
+		if (error) {
+			*error = "The application's Mac metadata couldn't be moved.";
+		}
+		return QString();
+	}
+	syncMacClassicApps();
+	return destination;
 }
 
 QStringList collectMacInstalledApps(const QString &staging, const QString &installerName,

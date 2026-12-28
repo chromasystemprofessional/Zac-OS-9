@@ -170,6 +170,9 @@ public:
 	void expandArchive(const QString &archive);
 	void mountMacImage(const QString &image);
 	void mountDiskImage(const QString &image);
+	/* A file on a read-only Mac disk image: copy it out with its forks and
+	 * Finder info, install a classic app, and open it. */
+	bool openMacVolumeImageFile(const Item *item);
 	/* An audio CD, blank disc or not-yet-mounted local volume. */
 	void openLocalVolume(Item *item);
 

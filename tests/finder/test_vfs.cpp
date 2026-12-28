@@ -618,6 +618,52 @@ int main(int argc, char **argv) {
 	check(!prepareMacInstallStaging(ppcInstaller, &ppcStaging, &ppcError) &&
 		ppcError.contains("PowerPC"),
 		"a PowerPC-only installer is sent to Old Dog, not staged for Executor");
+
+	/* A file on a read-only HFS image mount maps back to the image and its
+	 * path inside it, and an extracted app moves into Mac Classic Apps. */
+	const QString imageMount = root + "/mounted-mac";
+	QDir().mkpath(imageMount);
+	writeBytes(imageMount + "/PageMaker 2.0a", QByteArray());
+	const QString imagePath = root + "/Program.dsk";
+	writeBytes(imagePath, "image");
+	const QString records = root + "/mac-records";
+	QDir().mkpath(records);
+	writeEntry(records, "7-1.json", QString::fromUtf8(QJsonDocument(QJsonObject{
+		{ "path", imageMount },
+		{ "paths", QJsonArray{ imageMount } },
+		{ "device", "/dev/loop99" },
+		{ "backingImage", imagePath },
+	}).toJson(QJsonDocument::Compact)));
+	const QByteArray oldRecords = qgetenv("ZACOS9_MAC_MOUNT_RECORDS");
+	qputenv("ZACOS9_MAC_MOUNT_RECORDS", records.toUtf8());
+	QString mappedImage, mappedEntry;
+	check(macVolumeImageForPath(imageMount + "/PageMaker 2.0a",
+			&mappedImage, &mappedEntry) &&
+		mappedImage == imagePath && mappedEntry == "PageMaker 2.0a",
+		"a file inside a mounted Mac image maps to its backing image and entry");
+	if (oldRecords.isNull()) {
+		qunsetenv("ZACOS9_MAC_MOUNT_RECORDS");
+	} else {
+		qputenv("ZACOS9_MAC_MOUNT_RECORDS", oldRecords);
+	}
+	const QString importDir = root + "/mac-import";
+	QDir().mkpath(importDir + "/.finf");
+	QDir().mkpath(importDir + "/.rsrc");
+	writeBytes(importDir + "/Mounted Classic", "app");
+	writeBytes(importDir + "/.finf/Mounted Classic",
+		QByteArray("APPL") + QByteArray(4, '\0') + QByteArray(24, '\0'));
+	writeBytes(importDir + "/.rsrc/Mounted Classic", resourceFork({
+		MacResource{ "CODE", 0, QByteArray(16, '\0') },
+	}));
+	QString placeError;
+	const QString placed = placeExtractedClassicApp(importDir + "/Mounted Classic",
+		false, &placeError);
+	check(placed == classicApps + "/Mounted Classic" &&
+		QFileInfo(classicApps + "/Mounted Classic").isFile() &&
+		QFileInfo(classicApps + "/.rsrc/Mounted Classic").isFile() &&
+		QFileInfo(classicApps + "/.finf/Mounted Classic").isFile() &&
+		placeError.isEmpty(),
+		"an app extracted from a mounted Mac image goes into Mac Classic Apps");
 	/* Keep ZACOS9_EXECUTOR_DIR on this test's Classic folder while the
 	 * application list is built, then restore it with the rest. */
 
@@ -1038,6 +1084,9 @@ int main(int argc, char **argv) {
 	QFile::remove(classicApps + "/Installed Classic");
 	QFile::remove(classicApps + "/.finf/Installed Classic");
 	QFile::remove(classicApps + "/.rsrc/Installed Classic");
+	QFile::remove(classicApps + "/Mounted Classic");
+	QFile::remove(classicApps + "/.finf/Mounted Classic");
+	QFile::remove(classicApps + "/.rsrc/Mounted Classic");
 	syncMacClassicApps();
 	bool staleClassicEntry = false;
 	for (const QString &f : QDir(entriesDir).entryList(

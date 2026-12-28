@@ -842,6 +842,8 @@ void Finder::openItem(Item *item) {
 			launchExecutor(classicApp, { item->path });
 		} else if (isExpandable(item->path)) {
 			expandArchive(item->path);
+		} else if (openMacVolumeImageFile(item)) {
+			return;
 		} else if (item->kind == PL_ICON_CLIPPING) {
 			openClippingWindow(item->path);
 		} else if (item->kind == PL_ICON_PRINTER) {
@@ -948,6 +950,98 @@ void Finder::mountMacImage(const QString &image) {
 			FolderWindow::open(path);
 		}
 	});
+}
+
+bool Finder::openMacVolumeImageFile(const Item *item) {
+	if (!item || item->isVirtual || item->isDir) {
+		return false;
+	}
+	QString image, entry;
+	if (!macVolumeImageForPath(item->path, &image, &entry)) {
+		return false;
+	}
+	const QString shownName = item->visibleName();
+	QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation);
+	if (cache.isEmpty()) {
+		cache = QDir::homePath() + "/.cache";
+	}
+	const QString importRoot = cache + "/zacos9/mac-image-imports";
+	QDir().mkpath(importRoot);
+	auto *temporary = new QTemporaryDir(importRoot + "/import-XXXXXX");
+	if (!temporary->isValid()) {
+		delete temporary;
+		Alert::ask(tr9("“%1” couldn’t be opened from the disk image.").arg(shownName),
+			"OK", QString());
+		return true;
+	}
+	auto *progress = new QProgressDialog(tr9("Opening “%1”…").arg(shownName),
+		QString(), 0, 0);
+	progress->setWindowTitle(tr9("Opening"));
+	progress->setCancelButton(nullptr);
+	progress->setWindowModality(Qt::ApplicationModal);
+	progress->setMinimumDuration(0);
+	progress->show();
+	platinumSetFrameStyle(progress, FrameStyle::MovableModal);
+	auto *p = new QProcess(QCoreApplication::instance());
+	QObject::connect(p, &QProcess::finished,
+		[this, p, progress, temporary, shownName](int code, QProcess::ExitStatus status) {
+			progress->hide();
+			progress->deleteLater();
+			p->deleteLater();
+			const QString why = QString::fromUtf8(p->readAllStandardError())
+				.trimmed().section('\n', -1);
+			const QStringList files = QDir(temporary->path()).entryList(
+				QDir::Files | QDir::NoDotAndDotDot, QDir::Name);
+			if (status != QProcess::NormalExit || code != 0 || files.isEmpty()) {
+				Alert::ask(tr9("“%1” couldn’t be read from the disk image. %2").arg(shownName,
+					why.isEmpty() ? tr9("The Mac disk reader stopped.") : why), "OK", QString());
+				delete temporary;
+				return;
+			}
+			const QString extracted = temporary->path() + "/" + files.first();
+			if (!isClassicApplication(extracted)) {
+				Alert::ask(tr9("“%1” isn’t a classic Mac application.").arg(shownName),
+					"OK", QString());
+				delete temporary;
+				return;
+			}
+			const bool installer = looksLikeMacInstaller(extracted);
+			QString error;
+			const QString destination = placeExtractedClassicApp(extracted, installer, &error);
+			delete temporary;
+			if (destination.isEmpty()) {
+				Alert::ask(error.isEmpty()
+					? tr9("“%1” couldn’t be installed.").arg(shownName) : error,
+					"OK", QString());
+				return;
+			}
+			if (installer) {
+				if (!platinumStartApplication(siblingProgram("zacos9-macinstall"),
+						{ destination })) {
+					Alert::ask(tr9("The Mac Classic App Installer could not be opened."),
+						"OK", QString());
+				}
+			} else if (isClassicApplication68k(destination)) {
+				launchExecutor(destination);
+			} else {
+				launchClassic({}, destination);
+			}
+		});
+	QObject::connect(p, &QProcess::errorOccurred,
+		[progress, temporary, p, shownName](QProcess::ProcessError e) {
+			if (e != QProcess::FailedToStart) {
+				return;
+			}
+			progress->hide();
+			progress->deleteLater();
+			p->deleteLater();
+			delete temporary;
+			Alert::ask(tr9("“%1” couldn’t be opened from the disk image: "
+				"the Mac disk reader isn't installed.").arg(shownName), "OK", QString());
+		});
+	p->start("python3", { macHfsToolPath(), "--image", image,
+		"--entry", entry, "--destination", temporary->path() });
+	return true;
 }
 
 /* A generic disk image: UDisks sets up a read-only loop device, the

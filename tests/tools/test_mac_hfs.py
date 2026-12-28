@@ -24,6 +24,25 @@ def main():
         assert stream.read() == b"DATA", "the data fork is copied"
     with open(os.path.join(out, ".rsrc", "System"), "rb") as stream:
         assert stream.read() == b"RSRC", "the resource fork is copied beside it"
+    with open(os.path.join(out, ".finf", "System"), "rb") as stream:
+        info = stream.read()
+    assert len(info) == 32 and info[:8] == b"zsysMACS", \
+        "Finder type and creator are copied in the .finf sidecar"
+
+    # One file can be copied by its path when opening an app from a mounted
+    # read-only Mac disk image.
+    entry = os.path.join(root, "Entry")
+    result = subprocess.run([sys.executable, tool, "--image", image,
+                             "--entry", "System Folder/System",
+                             "--destination", entry],
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    with open(os.path.join(entry, "System"), "rb") as stream:
+        assert stream.read() == b"DATA", "the named file's data fork is copied"
+    with open(os.path.join(entry, ".rsrc", "System"), "rb") as stream:
+        assert stream.read() == b"RSRC", "the named file's resource fork is copied"
+    with open(os.path.join(entry, ".finf", "System"), "rb") as stream:
+        assert stream.read()[:8] == b"zsysMACS", "the named file's Finder info is copied"
 
     # An older copy has data forks only; --merge repairs the forks without
     # replacing the user's data file.
