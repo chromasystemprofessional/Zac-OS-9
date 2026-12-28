@@ -59,6 +59,8 @@ int main(int argc, char **argv) {
 	assert(strstr(hint_text(&it, buf, sizeof(buf)), "Makes Scribble the active"));
 	it = (struct mb_item){ .label = "Mouse Practice", .action = ACT_LAUNCH };
 	assert(strstr(hint_text(&it, buf, sizeof(buf)), "double-clicking"));
+	it = (struct mb_item){ .label = "Applications", .action = ACT_NONE };
+	assert(strstr(hint_text(&it, buf, sizeof(buf)), "installed on this computer"));
 	it = (struct mb_item){ .label = "New Tricks", .action = ACT_LAUNCH };
 	assert(strstr(hint_text(&it, buf, sizeof(buf)), "programs you can install"));
 	it = (struct mb_item){ .label = "Fetch Updates", .action = ACT_LAUNCH };

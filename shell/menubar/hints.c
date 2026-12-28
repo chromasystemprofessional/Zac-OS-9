@@ -17,6 +17,7 @@ static const struct {
 	const char *label, *hint;
 } hints[] = {
 	{ N_("About This Computer…"), N_("Shows how much memory this computer has and what it is running.") },
+	{ N_("Applications"), N_("Opens one of the programs installed on this computer.") },
 	{ N_("New Tricks"), N_("Opens the catalog of programs you can install.") },
 	{ N_("Fetch Updates"), N_("Checks for a new version of ZacOS and for system updates, and installs them.") },
 	{ N_("Force Quit"), N_("Quits a program that has stopped responding. Unsaved changes in it are lost.") },

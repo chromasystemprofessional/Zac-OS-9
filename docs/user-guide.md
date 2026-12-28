@@ -34,6 +34,14 @@ restores its previous window size, position and zoom state. Other monitors keep
 their desktop layout; resolution changes and monitor removal update fullscreen
 placement.
 
+## Applications in the Zac menu
+
+The **Applications** submenu in the Zac menu lists the programs in the
+Applications folder: installed applications, with **Utilities** and
+**Mac Classic Apps** as submenus, matching where each sits in Sniffer. Choose
+an item to open it. The Application menu at the right of the menu bar still
+lists the programs that are running.
+
 ## Keeping a window on top
 
 To keep a small window, such as a video player, in front while you work in

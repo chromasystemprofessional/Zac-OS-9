@@ -582,6 +582,194 @@ static void seed_menu_items(const char *items_dir) {
 	g_free(marker);
 }
 
+static bool has_category(const char *categories, const char *wanted) {
+	if (!categories) {
+		return false;
+	}
+	char **parts = g_strsplit(categories, ";", -1);
+	bool found = false;
+	for (char **p = parts; p && *p && !found; p++) {
+		if (*p && g_ascii_strcasecmp(*p, wanted) == 0) {
+			found = true;
+		}
+	}
+	g_strfreev(parts);
+	return found;
+}
+
+static bool names_another_application_category(const char *categories) {
+	static const char *const main[] = {
+		"AudioVideo", "Development", "Education", "Game", "Graphics",
+		"Network", "Office", "Science",
+	};
+	for (size_t i = 0; i < sizeof(main) / sizeof(main[0]); i++) {
+		if (has_category(categories, main[i])) {
+			return true;
+		}
+	}
+	return false;
+}
+
+static void add_base_application_file(const char *path, GHashTable *ids) {
+	char *text = NULL;
+	if (!g_file_get_contents(path, &text, NULL, NULL)) {
+		return;
+	}
+	char **lines = g_strsplit(text, "\n", -1);
+	for (char **line = lines; line && *line; line++) {
+		const char *id = g_strstrip(*line);
+		if (*id) {
+			g_hash_table_add(ids, g_strdup(id));
+		}
+	}
+	g_strfreev(lines);
+	g_free(text);
+}
+
+static GHashTable *load_base_applications(void) {
+	GHashTable *ids = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+	char *path = g_build_filename(g_get_user_data_dir(), "zacos9", "base-applications", NULL);
+	add_base_application_file(path, ids);
+	g_free(path);
+	for (const char *const *dir = g_get_system_data_dirs(); dir && *dir; dir++) {
+		path = g_build_filename(*dir, "zacos9", "base-applications", NULL);
+		add_base_application_file(path, ids);
+		g_free(path);
+	}
+	return ids;
+}
+
+struct app_menu_entry {
+	char *name, *command, *desktop;
+	int section; /* 0 Applications, 1 Utilities, 2 Mac Classic Apps */
+};
+
+static int by_app_name(const void *a, const void *b) {
+	const struct app_menu_entry *left = a, *right = b;
+	const int ordered = g_utf8_collate(left->name, right->name);
+	return ordered ? ordered : strcmp(left->name, right->name);
+}
+
+/* Applications submenu: the same applications the Sniffer's Applications
+ * folder lists, split into Utilities and Mac Classic Apps submenus. */
+static void add_applications_menu(struct mb_menu *menu) {
+	struct app_menu_entry entries[MAX_ITEMS];
+	int n_entries = 0;
+	GHashTable *base = load_base_applications();
+	GList *all = g_app_info_get_all();
+	for (GList *l = all; l; l = l->next) {
+		GAppInfo *info = G_APP_INFO(l->data);
+		if (!G_IS_DESKTOP_APP_INFO(info) || !g_app_info_should_show(info)) {
+			continue;
+		}
+		GDesktopAppInfo *desktop = G_DESKTOP_APP_INFO(info);
+		const char *file = g_desktop_app_info_get_filename(desktop);
+		const char *id = g_app_info_get_id(info);
+		const char *name = g_app_info_get_name(info);
+		if (!file || !*file || !id || !*id || !name || !*name ||
+				!pl_app_allowed_file(file)) {
+			continue;
+		}
+		const char *categories = g_desktop_app_info_get_categories(desktop);
+		const bool xutil = has_category(categories, "X-ZacOS9-Utility");
+		if (g_str_has_prefix(id, "zacos9-") && !xutil) {
+			continue;
+		}
+		if (g_str_has_prefix(id, "wine-") &&
+				g_ascii_strncasecmp(name, "Uninstall", 9) == 0) {
+			continue;
+		}
+		const bool classic = has_category(categories, "X-ZacOS9-MacClassicApp");
+		const bool baseline = g_hash_table_contains(base, id);
+		if (baseline && !xutil && !classic) {
+			continue;
+		}
+		const bool system_utility = has_category(categories, "System") ||
+			has_category(categories, "Settings") ||
+			has_category(categories, "FileManager") || xutil;
+		const bool utilities = xutil || (!baseline &&
+			(system_utility || has_category(categories, "Utility")) &&
+			!names_another_application_category(categories));
+		const char *raw = g_app_info_get_commandline(info);
+		if (!raw || !*raw || n_entries >= MAX_ITEMS - 4) {
+			continue;
+		}
+		char *command = strip_field_codes(raw);
+		if (!command || !*command) {
+			g_free(command);
+			continue;
+		}
+		entries[n_entries++] = (struct app_menu_entry){
+			.name = g_strdup(name),
+			.command = command,
+			.desktop = g_strdup(file),
+			.section = classic ? 2 : utilities ? 1 : 0,
+		};
+	}
+	g_list_free_full(all, g_object_unref);
+	g_hash_table_unref(base);
+	qsort(entries, n_entries, sizeof(entries[0]), by_app_name);
+
+	struct mb_menu main_apps = { 0 }, utilities = { 0 }, classic_apps = { 0 };
+	for (int i = 0; i < n_entries; i++) {
+		struct app_menu_entry *entry = &entries[i];
+		struct mb_menu *target = entry->section == 1 ? &utilities :
+			entry->section == 2 ? &classic_apps : &main_apps;
+		struct mb_item *item = add_item(target, entry->name, true, ACT_LAUNCH,
+			entry->command);
+		if (item) {
+			with_desktop_icon(item, entry->desktop, PL_ICON_APPLICATION);
+		}
+		g_free(entry->name);
+		g_free(entry->command);
+		g_free(entry->desktop);
+	}
+
+	struct mb_menu *apps = calloc(1, sizeof(*apps));
+	if (!apps) {
+		return;
+	}
+	if (utilities.n > 0) {
+		struct mb_menu *sub = calloc(1, sizeof(*sub));
+		if (sub) {
+			*sub = utilities;
+			struct mb_item *folder = add_item(apps, _("Utilities"), true,
+				ACT_NONE, NULL);
+			if (folder) {
+				folder->submenu = sub;
+				with_kind(folder, PL_ICON_FOLDER);
+			} else {
+				free(sub);
+			}
+		}
+	}
+	if (classic_apps.n > 0) {
+		struct mb_menu *sub = calloc(1, sizeof(*sub));
+		if (sub) {
+			*sub = classic_apps;
+			struct mb_item *folder = add_item(apps, _("Mac Classic Apps"), true,
+				ACT_NONE, NULL);
+			if (folder) {
+				folder->submenu = sub;
+				with_kind(folder, PL_ICON_FOLDER);
+			} else {
+				free(sub);
+			}
+		}
+	}
+	for (int i = 0; i < main_apps.n && apps->n < MAX_ITEMS; i++) {
+		apps->items[apps->n++] = main_apps.items[i];
+	}
+	struct mb_item *item = add_item(menu, _("Applications"), apps->n > 0,
+		ACT_NONE, NULL);
+	if (!item) {
+		free(apps);
+		return;
+	}
+	item->submenu = apps;
+	with_kind(item, PL_ICON_APPLICATIONS_FOLDER);
+}
+
 void launch_fill_logo_menu(struct mb_menu *menu, const struct app *apps, int n_apps) {
 	/* About and software tools are the top group in the Apple menu. */
 	with_kind(add_item(menu, _("About This Computer…"), true, ACT_ABOUT, NULL), PL_ICON_EXT_CHIP);
@@ -613,6 +801,8 @@ void launch_fill_logo_menu(struct mb_menu *menu, const struct app *apps, int n_a
 			with_kind(add_item(menu, _("Fetch Updates"), true, ACT_LAUNCH, command), PL_ICON_EXT_OPENTRANSPORT);
 		}
 	}
+	/* Applications: installed apps, as the Applications folder lists them. */
+	add_applications_menu(menu);
 	/* Force Quit: the open applications, front-most first; the Finder
 	 * asks first, then has zacos9-wm end the one chosen. */
 	{
