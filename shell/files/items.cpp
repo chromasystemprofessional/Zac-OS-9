@@ -17,6 +17,8 @@
 #include <QFile>
 #include <QSet>
 #include <QTextBoundaryFinder>
+#include <QDirIterator>
+#include <QtEndian>
 #include <algorithm>
 #include <cerrno>
 #include <cstring>
@@ -367,16 +369,173 @@ bool isWindowsExecutable(const QString &path) {
 	return suffix == "exe" || suffix == "msi";
 }
 
-bool isClassicApplication(const QString &path) {
+static bool readClassicFinf(const QString &finfPath, QByteArray *type, QByteArray *creator) {
+	QFile finf(finfPath);
+	if (!finf.open(QIODevice::ReadOnly)) {
+		return false;
+	}
+	const QByteArray info = finf.read(8);
+	if (info.size() < 8) {
+		return false;
+	}
+	if (type) {
+		*type = info.left(4);
+	}
+	if (creator) {
+		*creator = info.mid(4, 4);
+	}
+	return true;
+}
+
+bool classicFileInfo(const QString &path, QByteArray *type, QByteArray *creator) {
 	const QFileInfo info(path);
 	if (!info.isFile()) {
 		return false;
 	}
-	QFile finf(info.absolutePath() + "/.finf/" + info.fileName());
-	if (!finf.open(QIODevice::ReadOnly)) {
+	return readClassicFinf(info.absolutePath() + "/.finf/" + info.fileName(), type, creator);
+}
+
+bool isClassicApplication(const QString &path) {
+	QByteArray type;
+	return classicFileInfo(path, &type) && type == "APPL";
+}
+
+/* Whether a resource fork has a CODE resource with ID 0: the 68K entry point
+ * Executor 2000 looks for. The map is read in bounded pieces so a damaged or
+ * huge sidecar cannot make the Finder read it all. */
+static bool resourceForkHasCode0(const QString &path) {
+	QFile file(path);
+	if (!file.open(QIODevice::ReadOnly)) {
 		return false;
 	}
-	return finf.read(4) == "APPL"; /* FInfo.fdType comes first */
+	auto bytesAt = [&file](qint64 offset, qint64 length, QByteArray *out) {
+		if (offset < 0 || length < 0 || !file.seek(offset)) {
+			return false;
+		}
+		*out = file.read(length);
+		return out->size() == length;
+	};
+	auto be16 = [](const QByteArray &data, int at) {
+		return qFromBigEndian<quint16>(reinterpret_cast<const uchar *>(data.constData() + at));
+	};
+	auto be32 = [](const QByteArray &data, int at) {
+		return qFromBigEndian<quint32>(reinterpret_cast<const uchar *>(data.constData() + at));
+	};
+
+	QByteArray header;
+	if (!bytesAt(0, 16, &header)) {
+		return false;
+	}
+	const quint32 mapOffset = be32(header, 4);
+	const quint32 mapLength = be32(header, 12);
+	const qint64 fileSize = file.size();
+	if (mapLength < 28 || mapOffset > static_cast<quint64>(fileSize) ||
+			mapLength > static_cast<quint64>(fileSize) - mapOffset) {
+		return false;
+	}
+
+	QByteArray mapHeader;
+	if (!bytesAt(mapOffset + 24, 4, &mapHeader)) {
+		return false;
+	}
+	const quint32 typeListOffset = be16(mapHeader, 0);
+	if (typeListOffset > mapLength - 2) {
+		return false;
+	}
+	QByteArray countBytes;
+	if (!bytesAt(mapOffset + typeListOffset, 2, &countBytes)) {
+		return false;
+	}
+	const quint32 typeCount = quint32(be16(countBytes, 0)) + 1;
+	if (quint64(typeCount) * 8 > mapLength - typeListOffset - 2) {
+		return false;
+	}
+	QByteArray types;
+	if (!bytesAt(mapOffset + typeListOffset + 2, qint64(typeCount) * 8, &types)) {
+		return false;
+	}
+	for (quint32 i = 0; i < typeCount; i++) {
+		const int at = int(i) * 8;
+		if (types.mid(at, 4) != "CODE") {
+			continue;
+		}
+		const quint32 resourceCount = quint32(be16(types, at + 4)) + 1;
+		const quint32 refListOffset = be16(types, at + 6);
+		const quint64 refStart = quint64(typeListOffset) + refListOffset;
+		if (refStart > mapLength || quint64(resourceCount) * 12 > mapLength - refStart) {
+			return false;
+		}
+		QByteArray references;
+		if (!bytesAt(mapOffset + refStart, qint64(resourceCount) * 12, &references)) {
+			return false;
+		}
+		for (quint32 i = 0; i < resourceCount; i++) {
+			if (be16(references, int(i) * 12) == 0) {
+				return true;
+			}
+		}
+		return false;
+	}
+	return false;
+}
+
+bool isClassicApplication68k(const QString &path) {
+	if (!isClassicApplication(path)) {
+		return false;
+	}
+	const QFileInfo info(path);
+	const QString rsrc = info.absolutePath() + "/.rsrc/" + info.fileName();
+	return QFileInfo(rsrc).isFile() && resourceForkHasCode0(rsrc);
+}
+
+QString classicApplicationForDocument(const QString &path) {
+	QByteArray type, creator;
+	if (!classicFileInfo(path, &type, &creator) || type == "APPL" || creator.isEmpty()) {
+		return QString();
+	}
+	QStringList roots;
+	const QString folder = QFileInfo(path).absolutePath();
+	if (QFileInfo(folder + "/.finf").isDir()) {
+		roots << folder;
+	}
+	auto addRoot = [&roots](const QString &root) {
+		if (!root.isEmpty() && QFileInfo(root).isDir() && !roots.contains(root)) {
+			roots << root;
+		}
+	};
+	addRoot(QString::fromLocal8Bit(qgetenv("ZACOS9_EXECUTOR_DIR")));
+	addRoot(QString::fromLocal8Bit(qgetenv("ZACOS9_CLASSIC_DIR")));
+	addRoot(QDir::homePath() + "/Classic");
+	QSet<QString> visited;
+	for (const QString &root : roots) {
+		QDirIterator it(root, QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks,
+			QDirIterator::Subdirectories);
+		while (it.hasNext()) {
+			const QString dir = it.next();
+			if (QFileInfo(dir).fileName() != ".finf") {
+				continue;
+			}
+			const QString parent = QFileInfo(dir).absolutePath();
+			if (visited.contains(parent)) {
+				continue;
+			}
+			visited.insert(parent);
+			const QFileInfoList entries = QDir(dir).entryInfoList(QDir::Files | QDir::Hidden,
+				QDir::Name);
+			for (const QFileInfo &entry : entries) {
+				QByteArray appType, appCreator;
+				if (!readClassicFinf(entry.absoluteFilePath(), &appType, &appCreator) ||
+						appType != "APPL" || appCreator != creator) {
+					continue;
+				}
+				const QString app = parent + "/" + entry.fileName();
+				if (QFileInfo(app).isFile() && isClassicApplication68k(app)) {
+					return app;
+				}
+			}
+		}
+	}
+	return QString();
 }
 
 bool isSharedFolder(const QString &path) {

@@ -21,6 +21,7 @@
 {prefix}/bin/zacos9-desktop-places
 {prefix}/bin/zacos9-disksetup
 {prefix}/bin/zacos9-dogears
+{prefix}/bin/zacos9-executor
 {prefix}/bin/zacos9-expand
 {prefix}/bin/zacos9-fcitx-autostart
 {prefix}/bin/zacos9-file-portal

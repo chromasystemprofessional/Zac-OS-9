@@ -501,6 +501,8 @@ void menus_rebuild(struct mb_bar *bar, int screen_w) {
 	launch_fill_logo_menu(logo, apps, n_apps);
 	if (finder_front) {
 		add_finder_menus(bar->left, &bar->n_left);
+	} else if (executorlink_add_menus(bar->left, &bar->n_left, MAX_TITLES)) {
+		/* Executor 2000 published its Mac menu bar (executorlink.c). */
 	} else if (!appmenu_add_menus(bar->left, &bar->n_left, MAX_TITLES)) {
 		/* A program that gave us its own menus (appmenu.c) shows those. */
 		add_app_menus(bar->left, &bar->n_left, front->app_id);
@@ -731,6 +733,9 @@ void menus_perform(struct mb_item *item, bool option_held) {
 	case ACT_DBUSMENU:
 		appmenu_perform(item->arg);
 		break;
+	case ACT_EXECUTOR_MENU:
+		executorlink_perform(item->arg);
+		break;
 	case ACT_ABOUT:
 		finder_send("about");
 		break;
@@ -805,6 +810,9 @@ void menus_context(struct mb_menu *m, const char *kind) {
 	const bool sel = fs->selection > 0;
 	if (strcmp(kind, "icon") == 0 && sel) {
 		add(m, _("Open"), 0, true, ACT_FINDER, "open");
+		if (fs->classic_old_dog) {
+			add(m, _("Open in Old Dog"), 0, true, ACT_FINDER, "open-in-old-dog");
+		}
 		if (fs->burn_image) {
 			add(m, _("Burn Image…"), 0, true, ACT_FINDER, "burn-image");
 		}

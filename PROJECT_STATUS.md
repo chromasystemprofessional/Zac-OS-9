@@ -22,6 +22,16 @@ This page is what's true now and what's next. What changed and when is in
   the rest of the home is hidden, and the guest has no network or GPU unless
   asked for. SheepShaver runs without it on a normal system, because it needs
   `CAP_SYS_RAWIO` for the Mac's low memory, which the sandbox cannot keep.
+- **Native Mac apps with Executor 2000**: an additional layer beside Old Dog.
+  Double-clicking a 68K classic app (`.finf` `APPL` with `CODE` resource 0) in
+  the Sniffer runs it directly in ZacOS with no Mac ROM or Mac OS; classic
+  documents open in the 68K app with their creator, and each app runs in its
+  own Executor process so several can be open together. Each Mac window is a
+  ZacOS-framed toplevel and the app's menu bar appears in the ZacOS menu bar;
+  clipboard, PipeWire sound and default CUPS printing work. PowerPC-only apps
+  stay with Old Dog, and **Zac menu ▸ Executor 2000** / `zacos9-executor`
+  remains available ([Executor 2000](docs/executor.md)); `zacos9-executor`
+  carries its binary.
 - **HyperCard 2.4 has a native workspace.** Classic Applications finds the
   user's HyperCard 2.4.1 (or the `HyperCard241.img_.sit` installer image),
   extracts their own Home, Help, Tour and stack folders into the profile, and

@@ -637,6 +637,12 @@ void launch_fill_logo_menu(struct mb_menu *menu, const struct app *apps, int n_a
 	add_item(menu, NULL, false, ACT_NONE, NULL);
 	/* Classic Mac OS in an emulator; the Finder explains what's missing. */
 	with_kind(add_item(menu, _("Old Dog"), true, ACT_FINDER, "classic"), PL_ICON_CLASSIC);
+	/* Additional native Mac app layer: Executor 2000 (no ROM or Mac OS). */
+	{
+		char command[PATH_MAX + 64];
+		sibling_program("zacos9-executor", command, sizeof(command));
+		with_kind(add_item(menu, _("Executor 2000"), true, ACT_LAUNCH, command), PL_ICON_CLASSIC);
+	}
 	/* Screen Snapshot: drag out part of the screen; it goes on the Desktop
 	 * as "Picture N.png" and on the clipboard. */
 	{

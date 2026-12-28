@@ -428,6 +428,81 @@ int main(int argc, char **argv) {
 	check(customIconImage(brokenFolder).isNull(),
 		"a malformed classic icon sidecar is ignored");
 
+	/* ---- 68K Classic apps for Executor 2000 --------------------------- */
+	const QString macApps = root + "/Mac Applications";
+	QDir().mkpath(macApps + "/.finf");
+	QDir().mkpath(macApps + "/.rsrc");
+	auto classicApp = [&macApps](const QString &name, const QByteArray &fork,
+			const QByteArray &creator = QByteArray(4, '\0')) {
+		const QString path = macApps + "/" + name;
+		writeBytes(path, "app");
+		writeBytes(macApps + "/.finf/" + name,
+			QByteArray("APPL") + creator + QByteArray(24, '\0'));
+		if (!fork.isEmpty()) {
+			writeBytes(macApps + "/.rsrc/" + name, fork);
+		}
+		return path;
+	};
+	const QString app68k = classicApp("68K App", resourceFork({
+		MacResource{ "CODE", 0, QByteArray(16, '\0') },
+		MacResource{ "CODE", 1, QByteArray(16, '\0') },
+		MacResource{ "cfrg", 0, QByteArray(16, '\0') },
+	}));
+	const QString appPpc = classicApp("PPC App", resourceFork({
+		MacResource{ "cfrg", 0, QByteArray(16, '\0') },
+	}));
+	const QString appOtherCode = classicApp("Other Code App", resourceFork({
+		MacResource{ "CODE", 1, QByteArray(16, '\0') },
+	}));
+	const QString appBroken = classicApp("Broken Fork App", QByteArray("not a resource fork"));
+	const QString appNoFork = classicApp("No Fork App", QByteArray());
+	const QString appCodeType = classicApp("Code But Not App", resourceFork({
+		MacResource{ "CODE", 0, QByteArray(16, '\0') },
+	}));
+	writeBytes(macApps + "/.finf/Code But Not App", QByteArray("TEXT") + QByteArray(28, '\0'));
+	check(isClassicApplication(app68k) && isClassicApplication68k(app68k),
+		"a classic app with CODE 0 runs natively in Executor 2000");
+	check(isClassicApplication(appPpc) && !isClassicApplication68k(appPpc),
+		"a PowerPC-only classic app stays with Old Dog");
+	check(isClassicApplication(appOtherCode) && !isClassicApplication68k(appOtherCode),
+		"CODE without resource 0 is not a 68K launchable app");
+	check(isClassicApplication(appBroken) && !isClassicApplication68k(appBroken),
+		"a malformed resource fork is not treated as 68K");
+	check(isClassicApplication(appNoFork) && !isClassicApplication68k(appNoFork),
+		"an app with no resource fork stays with Old Dog");
+	check(!isClassicApplication68k(appCodeType),
+		"a non-APPL file with CODE 0 is not a classic app");
+
+	const QString simpleText = classicApp("SimpleText", resourceFork({
+		MacResource{ "CODE", 0, QByteArray(16, '\0') },
+	}), "ttxt");
+	classicApp("A PPC Text App", resourceFork({
+		MacResource{ "cfrg", 0, QByteArray(16, '\0') },
+	}), "ttxt");
+	const QString notes = macApps + "/Notes";
+	writeBytes(notes, "text");
+	writeBytes(macApps + "/.finf/Notes",
+		QByteArray("TEXT") + QByteArray("ttxt") + QByteArray(24, '\0'));
+	const QString wildDoc = macApps + "/Stack";
+	writeBytes(wildDoc, "stack");
+	writeBytes(macApps + "/.finf/Stack",
+		QByteArray("STAK") + QByteArray("WILD") + QByteArray(24, '\0'));
+	QByteArray docType, docCreator;
+	check(classicFileInfo(notes, &docType, &docCreator) &&
+		docType == "TEXT" && docCreator == "ttxt",
+		"a classic document's .finf gives its type and creator");
+	const QByteArray oldRoot = qgetenv("ZACOS9_EXECUTOR_DIR");
+	qputenv("ZACOS9_EXECUTOR_DIR", macApps.toUtf8());
+	check(classicApplicationForDocument(notes) == simpleText,
+		"a classic document finds its 68K application by creator");
+	check(classicApplicationForDocument(wildDoc).isEmpty(),
+		"a document whose application is PowerPC-only finds no native app");
+	if (oldRoot.isNull()) {
+		qunsetenv("ZACOS9_EXECUTOR_DIR");
+	} else {
+		qputenv("ZACOS9_EXECUTOR_DIR", oldRoot);
+	}
+
 	/* Mac OS 8.5 grouped those resources in an 'icns' icon suite. */
 	QByteArray suiteEntries;
 	suiteEntries += "icl8";

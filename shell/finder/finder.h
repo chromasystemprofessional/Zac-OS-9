@@ -147,6 +147,10 @@ public:
 	 * disk images and optionally a Classic application to open inside the
 	 * Mac; explains in an alert when ROM, emulator or app is missing. */
 	void launchClassic(const QStringList &disks = {}, const QString &openPath = {});
+	/* Run a 68K Classic application natively with Executor 2000
+	 * (shell/executor/zacos9-executor), opening DOCUMENTS in it, and
+	 * falling back to Old Dog when Executor is not installed. */
+	void launchExecutor(const QString &openPath, const QStringList &documents = {});
 	/* File > Print (⌘P): the selected documents, on your printer. */
 	void printSelection();
 	/* File > Print Window… / Print Desktop…: the front window's contents

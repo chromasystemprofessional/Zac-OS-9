@@ -78,3 +78,65 @@ GCC:
 
 It applies cleanly on top of `sheepshaver-classic-bridge.patch` at the same
 pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
+
+## Executor 2000 Wayland patch
+
+`executor-rootless-fullscreen.patch` is applied by
+`emulation/build-executor.sh` to the pinned Executor 2000 checkout under
+`build/emulators/executor-src`. It changes:
+
+- `src/config/front-ends/wayland/wayland.cpp`, `wayland.h`
+- `src/sound/sounddriver.cpp`
+- `src/menu/menu.cpp`, `menu.h`
+- `src/toolevent.cpp`
+- `src/vdriver/vdriver.h`
+- `src/wind/wind.h`, `windDisplay.cpp`, `windRootless.cpp`
+
+The changes are:
+
+- **Per-window ZacOS toplevels.** When the Wayland front end opens in
+  rootless mode (`zacos9-executor` passes no screen size), it does not map a
+  full-screen surface. `ROMlib_rootless_update` publishes the visible Mac
+  windows (`HostWindow`: window id, title, content and structure rectangles,
+  dialog/document flags); the Wayland driver creates one
+  `xdg_toplevel` per window, crops its content from the Mac framebuffer, and
+  names it **Executor 2000** (`org.zacos9.executor`). The title is the Mac
+  window title. Document windows use `platinum-shell-v1`
+  `set_window_style(document)`; dialogs use `movable_modal` (with fixed size).
+  The compositor's move/resize/close requests become Mac operations:
+  `SizeWindow` for a frame resize, a click on the Mac close box for the close
+  box, and window selection when a surface activates (`windRootless.cpp`,
+  applied at the next event call). Pointer motion/buttons/wheel on each
+  surface are translated into that window's Mac screen coordinates; keyboard
+  events use the same callback.
+- **Keyboard mapping.** Wayland evdev codes are mapped to Mac virtual key
+  codes so ZacOS's Super key is Mac Command, Alt is Option and Control is
+  Control; arrows, Home/End, Page Up/Down, Forward Delete, Help/Insert and
+  the function keys are mapped explicitly instead of the upstream table's
+  stale entries.
+- **Mac menus in the ZacOS menu bar.** `menu.cpp` exports the current Mac
+  menu list over `$XDG_RUNTIME_DIR/zacos9-menubar-<WAYLAND_DISPLAY>.sock`
+  whenever the menu structure, items, enable flags, check marks or text
+  change (a signature check in the event loop catches apps such as SimpleText
+  that change enable bits directly). Messages are tab-separated lines
+  (`B`/`M`/`I`/`T`/`E`) carrying UTF-8 titles and labels, item numbers,
+  submenu links, enabled/checked/separator flags and key letters. The menu
+  bar process (`shell/menubar/executorlink.c`) rebuilds the front app's
+  menus from this snapshot and sends `S <menuID> <item>` back when the user
+  picks an item. Executor posts a Mac mouse-down in the menu bar and
+  `C_MenuSelect` returns the pending selection, so the application runs its
+  normal menu command. The Apple menu is left to ZacOS's logo menu.
+- **Clipboard.** Bridges the Mac scrap to the Wayland clipboard: `TEXT`
+  scrap is converted between MacRoman and UTF-8 (CR/LF line endings) and
+  copied through `wl-copy` / read through `wl-paste` in
+  `putScrap`/`getScrap`.
+- **Sound.** Replaces the silent SoundFake driver with HostSound: it keeps
+  SoundFake's real-time buffer timing and writes the mixed u8 mono 22255 Hz
+  buffers to `pw-cat --playback --raw --format u8 --rate 22255 --channels 1 -`
+  (non-blocking; PipeWire resamples/plays them).
+- **Seat handling.** Binds the Wayland seat after its capabilities are known
+  and only creates a pointer or keyboard when the seat has one, and caps
+  `wl_compositor` (5) and `xdg_wm_base` (4) to the versions Debian's
+  `waylandpp-dev` 1.0.0 understands.
+
+The patch file name is kept for compatibility with the build script's URL.

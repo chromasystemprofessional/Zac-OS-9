@@ -1,7 +1,7 @@
 wayland_cursor = dependency('wayland-cursor')
 
 test('erase-disk-menu',
-  executable('test-erase-menu', '../../tests/menubar/test_erase_menu.c',
+  executable('test-erase-menu', '../../tests/menubar/test_erase_menu.c', 'executorlink.c',
     dependencies: [platinum_dep, wayland_client],
     c_args: ['-ffunction-sections', '-fdata-sections'],
     link_args: ['-Wl,--gc-sections'],
@@ -17,6 +17,7 @@ menubar_exe = executable('zacos9-menubar',
   'keys.c',
   'finderlink.c',
   'appmenu.c',
+  'executorlink.c',
   'logout.c',
   'recent.c',
   'kbmenu.c',

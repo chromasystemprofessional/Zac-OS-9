@@ -1,7 +1,11 @@
 #include <assert.h>
+#include <poll.h>
 #include <pwd.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 /* Exercise the private state parser and menu builder without a Wayland server. */
@@ -176,6 +180,10 @@ int main(void) {
 	char got[512];
 	context_labels("state selection=1 window=1 trash=0 view=0 label=0", "icon", got, sizeof(got));
 	assert(strcmp(got, "Open|Move To Trash|-|Get Info|Label|Duplicate|Make Alias|Add To Favorites|") == 0);
+	context_labels("state selection=1 window=1 trash=0 view=0 label=0 erase=0 network=0 unmount=0 "
+		"sort=0 columns=0 custom=0 popup=0 popups=0 documents=0 clipboard=0 cuttable=0 "
+		"burn_image=0 burn_disc=0 classic_old_dog=1", "icon", got, sizeof(got));
+	assert(strcmp(got, "Open|Open in Old Dog|Move To Trash|-|Get Info|Label|Duplicate|Make Alias|Add To Favorites|") == 0);
 	/* Print, when there's a document among them (not only folders). */
 	context_labels("state selection=2 window=1 trash=0 view=0 label=0 erase=0 network=0 unmount=0 "
 		"sort=0 columns=0 custom=0 popup=0 popups=0 documents=1", "icon", got, sizeof(got));
@@ -422,5 +430,85 @@ int main(void) {
 	rmdir(settings_dir);
 	rmdir(config);
 	puts("ok: Special menu gating (Erase Disk, Eject, Log Out) and Finder state");
+
+	/* Executor 2000's menu protocol (executorlink.c): a client publishes
+	 * titles, items, submenus and state; the menu bar shows them and
+	 * choosing one sends the Mac menu selection back. */
+	{
+		char rt[] = "/tmp/zacos9-emenu-XXXXXX";
+		assert(mkdtemp(rt));
+		setenv("XDG_RUNTIME_DIR", rt, 1);
+		setenv("WAYLAND_DISPLAY", "emenu", 1);
+		executorlink_init();
+		char path[sizeof(((struct sockaddr_un *)0)->sun_path)];
+		snprintf(path, sizeof(path), "%s/zacos9-menubar-emenu.sock", rt);
+		int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+		assert(fd >= 0);
+		struct sockaddr_un addr;
+		memset(&addr, 0, sizeof(addr));
+		addr.sun_family = AF_UNIX;
+		memcpy(addr.sun_path, path, strlen(path) + 1);
+		assert(connect(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0);
+		const char *proto =
+			"PID\t4242\n"
+			"B\t1\n"
+			"M\t1\t129\tFile\n"
+			"M\t2\t130\tEd\\tit\n"
+			"M\t3\t7\tVoices\n"
+			"I\t1\t1\t0\t1\tN\tNew\n"
+			"I\t1\t2\t0\t0\tS\tSave\n"
+			"I\t1\t3\t0\t4\t\t-\n"
+			"I\t1\t4\t3\t1\t\tVoices\n"
+			"I\t2\t1\t0\t3\tC\tChecked\n"
+			"I\t3\t1\t0\t2\t\tNone\n"
+			"T\t1\nT\t2\nE\t1\n";
+		assert(send(fd, proto, strlen(proto), 0) == (ssize_t)strlen(proto));
+		executorlink_set_active_pid(4242);
+		struct mb_bar eb = {0};
+		bool ok = false;
+		for (int tries = 0; tries < 100 && !ok; tries++) {
+			struct pollfd fds[8];
+			int n = executorlink_poll_prepare(fds, 8);
+			assert(n >= 0);
+			poll(fds, (nfds_t)n, 20);
+			executorlink_poll_dispatch(fds, n);
+			ok = executorlink_add_menus(eb.left, &eb.n_left, MAX_TITLES);
+		}
+		assert(ok && eb.n_left == 2);
+		assert(strcmp(eb.left[0].title, "File") == 0);
+		assert(strcmp(eb.left[1].title, "Ed\tit") == 0);
+		const struct mb_menu *file = &eb.left[0];
+		assert(file->n == 4);
+		assert(strcmp(file->items[0].label, "New") == 0 && file->items[0].enabled &&
+			file->items[0].key == 'N' && file->items[0].action == ACT_EXECUTOR_MENU &&
+			strcmp(file->items[0].arg, "4242:129:1") == 0);
+		assert(strcmp(file->items[1].label, "Save") == 0 && !file->items[1].enabled &&
+			file->items[1].key == 'S' && file->items[1].action == ACT_EXECUTOR_MENU);
+		assert(file->items[2].label == NULL && !file->items[2].enabled &&
+			file->items[2].action == ACT_NONE);
+		assert(strcmp(file->items[3].label, "Voices") == 0 && file->items[3].submenu &&
+			file->items[3].submenu->n == 1 &&
+			strcmp(file->items[3].submenu->items[0].label, "None") == 0 &&
+			file->items[3].submenu->items[0].checked &&
+			!file->items[3].submenu->items[0].enabled);
+		const struct mb_menu *edit = &eb.left[1];
+		assert(edit->n == 1 && edit->items[0].enabled && edit->items[0].checked &&
+			strcmp(edit->items[0].label, "Checked") == 0);
+		char arg[64];
+		snprintf(arg, sizeof(arg), "%s", file->items[0].arg);
+		executorlink_perform(arg);
+		char answer[64] = "";
+		struct pollfd rfd = { .fd = fd, .events = POLLIN };
+		assert(poll(&rfd, 1, 500) == 1);
+		ssize_t got = recv(fd, answer, sizeof(answer) - 1, 0);
+		assert(got > 0 && strstr(answer, "S\t129\t1\n") != NULL);
+		close(fd);
+		menus_free(&eb);
+		unlink(path);
+		unsetenv("XDG_RUNTIME_DIR");
+		unsetenv("WAYLAND_DISPLAY");
+		rmdir(rt);
+		puts("ok: Executor 2000 menu protocol, submenus and selection");
+	}
 	return 0;
 }
