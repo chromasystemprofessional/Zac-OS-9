@@ -51,6 +51,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.83 keeps a window on top:** choose **Application menu > Keep
+  Window on Top** to pin the front window — a small video player, say —
+  above ordinary windows while you work in other programs. A check mark
+  shows while it is pinned, and dialogs, menus and the menu bar stay above
+  it. See [Desktop basics](docs/user-guide.md#keeping-a-window-on-top).
 - **1.18.82 runs 68K classic Mac applications natively with Executor 2000:**
   double-clicking a 68K Classic application in the Sniffer runs it directly
   on the ZacOS desktop with no Macintosh ROM or Mac OS, and classic documents
