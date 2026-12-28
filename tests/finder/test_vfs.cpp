@@ -344,7 +344,10 @@ int main(int argc, char **argv) {
 		"	exit 0 ;;\n"
 		"esac\n"
 		"exec /usr/bin/dpkg-query \"$@\"\n");
-	for (const QString name : { "dpkg", "dpkg-query" }) {
+	/* GIO drops a desktop entry whose Exec program isn't on PATH; the
+	 * Mac Classic Apps launchers run zacos9-executor. */
+	writeEntry(root + "/bin", "zacos9-executor", "#!/bin/sh\nexit 0\n");
+	for (const QString name : { "dpkg", "dpkg-query", "zacos9-executor" }) {
 		QFile::setPermissions(root + "/bin/" + name,
 			QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
 	}
