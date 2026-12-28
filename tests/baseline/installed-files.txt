@@ -41,6 +41,7 @@
 {prefix}/bin/zacos9-keytags
 {prefix}/bin/zacos9-lock
 {prefix}/bin/zacos9-mac-disks
+{prefix}/bin/zacos9-macinstall
 {prefix}/bin/zacos9-menubar
 {prefix}/bin/zacos9-mousepractice
 {prefix}/bin/zacos9-netbrowser

@@ -53,11 +53,12 @@
  *     only shipped utilities and the user's own; the old optional root
  *     Utilities folder is gone.
  * 22: Appearance's Themes folder is Theme Files.
- * 23: Internet Search Sites in the System Folder. */
-static constexpr int REGISTRY_VERSION = 23;
+ * 23: Internet Search Sites in the System Folder.
+ * 24: Applications > Mac Classic Apps holds installed 68K classic apps. */
+static constexpr int REGISTRY_VERSION = 24;
 
 static const char *DEFAULT_REGISTRY = R"JSON({
-  "version": 23,
+  "version": 24,
   "volume": {},
   "showUnixVolume": false,
   "nodes": [
@@ -142,9 +143,12 @@ static const char *DEFAULT_REGISTRY = R"JSON({
       "backing": "$XDG_CONFIG_HOME" },
     { "id": "applications", "name": "Applications", "kind": "apps", "order": 1,
       "icon": "applications-folder",
-      "excludeCategories": ["X-ZacOS9-Utility"] },
+      "excludeCategories": ["X-ZacOS9-Utility", "X-ZacOS9-MacClassicApp"] },
     { "id": "applications/utilities", "icon": "sf-utilities", "name": "Utilities",
       "kind": "apps", "order": -1 },
+    { "id": "applications/mac-classic-apps", "icon": "applications-folder",
+      "name": "Mac Classic Apps", "kind": "apps",
+      "categories": ["X-ZacOS9-MacClassicApp"] },
     { "id": "home", "name": "Home", "kind": "backed",
       "backing": "$HOME", "order": 2, "icon": "home-folder" },
     { "id": "shared-documents", "name": "Shared Documents", "kind": "backed",
@@ -455,13 +459,20 @@ bool migrate(QJsonObject *root) {
 		}
 	}
 	/* Version 4: Applications > Utilities holds what ZacOS 9 ships as a
-	 * utility (balenaEtcher, ...), so Applications itself leaves them out. */
+	 * utility (balenaEtcher, ...), so Applications itself leaves them out.
+	 * Version 24: Mac Classic Apps does the same for classic app launchers. */
 	for (int i = 0; i < nodes.size(); i++) {
 		QJsonObject n = nodes.at(i).toObject();
 		if (n.value("id").toString() == QLatin1String("applications")) {
 			QJsonArray ex = n.value("excludeCategories").toArray();
-			if (!ex.contains(QJsonValue("X-ZacOS9-Utility"))) {
-				ex.append("X-ZacOS9-Utility");
+			bool changed = false;
+			for (const char *category : { "X-ZacOS9-Utility", "X-ZacOS9-MacClassicApp" }) {
+				if (!ex.contains(QJsonValue(category))) {
+					ex.append(category);
+					changed = true;
+				}
+			}
+			if (changed) {
 				n.insert("excludeCategories", ex);
 				nodes.replace(i, n);
 			}
@@ -1261,7 +1272,8 @@ static bool localizedFolder(const QString &id) {
 		"system-folder/clipboard", "system-folder/notepad", "system-folder/folder-tricks",
 		"system-folder/contextual-menu-items", "system-folder/zac-menu-items",
 		"system-folder/zac-menu-items-disabled", "system-folder/preferences",
-		"applications", "applications/utilities", "home", "shared-documents",
+		"applications", "applications/utilities", "applications/mac-classic-apps",
+		"home", "shared-documents",
 	};
 	return ids.contains(id);
 }

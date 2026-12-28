@@ -63,6 +63,8 @@ int main(int argc, char **argv) {
 	assert(strstr(hint_text(&it, buf, sizeof(buf)), "programs you can install"));
 	it = (struct mb_item){ .label = "Fetch Updates", .action = ACT_LAUNCH };
 	assert(strstr(hint_text(&it, buf, sizeof(buf)), "system updates"));
+	it = (struct mb_item){ .label = "Mac Classic App Installer", .action = ACT_LAUNCH };
+	assert(strstr(hint_text(&it, buf, sizeof(buf)), "Mac Classic Apps"));
 	it = (struct mb_item){ .label = "Keep Window on Top", .action = ACT_KEEP_ON_TOP };
 	assert(strstr(hint_text(&it, buf, sizeof(buf)), "above other windows"));
 	it = (struct mb_item){ .label = "Bloodhound (Search)", .action = ACT_LAUNCH };

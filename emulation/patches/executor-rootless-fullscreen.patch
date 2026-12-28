@@ -1362,6 +1362,50 @@ index e3ef2f4..faea8ad 100644
      void setCursor(char *cursor_data, uint16_t cursor_mask[16], int hotspot_x, int hotspot_y) override;
      void setCursorVisible(bool show_p) override;
  
+diff --git a/src/file/localvolume/localvolume.cpp b/src/file/localvolume/localvolume.cpp
+index 8c5197e..35f25ec 100644
+--- a/src/file/localvolume/localvolume.cpp
++++ b/src/file/localvolume/localvolume.cpp
+@@ -19,6 +19,7 @@
+ 
+ #include <algorithm>
+ #include <cstdio>
++#include <cstdlib>
+ #include <exception>
+ #include <map>
+ #include <iostream>
+@@ -1079,6 +1080,11 @@ static void MountLocalVolume(fs::path root)
+         rootName = "vol";
+     else if(rootName.back() == ':')
+         rootName.pop_back();
++    const char *volumeName = std::getenv("ZACOS9_EXECUTOR_VOLUME_NAME");
++    if(volumeName && *volumeName)
++        rootName = volumeName;
++    if(rootName.size() > 27)
++        rootName.resize(27);
+ 
+     memcpy((char *)vp->vcb.vcbVN + 1, rootName.data(), rootName.size());
+     vp->vcb.vcbVN[0] = rootName.size();
+@@ -1120,6 +1126,19 @@ void Executor::MountLocalVolumes()
+                 MountLocalVolume(path);
+         }
+ #else
++    /* The Mac Classic App Installer runs an installer on a temporary
++     * Macintosh HD volume rooted at a host directory instead of /. */
++    const char *rootOverride = std::getenv("ZACOS9_EXECUTOR_VOLUME");
++    if(rootOverride && *rootOverride)
++    {
++        boost::system::error_code ec;
++        fs::path path = fs::canonical(rootOverride, ec);
++        if(!ec && fs::is_directory(path))
++        {
++            MountLocalVolume(path);
++            return;
++        }
++    }
+     MountLocalVolume("/");
+ #endif
+ }
 diff --git a/src/menu/menu.cpp b/src/menu/menu.cpp
 index e38ac5b..34aa6c1 100644
 --- a/src/menu/menu.cpp

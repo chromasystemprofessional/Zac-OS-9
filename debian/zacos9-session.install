@@ -40,6 +40,7 @@ usr/bin/zacos9-keychain
 usr/bin/zacos9-keytags
 usr/bin/zacos9-lock
 usr/bin/zacos9-mac-disks
+usr/bin/zacos9-macinstall
 usr/bin/zacos9-menubar
 usr/bin/zacos9-mousepractice
 usr/bin/zacos9-netbrowser

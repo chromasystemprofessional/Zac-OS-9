@@ -643,6 +643,13 @@ void launch_fill_logo_menu(struct mb_menu *menu, const struct app *apps, int n_a
 		sibling_program("zacos9-executor", command, sizeof(command));
 		with_kind(add_item(menu, _("Executor 2000"), true, ACT_LAUNCH, command), PL_ICON_CLASSIC);
 	}
+	/* Install a 68K classic Mac application into Applications > Mac Classic Apps. */
+	{
+		char command[PATH_MAX + 64];
+		sibling_program("zacos9-macinstall", command, sizeof(command));
+		with_kind(add_item(menu, _("Mac Classic App Installer"), true, ACT_LAUNCH, command),
+			PL_ICON_CLASSIC);
+	}
 	/* Screen Snapshot: drag out part of the screen; it goes on the Desktop
 	 * as "Picture N.png" and on the clipboard. */
 	{

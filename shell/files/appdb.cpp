@@ -8,6 +8,7 @@
 #include "appfilter.h"
 #include "electronlaunch.h"
 #include "icons.h"
+#include "macclassic.h"
 #include "platinumshell.h"
 
 #include <QCoreApplication>
@@ -608,6 +609,9 @@ void load() {
 	}
 	g_loading = true;
 	g_waiting = false;
+	/* Mac Classic Apps are discovered from ~/Classic/Applications; keep
+	 * their launchers in step before building the application list. */
+	syncMacClassicApps();
 	static qint64 packageTime = -1, packageSize = -1;
 	const QFileInfo status(QStringLiteral("/var/lib/dpkg/status"));
 	const qint64 time = status.lastModified().toMSecsSinceEpoch();
@@ -827,6 +831,23 @@ void watchDirs(QFileSystemWatcher *w) {
 				qWarning().noquote() << "Unable to watch application directory:" << d;
 			}
 		}
+	}
+	/* Classic apps installed into ~/Classic/Applications rewrite the
+	 * macclassic- launchers in the user's applications directory. Watch
+	 * the Classic folder (or its nearest existing ancestor) so the new
+	 * app appears in Mac Classic Apps without a manual refresh. */
+	const QString classic = macClassicAppsDirectory();
+	QString classicWatch = classic;
+	while (!QDir(classicWatch).exists()) {
+		const QString next = QFileInfo(classicWatch).absolutePath();
+		if (next == classicWatch) {
+			break;
+		}
+		classicWatch = next;
+	}
+	if (!classicWatch.isEmpty() && QDir(classicWatch).exists() &&
+			!w->directories().contains(classicWatch) && !w->addPath(classicWatch)) {
+		qWarning().noquote() << "Unable to watch Classic applications directory:" << classicWatch;
 	}
 }
 

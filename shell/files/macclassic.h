@@ -1,0 +1,47 @@
+#pragma once
+
+#include <QString>
+#include <QStringList>
+#include <vector>
+
+/*
+ * Mac Classic Apps: 68K classic Mac applications installed into
+ * ~/Classic/Applications and shown as launchers in Applications.
+ * A small desktop entry per application runs it through Executor 2000;
+ * the entries are macclassic-*.desktop in XDG_DATA_HOME/applications and
+ * carry the X-ZacOS9-MacClassicApp category.
+ */
+
+struct MacClassicApp {
+	QString name;
+	QString path;
+};
+
+/* ~/Classic, or $ZACOS9_EXECUTOR_DIR / $ZACOS9_CLASSIC_DIR. */
+QString macClassicRoot();
+/* Where installed classic 68K apps live: <root>/Applications. */
+QString macClassicAppsDirectory();
+/* Where the generated desktop entries live. */
+QString macClassicEntriesDirectory();
+
+/* 68K APPL applications (CODE resource 0) under <root>/Applications. */
+std::vector<MacClassicApp> macClassicApps();
+/* Whether a classic application's name marks it as an installer ("Install",
+ * "Installer" or "Setup"). */
+bool looksLikeMacInstaller(const QString &path);
+
+/* Rebuild the desktop entries for the applications currently in
+ * ~/Classic/Applications, removing entries for apps that are gone.
+ * True if any entry was added, changed or removed. */
+bool syncMacClassicApps();
+
+/* Stage a 68K installer so its host volume root is a temporary Macintosh
+ * volume holding the installer and an empty Applications folder. Returns
+ * false with a reason when the file isn't a 68K classic application. */
+bool prepareMacInstallStaging(const QString &installer, QString *staging, QString *error);
+
+/* Move the 68K applications the installer put in the staging volume into
+ * ~/Classic/Applications, register them, and remove the staging volume.
+ * Returns the application names that were installed (empty when none). */
+QStringList collectMacInstalledApps(const QString &staging, const QString &installerName,
+	QString *error);

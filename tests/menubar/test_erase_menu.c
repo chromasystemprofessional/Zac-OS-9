@@ -185,7 +185,7 @@ int main(void) {
 	context_labels("state selection=1 window=1 trash=0 view=0 label=0 erase=0 network=0 unmount=0 "
 		"sort=0 columns=0 custom=0 popup=0 popups=0 documents=0 clipboard=0 cuttable=0 "
 		"burn_image=0 burn_disc=0 classic_old_dog=1", "icon", got, sizeof(got));
-	assert(strcmp(got, "Open|Open in Old Dog|Move To Trash|-|Get Info|Label|Duplicate|Make Alias|Add To Favorites|") == 0);
+	assert(strcmp(got, "Open|Open in Old Dog|Install Mac Classic App…|Move To Trash|-|Get Info|Label|Duplicate|Make Alias|Add To Favorites|") == 0);
 	/* Print, when there's a document among them (not only folders). */
 	context_labels("state selection=2 window=1 trash=0 view=0 label=0 erase=0 network=0 unmount=0 "
 		"sort=0 columns=0 custom=0 popup=0 popups=0 documents=1", "icon", got, sizeof(got));
