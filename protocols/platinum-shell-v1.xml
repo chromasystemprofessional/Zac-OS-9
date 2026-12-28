@@ -10,7 +10,7 @@
     when the generic rule (fixed size with a parent window) can't apply.
   </description>
 
-  <interface name="platinum_shell_v1" version="17">
+  <interface name="platinum_shell_v1" version="18">
     <enum name="style">
       <entry name="document" value="0" summary="standard document window"/>
       <entry name="movable_modal" value="1"
@@ -287,6 +287,22 @@
       </description>
       <arg name="focused" type="uint"/>
     </request>
+    <request name="toggle_front_window_on_top" since="18">
+      <description summary="keep the front window above other windows">
+        Toggles whether the frontmost window stays above ordinary windows,
+        including when another window gets the keyboard. Dialogs and alerts,
+        menus, and the menu bar stay above it. Does nothing when no window is
+        in front or the front window cannot be kept on top.
+      </description>
+    </request>
+    <event name="front_window_on_top" since="18">
+      <description summary="whether the front window is kept on top">
+        Sent on bind, when the front window changes, and when its state
+        changes. `on` is 1 while the front window is kept above ordinary
+        windows, and 0 otherwise (including when no window is in front).
+      </description>
+      <arg name="on" type="uint"/>
+    </event>
   </interface>
 
   <interface name="platinum_keep_awake_v1" version="1">

@@ -16,6 +16,8 @@ static int logouts;
 void logout_begin(void) {
 	logouts++;
 }
+void menubar_toggle_front_on_top(void) {
+}
 static char context_kind[32];
 void menubar_context_menu(const char *kind) {
 	snprintf(context_kind, sizeof(context_kind), "%s", kind);

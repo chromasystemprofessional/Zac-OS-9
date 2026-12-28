@@ -137,15 +137,15 @@ with tempfile.TemporaryDirectory(prefix="zacos9-switch-") as directory:
             # bar's right; its programs most recent first, so the second is the
             # other one): Bravo, the program left, hides too.
             vp("home", "move", "1250", "9", "hold", "option", "down", "wait", "300",
-               "move", "-40", "88", "wait", "300", "up", "release", "option", "wait", "800")
+               "move", "-40", "110", "wait", "300", "up", "release", "option", "wait", "800")
             assert typed("z") == "alpha", "Option-choosing Alpha brings it forward"
             hidden = green() if have_grim else None
             if have_grim:
                 assert hidden < before, "and hides Bravo, the program you were in"
-            vp("home", "move", "1250", "9", "down", "wait", "300", "move", "-40", "88", "wait", "300",
+            vp("home", "move", "1250", "9", "down", "wait", "300", "move", "-40", "110", "wait", "300",
                "up", "wait", "800")
             assert typed("0") == "bravo", "choosing Bravo without Option brings it back"
-            vp("home", "move", "1250", "9", "down", "wait", "300", "move", "-40", "88", "wait", "300",
+            vp("home", "move", "1250", "9", "down", "wait", "300", "move", "-40", "110", "wait", "300",
                "up", "wait", "800")
             assert typed("1") == "alpha", "without Option, Alpha comes forward"
             if have_grim:

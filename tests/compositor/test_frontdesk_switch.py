@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory(prefix="zacos9-frontdesk-switch-") as directory
 
             # The top-right Application menu lists Front Desk under Alpha;
             # choosing it hides Alpha and brings the panel back.
-            vp("home", "move", "1250", "9", "down", "wait", "300", "move", "-40", "89",
+            vp("home", "move", "1250", "9", "down", "wait", "300", "move", "-40", "111",
                "wait", "300", "up", "wait", "800")
             wait_color("Front Desk from the Application menu", BLUE)
             assert count(GREEN) == 0, "Alpha hides while the panel is in front"

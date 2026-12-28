@@ -121,8 +121,12 @@ static struct wlr_scene_tree *view_window_layer(struct plat_view *view) {
 	case DECOR_STYLE_POPUP:
 		return view->server->popup_layer;
 	default:
-		return view->server->view_layer;
+		break;
 	}
+	if (view->keep_on_top) {
+		return view->server->ontop_layer;
+	}
+	return view->server->view_layer;
 }
 
 /* ---- pop-up windows ------------------------------------------------------ */
@@ -1174,6 +1178,27 @@ void view_refresh_fullscreen(struct plat_server *server) {
 			view_set_fullscreen(view, true, view->fullscreen_output);
 		}
 	}
+}
+
+/* Keep an ordinary window above the rest while the user works in other
+ * windows. Dialogs, pop-ups, full-screen windows, menus and the menu bar
+ * still draw above it. */
+void view_set_keep_on_top(struct plat_view *view, bool on) {
+	if (view->keep_on_top == on) {
+		return;
+	}
+	if (on && (view->fullscreen || view->system_prompt || view->popup ||
+			view->frame->st.style != DECOR_STYLE_DOCUMENT)) {
+		return;
+	}
+	view->keep_on_top = on;
+	if (!view->fullscreen) {
+		wlr_scene_node_reparent(&view->scene_tree->node, view_window_layer(view));
+		if (on || view->server->focused_view == view) {
+			wlr_scene_node_raise_to_top(&view->scene_tree->node);
+		}
+	}
+	platinum_shell_front_on_top_changed(view->server);
 }
 
 void view_close(struct plat_view *view) {

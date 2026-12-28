@@ -1569,10 +1569,24 @@ static void shell_sticky_keys(void *data, struct platinum_shell_v1 *shell, uint3
 	menubar_apps_changed();
 }
 
+static void shell_front_window_on_top(void *data, struct platinum_shell_v1 *shell,
+		uint32_t on) {
+	menus_set_front_on_top(on != 0);
+	menubar_apps_changed();
+}
+
 void menubar_set_keyboard_layout(int index) {
 	if (g.platinum_shell && wl_proxy_get_version((struct wl_proxy *)g.platinum_shell) >=
 			PLATINUM_SHELL_V1_SET_KEYBOARD_LAYOUT_SINCE_VERSION) {
 		platinum_shell_v1_set_keyboard_layout(g.platinum_shell, (uint32_t)index);
+	}
+}
+
+void menubar_toggle_front_on_top(void) {
+	if (g.platinum_shell && wl_proxy_get_version((struct wl_proxy *)g.platinum_shell) >=
+			PLATINUM_SHELL_V1_TOGGLE_FRONT_WINDOW_ON_TOP_SINCE_VERSION) {
+		platinum_shell_v1_toggle_front_window_on_top(g.platinum_shell);
+		wl_display_flush(g.display);
 	}
 }
 
@@ -1585,6 +1599,7 @@ static const struct platinum_shell_v1_listener shell_listener = {
 	.keyboard_layouts = shell_keyboard_layouts,
 	.proxy_drag = shell_proxy_drag,
 	.sticky_keys = shell_sticky_keys,
+	.front_window_on_top = shell_front_window_on_top,
 };
 
 static void flush_launch_feedback(void) {
@@ -1663,7 +1678,7 @@ static void registry_global(void *data, struct wl_registry *reg, uint32_t name,
 			&zwp_virtual_keyboard_manager_v1_interface, 1);
 	} else if (strcmp(iface, platinum_shell_v1_interface.name) == 0 && version >= 2) {
 		g.platinum_shell = wl_registry_bind(reg, name, &platinum_shell_v1_interface,
-			version < 13 ? version : 13);
+			version < 18 ? version : 18);
 		platinum_shell_v1_add_listener(g.platinum_shell, &shell_listener, NULL);
 	}
 }

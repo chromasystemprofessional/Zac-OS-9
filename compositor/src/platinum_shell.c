@@ -255,6 +255,22 @@ static void handle_cancel_launch(struct wl_client *client, struct wl_resource *r
 	launch_cancel(the_server, resource, cookie);
 }
 
+static void send_front_on_top(struct wl_resource *resource) {
+	if (wl_resource_get_version(resource) < PLATINUM_SHELL_V1_FRONT_WINDOW_ON_TOP_SINCE_VERSION) {
+		return;
+	}
+	struct plat_view *view = the_server ? the_server->focused_view : NULL;
+	platinum_shell_v1_send_front_window_on_top(resource,
+		view && view->keep_on_top ? 1u : 0u);
+}
+
+void platinum_shell_front_on_top_changed(struct plat_server *server) {
+	struct wl_resource *resource;
+	wl_resource_for_each(resource, &resources) {
+		send_front_on_top(resource);
+	}
+}
+
 static void send_active(struct wl_resource *resource) {
 	if (wl_resource_get_version(resource) >= PLATINUM_SHELL_V1_ACTIVE_CLIENT_SINCE_VERSION) {
 		platinum_shell_v1_send_active_client(resource, active_pid);
@@ -274,12 +290,21 @@ void platinum_shell_focus_changed(struct plat_server *server) {
 	uint32_t pid = view ? view_pid(view) : 0;
 	if (pid == active_pid) {
 		platinum_shell_gtk_changed(server);
-		return;
+	} else {
+		active_pid = pid;
+		struct wl_resource *r;
+		wl_resource_for_each(r, &resources) {
+			send_active(r);
+		}
 	}
-	active_pid = pid;
-	struct wl_resource *r;
-	wl_resource_for_each(r, &resources) {
-		send_active(r);
+	platinum_shell_front_on_top_changed(server);
+}
+
+static void handle_toggle_front_window_on_top(struct wl_client *client,
+		struct wl_resource *resource) {
+	struct plat_view *view = the_server->focused_view;
+	if (view) {
+		view_set_keep_on_top(view, !view->keep_on_top);
 	}
 }
 
@@ -494,6 +519,7 @@ static const struct platinum_shell_v1_interface shell_impl = {
 	.set_keyboard_layout = handle_set_keyboard_layout,
 	.set_proxy_icon = handle_set_proxy_icon,
 	.set_popup_tab = handle_set_popup_tab,
+	.toggle_front_window_on_top = handle_toggle_front_window_on_top,
 };
 
 static void resource_destroy(struct wl_resource *resource) {
@@ -511,6 +537,7 @@ static void bind_shell(struct wl_client *client, void *data, uint32_t version, u
 	wl_resource_set_implementation(resource, &shell_impl, NULL, resource_destroy);
 	wl_list_insert(&resources, wl_resource_get_link(resource));
 	send_active(resource);
+	send_front_on_top(resource);
 	send_layouts(resource, the_server);
 	send_sticky(resource);
 }
@@ -519,5 +546,5 @@ void platinum_shell_init(struct plat_server *server) {
 	the_server = server;
 	wl_list_init(&hints);
 	wl_list_init(&resources);
-	wl_global_create(server->display, &platinum_shell_v1_interface, 17, NULL, bind_shell);
+	wl_global_create(server->display, &platinum_shell_v1_interface, 18, NULL, bind_shell);
 }

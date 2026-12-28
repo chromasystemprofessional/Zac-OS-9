@@ -67,6 +67,7 @@ enum action {
 	ACT_HIDE_APP,
 	ACT_HIDE_OTHERS,
 	ACT_SHOW_ALL,
+	ACT_KEEP_ON_TOP,
 	ACT_ACTIVATE_APP, /* arg: app id */
 	ACT_ABOUT,
 	ACT_TOGGLE_SETTING, /* arg: desktop.conf key, toggled between 0 and 1 */
@@ -171,6 +172,9 @@ void menus_hourly_chime(void);
 /* Sticky Keys (platinum-shell-v1 sticky_keys): while it is on, the bar
  * shows the modifiers it holds, a locked one in brackets. */
 void menus_set_sticky(bool on, unsigned latched, unsigned locked);
+/* Whether the front window is kept above ordinary windows (Application
+ * menu's Keep Window on Top check mark). */
+void menus_set_front_on_top(bool on);
 /* Its title: "" when off, a dot when on with nothing held. */
 void menus_sticky_title(bool on, unsigned latched, unsigned locked, char *out, size_t size);
 void menus_free(struct mb_bar *bar);
@@ -319,6 +323,8 @@ struct wl_seat *menubar_seat(void);
 void menubar_apps_changed(void);
 /* Ask zacos9-wm to use keyboard layout `index`. */
 void menubar_set_keyboard_layout(int index);
+/* Ask zacos9-wm to keep the front window above ordinary windows, or stop. */
+void menubar_toggle_front_on_top(void);
 
 /* ---- the keyboard menu (kbmenu.c) ---------------------------------------- */
 

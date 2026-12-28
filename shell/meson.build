@@ -283,6 +283,12 @@ test('session-ui', find_program('dbus-run-session'),
     compositor_exe, menubar_exe, finder_exe, idle_client, vptr_exe],
   timeout: 90,
 )
+# Keep Window on Top: Application menu keeps the front window above others.
+test('keep-on-top', find_program('dbus-run-session'),
+  args: ['--', find_program('python3').full_path(), files('../tests/compositor/test_keep_on_top.py'),
+    compositor_exe, menubar_exe, idle_client, vptr_exe],
+  timeout: 90,
+)
 # The Pack: torn off the Application menu (menubar/main.c, pack/).
 test('pack-session', find_program('python3'),
   args: [files('../tests/compositor/test_pack.py'), compositor_exe, menubar_exe, idle_client, vptr_exe],

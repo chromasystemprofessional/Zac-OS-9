@@ -106,6 +106,8 @@ static void handle_proxy_drag(void *, platinum_shell_v1 *, wl_surface *surface) 
 }
 static void handle_sticky_keys(void *, platinum_shell_v1 *, uint32_t, uint32_t, uint32_t) {
 }
+static void handle_front_window_on_top(void *, platinum_shell_v1 *, uint32_t) {
+}
 /* Pop-up windows: where the user put each one's tab, and being dragged
  * up into an ordinary window. */
 struct PopupWatch {
@@ -140,7 +142,7 @@ static void handle_drag_spring(void *, platinum_shell_v1 *, wl_surface *) {
 static const platinum_shell_v1_listener shell_listener = {
 	handle_window_position, handle_active_client, handle_active_gtk_menu, handle_switch_app,
 	handle_title_menu, handle_keyboard_layouts, handle_proxy_drag, handle_sticky_keys,
-	handle_popup_tab, handle_popup_detach, handle_drag_spring
+	handle_popup_tab, handle_popup_detach, handle_drag_spring, handle_front_window_on_top
 };
 
 static void global(void *, wl_registry *reg, uint32_t name, const char *iface, uint32_t version) {
