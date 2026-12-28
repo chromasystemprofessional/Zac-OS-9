@@ -1,3 +1,16 @@
+zacos9 (1.18.83) trixie; urgency=medium
+
+  * ZacOS 9 1.18.83 keeps a window on top of the others.
+    
+    Bring a window forward and choose Application menu > Keep Window on Top
+    to pin it above ordinary windows, such as a small video player, while
+    you work in other programs. The item shows a check mark while it is on;
+    choosing it again or closing the window ends it. Dialogs and alerts,
+    pop-ups, menus and the menu bar remain above the pinned window, and
+    full-screen windows still cover it.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 28 Dec 2026 13:00:50 -0500
+
 zacos9 (1.18.82) trixie; urgency=medium
 
   * ZacOS 9 1.18.82 runs 68K classic Mac applications natively on the ZacOS
