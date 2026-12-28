@@ -1,3 +1,23 @@
+zacos9 (1.18.85) trixie; urgency=medium
+
+  * ZacOS 9 1.18.85 adds an Applications submenu to the Zac menu and opens
+    classic Mac apps from mounted disk images.
+    
+    The Zac menu's new Applications submenu lists the programs in the
+    Applications folder, with Utilities and Mac Classic Apps as submenus.
+    Choose an application to open it; each entry uses the program's own
+    icon.
+    
+    Double-clicking a classic Mac application inside a mounted read-only
+    Mac disk image now copies it out with its resource fork and Finder info
+    from the backing HFS/HFS+ image. 68K apps are placed in
+    ~/Classic/Applications and Mac Classic Apps and opened, installer-named
+    apps open in the Mac Classic App Installer, and PowerPC apps open in
+    Old Dog. This fixes resource-fork-only applications such as PageMaker
+    2.0a, whose data fork is empty.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 28 Dec 2026 18:33:46 -0500
+
 zacos9 (1.18.84) trixie; urgency=medium
 
   * ZacOS 9 1.18.84 installs 68K classic Mac apps and puts them in
