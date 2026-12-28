@@ -73,16 +73,27 @@ static const char *socket_directory(void) {
 	return run && *run ? run : "/tmp";
 }
 
-static void socket_path(char *out, size_t size) {
+static bool socket_path(char *out, size_t size) {
 	const char *display = getenv("WAYLAND_DISPLAY");
-	char name[128];
-	snprintf(name, sizeof(name), "%s", display && *display ? display : "wayland-0");
-	for (char *p = name; *p; p++) {
-		if (*p == '/') {
-			*p = '_';
+	if (!display || !*display) {
+		display = "wayland-0";
+	}
+	const char *parts[] = { socket_directory(), "/zacos9-menubar-", display, ".sock" };
+	if (size == 0) {
+		return false;
+	}
+	size_t used = 0;
+	for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
+		for (const char *p = parts[i]; *p; p++) {
+			if (used + 1 >= size) {
+				out[0] = '\0';
+				return false;
+			}
+			out[used++] = i == 2 && *p == '/' ? '_' : *p;
 		}
 	}
-	snprintf(out, size, "%s/zacos9-menubar-%s.sock", socket_directory(), name);
+	out[used] = '\0';
+	return true;
 }
 
 static void free_snapshot(struct ex_snapshot *snap) {
@@ -489,12 +500,15 @@ void executorlink_init(void) {
 		return;
 	}
 	char path[sizeof(((struct sockaddr_un *)0)->sun_path)];
-	socket_path(path, sizeof(path));
+	if (!socket_path(path, sizeof(path))) {
+		close(fd);
+		return;
+	}
 	unlink(path);
 	struct sockaddr_un addr;
 	memset(&addr, 0, sizeof(addr));
 	addr.sun_family = AF_UNIX;
-	snprintf(addr.sun_path, sizeof(addr.sun_path), "%s", path);
+	memcpy(addr.sun_path, path, sizeof(addr.sun_path));
 	if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) < 0 ||
 			chmod(path, 0600) < 0 || listen(fd, 8) < 0) {
 		close(fd);
