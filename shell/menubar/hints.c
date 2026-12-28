@@ -22,6 +22,7 @@ static const struct {
 	{ N_("Force Quit"), N_("Quits a program that has stopped responding. Unsaved changes in it are lost.") },
 	{ N_("Old Dog"), N_("Runs classic Mac OS in a window, for programs written for it.") },
 	{ N_("Executor 2000"), N_("Runs classic Mac programs natively in ZacOS with Executor 2000.") },
+	{ N_("Mac Classic App Installer"), N_("Runs a 68K Mac installer and puts the installed application in Mac Classic Apps.") },
 	{ N_("Screen Snapshot"), N_("Drags out part of the screen and saves it as a picture on the desktop.") },
 	{ N_("Windows Installer"), N_("Installs a Windows program, to run it with Wine.") },
 	{ N_("Neighbourhood"), N_("Connects to other computers on your network that share files.") },

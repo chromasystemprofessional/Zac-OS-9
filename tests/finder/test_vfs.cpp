@@ -33,6 +33,7 @@
 #include "controlpanels.h"
 #include "cueimage.h"
 #include "items.h"
+#include "macclassic.h"
 #include "programs.h"
 #include "resources.h"
 #include "folderpath.h"
@@ -343,7 +344,10 @@ int main(int argc, char **argv) {
 		"	exit 0 ;;\n"
 		"esac\n"
 		"exec /usr/bin/dpkg-query \"$@\"\n");
-	for (const QString name : { "dpkg", "dpkg-query" }) {
+	/* GIO drops a desktop entry whose Exec program isn't on PATH; the
+	 * Mac Classic Apps launchers run zacos9-executor. */
+	writeEntry(root + "/bin", "zacos9-executor", "#!/bin/sh\nexit 0\n");
+	for (const QString name : { "dpkg", "dpkg-query", "zacos9-executor" }) {
 		QFile::setPermissions(root + "/bin/" + name,
 			QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
 	}
@@ -502,6 +506,120 @@ int main(int argc, char **argv) {
 	} else {
 		qputenv("ZACOS9_EXECUTOR_DIR", oldRoot);
 	}
+
+	/* ---- Mac Classic Apps and the Mac Classic App Installer ----------- */
+	const QString classicRoot = root + "/Classic";
+	const QString classicApps = classicRoot + "/Applications";
+	QDir().mkpath(classicApps + "/.finf");
+	QDir().mkpath(classicApps + "/.rsrc");
+	auto storeClassicApp = [&classicApps](const QString &name, const QByteArray &fork,
+			const QByteArray &creator = QByteArray(4, '\0')) {
+		const QString path = classicApps + "/" + name;
+		writeBytes(path, "app");
+		writeBytes(classicApps + "/.finf/" + name,
+			QByteArray("APPL") + creator + QByteArray(24, '\0'));
+		if (!fork.isEmpty()) {
+			writeBytes(classicApps + "/.rsrc/" + name, fork);
+		}
+		return path;
+	};
+	storeClassicApp("Mac Classic App", resourceFork({
+		MacResource{ "CODE", 0, QByteArray(16, '\0') },
+	}));
+	storeClassicApp("Mac PPC App", resourceFork({
+		MacResource{ "cfrg", 0, QByteArray(16, '\0') },
+	}));
+	const QByteArray oldExecutorDir = qgetenv("ZACOS9_EXECUTOR_DIR");
+	qputenv("ZACOS9_EXECUTOR_DIR", classicRoot.toUtf8());
+	check(syncMacClassicApps(), "syncing installs a launcher for a 68K app in Classic/Applications");
+	const QString entriesDir = homeAppsDir;
+	const QStringList entries = QDir(entriesDir).entryList(
+		{ "macclassic-*.desktop" }, QDir::Files);
+	check(entries.size() == 1, "one launcher is written, not one for the PPC-only app");
+	QString entryBody;
+	if (!entries.isEmpty()) {
+		QFile f(entriesDir + "/" + entries.first());
+		if (f.open(QIODevice::ReadOnly)) {
+			entryBody = QString::fromUtf8(f.readAll());
+		}
+	}
+	check(entryBody.contains("Name=Mac Classic App\n") &&
+		entryBody.contains("Exec=zacos9-executor --open \"" + classicApps +
+			"/Mac Classic App\"") &&
+		entryBody.contains("Categories=X-ZacOS9-MacClassicApp;"),
+		"its launcher runs Executor 2000 and carries the Mac Classic Apps category");
+	check(!syncMacClassicApps(),
+		"syncing again leaves an unchanged launcher alone");
+
+	/* Staging an installer creates a Macintosh HD volume holding the
+	 * installer and an empty Applications folder. */
+	QDir().mkpath(classicRoot + "/.finf");
+	QDir().mkpath(classicRoot + "/.rsrc");
+	const QString installer = classicRoot + "/Install Test App";
+	writeBytes(installer, "installer");
+	writeBytes(classicRoot + "/.finf/Install Test App",
+		QByteArray("APPL") + QByteArray("test") + QByteArray(24, '\0'));
+	writeBytes(classicRoot + "/.rsrc/Install Test App", resourceFork({
+		MacResource{ "CODE", 0, QByteArray(16, '\0') },
+	}));
+	check(looksLikeMacInstaller(installer) &&
+		looksLikeMacInstaller(classicRoot + "/My Setup") &&
+		!looksLikeMacInstaller(classicApps + "/Mac Classic App"),
+		"installer-like names are recognized for direct opening");
+	QString staging, stagingError;
+	check(prepareMacInstallStaging(installer, &staging, &stagingError) &&
+		QFileInfo(staging + "/Applications").isDir() &&
+		QFileInfo(staging + "/Install Test App").isFile() &&
+		QFileInfo(staging + "/.finf/Install Test App").isFile() &&
+		QFileInfo(staging + "/.rsrc/Install Test App").isFile(),
+		"an installer is staged with its .finf and .rsrc sidecars on a Macintosh HD volume");
+	if (!staging.isEmpty()) {
+		const QString installed = staging + "/Applications/Installed Classic";
+		writeBytes(installed, "installed");
+		QDir().mkpath(staging + "/Applications/.finf");
+		writeBytes(staging + "/Applications/.finf/Installed Classic",
+			QByteArray("APPL") + QByteArray(4, '\0') + QByteArray(24, '\0'));
+		QDir().mkpath(staging + "/Applications/.rsrc");
+		writeBytes(staging + "/Applications/.rsrc/Installed Classic", resourceFork({
+			MacResource{ "CODE", 0, QByteArray(16, '\0') },
+		}));
+		QString collectError;
+		const QStringList added = collectMacInstalledApps(staging, "Install Test App",
+			&collectError);
+		check(added == QStringList{ "Installed Classic" } &&
+			QFileInfo(classicApps + "/Installed Classic").isFile() &&
+			QFileInfo(classicApps + "/.rsrc/Installed Classic").isFile() &&
+			!QFileInfo::exists(staging),
+			"an installed 68K app is moved into Classic/Applications and the staging volume removed");
+		check(QFileInfo::exists(entriesDir) &&
+			(syncMacClassicApps(), QDir(entriesDir).entryList(
+				{ "macclassic-*.desktop" }, QDir::Files).size() >= 1),
+			"the installed app is registered with the sync");
+		const QStringList afterInstall = QDir(entriesDir).entryList(
+			{ "macclassic-*.desktop" }, QDir::Files);
+		bool hasInstalled = false;
+		for (const QString &f : afterInstall) {
+			QFile file(entriesDir + "/" + f);
+			if (file.open(QIODevice::ReadOnly) &&
+					QString::fromUtf8(file.readAll()).contains("Name=Installed Classic\n")) {
+				hasInstalled = true;
+			}
+		}
+		check(hasInstalled, "the installed app has its own Mac Classic Apps launcher");
+	}
+	const QString ppcInstaller = classicRoot + "/Install PPC App";
+	writeBytes(ppcInstaller, "ppc installer");
+	writeBytes(classicRoot + "/.finf/Install PPC App",
+		QByteArray("APPL") + QByteArray(4, '\0') + QByteArray(24, '\0'));
+	writeBytes(classicRoot + "/.rsrc/Install PPC App", resourceFork({
+		MacResource{ "cfrg", 0, QByteArray(16, '\0') },
+	}));
+	QString ppcStaging, ppcError;
+	check(!prepareMacInstallStaging(ppcInstaller, &ppcStaging, &ppcError) &&
+		ppcError.contains("PowerPC"),
+		"a PowerPC-only installer is sent to Old Dog, not staged for Executor");
+	/* Keep ZACOS9_EXECUTOR_DIR on this test's Classic folder while the
+	 * application list is built, then restore it with the rest. */
 
 	/* Mac OS 8.5 grouped those resources in an 'icns' icon suite. */
 	QByteArray suiteEntries;
@@ -838,6 +956,21 @@ int main(int argc, char **argv) {
 	check(apps.contains("Utilities"), "Utilities is a folder in Applications");
 	check(!apps.isEmpty() && apps.first() == "Utilities",
 		"Utilities is pinned first, to be easy to find");
+	check(apps.contains("Mac Classic Apps"), "Mac Classic Apps is a folder in Applications");
+	check(!apps.contains("Mac Classic App") && !apps.contains("Installed Classic"),
+		"classic apps are not loose in Applications");
+	const QStringList macClassicMenu = namesIn(vfsPathFor("applications/mac-classic-apps"));
+	check(macClassicMenu.contains("Mac Classic App") &&
+		macClassicMenu.contains("Installed Classic") &&
+		!macClassicMenu.contains("Mac PPC App"),
+		"Applications > Mac Classic Apps lists the synced 68K apps, not PowerPC-only ones");
+	const QString installedClassicPath = pathNamed(vfsPathFor("applications/mac-classic-apps"),
+		"Installed Classic");
+	const VNode *installedClassicNode = vfsNode(installedClassicPath);
+	check(installedClassicPath.startsWith(vfsPathFor("applications/mac-classic-apps") + "/") &&
+		installedClassicNode && installedClassicNode->kind == VKind::Launcher &&
+		!installedClassicNode->appId.isEmpty(),
+		"a Mac Classic Apps item is an application launcher");
 	check(!apps.contains("Disk Flasher"), "a shipped utility is not loose in Applications");
 	check(namesIn(vfsPathFor("applications/utilities")).contains("Disk Flasher"),
 		"shipped tools are accessible in Applications > Utilities");
@@ -900,6 +1033,27 @@ int main(int argc, char **argv) {
 	check(waitFor([&] { return !namesIn(vfsPathFor("applications")).contains("Automatic Dependency"); }),
 		"marking an app automatic removes it from Applications");
 	vfsOffChange(markWatch);
+
+	/* Removing an app from Classic/Applications removes its launcher. */
+	QFile::remove(classicApps + "/Installed Classic");
+	QFile::remove(classicApps + "/.finf/Installed Classic");
+	QFile::remove(classicApps + "/.rsrc/Installed Classic");
+	syncMacClassicApps();
+	bool staleClassicEntry = false;
+	for (const QString &f : QDir(entriesDir).entryList(
+			{ "macclassic-*.desktop" }, QDir::Files)) {
+		QFile file(entriesDir + "/" + f);
+		if (file.open(QIODevice::ReadOnly) &&
+				QString::fromUtf8(file.readAll()).contains("Name=Installed Classic\n")) {
+			staleClassicEntry = true;
+		}
+	}
+	check(!staleClassicEntry, "a removed classic app's launcher is removed by the sync");
+	if (oldExecutorDir.isNull()) {
+		qunsetenv("ZACOS9_EXECUTOR_DIR");
+	} else {
+		qputenv("ZACOS9_EXECUTOR_DIR", oldExecutorDir);
+	}
 	writeEntry(homeAppsDir, "automatic.desktop", entry("User Dependency Override"));
 	settle();
 	check(namesIn(vfsPathFor("applications")).contains("User Dependency Override"),
@@ -1066,9 +1220,16 @@ int main(int argc, char **argv) {
 	olderRegistry.close();
 	QJsonArray olderNodes;
 	for (const QJsonValue &value : older.value("nodes").toArray()) {
-		if (value.toObject().value("id").toString() != "system-folder/control-panels-disabled") {
-			olderNodes.append(value);
+		QJsonObject node = value.toObject();
+		const QString id = node.value("id").toString();
+		if (id == "system-folder/control-panels-disabled" ||
+				id == "applications/mac-classic-apps") {
+			continue;
 		}
+		if (id == "applications") {
+			node.insert("excludeCategories", QJsonArray{ "X-ZacOS9-Utility" });
+		}
+		olderNodes.append(node);
 	}
 	older.insert("nodes", olderNodes);
 	older.insert("version", 19);
@@ -1079,6 +1240,10 @@ int main(int argc, char **argv) {
 	vfsRefresh();
 	check(namesIn(vfsPathFor("system-folder")).contains("Control Panels (Disabled)"),
 		"a registry written before the folder existed gains it");
+	check(namesIn(vfsPathFor("applications")).contains("Mac Classic Apps") &&
+		!namesIn(vfsPathFor("applications")).contains("Mac Classic App") &&
+		namesIn(vfsPathFor("applications/mac-classic-apps")).contains("Mac Classic App"),
+		"an older registry gains Mac Classic Apps and excludes it from Applications");
 
 	/* ---- an application appears as a direct launcher in Applications --- */
 	const VNode *launcher = vfsNode(vfsPathFor("applications/simpletext.desktop"));

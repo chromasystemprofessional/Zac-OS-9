@@ -31,7 +31,12 @@ This page is what's true now and what's next. What changed and when is in
   clipboard, PipeWire sound and default CUPS printing work. PowerPC-only apps
   stay with Old Dog, and **Zac menu ▸ Executor 2000** / `zacos9-executor`
   remains available ([Executor 2000](docs/executor.md)); `zacos9-executor`
-  carries its binary.
+  carries its binary. Installed 68K apps live in `~/Classic/Applications` and
+  appear in **Applications ▸ Mac Classic Apps**; the **Mac Classic App
+  Installer** (Zac menu, Control-click or dropping a classic app on
+  Applications) runs a 68K installer on a temporary Macintosh HD volume and
+  installs the new application there, offering PowerPC-only installers to Old
+  Dog.
 - **HyperCard 2.4 has a native workspace.** Classic Applications finds the
   user's HyperCard 2.4.1 (or the `HyperCard241.img_.sit` installer image),
   extracts their own Home, Help, Tour and stack folders into the profile, and

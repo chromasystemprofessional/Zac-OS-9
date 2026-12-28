@@ -827,6 +827,7 @@ void menus_context(struct mb_menu *m, const char *kind) {
 		add(m, _("Open"), 0, true, ACT_FINDER, "open");
 		if (fs->classic_old_dog) {
 			add(m, _("Open in Old Dog"), 0, true, ACT_FINDER, "open-in-old-dog");
+			add(m, _("Install Mac Classic App…"), 0, true, ACT_FINDER, "install-mac-classic");
 		}
 		if (fs->burn_image) {
 			add(m, _("Burn Image…"), 0, true, ACT_FINDER, "burn-image");

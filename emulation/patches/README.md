@@ -138,5 +138,10 @@ The changes are:
   and only creates a pointer or keyboard when the seat has one, and caps
   `wl_compositor` (5) and `xdg_wm_base` (4) to the versions Debian's
   `waylandpp-dev` 1.0.0 understands.
+- **Installer volume root.** `ZACOS9_EXECUTOR_VOLUME` makes the host local
+  volume mount that directory instead of `/` (`localvolume.cpp`), and
+  `ZACOS9_EXECUTOR_VOLUME_NAME` names it. `zacos9-macinstall` uses this to
+  run an installer on a temporary Macintosh HD volume holding the installer
+  and an Applications folder; normal launches keep the host `/` volume.
 
 The patch file name is kept for compatibility with the build script's URL.

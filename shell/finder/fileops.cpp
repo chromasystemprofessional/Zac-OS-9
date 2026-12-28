@@ -38,6 +38,7 @@
 #include "tr.h"
 #include "finder.h"
 #include "vfs.h"
+#include "items.h"
 #include "apptrash.h"
 #include "appdb.h"
 #include "controlpanels.h"
@@ -824,16 +825,24 @@ void startItemDrag(QWidget *source, const std::vector<Item *> &items,
 }
 
 /* Files dropped onto Applications: install them rather than move them.
- * Windows ones go to the Windows Installer, the rest to the App Installer,
- * which also says why it can't install any that aren't installers (an
- * alert of the Finder's own, opened from a drag that began on the desktop,
- * gets no input - see PROJECT_STATUS.md). */
+ * Windows ones go to the Windows Installer, classic Mac ones to the Mac
+ * Classic App Installer, and the rest to the App Installer, which also
+ * says why it can't install any that aren't installers (an alert of the
+ * Finder's own, opened from a drag that began on the desktop, gets no
+ * input - see PROJECT_STATUS.md). */
 static void installIntoApplications(const QStringList &paths) {
 	QStringList rest;
 	for (const QString &p : paths) {
 		const QString name = QFileInfo(p).fileName().toLower();
 		if (name.endsWith(".exe") || name.endsWith(".msi")) {
 			platinumStartApplication(siblingProgram("zacos9-wininstall"), { p });
+		} else if (isClassicApplication(p)) {
+			if (programExists("zacos9-macinstall")) {
+				platinumStartApplication(siblingProgram("zacos9-macinstall"), { p });
+			} else {
+				Alert::ask(tr9("The Mac Classic App Installer isn't available in this session."),
+					"OK", QString());
+			}
 		} else {
 			rest << p;
 		}

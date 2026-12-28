@@ -52,6 +52,7 @@
 #include "diskinit.h"
 #include "netvolumes.h"
 #include "vfs.h"
+#include "macclassic.h"
 #include "searchsites.h"
 
 #include "alert.h"
@@ -516,6 +517,19 @@ void Finder::command(const QString &name) {
 				}
 			}
 		}
+	} else if (name == "install-mac-classic") {
+		if (FinderView *view = front()) {
+			for (Item *item : view->selectedItems()) {
+				if (item->kind == PL_ICON_CLASSIC && isClassicApplication68k(item->path)) {
+					if (!platinumStartApplication(siblingProgram("zacos9-macinstall"),
+							{ item->path })) {
+						Alert::ask(tr9("The Mac Classic App Installer could not be opened."),
+							"OK", QString());
+					}
+					break;
+				}
+			}
+		}
 	} else if (name == "refresh") {
 		/* The fallback when a desktop entry appears without the
 		 * application directories changing in a way we can see. */
@@ -806,8 +820,18 @@ void Finder::openItem(Item *item) {
 			launchWindows(item->path);
 		} else if (item->kind == PL_ICON_CLASSIC) {
 			if (isClassicApplication68k(item->path)) {
-				/* 68K programs run natively in Executor 2000. */
-				launchExecutor(item->path);
+				if (looksLikeMacInstaller(item->path) &&
+						programExists("zacos9-macinstall")) {
+					/* 68K installers get a managed Macintosh volume and
+					 * put their application in Mac Classic Apps. */
+					if (!platinumStartApplication(siblingProgram("zacos9-macinstall"),
+							{ item->path })) {
+						launchExecutor(item->path);
+					}
+				} else {
+					/* 68K programs run natively in Executor 2000. */
+					launchExecutor(item->path);
+				}
 			} else {
 				/* PowerPC-only (and unreadable) apps use Old Dog's Mac OS. */
 				launchClassic({}, item->path);

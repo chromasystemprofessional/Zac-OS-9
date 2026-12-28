@@ -72,6 +72,49 @@ and PowerPC through `PowerCore`.
   Executor process, sharing `~/.executor`, so several 68K applications can be
   open together. Upstream Executor still runs one application per process.
 
+## Installing Mac Classic apps
+
+Installed 68K applications live in `~/Classic/Applications` and appear as
+launchers in **Applications ▸ Mac Classic Apps**, next to Utilities. The
+launchers are generated automatically: drop a 68K classic application into
+`~/Classic/Applications`, or use the installer:
+
+- **Mac Classic App Installer** (Zac menu, or Control-click a 68K app and
+  choose **Install Mac Classic App…**; 68K apps whose name includes
+  “Install” or “Setup” open it directly when double-clicked) runs a 68K
+  installer on a temporary **Macintosh HD** volume. That volume holds the
+  installer and an empty **Applications** folder, so choose Applications as
+  the installer's destination.
+- When the installer quits, the 68K applications it put in Applications (or
+  at the root of that volume) are moved to `~/Classic/Applications`, given a
+  Mac Classic Apps launcher, and the temporary volume is removed. The
+  launcher runs `zacos9-executor --open <application>`; its documents still
+  open in it by creator.
+- Dropping a classic Mac application onto Applications opens the same
+  installer window. **Choose Installer…** in the window browses for one in
+  `~/Classic`.
+- PowerPC-only installers (no 68K `CODE` 0) are not run by Executor; the
+  window offers **Open in Old Dog** so Old Dog's Mac OS can run them.
+- An application already in `~/Classic/Applications` appears in Mac Classic
+  Apps on the next application refresh or login; removing it from that folder
+  removes its launcher.
+
+### Installer limits
+
+- Only 68K installers that run under Executor's Toolbox work. Installers that
+  modify a full System Folder, require a reboot, or are Mac OS system
+  installers need Old Dog.
+- Files an installer writes outside its Applications folder (for example
+  extensions or preferences at the root of the temporary volume) are not
+  kept. Install applications into the Applications folder.
+- PowerPC-only installers still run in Old Dog and their installed
+  applications stay on Old Dog's Macintosh HD; they are not listed in Mac
+  Classic Apps.
+- Compressed archives (`.sit`, `.hqx`, `.sea`) and disk images are expanded
+  or attached separately; the installer window starts from an already
+  accessible classic application. HFS+ and compressed `.dmg` images are not
+  supported.
+
 ## Build and package
 
 - `emulation/build-executor.sh` fetches the pinned
@@ -92,6 +135,13 @@ and PowerPC through `PowerCore`.
 - `packaging/executor/build-deb.sh` builds the optional `zacos9-executor`
   package for the ISO and writes its complete source beside it. It is
   separate from Old Dog's `zacos9-emulators` package.
+- `shell/files/macclassic.cpp` owns the `~/Classic/Applications` scan and
+  the generated `~/.local/share/applications/macclassic-*.desktop`
+  launchers; `shell/macinstall/` is the Mac Classic App Installer window and
+  `shell/files/vfs.cpp` adds the generated `Applications/mac-classic-apps`
+  folder (registry version 24). `appdb.cpp` watches
+  `~/Classic/Applications` so a newly copied app appears without a manual
+  refresh.
 
 ## Limits
 
