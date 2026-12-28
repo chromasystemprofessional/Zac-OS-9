@@ -1,3 +1,24 @@
+zacos9 (1.18.82) trixie; urgency=medium
+
+  * ZacOS 9 1.18.82 runs 68K classic Mac applications natively on the ZacOS
+    desktop with Executor 2000.
+    
+    Double-clicking a 68K Classic application in the Sniffer (an APPL with
+    CODE resource 0) opens it directly with no Macintosh ROM or Mac OS, and
+    double-clicking a classic document opens the 68K application with the
+    same creator. Each application runs in its own process, and
+    Control-clicking an application offers Open in Old Dog for full Mac OS;
+    PowerPC-only applications stay with Old Dog.
+    
+    Each Mac window becomes its own ZacOS-framed window, dialogs use
+    movable modal frames, and the application's menus (titles, items,
+    submenus, keyboard shortcuts, check marks and enabled state) appear in
+    the ZacOS menu bar. Clipboard text, PipeWire sound and printing to the
+    default CUPS printer work, and Executor 2000 can also be started from
+    the Zac menu or zacos9-executor.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Mon, 28 Dec 2026 11:20:57 -0500
+
 zacos9 (1.18.81) trixie; urgency=medium
 
   * ZacOS 9 1.18.81 fixes setting up the Illustrator 9 and Photoshop 6
