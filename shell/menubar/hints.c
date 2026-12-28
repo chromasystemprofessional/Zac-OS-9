@@ -115,6 +115,7 @@ static const struct {
 	{ N_("Mouse Practice"), N_("Opens Mouse Practice, a game for learning pointing, clicking, double-clicking and dragging.") },
 	{ N_("Hide Others"), N_("Hides the windows of every program except the active one.") },
 	{ N_("Show All"), N_("Shows the windows of every hidden program.") },
+	{ N_("Keep Window on Top"), N_("Keeps the active window above other windows while you work in them. Choose it again to stop.") },
 	{ N_("Quit"), N_("Quits the active program.") },
 	{ N_("Change Desktop Background…"), N_("Opens the Appearance control panel to choose a desktop picture or pattern.") },
 	{ N_("Attach a Folder Trick"), N_("Attaches a script that runs when items are added to the folder.") },

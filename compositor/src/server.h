@@ -73,14 +73,15 @@ struct plat_server {
 	bool thick_ibeam;  /* the text cursor, when asked for by name, is thicker */
 
 	/* Scene layers, bottom to top:
-	 *   desktop, shell[BACKGROUND], shell[BOTTOM], view_layer, popup_layer,
-	 *   shell[TOP] (menu bar), fullscreen_layer, dialog_layer, unmanaged_layer,
-	 *   shell[OVERLAY], overlay_layer */
+	 *   desktop, shell[BACKGROUND], shell[BOTTOM], view_layer, ontop_layer,
+	 *   popup_layer, shell[TOP] (menu bar), fullscreen_layer, dialog_layer,
+	 *   unmanaged_layer, shell[OVERLAY], overlay_layer */
 	struct wlr_scene *scene;
 	struct wlr_scene_output_layout *scene_layout;
 	struct wlr_scene_rect *desktop;
 	struct wlr_scene_tree *shell_layers[4]; /* indexed by zwlr_layer_shell_v1_layer */
 	struct wlr_scene_tree *view_layer;
+	struct wlr_scene_tree *ontop_layer; /* windows kept above the ordinary ones */
 	struct wlr_scene_tree *popup_layer; /* Sniffer pop-up windows, above the others */
 	struct wlr_scene_tree *unmanaged_layer; /* X11 menus, tooltips */
 	struct wlr_scene_tree *fullscreen_layer;
@@ -336,6 +337,7 @@ struct plat_view {
 	int popup_tab_x; /* the tab's left edge, layout coordinates */
 	int popup_out_x, popup_out_y;
 	bool zoomed;
+	bool keep_on_top; /* Application menu's Keep Window on Top */
 	bool fullscreen;
 	struct wlr_output *fullscreen_output;
 	/* Front Desk one-panel-per-screen: the screen this panel belongs to. */
@@ -611,6 +613,7 @@ void view_close(struct plat_view *view);
 void view_toggle_zoom(struct plat_view *view, bool fill);
 void view_set_fullscreen(struct plat_view *view, bool fullscreen, struct wlr_output *output);
 void view_refresh_fullscreen(struct plat_server *server);
+void view_set_keep_on_top(struct plat_view *view, bool on);
 void view_set_collapsed(struct plat_view *view, bool collapsed);
 /* Pop-up windows (view.c): dock the window at its screen's bottom, its
  * tab where it was put; close every open one but `except`; turn one into
@@ -649,6 +652,8 @@ bool platinum_shell_title_menu(struct plat_view *view, bool option);
 void platinum_shell_report_position(struct plat_view *view);
 /* The front window changed: tell the menu bar whose it is. */
 void platinum_shell_focus_changed(struct plat_server *server);
+/* The front window's keep-on-top state changed: tell the menu bar. */
+void platinum_shell_front_on_top_changed(struct plat_server *server);
 /* ⌘-Tab (1) or ⇧⌘-Tab (-1): ask the menu bar to switch programs. */
 void platinum_shell_switch_app(struct plat_server *server, int step);
 /* The keyboard layouts or the one in use changed: tell the menu bar. */

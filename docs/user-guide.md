@@ -34,6 +34,16 @@ restores its previous window size, position and zoom state. Other monitors keep
 their desktop layout; resolution changes and monitor removal update fullscreen
 placement.
 
+## Keeping a window on top
+
+To keep a small window, such as a video player, in front while you work in
+other windows, bring it forward and choose **Application menu > Keep Window
+on Top**. The menu item shows a check mark while the window is pinned above
+ordinary windows, including when another program has the keyboard. Choose it
+again to let the window go behind others; closing the window also ends it.
+Dialogs and alerts, menus and the menu bar still appear above a pinned window,
+and a full-screen window covers it as usual.
+
 ## Busy pointer
 
 An original rainbow dog bone (`assets/cursors/dog-bone.svg`) spins clockwise

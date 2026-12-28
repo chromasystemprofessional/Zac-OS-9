@@ -361,6 +361,12 @@ void menus_hourly_chime(void) {
 	pl_sound_play("chirp");
 }
 
+static bool front_on_top;
+
+void menus_set_front_on_top(bool on) {
+	front_on_top = on;
+}
+
 static struct {
 	bool on;
 	unsigned latched, locked;
@@ -555,6 +561,12 @@ void menus_rebuild(struct mb_bar *bar, int screen_w) {
 		front ? front->app_id : "");
 	add(am, _("Show All"), 0, n_apps > 0, ACT_SHOW_ALL, NULL);
 	sep(am);
+	struct mb_item *keep = add(am, _("Keep Window on Top"), 0, front != NULL,
+		ACT_KEEP_ON_TOP, NULL);
+	if (keep) {
+		keep->checked = front != NULL && front_on_top;
+	}
+	sep(am);
 	if (n_apps == 0) {
 		struct mb_item *it = add(am, _("Sniffer"), 0, true, ACT_NONE, NULL);
 		it->checked = true;
@@ -701,6 +713,9 @@ void menus_perform(struct mb_item *item, bool option_held) {
 		for (int i = 0; i < n_apps; i++) {
 			app_set_hidden(apps[i].app_id, false);
 		}
+		break;
+	case ACT_KEEP_ON_TOP:
+		menubar_toggle_front_on_top();
 		break;
 	case ACT_ACTIVATE_APP:
 		if (option_held) {
