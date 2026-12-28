@@ -1,0 +1,5 @@
+ZacOS 9 1.18.84 installs 68K classic Mac apps and puts them in Applications > Mac Classic Apps.
+
+Installed 68K applications live in ~/Classic/Applications and appear as launchers in Applications > Mac Classic Apps. The new Mac Classic App Installer (Zac menu, Control-click a 68K app, or drop it on Applications) runs a 68K installer on a temporary Macintosh HD volume; when the installer quits, the new application moves into Classic/Applications and appears in Mac Classic Apps automatically. A 68K application whose name includes Install or Setup opens the installer directly when double-clicked. PowerPC-only installers are offered to Old Dog.
+
+Applications already in ~/Classic/Applications appear in Mac Classic Apps on the next refresh or login; removing one from that folder removes its launcher.

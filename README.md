@@ -51,6 +51,13 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.84 installs Mac Classic apps into Applications:** 68K apps in
+  `~/Classic/Applications` appear as launchers in **Applications ▸ Mac
+  Classic Apps**. The new **Mac Classic App Installer** (Zac menu,
+  Control-click a 68K app, or drop one on Applications) runs a 68K installer
+  on a temporary Macintosh HD volume and moves the installed app into
+  `~/Classic/Applications` and Mac Classic Apps. PowerPC-only installers are
+  offered to Old Dog. See [Executor 2000](docs/executor.md).
 - **1.18.83 keeps a window on top:** choose **Application menu > Keep
   Window on Top** to pin the front window — a small video player, say —
   above ordinary windows while you work in other programs. A check mark
