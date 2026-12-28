@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-27. Latest release: **1.18.81**
+Updated: 2026-12-28. Latest release: **1.18.82**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 

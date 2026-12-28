@@ -51,6 +51,14 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.82 runs 68K classic Mac applications natively with Executor 2000:**
+  double-clicking a 68K Classic application in the Sniffer runs it directly
+  on the ZacOS desktop with no Macintosh ROM or Mac OS, and classic documents
+  open in the matching 68K application. Each Mac window gets a ZacOS frame,
+  the application's menus appear in the ZacOS menu bar, and clipboard,
+  PipeWire sound and default CUPS printing work. Control-click an application
+  and choose **Open in Old Dog** to use full Mac OS instead; PowerPC-only
+  applications stay with Old Dog. See [Executor 2000](docs/executor.md).
 - **1.18.81 completes the Illustrator 9 and Photoshop 6 workspace setup:**
   the Illustrator 9 setup helper ships and installs the AI9 keymap, tool
   cursors, borrowed toolbox icons and refreshed launcher and Applications
