@@ -51,6 +51,14 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.85 adds Applications to the Zac menu and opens classic apps from
+  mounted Mac disks:** the new **Applications** submenu lists installed apps
+  with **Utilities** and **Mac Classic Apps** submenus. Double-clicking a
+  classic Mac application on a mounted read-only HFS/HFS+ image extracts its
+  resource fork and Finder info from the backing image, places it in **Mac
+  Classic Apps** and opens it, fixing resource-fork-only apps such as
+  PageMaker 2.0a. See [The user guide](docs/user-guide.md) and
+  [Mac disks](docs/mac-disks.md).
 - **1.18.84 installs Mac Classic apps into Applications:** 68K apps in
   `~/Classic/Applications` appear as launchers in **Applications ▸ Mac
   Classic Apps**. The new **Mac Classic App Installer** (Zac menu,
