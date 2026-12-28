@@ -84,6 +84,17 @@ To use a raw image in Classic instead, select it and choose **Classic** from
 the menu. Eject it from Sniffer first, so the emulator cannot modify a
 filesystem that Sniffer is browsing.
 
+The kernel's HFS/HFS+ driver exposes only data forks, so files inside a
+mounted Mac volume have no resource forks or Finder information in Sniffer.
+Opening a classic Mac application from a mounted volume reads its catalog
+entry and forks directly from the backing image (`tools/mac-hfs.py --entry`)
+and copies it out with `.finf` and `.rsrc` sidecars: 68K applications go to
+`~/Classic/Applications` and **Applications ▸ Mac Classic Apps** (installer
+apps open the Mac Classic App Installer), and PowerPC classic applications
+open in Old Dog. This also applies to applications on a read-only mounted HFS
+or HFS+ image whose data fork is empty because their code is only in the
+resource fork, such as PageMaker 2.0a.
+
 ## Limits
 
 This is not universal Mac-format or encryption support. MFS, CoreStorage,

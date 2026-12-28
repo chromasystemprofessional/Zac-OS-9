@@ -45,3 +45,14 @@ bool prepareMacInstallStaging(const QString &installer, QString *staging, QStrin
  * Returns the application names that were installed (empty when none). */
 QStringList collectMacInstalledApps(const QString &staging, const QString &installerName,
 	QString *error);
+
+/* For a file inside a read-only Mac disk image mounted by zacos9-mac-mount:
+ * the backing HFS/HFS+ image and the slash-separated path inside it. */
+bool macVolumeImageForPath(const QString &path, QString *image, QString *entry);
+
+/* Move a classic app extracted to a staging directory into Mac Classic
+ * Apps (~/Classic/Applications for 68K apps) or ~/Classic for installers
+ * and PowerPC apps, moving its .finf/.rsrc sidecars too. Returns the final
+ * path, or empty on failure. */
+QString placeExtractedClassicApp(const QString &extracted, bool asInstaller,
+	QString *error = nullptr);

@@ -98,6 +98,12 @@ launchers are generated automatically: drop a 68K classic application into
 - An application already in `~/Classic/Applications` appears in Mac Classic
   Apps on the next application refresh or login; removing it from that folder
   removes its launcher.
+- Double-clicking a classic Mac application inside a mounted read-only Mac
+  disk image extracts it from the backing HFS/HFS+ image with its resource
+  fork and Finder info. A 68K application is placed in `~/Classic/Applications`
+  and opens in Executor 2000 (or Old Dog if Executor is not installed); an
+  installer-named application opens in the Mac Classic App Installer; a
+  PowerPC-only application opens in Old Dog.
 
 ### Installer limits
 
