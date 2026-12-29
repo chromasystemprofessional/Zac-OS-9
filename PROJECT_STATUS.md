@@ -28,8 +28,9 @@ This page is what's true now and what's next. What changed and when is in
   documents open in the 68K app with their creator, and each app runs in its
   own Executor process so several can be open together. Each Mac window is a
   ZacOS-framed toplevel and the app's menu bar appears in the ZacOS menu bar;
-  clipboard, PipeWire sound and default CUPS printing work. PowerPC-only apps
-  stay with Old Dog, and **Zac menu ▸ Executor 2000** / `zacos9-executor`
+  clipboard, PipeWire sound, default CUPS printing and QuickTime movie
+  playback (video and PCM audio, including TIME Almanac) work. PowerPC-only
+  apps stay with Old Dog, and **Zac menu ▸ Executor 2000** / `zacos9-executor`
   remains available ([Executor 2000](docs/executor.md)); `zacos9-executor`
   carries its binary. Installed 68K apps live in `~/Classic/Applications` and
   appear in **Applications ▸ Mac Classic Apps**; the **Mac Classic App

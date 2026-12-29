@@ -86,12 +86,16 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
 `build/emulators/executor-src`. It changes:
 
 - `src/config/front-ends/wayland/wayland.cpp`, `wayland.h`
+- `src/file/localvolume/localvolume.cpp`
+- `src/gestalt.cpp`
 - `src/sound/sounddriver.cpp`
 - `src/menu/menu.cpp`, `menu.h`
 - `src/mman/memsize.h`, `mman_private.h`, `mmansubr.cpp`
+- `src/quicktime.cpp`
 - `src/toolevent.cpp`
 - `src/vdriver/vdriver.h`
 - `src/wind/wind.h`, `windDisplay.cpp`, `windRootless.cpp`
+- `multiversal/defs/Components.yaml`, `QuickTime.yaml`
 
 The changes are:
 
@@ -153,5 +157,13 @@ The changes are:
   `ZACOS9_EXECUTOR_VOLUME_NAME` names it. `zacos9-macinstall` uses this to
   run an installer on a temporary Macintosh HD volume holding the installer
   and an Applications folder; normal launches keep the host `/` volume.
+- **QuickTime movie playback.** Reports QuickTime 1.6.1 through Gestalt
+  (`qtim`) and implements the Movie Toolbox and Movie Controller subset
+  classic apps use in `quicktime.cpp`: opening movie files from resource-fork
+  `moov` resources or flattened data forks, parsing movie/track/sample tables,
+  Cinepak (`cvid`) and QuickTime Animation (`rle `) video, 8-bit and 16-bit PCM
+  audio through the Sound Manager, GWorld drawing, playback timing and
+  pause/resume/seek, and the `$A82A` Movie Controller component dispatch used
+  by TIME Almanac and other 68K titles.
 
 The patch file name is kept for compatibility with the build script's URL.

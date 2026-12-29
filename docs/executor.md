@@ -56,6 +56,11 @@ and PowerPC through `PowerCore`.
   Executor.
 - **Sound**: Mac Sound Manager output is mixed by Executor's driver and
   played through PipeWire (`pw-cat`, raw u8 mono at 22255 Hz) in real time.
+- **QuickTime movies**: Executor reports QuickTime 1.6.1 and plays classic
+  QuickTime Movie Toolbox content, including TIME Almanac's CNN video clips.
+  Resource-fork `moov` movies and flattened data-fork movies can use Cinepak
+  (`cvid`) or QuickTime Animation (`rle `) video and PCM audio, with a movie
+  controller bar for play/pause and a seek position.
 - **Printing**: `zacos9-executor` gives Executor a `Default Printer` entry
   that pipes PostScript to CUPS's `lp` command and makes it the default in
   Mac print dialogs (`~/.executor/printers.ini` / `printdef.ini`), so Print
@@ -182,3 +187,8 @@ launchers are generated automatically: drop a 68K classic application into
   printer in a Mac print dialog is not mapped from CUPS yet.
 - Sound plays through PipeWire (`pw-cat`); there is no separate volume
   control or device selection for Executor's sound yet.
+- QuickTime support covers the Movie Toolbox and Movie Controller subset
+  used by classic 68K titles: Cinepak and QuickTime Animation video, PCM
+  audio, `moov` resources and flattened data-fork movies. Other QuickTime
+  codecs, streaming, QuickTime VR and newer component-based media handlers
+  are not implemented.

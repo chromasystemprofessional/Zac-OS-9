@@ -67,6 +67,7 @@ fi
 git -C "$src" submodule update --init --recursive
 # Reset every file an earlier patch touched before applying it again.
 git -C "$src" checkout -q -- .
+git -C "$src" submodule foreach --recursive --quiet 'git checkout -q -- .'
 if [ ! -f "$patch" ]; then
 	if [ -n "$tree" ]; then
 		echo "build-executor.sh: $patch is missing." >&2
