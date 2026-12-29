@@ -1,0 +1,5 @@
+ZacOS 9 1.18.86 makes the Applications submenu in the Zac menu match the Applications folder.
+
+The Applications submenu now lists the same programs as Sniffer's Applications folder: it leaves out automatic dependency packages, honours user-local launchers and Flatpak exports, keeps automatically installed parts of a program you chose, and separates duplicate names the same way. Long lists are no longer cut off.
+
+Utilities and Mac Classic Apps are always shown as folders in Applications, dimmed when empty, and now open beside the menu so their programs can be launched.

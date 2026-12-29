@@ -51,6 +51,11 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.86 makes the Applications submenu match Applications:** it now
+  lists the same programs as Sniffer's Applications folder, without
+  automatic dependencies or the old 44-app cutoff, and **Utilities** and
+  **Mac Classic Apps** open as nested folders. See
+  [The user guide](docs/user-guide.md).
 - **1.18.85 adds Applications to the Zac menu and opens classic apps from
   mounted Mac disks:** the new **Applications** submenu lists installed apps
   with **Utilities** and **Mac Classic Apps** submenus. Double-clicking a
