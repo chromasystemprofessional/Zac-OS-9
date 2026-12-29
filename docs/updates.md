@@ -21,9 +21,14 @@ an installed ZacOS 9 current. It covers three things in one window:
    - It asks GitHub's API for the latest release
      (`/repos/OWNER/REPO/releases/latest`). It reads the tag (`v0.2.0` means
      version `0.2.0`) and takes the packages for this machine's
-     architecture: `zacos9`, `zacos9-session`, `zacos9-greeter` and
-     `zacos9-claris-emailer` when the release has them. The installed
-     `zacos9` is compared with it using `dpkg --compare-versions`.
+     architecture: `zacos9`, `zacos9-session`, `zacos9-greeter`,
+     `zacos9-executor` and `zacos9-claris-emailer` when the release has
+     them. The installed
+     `zacos9` is compared with it using `dpkg --compare-versions`. When
+     the newest release is already the installed version but its
+     `zacos9-executor` package is missing (for example because an older
+     Software Update did not know about Executor 2000), that package is
+     offered for installation from the same release.
    - If the API answers with an error instead of the release, the check
      goes on through `github.com`: the repository's release feed
      (`/releases.atom`) gives the newest tag and notes, and the release's
@@ -53,13 +58,15 @@ an installed ZacOS 9 current. It covers three things in one window:
      - that the `zacos9` package's `Package` is `zacos9` and its `Version`
        is the release's.
    - It installs them together with the helper's `install-deb`, so the
-     `zacos9` metapackage, `zacos9-session`, `zacos9-greeter` and the
-     Claris Emailer edition arrive in one apt transaction. This does not wait
-     for the signed repository to catch up with a new release. Each updated
-     extra's `.deb` is downloaded the same way (checksum and package/version
-     checked) and installed with `install-deb`; the extra's program is then
-     stopped and started again so it uses the new version, and its catalog
-     Desktop alias is put back if it is missing.
+     `zacos9` metapackage, `zacos9-session`, `zacos9-greeter`, Executor 2000
+     and the Claris Emailer edition arrive in one apt transaction. This does
+     not wait for the signed repository to catch up with a new release. A
+     missing Executor 2000 from the installed release is installed by itself,
+     without reinstalling the desktop. Each updated extra's `.deb` is
+     downloaded the same way (checksum and package/version checked) and
+     installed with `install-deb`; the extra's program is then stopped and
+     started again so it uses the new version, and its catalog Desktop alias
+     is put back if it is missing.
    - Then it installs Debian's updates with `upgrade`. That command is
      `apt-get upgrade --with-new-pkgs` with `--force-confdef --force-confold`:
      it never removes packages and keeps configuration files the user changed.
@@ -275,6 +282,8 @@ repository install can replace the 1.18.34 monolith.
 that work without the network or root:
 
 - picking the right asset out of a release reply;
+- matching assets to Debian package names, and offering Executor 2000 from
+  the installed release when it is missing;
 - refusing tags that aren't Debian versions, and assets not served over https;
 - reading apt's simulation;
 - version order.

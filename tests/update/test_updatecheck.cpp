@@ -65,6 +65,25 @@ int main(int argc, char *argv[]) {
 		r.packages[1].sha256 == "1111" && r.packages[2].sha256 == "2222" &&
 		r.packages[3].sha256 == "4444" && r.packages[4].sha256 == "3333",
 		"each digest is kept, lower case, without sha256:, and the stable alias is skipped");
+	check(r.packages.size() == 5 && r.packages[0].package == "zacos9" &&
+		r.packages[1].package == "zacos9-session" &&
+		r.packages[2].package == "zacos9-greeter" &&
+		r.packages[3].package == "zacos9-executor" &&
+		r.packages[4].package == "zacos9-claris-emailer",
+		"each asset keeps its Debian package name");
+	check(findReleasePackage(r, "zacos9-executor") != nullptr &&
+		findReleasePackage(r, "zacos9-executor")->name == "zacos9-executor_0.2.0_amd64.deb",
+		"the Executor 2000 package can be found in a release by package name");
+	check(findReleasePackage(r, "zacos9-emulators") == nullptr,
+		"an absent package is not found");
+	const auto missing = missingReleasePackages(r, "0.2.0", "");
+	check(missing.size() == 1 && missing[0].package == "zacos9-executor" &&
+		missing[0].name == "zacos9-executor_0.2.0_amd64.deb",
+		"the installed release offers its missing Executor 2000 package");
+	check(missingReleasePackages(r, "0.2.0", "0~git20261219.ae3433c").empty(),
+		"an installed Executor 2000 is not offered again");
+	check(missingReleasePackages(r, "0.1.0", "").empty(),
+		"a newer release is installed as a whole-desktop update, not just Executor 2000");
 	check(r.name == "ZacOS 9 0.2.0" && r.notes == "Global menus.", "title and notes are kept");
 
 	Release old = parseRelease(R"({"tag_name":"v1.0.0","assets":[
@@ -72,6 +91,8 @@ int main(int argc, char *argv[]) {
 		"amd64");
 	check(old.valid && old.packages.size() == 1,
 		"a release before the split has only the metapackage");
+	check(missingReleasePackages(old, "1.0.0", "").empty(),
+		"a release without Executor 2000 has no missing package to offer");
 	check(!parseRelease(R"({"tag_name":"v1.0.0","assets":[
 		{"name":"zacos9-session_1.0.0_amd64.deb","browser_download_url":"https://example.com/zacos9-session_1.0.0_amd64.deb"}]})",
 		"amd64").valid, "a release without the metapackage is refused");

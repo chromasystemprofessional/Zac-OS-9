@@ -27,9 +27,10 @@ QString updateAssetsUrl(const QString &tag);
 QString updateSumsUrl(const QString &tag);
 
 struct ReleasePackage {
-	QString name;   /* zacos9_0.2.0_amd64.deb */
+	QString name;    /* zacos9_0.2.0_amd64.deb */
+	QString package; /* zacos9, zacos9-session, zacos9-executor, ... */
 	QString url;
-	QString sha256; /* the asset's digest from GitHub, hex; empty if none given */
+	QString sha256;  /* the asset's digest from GitHub, hex; empty if none given */
 };
 
 struct Release {
@@ -62,6 +63,14 @@ std::vector<ReleasePackage> parseReleaseAssets(const QByteArray &html, const QSt
 /* A release's SHA256SUMS ("hash  name" lines): the hash for `name`, in
  * lower case, or empty. */
 QString releaseSha256(const QByteArray &sums, const QString &name);
+/* The package in `release` whose Debian package name is `package` (for
+ * example "zacos9-executor"), or nullptr. */
+const ReleasePackage *findReleasePackage(const Release &release, const QString &package);
+/* Optional packages the installed system should have from its own release
+ * but doesn't: Executor 2000 when zacos9 is already the release's version
+ * and zacos9-executor isn't installed. */
+std::vector<ReleasePackage> missingReleasePackages(const Release &release,
+	const QString &installedZacos, const QString &installedExecutor);
 
 struct DebianUpdate {
 	QString package, from, to;

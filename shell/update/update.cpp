@@ -328,7 +328,12 @@ void UpdateWindow::check() {
 	m_progress = -1;
 	m_sweep.start();
 	m_release = Release();
+	m_releaseSameVersion = false;
+	m_missingPackages.clear();
+	m_installingMissing = false;
+	m_missingInstalled = false;
 	m_releaseError.clear();
+	m_missingError.clear();
 	m_debian.clear();
 	m_debianProblem.clear();
 	m_installedExtras = installedExtras();
@@ -391,6 +396,9 @@ void UpdateWindow::checkGitHub() {
 				m_releaseError = "the newest release has no ZacOS 9 package for this computer";
 			} else if (versionNewer(r.version, m_current)) {
 				m_release = r;
+			} else if (r.version == m_current) {
+				m_missingPackages = missingReleasePackages(r, m_current,
+					installedVersion(QStringLiteral("zacos9-executor")));
 			}
 		}
 		checkDone();
@@ -425,9 +433,19 @@ void UpdateWindow::checkGitHubPage(const QString &apiWhy) {
 			return;
 		}
 		/* The feed is the same list, newest first: when it has nothing
-		 * newer, "up to date" is a real answer, not a failed check. */
+		 * newer, "up to date" is a real answer, not a failed check.
+		 * For the installed version, still look for a missing optional
+		 * package (Executor 2000) from that release. */
 		if (versionNewer(r.version, m_current)) {
 			m_release = r;
+			m_releaseSameVersion = false;
+			checkGitHubAssets();
+			return;
+		}
+		if (r.version == m_current &&
+				installedVersion(QStringLiteral("zacos9-executor")).isEmpty()) {
+			m_release = r;
+			m_releaseSameVersion = true;
 			checkGitHubAssets();
 			return;
 		}
@@ -436,29 +454,41 @@ void UpdateWindow::checkGitHubPage(const QString &apiWhy) {
 }
 
 void UpdateWindow::checkGitHubAssets() {
+	const bool sameVersion = m_releaseSameVersion;
 	QNetworkRequest req{ QUrl(updateAssetsUrl(m_release.tag)) };
 	req.setRawHeader("User-Agent", "zacos9-update");
 	req.setTransferTimeout(20000);
 	m_reply = m_net.get(req);
 	QNetworkReply *reply = m_reply;
-	connect(reply, &QNetworkReply::finished, this, [this, reply] {
+	connect(reply, &QNetworkReply::finished, this, [this, reply, sameVersion] {
 		reply->deleteLater();
 		if (m_reply != reply) {
 			return; /* cancelled */
 		}
 		m_reply = nullptr;
 		if (reply->error() != QNetworkReply::NoError) {
-			m_releaseError = tr9("ZacOS 9 %1 is available, but its packages couldn’t be listed: %2")
-				.arg(m_release.version, replyProblem(reply));
+			if (sameVersion) {
+				m_missingError = tr9("Couldn’t check for Executor 2000: %1")
+					.arg(replyProblem(reply));
+			} else {
+				m_releaseError = tr9("ZacOS 9 %1 is available, but its packages couldn’t be listed: %2")
+					.arg(m_release.version, replyProblem(reply));
+			}
 			m_release = Release();
+			m_releaseSameVersion = false;
 			checkDone();
 			return;
 		}
 		m_release.packages = parseReleaseAssets(reply->readAll(), debArchitecture());
 		if (m_release.packages.empty()) {
-			m_releaseError = tr9("ZacOS 9 %1 is available, but its packages couldn’t be listed")
-				.arg(m_release.version);
+			if (sameVersion) {
+				m_missingError = tr9("Couldn’t check for Executor 2000: the release’s packages couldn’t be listed");
+			} else {
+				m_releaseError = tr9("ZacOS 9 %1 is available, but its packages couldn’t be listed")
+					.arg(m_release.version);
+			}
 			m_release = Release();
+			m_releaseSameVersion = false;
 			checkDone();
 			return;
 		}
@@ -481,6 +511,12 @@ void UpdateWindow::checkGitHubAssets() {
 				for (ReleasePackage &package : m_release.packages) {
 					package.sha256 = releaseSha256(data, package.name);
 				}
+			}
+			if (m_releaseSameVersion) {
+				m_missingPackages = missingReleasePackages(m_release, m_current,
+					installedVersion(QStringLiteral("zacos9-executor")));
+				m_release = Release();
+				m_releaseSameVersion = false;
 			}
 			checkDone();
 		});
@@ -750,12 +786,16 @@ void UpdateWindow::showResults() {
 		return;
 	}
 	const bool zacos = m_release.valid;
+	const bool missing = !m_missingPackages.empty();
 	const bool extras = !m_extras.empty();
 	const int n = static_cast<int>(m_debian.size());
 	QString detail;
 	if (zacos) {
 		detail += tr9("ZacOS 9 %1 is available (this computer has %2). ").arg(m_release.version,
 			m_current.isEmpty() ? tr9("an unknown version") : m_current);
+	}
+	if (missing) {
+		detail += tr9("Executor 2000 is missing and can be installed. ");
 	}
 	if (extras) {
 		QStringList names;
@@ -777,13 +817,16 @@ void UpdateWindow::showResults() {
 	if (!m_releaseError.isEmpty()) {
 		detail += tr9("Couldn’t look for a new ZacOS 9: %1. ").arg(m_releaseError);
 	}
+	if (!m_missingError.isEmpty()) {
+		detail += m_missingError + ". ";
+	}
 	if (!m_extrasError.isEmpty()) {
 		detail += tr9("Couldn’t look for ZacOS Extras updates: %1. ").arg(m_extrasError);
 	}
 	if (!m_debianProblem.isEmpty()) {
 		detail += m_debianProblem;
 	}
-	if (zacos || extras || n > 0) {
+	if (zacos || missing || extras || n > 0) {
 		m_state = State::Available;
 		setText(tr9("Updates are available for this computer."), detail.trimmed());
 		setButtons("Update", "Later");
@@ -805,7 +848,8 @@ void UpdateWindow::showResults() {
 			return;
 		}
 		/* Up to date only if every check really worked. */
-		const bool sure = m_releaseError.isEmpty() && m_extrasError.isEmpty() && m_debianProblem.isEmpty();
+		const bool sure = m_releaseError.isEmpty() && m_missingError.isEmpty() &&
+			m_extrasError.isEmpty() && m_debianProblem.isEmpty();
 		QString upToDate = tr9("ZacOS 9 %1 is the newest version, and Debian has no updates for it.").arg(m_current);
 		if (!m_installedExtras.empty()) {
 			upToDate += tr9(" Your ZacOS Extras are up to date.");
@@ -823,19 +867,22 @@ void UpdateWindow::install() {
 	m_state = State::Working;
 	m_progress = 0;
 	m_zacosUpdated = false;
+	m_missingInstalled = false;
+	m_installingMissing = false;
 	m_debPaths.clear();
 	m_debIndex = 0;
 	setText(tr9("Installing updates…"), QString());
 	setButtons(QString(), QString());
-	/* Each part gets an equal share of the bar: the new ZacOS 9, the
-	 * extras, then Debian's updates. */
-	const int phases = (m_release.valid ? 1 : 0) + (m_extras.empty() ? 0 : 1) +
+	/* Each part gets an equal share of the bar: the new ZacOS 9 (or its
+	 * missing Executor 2000), the extras, then Debian's updates. */
+	const bool releaseOrMissing = m_release.valid || !m_missingPackages.empty();
+	const int phases = (releaseOrMissing ? 1 : 0) + (m_extras.empty() ? 0 : 1) +
 		(m_debian.empty() ? 0 : 1);
 	const double span = phases > 0 ? 1.0 / phases : 1.0;
 	int at = 0;
 	m_zacosFrom = at * span;
 	m_zacosSpan = span;
-	if (m_release.valid) {
+	if (releaseOrMissing) {
 		at++;
 	}
 	m_extrasFrom = at * span;
@@ -845,6 +892,9 @@ void UpdateWindow::install() {
 	}
 	m_debianFrom = at * span;
 	if (m_release.valid) {
+		downloadDeb();
+	} else if (!m_missingPackages.empty()) {
+		m_installingMissing = true;
 		downloadDeb();
 	} else if (!m_extras.empty()) {
 		installExtras();
@@ -858,21 +908,25 @@ void UpdateWindow::install() {
  * package before asking apt to install them together, so the update does
  * not depend on the signed repository having caught up yet. */
 void UpdateWindow::downloadDeb() {
-	if (m_debIndex >= static_cast<int>(m_release.packages.size())) {
+	const std::vector<ReleasePackage> &packages =
+		m_installingMissing ? m_missingPackages : m_release.packages;
+	if (m_debIndex >= static_cast<int>(packages.size())) {
 		installDeb();
 		return;
 	}
-	const ReleasePackage package = m_release.packages[m_debIndex];
+	const ReleasePackage package = packages[m_debIndex];
 	const double share = m_zacosSpan;
-	const double per = share * 0.4 / m_release.packages.size();
+	const double per = share * 0.4 / packages.size();
 	const double from = m_zacosFrom + per * m_debIndex;
 	const QString dir =
 		QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation) + "/zacos9/updates";
 	QDir().mkpath(dir);
 	m_debPath = dir + "/" + QFileInfo(QUrl(package.url).path()).fileName();
 	m_doing = whitegateOnly ? tr9("Downloading WhiteGate %1").arg(m_release.version)
+		: m_installingMissing
+		? tr9("Downloading %1").arg(package.package)
 		: tr9("Downloading ZacOS 9 %1 (%2 of %3)")
-		.arg(m_release.version).arg(m_debIndex + 1).arg(m_release.packages.size());
+		.arg(m_release.version).arg(m_debIndex + 1).arg(packages.size());
 	QNetworkRequest req{ QUrl(package.url) };
 	req.setRawHeader("User-Agent", "zacos9-update");
 	req.setTransferTimeout(60000);
@@ -891,14 +945,21 @@ void UpdateWindow::downloadDeb() {
 		}
 		m_reply = nullptr;
 		if (reply->error() != QNetworkReply::NoError) {
-			failed((whitegateOnly ? tr9("WhiteGate %1 couldn’t be downloaded: %2.")
-				: tr9("ZacOS 9 %1 couldn’t be downloaded: %2.")).arg(m_release.version, reply->errorString()));
+			if (m_installingMissing) {
+				failed(tr9("%1 couldn’t be downloaded: %2.")
+					.arg(package.package, reply->errorString()));
+			} else {
+				failed((whitegateOnly ? tr9("WhiteGate %1 couldn’t be downloaded: %2.")
+					: tr9("ZacOS 9 %1 couldn’t be downloaded: %2.")).arg(m_release.version, reply->errorString()));
+			}
 			return;
 		}
 		const QByteArray data = reply->readAll();
 		if ((whitegateOnly || !package.sha256.isEmpty()) &&
 				QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex() != package.sha256.toLatin1()) {
-			failed(whitegateOnly
+			failed(m_installingMissing
+				? tr9("The downloaded %1 package is damaged (its checksum doesn’t match). Nothing was installed.").arg(package.package)
+				: whitegateOnly
 				? tr9("The downloaded WhiteGate package doesn’t match its checksum. Nothing was installed.")
 				: tr9("The downloaded ZacOS 9 package is damaged (its checksum doesn’t match). Nothing was installed."));
 			return;
@@ -917,14 +978,18 @@ void UpdateWindow::downloadDeb() {
 
 void UpdateWindow::installDeb() {
 	if (m_debPaths.isEmpty()) {
-		failed(tr9("The ZacOS 9 packages couldn’t be downloaded. Nothing was installed."));
+		failed(m_installingMissing
+			? tr9("The package couldn’t be downloaded. Nothing was installed.")
+			: tr9("The ZacOS 9 packages couldn’t be downloaded. Nothing was installed."));
 		return;
 	}
 	/* It must really be the release we offered, not some other package.
 	 * The metapackage is first; apt checks the others' names and versions
 	 * in the same transaction. */
+	const QString expected = m_installingMissing ? m_missingPackages.front().package
+		: (whitegateOnly ? WHITEGATE : PACKAGE);
 	auto fields = std::make_shared<QStringList>();
-	run("dpkg-deb", { "-f", m_debPaths.first(), "Package", "Version" }, [this, fields](int code) {
+	run("dpkg-deb", { "-f", m_debPaths.first(), "Package", "Version" }, [this, fields, expected](int code) {
 		QString pkg, version;
 		for (const QString &l : *fields) {
 			if (l.startsWith("Package:")) {
@@ -933,29 +998,46 @@ void UpdateWindow::installDeb() {
 				version = l.section(':', 1).trimmed();
 			}
 		}
-		if (code != 0 || pkg != (whitegateOnly ? WHITEGATE : PACKAGE) || version != m_release.version) {
-			failed(whitegateOnly
-				? tr9("The downloaded file isn’t WhiteGate %1. Nothing was installed.").arg(m_release.version)
-				: tr9("The downloaded file isn’t ZacOS 9 %1. Nothing was installed.").arg(m_release.version));
+		const bool versionOk = m_installingMissing ? !version.isEmpty()
+			: version == m_release.version;
+		if (code != 0 || pkg != expected || !versionOk) {
+			if (m_installingMissing) {
+				failed(tr9("The downloaded file isn’t %1. Nothing was installed.").arg(expected));
+			} else {
+				failed(whitegateOnly
+					? tr9("The downloaded file isn’t WhiteGate %1. Nothing was installed.").arg(m_release.version)
+					: tr9("The downloaded file isn’t ZacOS 9 %1. Nothing was installed.").arg(m_release.version));
+			}
 			return;
 		}
-		m_doing = whitegateOnly ? tr9("Installing WhiteGate %1").arg(m_release.version)
+		m_doing = m_installingMissing ? tr9("Installing %1").arg(expected)
+			: whitegateOnly ? tr9("Installing WhiteGate %1").arg(m_release.version)
 			: tr9("Installing ZacOS 9 %1").arg(m_release.version);
 		update();
 		QStringList args{ "install-deb" };
 		args << m_debPaths;
-		run(QString(), args, [this](int code) {
+		run(QString(), args, [this, expected](int code) {
 			if (code != 0) {
-				failed((whitegateOnly ? tr9("WhiteGate %1 couldn’t be installed").arg(m_release.version)
-					: tr9("ZacOS 9 %1 couldn’t be installed").arg(m_release.version)) +
-					(m_procErr.isEmpty() ? QString(".") : ": " + m_procErr));
+				if (m_installingMissing) {
+					failed(tr9("%1 couldn’t be installed").arg(expected) +
+						(m_procErr.isEmpty() ? QString(".") : ": " + m_procErr));
+				} else {
+					failed((whitegateOnly ? tr9("WhiteGate %1 couldn’t be installed").arg(m_release.version)
+						: tr9("ZacOS 9 %1 couldn’t be installed").arg(m_release.version)) +
+						(m_procErr.isEmpty() ? QString(".") : ": " + m_procErr));
+				}
 				return;
 			}
 			for (const QString &path : m_debPaths) {
 				QFile::remove(path);
 			}
 			m_debPaths.clear();
-			m_zacosUpdated = true;
+			if (m_installingMissing) {
+				m_installingMissing = false;
+				m_missingInstalled = true;
+			} else {
+				m_zacosUpdated = true;
+			}
 			afterZacos();
 		}, aptProgress(m_zacosFrom + m_zacosSpan * 0.4, m_zacosFrom + m_zacosSpan));
 	}, [fields](const QString &l) { *fields << l; });
@@ -1134,6 +1216,10 @@ void UpdateWindow::finished() {
 			tr9("Restart the computer to start using it. Programs that are open keep running the "
 			"old version until then."));
 		setButtons("Restart", "Later");
+	} else if (m_missingInstalled) {
+		setText(tr9("Executor 2000 is installed."),
+			tr9("Classic Mac apps can now open natively in Executor 2000."));
+		setButtons("OK", QString());
 	} else {
 		QString detail = tr9("Some programs may need to be quit and opened again before they use "
 			"the new versions.");
