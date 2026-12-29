@@ -1,3 +1,769 @@
+Submodule multiversal contains modified content
+diff --git a/multiversal/defs/Components.yaml b/multiversal/defs/Components.yaml
+index 364b0aa..0ab87b1 100644
+--- a/multiversal/defs/Components.yaml
++++ b/multiversal/defs/Components.yaml
+@@ -25,3 +25,11 @@
+ - typedef:
+     name: ComponentInstance
+     type: ComponentInstanceRecord*
++
++# ####
++
++- only-for: Executor
++  function:
++    name: ComponentDispatch
++    executor_raw: true
++    trap: 0xA82A
+diff --git a/multiversal/defs/QuickTime.yaml b/multiversal/defs/QuickTime.yaml
+index 6b4aab7..c43451a 100644
+--- a/multiversal/defs/QuickTime.yaml
++++ b/multiversal/defs/QuickTime.yaml
+@@ -19,6 +19,87 @@
+ 
+ # ####
+ 
++- typedef:
++    name: TimeScale
++    type: LONGINT
++
++# ####
++
++- struct:
++    name: Int64
++    members:
++      - name: hi
++        type: LONGINT
++      - name: lo
++        type: LONGINT
++    size: 8
++
++# ####
++
++- typedef:
++    name: CompTimeValue
++    type: Int64
++
++# ####
++
++- struct:
++    name: TrackRecord
++    members:
++      - name: data
++        type: LONGINT[1]
++    size: 4
++
++# ####
++
++- typedef:
++    name: Track
++    type: TrackRecord*
++
++# ####
++
++- struct:
++    name: MediaRecord
++    members:
++      - name: data
++        type: LONGINT[1]
++    size: 4
++
++# ####
++
++- typedef:
++    name: Media
++    type: MediaRecord*
++
++# ####
++
++- struct:
++    name: TimeBaseRecord
++    members:
++      - name: data
++        type: LONGINT[1]
++    size: 4
++
++# ####
++
++- typedef:
++    name: TimeBase
++    type: TimeBaseRecord*
++
++# ####
++
++- struct:
++    name: TimeRecord
++    members:
++      - name: value
++        type: CompTimeValue
++      - name: scale
++        type: TimeScale
++      - name: base
++        type: TimeBase
++    size: 16
++
++# ####
++
+ - dispatcher:
+     name: QuickTime
+     trap: 0xAAAA
+@@ -292,3 +373,656 @@
+     dispatcher: QuickTime
+     selector: 0x0192
+     executor: C_
++# ####
++
++- function:
++    name: GetMoviesError
++    return: OSErr
++    dispatcher: QuickTime
++    selector: 0x0003
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMoviesStickyError
++    return: OSErr
++    dispatcher: QuickTime
++    selector: 0x0004
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieActive
++    return: Boolean
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x000A
++    executor: C_
++
++# ####
++
++- function:
++    name: GoToEndOfMovie
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x000E
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMoviePreviewMode
++    return: Boolean
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x000F
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMoviePreviewMode
++    args:
++      - name: movie
++        type: Movie
++      - name: usePreview
++        type: Boolean
++    dispatcher: QuickTime
++    selector: 0x0010
++    executor: C_
++
++# ####
++
++- function:
++    name: ShowMoviePoster
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x0011
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieTimeBase
++    return: TimeBase
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x0012
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieGWorld
++    args:
++      - name: movie
++        type: Movie
++      - name: portp
++        type: CGrafPtr*
++      - name: gdhp
++        type: GDHandle*
++    dispatcher: QuickTime
++    selector: 0x0015
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieTimeScale
++    return: TimeScale
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x0029
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMovieTimeScale
++    args:
++      - name: movie
++        type: Movie
++      - name: timeScale
++        type: TimeScale
++    dispatcher: QuickTime
++    selector: 0x002A
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieDuration
++    return: TimeValue
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x002B
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieRate
++    return: Fixed
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x002C
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMovieRate
++    args:
++      - name: movie
++        type: Movie
++      - name: rate
++        type: Fixed
++    dispatcher: QuickTime
++    selector: 0x002D
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMovieVolume
++    args:
++      - name: movie
++        type: Movie
++      - name: volume
++        type: INTEGER
++    dispatcher: QuickTime
++    selector: 0x002F
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieMatrix
++    args:
++      - name: movie
++        type: Movie
++      - name: matrix
++        type: Ptr
++    dispatcher: QuickTime
++    selector: 0x0031
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMovieMatrix
++    args:
++      - name: movie
++        type: Movie
++      - name: matrix
++        type: Ptr
++    dispatcher: QuickTime
++    selector: 0x0032
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMoviePreviewTime
++    args:
++      - name: movie
++        type: Movie
++      - name: previewTime
++        type: TimeValue*
++      - name: previewDuration
++        type: TimeValue*
++    dispatcher: QuickTime
++    selector: 0x0033
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMoviePreviewTime
++    args:
++      - name: movie
++        type: Movie
++      - name: previewTime
++        type: TimeValue
++      - name: previewDuration
++        type: TimeValue
++    dispatcher: QuickTime
++    selector: 0x0034
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMoviePosterTime
++    return: TimeValue
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x0035
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMoviePosterTime
++    args:
++      - name: movie
++        type: Movie
++      - name: posterTime
++        type: TimeValue
++    dispatcher: QuickTime
++    selector: 0x0036
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieSelection
++    args:
++      - name: movie
++        type: Movie
++      - name: selectionTime
++        type: TimeValue*
++      - name: selectionDuration
++        type: TimeValue*
++    dispatcher: QuickTime
++    selector: 0x0037
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMovieSelection
++    args:
++      - name: movie
++        type: Movie
++      - name: selectionTime
++        type: TimeValue
++      - name: selectionDuration
++        type: TimeValue
++    dispatcher: QuickTime
++    selector: 0x0038
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieTime
++    return: TimeValue
++    args:
++      - name: movie
++        type: Movie
++      - name: currentTime
++        type: TimeRecord*
++    dispatcher: QuickTime
++    selector: 0x0039
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMovieTime
++    args:
++      - name: movie
++        type: Movie
++      - name: newtime
++        type: TimeRecord*
++    dispatcher: QuickTime
++    selector: 0x003C
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMovieTimeValue
++    args:
++      - name: movie
++        type: Movie
++      - name: newtime
++        type: TimeValue
++    dispatcher: QuickTime
++    selector: 0x003D
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieTrackCount
++    return: LONGINT
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x003F
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieTrack
++    return: Track
++    args:
++      - name: movie
++        type: Movie
++      - name: trackID
++        type: LONGINT
++    dispatcher: QuickTime
++    selector: 0x0040
++    executor: C_
++
++# ####
++
++- function:
++    name: DisposeMovieTrack
++    args:
++      - name: track
++        type: Track
++    dispatcher: QuickTime
++    selector: 0x0042
++    executor: C_
++
++# ####
++
++- function:
++    name: GetTrackEnabled
++    return: Boolean
++    args:
++      - name: track
++        type: Track
++    dispatcher: QuickTime
++    selector: 0x0045
++    executor: C_
++
++# ####
++
++- function:
++    name: SetTrackEnabled
++    args:
++      - name: track
++        type: Track
++      - name: isEnabled
++        type: Boolean
++    dispatcher: QuickTime
++    selector: 0x0046
++    executor: C_
++
++# ####
++
++- function:
++    name: GetTrackDuration
++    return: TimeValue
++    args:
++      - name: track
++        type: Track
++    dispatcher: QuickTime
++    selector: 0x004B
++    executor: C_
++
++# ####
++
++- function:
++    name: GetTrackOffset
++    return: TimeValue
++    args:
++      - name: track
++        type: Track
++    dispatcher: QuickTime
++    selector: 0x004C
++    executor: C_
++
++# ####
++
++- function:
++    name: GetTrackDimensions
++    args:
++      - name: track
++        type: Track
++      - name: width
++        type: Fixed*
++      - name: height
++        type: Fixed*
++    dispatcher: QuickTime
++    selector: 0x005D
++    executor: C_
++
++# ####
++
++- function:
++    name: GetTrackMedia
++    return: Media
++    args:
++      - name: track
++        type: Track
++    dispatcher: QuickTime
++    selector: 0x0062
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMediaTimeScale
++    return: TimeScale
++    args:
++      - name: media
++        type: Media
++    dispatcher: QuickTime
++    selector: 0x0068
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMediaDuration
++    return: TimeValue
++    args:
++      - name: media
++        type: Media
++    dispatcher: QuickTime
++    selector: 0x006A
++    executor: C_
++
++# ####
++
++- function:
++    name: CopyMovieSelection
++    return: Movie
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x008E
++    executor: C_
++
++# ####
++
++- function:
++    name: ConvertTimeScale
++    args:
++      - name: inout
++        type: TimeRecord*
++      - name: newScale
++        type: TimeScale
++    dispatcher: QuickTime
++    selector: 0x00B7
++    executor: C_
++
++# ####
++
++- function:
++    name: GetTrackMovie
++    return: Movie
++    args:
++      - name: track
++        type: Track
++    dispatcher: QuickTime
++    selector: 0x00D0
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieIndTrack
++    return: Track
++    args:
++      - name: movie
++        type: Movie
++      - name: index
++        type: LONGINT
++    dispatcher: QuickTime
++    selector: 0x0117
++    executor: C_
++
++# ####
++
++- function:
++    name: GetTrackID
++    return: LONGINT
++    args:
++      - name: track
++        type: Track
++    dispatcher: QuickTime
++    selector: 0x0127
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMoviePreferredRate
++    args:
++      - name: movie
++        type: Movie
++      - name: rate
++        type: Fixed
++    dispatcher: QuickTime
++    selector: 0x00F4
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMoviePreferredVolume
++    return: INTEGER
++    args:
++      - name: movie
++        type: Movie
++    dispatcher: QuickTime
++    selector: 0x00F5
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMoviePreferredVolume
++    args:
++      - name: movie
++        type: Movie
++      - name: volume
++        type: INTEGER
++    dispatcher: QuickTime
++    selector: 0x00F6
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMovieActiveSegment
++    args:
++      - name: movie
++        type: Movie
++      - name: startTime
++        type: TimeValue
++      - name: duration
++        type: TimeValue
++    dispatcher: QuickTime
++    selector: 0x015C
++    executor: C_
++
++# ####
++
++- function:
++    name: GetMovieActiveSegment
++    args:
++      - name: movie
++        type: Movie
++      - name: startTime
++        type: TimeValue*
++      - name: duration
++        type: TimeValue*
++    dispatcher: QuickTime
++    selector: 0x015D
++    executor: C_
++
++# ####
++
++- function:
++    name: NewMovie
++    return: Movie
++    args:
++      - name: flags
++        type: LONGINT
++    dispatcher: QuickTime
++    selector: 0x0187
++    executor: C_
++
++# ####
++
++- function:
++    name: PutMovieOnScrap
++    return: OSErr
++    args:
++      - name: movie
++        type: Movie
++      - name: movieScrapFlags
++        type: LONGINT
++    dispatcher: QuickTime
++    selector: 0x018C
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMoviePlayHints
++    args:
++      - name: movie
++        type: Movie
++      - name: flags
++        type: LONGINT
++      - name: flagsMask
++        type: LONGINT
++    dispatcher: QuickTime
++    selector: 0x01A1
++    executor: C_
++
++# ####
++
++- function:
++    name: SetMediaPlayHints
++    args:
++      - name: media
++        type: Media
++      - name: flags
++        type: LONGINT
++      - name: flagsMask
++        type: LONGINT
++    dispatcher: QuickTime
++    selector: 0x01A2
++    executor: C_
 diff --git a/src/config/front-ends/wayland/wayland.cpp b/src/config/front-ends/wayland/wayland.cpp
 index 6710493..24d46f8 100644
 --- a/src/config/front-ends/wayland/wayland.cpp
@@ -1410,6 +2176,21 @@ index 8c5197e..35f25ec 100644
      MountLocalVolume("/");
  #endif
  }
+diff --git a/src/gestalt.cpp b/src/gestalt.cpp
+index 1f2afad..53912a8 100644
+--- a/src/gestalt.cpp
++++ b/src/gestalt.cpp
+@@ -178,6 +178,10 @@ static gestaltentry_t gtable[] = {
+         gestaltVersion, 1,
+     },
+ 
++    {
++        "qtim"_4, 0x01610000,
++    },
++
+ /* We don't want ClarisWorks 3 calling funky IMVI memory manager
+    * routines so we don't recognize gestaltVMAddr at all.  NOTE:
+    * ClarisWorks 3 will also not call those "funky routines" if we
 diff --git a/src/menu/menu.cpp b/src/menu/menu.cpp
 index e38ac5b..34aa6c1 100644
 --- a/src/menu/menu.cpp
@@ -2118,6 +2899,4194 @@ index 9fd92da..cccfb7b 100644
                              block == alloc_ptr ? 'A' : ' ');
                  break;
              default:
+diff --git a/src/quicktime.cpp b/src/quicktime.cpp
+index 2726065..23a7bb3 100644
+--- a/src/quicktime.cpp
++++ b/src/quicktime.cpp
+@@ -4,165 +4,4115 @@
+ 
+ #include <base/common.h>
+ #include <QuickTime.h>
++#include <QuickDraw.h>
++#include <CQuickDraw.h>
++#include <WindowMgr.h>
++#include <ResourceMgr.h>
++#include <FileMgr.h>
++#include <MemoryMgr.h>
++#include <OSUtil.h>
++#include <OSEvent.h>
++#include <ToolboxEvent.h>
++#include <SoundMgr.h>
++
++#include <quickdraw/cquick.h>
++#include <wind/wind.h>
++
++#include <algorithm>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <map>
++#include <memory>
++#include <optional>
++#include <string>
++#include <vector>
+ 
+ using namespace Executor;
+ 
++namespace
++{
++/* ---------------------------------------------------------------------- */
++/* Big-endian atom and sample table parsing                               */
++/* ---------------------------------------------------------------------- */
+ 
+-OSErr Executor::C_EnterMovies()
++uint16_t be16(const uint8_t *p)
++{
++    return (uint16_t(p[0]) << 8) | p[1];
++}
++
++uint32_t be32(const uint8_t *p)
++{
++    return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16)
++           | (uint32_t(p[2]) << 8) | p[3];
++}
++
++uint64_t be64(const uint8_t *p)
++{
++    return (uint64_t(be32(p)) << 32) | be32(p + 4);
++}
++
++bool getBE16(const uint8_t *data, size_t len, size_t off, uint16_t &out)
++{
++    if(off > len || len - off < 2)
++        return false;
++    out = be16(data + off);
++    return true;
++}
++
++bool getBE32(const uint8_t *data, size_t len, size_t off, uint32_t &out)
++{
++    if(off > len || len - off < 4)
++        return false;
++    out = be32(data + off);
++    return true;
++}
++
++bool getBE64(const uint8_t *data, size_t len, size_t off, uint64_t &out)
++{
++    if(off > len || len - off < 8)
++        return false;
++    out = be64(data + off);
++    return true;
++}
++
++struct Atom
++{
++    uint32_t type = 0;
++    const uint8_t *body = nullptr;
++    size_t len = 0;
++};
++
++constexpr uint32_t fourcc(char a, char b, char c, char d)
++{
++    return (uint32_t(uint8_t(a)) << 24) | (uint32_t(uint8_t(b)) << 16)
++           | (uint32_t(uint8_t(c)) << 8) | uint8_t(d);
++}
++
++std::vector<Atom> parseAtoms(const uint8_t *data, size_t len)
++{
++    std::vector<Atom> out;
++    size_t pos = 0;
++    while(pos + 8 <= len)
++    {
++        uint32_t size32 = be32(data + pos);
++        uint32_t typ = be32(data + pos + 4);
++        size_t size = 0;
++        size_t hdr = 8;
++        if(size32 == 0)
++            size = len - pos;
++        else if(size32 == 1)
++        {
++            if(pos + 16 > len)
++                break;
++            uint64_t sz64 = be64(data + pos + 8);
++            if(sz64 < 16 || sz64 > uint64_t(len - pos))
++                break;
++            size = size_t(sz64);
++            hdr = 16;
++        }
++        else
++            size = size32;
++
++        if(size < hdr || pos + size > len)
++            break;
++        out.push_back(Atom{ typ, data + pos + hdr, size - hdr });
++        if(size == 0)
++            break;
++        pos += size;
++        if(out.size() > 4096)
++            break;
++    }
++    return out;
++}
++
++std::optional<Atom> findAtom(const std::vector<Atom> &atoms, uint32_t type)
++{
++    for(const auto &a : atoms)
++        if(a.type == type)
++            return a;
++    return std::nullopt;
++}
++
++int32_t fixed16(int32_t v)
++{
++    return int32_t((int64_t(v) + 0x8000) >> 16);
++}
++
++/* ---------------------------------------------------------------------- */
++/* Cinepak and QuickTime Animation decoders                               */
++/* ---------------------------------------------------------------------- */
++
++enum class VideoCodec
++{
++    Cinepak,
++    Animation,
++};
++
++struct CinepakStrip
++{
++    uint8_t v4[256][12] = {};
++    uint8_t v1[256][12] = {};
++};
++
++void decodeCinepakCodebook(uint8_t codebook[256][12], uint8_t chunkId,
++                           const uint8_t *data, size_t len)
++{
++    size_t n = (chunkId & 0x04) ? 4 : 6;
++    uint32_t flag = 0;
++    uint32_t mask = 0;
++    size_t p = 0;
++    for(size_t entry = 0; entry < 256; entry++)
++    {
++        if(chunkId & 0x01)
++        {
++            mask >>= 1;
++            if(mask == 0)
++            {
++                if(p + 4 > len)
++                    break;
++                flag = be32(data + p);
++                p += 4;
++                mask = 0x80000000u;
++            }
++        }
++        bool update = !(chunkId & 0x01) || (flag & mask) != 0;
++        if(!update)
++            continue;
++        if(p + n > len)
++            break;
++        uint8_t out[12] = {};
++        if(n == 4)
++        {
++            for(int k = 0; k < 4; k++)
++            {
++                uint8_t r = data[p++];
++                out[k * 3] = r;
++                out[k * 3 + 1] = r;
++                out[k * 3 + 2] = r;
++            }
++        }
++        else
++        {
++            uint8_t r[4];
++            std::memcpy(r, data + p, 4);
++            p += 4;
++            int8_t u = int8_t(data[p]);
++            int8_t v = int8_t(data[p + 1]);
++            p += 2;
++            int ui = u;
++            int vi = v;
++            for(int k = 0; k < 4; k++)
++            {
++                int base = r[k];
++                int rr = base + vi * 2;
++                int gg = base - (ui >> 1) - vi;
++                int bb = base + ui * 2;
++                out[k * 3] = uint8_t(std::clamp(rr, 0, 255));
++                out[k * 3 + 1] = uint8_t(std::clamp(gg, 0, 255));
++                out[k * 3 + 2] = uint8_t(std::clamp(bb, 0, 255));
++            }
++        }
++        std::memcpy(codebook[entry], out, 12);
++    }
++}
++
++void writeCodebookBlock(std::vector<uint8_t> &frame, size_t width, size_t height,
++                        size_t x, size_t y, const uint8_t *block)
++{
++    for(int q = 0; q < 4; q++)
++    {
++        size_t qx = x + (q & 1) * 2;
++        size_t qy = y + (q >> 1) * 2;
++        for(size_t dy = 0; dy < 2; dy++)
++        {
++            size_t py = qy + dy;
++            if(py >= height)
++                continue;
++            for(size_t dx = 0; dx < 2; dx++)
++            {
++                size_t px = qx + dx;
++                if(px >= width)
++                    continue;
++                size_t at = (py * width + px) * 3;
++                if(at + 3 <= frame.size())
++                    std::memcpy(&frame[at], block + q * 3, 3);
++            }
++        }
++    }
++}
++
++void writeV4Block(std::vector<uint8_t> &frame, size_t width, size_t height,
++                  size_t x, size_t y, const uint8_t *const cbs[4])
++{
++    static const size_t offsets[4][2] = { { 0, 0 }, { 2, 0 }, { 0, 2 }, { 2, 2 } };
++    for(int idx = 0; idx < 4; idx++)
++    {
++        size_t ox = offsets[idx][0];
++        size_t oy = offsets[idx][1];
++        const uint8_t *block = cbs[idx];
++        for(size_t dy = 0; dy < 2; dy++)
++        {
++            size_t py = y + oy + dy;
++            if(py >= height)
++                continue;
++            for(size_t dx = 0; dx < 2; dx++)
++            {
++                size_t px = x + ox + dx;
++                if(px >= width)
++                    continue;
++                size_t src = (dy * 2 + dx) * 3;
++                size_t at = (py * width + px) * 3;
++                if(at + 3 <= frame.size())
++                    std::memcpy(&frame[at], block + src, 3);
++            }
++        }
++    }
++}
++
++bool decodeCinepakVectors(std::vector<uint8_t> &frame, size_t width, size_t height,
++                          const CinepakStrip &strip, uint8_t chunkId,
++                          const uint8_t *data, size_t len,
++                          size_t x1, size_t y1, size_t x2, size_t y2)
+ {
+-    OSErr retval;
++    uint32_t flag = 0;
++    uint32_t mask = 0;
++    size_t p = 0;
++    size_t y = y1;
++    while(y < y2)
++    {
++        size_t x = x1;
++        while(x < x2)
++        {
++            if(chunkId & 0x01)
++            {
++                mask >>= 1;
++                if(mask == 0)
++                {
++                    if(p + 4 > len)
++                        return false;
++                    flag = be32(data + p);
++                    p += 4;
++                    mask = 0x80000000u;
++                }
++            }
++            if(!(chunkId & 0x01) || (flag & mask) != 0)
++            {
++                if(!(chunkId & 0x02))
++                {
++                    mask >>= 1;
++                    if(mask == 0)
++                    {
++                        if(p + 4 > len)
++                            return false;
++                        flag = be32(data + p);
++                        p += 4;
++                        mask = 0x80000000u;
++                    }
++                }
++                if((chunkId & 0x02) || (flag & mask) == 0)
++                {
++                    if(p >= len)
++                        return false;
++                    uint8_t idx = data[p++];
++                    writeCodebookBlock(frame, width, height, x, y, strip.v1[idx]);
++                }
++                else if(flag & mask)
++                {
++                    if(p + 4 > len)
++                        return false;
++                    uint8_t i0 = data[p];
++                    uint8_t i1 = data[p + 1];
++                    uint8_t i2 = data[p + 2];
++                    uint8_t i3 = data[p + 3];
++                    p += 4;
++                    const uint8_t *cbs[4] = { strip.v4[i0], strip.v4[i1],
++                                              strip.v4[i2], strip.v4[i3] };
++                    writeV4Block(frame, width, height, x, y, cbs);
++                }
++            }
++            x += 4;
++        }
++        y += 4;
++    }
++    return true;
++}
+ 
+-    warning_unimplemented("");
+-    retval = noErr;
++bool decodeCinepakStrip(std::vector<uint8_t> &frame, size_t width, size_t height,
++                        CinepakStrip &strip, const uint8_t *data, size_t len,
++                        size_t x1, size_t y1, size_t x2, size_t y2)
++{
++    if(x2 > width || y2 > height || x1 >= x2 || y1 >= y2)
++        return false;
++    size_t p = 0;
++    while(p + 4 <= len)
++    {
++        uint8_t chunkId = data[p];
++        size_t size = (size_t(data[p + 1]) << 16) | (size_t(data[p + 2]) << 8)
++                      | data[p + 3];
++        if(size < 4)
++            return false;
++        p += 4;
++        size_t chunkSize = std::min(size - 4, len - p);
++        const uint8_t *payload = data + p;
++        switch(chunkId)
++        {
++            case 0x20:
++            case 0x21:
++            case 0x24:
++            case 0x25:
++                decodeCinepakCodebook(strip.v4, chunkId, payload, chunkSize);
++                break;
++            case 0x22:
++            case 0x23:
++            case 0x26:
++            case 0x27:
++                decodeCinepakCodebook(strip.v1, chunkId, payload, chunkSize);
++                break;
++            case 0x30:
++            case 0x31:
++            case 0x32:
++                return decodeCinepakVectors(frame, width, height, strip,
++                                            chunkId, payload, chunkSize,
++                                            x1, y1, x2, y2);
++            default:
++                break;
++        }
++        p += chunkSize;
++    }
++    return false;
++}
+ 
+-    return retval;
++bool decodeCinepakFixed(const uint8_t *sample, size_t len, size_t width,
++                        size_t height, std::vector<CinepakStrip> &strips,
++                        std::vector<uint8_t> &frame)
++{
++    if(len < 10)
++        return false;
++    uint8_t frameFlags = sample[0];
++    size_t encodedSize = (size_t(sample[1]) << 16) | (size_t(sample[2]) << 8)
++                         | sample[3];
++    if(encodedSize == 0 || encodedSize > len)
++        return false;
++    uint16_t numStrips16 = be16(sample + 8);
++    size_t numStrips = std::min<size_t>(numStrips16, 32);
++    if(numStrips == 0 || len < 10 + numStrips * 12)
++        return false;
++    size_t p = 10;
++    size_t y0 = 0;
++    for(size_t i = 0; i < numStrips; i++)
++    {
++        if(p + 12 > len)
++            return false;
++        size_t stripTotal = (size_t(sample[p + 1]) << 16)
++                            | (size_t(sample[p + 2]) << 8) | sample[p + 3];
++        if(stripTotal < 12)
++            return false;
++        uint16_t y1Raw = be16(sample + p + 4);
++        uint16_t x1Raw = be16(sample + p + 6);
++        uint16_t y2Raw = be16(sample + p + 8);
++        uint16_t x2Raw = be16(sample + p + 10);
++        size_t y1, y2;
++        if(y1Raw == 0)
++        {
++            y1 = y0;
++            y2 = y0 + y2Raw;
++        }
++        else
++        {
++            y1 = y1Raw;
++            y2 = y2Raw;
++        }
++        size_t x1 = x1Raw;
++        size_t x2 = x2Raw == 0 ? width : x2Raw;
++        size_t stripSize = stripTotal - 12;
++        p += 12;
++        size_t avail = len - p;
++        size_t take = std::min(stripSize, avail);
++        const uint8_t *stripData = sample + p;
++        p += take;
++        if(i > 0 && (frameFlags & 0x01) == 0)
++            strips[i] = strips[i - 1];
++        if(!decodeCinepakStrip(frame, width, height, strips[i], stripData,
++                               take, x1, y1, x2, y2))
++            return false;
++        y0 = y2;
++    }
++    return true;
++}
++
++void qtrlePutIndex(std::vector<uint8_t> &frame, size_t width, size_t height,
++                   size_t idx, uint8_t value)
++{
++    size_t y = idx / width;
++    size_t x = idx % width;
++    if(y >= height)
++        return;
++    size_t at = (y * width + x) * 3;
++    if(at + 3 <= frame.size())
++    {
++        frame[at] = value;
++        frame[at + 1] = value;
++        frame[at + 2] = value;
++    }
++}
++
++bool decodeQtrle(const uint8_t *sample, size_t len, size_t width, size_t height,
++                 int depth, std::vector<uint8_t> &frame)
++{
++    if(len < 8)
++        return false;
++    uint16_t header = be16(sample + 4);
++    size_t startLine, lines, p;
++    if(header & 0x0008)
++    {
++        if(len < 14)
++            return false;
++        startLine = be16(sample + 6);
++        lines = be16(sample + 10);
++        p = 14;
++    }
++    else
++    {
++        startLine = 0;
++        lines = height;
++        p = 6;
++    }
++    if(startLine >= height || lines == 0 || startLine + lines > height)
++        return false;
++
++    auto putRgb = [&](size_t row, int64_t col, uint8_t r, uint8_t g, uint8_t b)
++    {
++        if(col >= 0 && size_t(col) < width && row < height)
++        {
++            size_t at = (row * width + size_t(col)) * 3;
++            if(at + 3 <= frame.size())
++            {
++                frame[at] = r;
++                frame[at + 1] = g;
++                frame[at + 2] = b;
++            }
++        }
++    };
++
++    if(depth == 8 || depth == 40)
++    {
++        size_t row = startLine;
++        for(size_t li = 0; li < lines; li++, row++)
++        {
++            if(p >= len)
++                break;
++            uint8_t skip = sample[p++];
++            int64_t col = skip == 0 ? 0 : int64_t(skip - 1) * 4;
++            while(p < len)
++            {
++                int8_t code = int8_t(sample[p++]);
++                if(code == -1)
++                    break;
++                if(p >= len)
++                    return false;
++                if(code == 0)
++                {
++                    uint8_t extra = sample[p++];
++                    col += int64_t(extra - 1) * 4;
++                }
++                else if(code < 0)
++                {
++                    size_t count = size_t(uint8_t(-code));
++                    if(p + 4 > len)
++                        return false;
++                    uint8_t values[4] = { sample[p], sample[p + 1], sample[p + 2],
++                                          sample[p + 3] };
++                    p += 4;
++                    for(size_t k = 0; k < count; k++)
++                    {
++                        for(int j = 0; j < 4; j++)
++                        {
++                            if(col >= 0 && size_t(col) < width)
++                                qtrlePutIndex(frame, width, height, row * width + size_t(col), values[j]);
++                            col++;
++                        }
++                    }
++                }
++                else
++                {
++                    size_t count = size_t(uint8_t(code)) * 4;
++                    if(p + count > len)
++                        return false;
++                    for(size_t k = 0; k < count; k++, col++)
++                    {
++                        if(col >= 0 && size_t(col) < width)
++                            qtrlePutIndex(frame, width, height, row * width + size_t(col), sample[p + k]);
++                    }
++                    p += count;
++                }
++            }
++        }
++        return true;
++    }
++    else if(depth == 16)
++    {
++        size_t row = startLine;
++        for(size_t li = 0; li < lines; li++, row++)
++        {
++            if(p >= len)
++                break;
++            uint8_t skip = sample[p++];
++            int64_t col = skip == 0 ? 0 : int64_t(skip - 1) * 2;
++            while(p < len)
++            {
++                int8_t code = int8_t(sample[p++]);
++                if(code == -1)
++                    break;
++                if(p >= len)
++                    return false;
++                if(code == 0)
++                {
++                    uint8_t extra = sample[p++];
++                    col += int64_t(extra - 1) * 2;
++                }
++                else if(code < 0)
++                {
++                    size_t count = size_t(uint8_t(-code));
++                    if(p + 2 > len)
++                        return false;
++                    uint16_t v = be16(sample + p);
++                    p += 2;
++                    uint8_t r = uint8_t(((v >> 10) & 0x1f) * 8);
++                    uint8_t g = uint8_t(((v >> 5) & 0x1f) * 8);
++                    uint8_t b = uint8_t((v & 0x1f) * 8);
++                    for(size_t k = 0; k < count; k++, col++)
++                        putRgb(row, col, r, g, b);
++                }
++                else
++                {
++                    size_t count = size_t(uint8_t(code));
++                    if(p + count * 2 > len)
++                        return false;
++                    for(size_t k = 0; k < count; k++, col++)
++                    {
++                        uint16_t v = be16(sample + p);
++                        p += 2;
++                        putRgb(row, col, uint8_t(((v >> 10) & 0x1f) * 8),
++                               uint8_t(((v >> 5) & 0x1f) * 8),
++                               uint8_t((v & 0x1f) * 8));
++                    }
++                }
++            }
++        }
++        return true;
++    }
++    else if(depth == 24)
++    {
++        size_t row = startLine;
++        for(size_t li = 0; li < lines; li++, row++)
++        {
++            if(p >= len)
++                break;
++            uint8_t skip = sample[p++];
++            int64_t col = skip == 0 ? 0 : int64_t(skip - 1) * 3;
++            while(p < len)
++            {
++                int8_t code = int8_t(sample[p++]);
++                if(code == -1)
++                    break;
++                if(p >= len)
++                    return false;
++                if(code == 0)
++                {
++                    uint8_t extra = sample[p++];
++                    col += int64_t(extra - 1) * 3;
++                }
++                else if(code < 0)
++                {
++                    size_t count = size_t(uint8_t(-code));
++                    if(p + 3 > len)
++                        return false;
++                    uint8_t r = sample[p], g = sample[p + 1], b = sample[p + 2];
++                    p += 3;
++                    for(size_t k = 0; k < count; k++, col++)
++                        putRgb(row, col, r, g, b);
++                }
++                else
++                {
++                    size_t count = size_t(uint8_t(code));
++                    if(p + count * 3 > len)
++                        return false;
++                    for(size_t k = 0; k < count; k++, col++)
++                    {
++                        putRgb(row, col, sample[p], sample[p + 1], sample[p + 2]);
++                        p += 3;
++                    }
++                }
++            }
++        }
++        return true;
++    }
++    else if(depth == 32)
++    {
++        size_t row = startLine;
++        for(size_t li = 0; li < lines; li++, row++)
++        {
++            if(p >= len)
++                break;
++            uint8_t skip = sample[p++];
++            int64_t col = skip == 0 ? 0 : int64_t(skip - 1) * 4;
++            while(p < len)
++            {
++                int8_t code = int8_t(sample[p++]);
++                if(code == -1)
++                    break;
++                if(p >= len)
++                    return false;
++                if(code == 0)
++                {
++                    uint8_t extra = sample[p++];
++                    col += int64_t(extra - 1) * 4;
++                }
++                else if(code < 0)
++                {
++                    size_t count = size_t(uint8_t(-code));
++                    if(p + 4 > len)
++                        return false;
++                    uint8_t r = sample[p + 1], g = sample[p + 2], b = sample[p + 3];
++                    p += 4;
++                    for(size_t k = 0; k < count; k++, col++)
++                        putRgb(row, col, r, g, b);
++                }
++                else
++                {
++                    size_t count = size_t(uint8_t(code));
++                    if(p + count * 4 > len)
++                        return false;
++                    for(size_t k = 0; k < count; k++, col++)
++                    {
++                        putRgb(row, col, sample[p + 1], sample[p + 2], sample[p + 3]);
++                        p += 4;
++                    }
++                }
++            }
++        }
++        return true;
++    }
++    return false;
++}
++
++struct VideoDecoder
++{
++    VideoCodec codec = VideoCodec::Cinepak;
++    std::vector<CinepakStrip> strips;
++    std::vector<uint8_t> frame;
++
++    void init(VideoCodec c, size_t width, size_t height)
++    {
++        codec = c;
++        strips.assign(32, CinepakStrip());
++        frame.assign(std::max<size_t>(1, width) * std::max<size_t>(1, height) * 3, 0);
++    }
++
++    void reset(size_t width, size_t height)
++    {
++        size_t needed = std::max<size_t>(1, width) * std::max<size_t>(1, height) * 3;
++        if(codec == VideoCodec::Cinepak)
++        {
++            strips.assign(32, CinepakStrip());
++            frame.assign(needed, 0);
++        }
++        else
++            frame.assign(needed, 0);
++    }
++
++    bool decode(const uint8_t *sample, size_t len, size_t width, size_t height, int depth)
++    {
++        if(width == 0 || height == 0)
++            return false;
++        size_t needed = width * height * 3;
++        if(frame.size() != needed)
++            frame.resize(needed, 0);
++        if(codec == VideoCodec::Cinepak)
++            return decodeCinepakFixed(sample, len, width, height, strips, frame);
++        else
++            return decodeQtrle(sample, len, width, height, depth, frame);
++    }
++};
++
++
++/* ---------------------------------------------------------------------- */
++/* QuickTime movie parser                                                 */
++/* ---------------------------------------------------------------------- */
++
++struct ParsedVideo
++{
++    VideoCodec codec = VideoCodec::Cinepak;
++    uint32_t width = 0;
++    uint32_t height = 0;
++    int depth = 24;
++    uint32_t timescale = 0;
++    std::vector<uint32_t> sampleStarts;
++    std::vector<uint32_t> sampleSizes;
++    std::vector<uint64_t> sampleOffsets;
++    std::vector<uint32_t> syncSamples;
++};
++
++enum class ParsedAudioFormat
++{
++    RawU8,
++    TwosBE16,
++    SowtLE16,
++};
++
++struct ParsedAudioChunk
++{
++    uint64_t offset = 0;
++    uint32_t size = 0;
++};
++
++struct ParsedAudio
++{
++    ParsedAudioFormat format = ParsedAudioFormat::RawU8;
++    uint16_t channels = 1;
++    uint16_t bits = 8;
++    uint32_t sampleRate = 0;
++    std::vector<ParsedAudioChunk> chunks;
++};
++
++struct ParsedTrack
++{
++    uint32_t trackId = 0;
++    bool enabled = true;
++    uint32_t width = 0;
++    uint32_t height = 0;
++    uint32_t duration = 0;
++    uint32_t timescale = 0;
++    uint32_t mediaTimescale = 0;
++    uint32_t mediaDuration = 0;
++    bool isAudio = false;
++    int originX = 0;
++    int originY = 0;
++};
++
++struct ParsedMovie
++{
++    uint32_t timescale = 0;
++    uint32_t duration = 0;
++    int32_t rate = 0x00010000;
++    int16_t volume = 0x0100;
++    uint32_t creationTime = 0;
++    uint32_t modificationTime = 0;
++    uint32_t previewTime = 0;
++    uint32_t previewDuration = 0;
++    uint32_t posterTime = 0;
++    uint32_t selectionTime = 0;
++    uint32_t selectionDuration = 0;
++    uint32_t currentTime = 0;
++    int32_t matrix[9] = {};
++    Rect boxRect = {};
++    std::vector<ParsedTrack> tracks;
++    std::optional<ParsedVideo> video;
++    int videoTrackIndex = -1;
++    std::optional<ParsedAudio> audio;
++};
++
++bool parseTkhd(const Atom &atom, ParsedTrack &track, int &originX, int &originY)
++{
++    const uint8_t *body = atom.body;
++    size_t len = atom.len;
++    if(len < 4)
++        return false;
++    uint8_t version = body[0];
++    size_t off = 4;
++    if(version == 1)
++    {
++        if(len < 4 + 16 + 4 + 4 + 8 + 8 + 8 + 36 + 8)
++            return false;
++        off += 16;
++        uint32_t id, duration;
++        if(!getBE32(body, len, off, id))
++            return false;
++        track.trackId = id;
++        off += 4;
++        off += 4;
++        uint64_t dur64;
++        if(!getBE64(body, len, off, dur64))
++            return false;
++        track.duration = uint32_t(std::min<uint64_t>(dur64, UINT32_MAX));
++        off += 8;
++    }
++    else
++    {
++        if(len < 84)
++            return false;
++        off += 8;
++        uint32_t id, duration;
++        if(!getBE32(body, len, off, id))
++            return false;
++        track.trackId = id;
++        off += 4;
++        off += 4;
++        if(!getBE32(body, len, off, duration))
++            return false;
++        track.duration = duration;
++        off += 4;
++    }
++    off += 8; // reserved
++    if(off + 8 + 36 + 8 > len)
++        return false;
++    off += 8; // layer, alternate group, volume, reserved
++    int32_t matrix[9];
++    for(int i = 0; i < 9; i++)
++    {
++        uint32_t v;
++        if(!getBE32(body, len, off + size_t(i) * 4, v))
++            return false;
++        matrix[i] = int32_t(v);
++    }
++    off += 36;
++    uint32_t wFixed, hFixed;
++    if(!getBE32(body, len, off, wFixed) || !getBE32(body, len, off + 4, hFixed))
++        return false;
++    int32_t w = std::max<int32_t>(0, fixed16(int32_t(wFixed)));
++    int32_t h = std::max<int32_t>(0, fixed16(int32_t(hFixed)));
++    track.width = uint32_t(w);
++    track.height = uint32_t(h);
++    originX = fixed16(matrix[6]);
++    originY = fixed16(matrix[7]);
++    return true;
++}
++
++bool parseStsdVideo(const Atom &atom, VideoCodec &codec, uint32_t &width,
++                    uint32_t &height, int &depth)
++{
++    const uint8_t *body = atom.body;
++    size_t len = atom.len;
++    if(len < 16)
++        return false;
++    uint32_t count = be32(body + 4);
++    if(count == 0)
++        return false;
++    size_t entryStart = 8;
++    uint32_t entrySize = be32(body + entryStart);
++    if(entrySize < 84 || entryStart + entrySize > len)
++        return false;
++    const uint8_t *entry = body + entryStart;
++    uint32_t format = be32(entry + 4);
++    if(format == fourcc('c', 'v', 'i', 'd'))
++        codec = VideoCodec::Cinepak;
++    else if(format == fourcc('r', 'l', 'e', ' '))
++        codec = VideoCodec::Animation;
++    else
++        return false;
++    width = be16(entry + 32);
++    height = be16(entry + 34);
++    uint16_t d = be16(entry + 82);
++    depth = d ? d : 24;
++    return true;
++}
++
++bool parseStsdAudio(const Atom &atom, ParsedAudioFormat &format,
++                    uint16_t &channels, uint16_t &bits, uint32_t &sampleRate)
++{
++    const uint8_t *body = atom.body;
++    size_t len = atom.len;
++    if(len < 16)
++        return false;
++    uint32_t count = be32(body + 4);
++    if(count == 0)
++        return false;
++    size_t entryStart = 8;
++    uint32_t entrySize = be32(body + entryStart);
++    if(entrySize < 36 || entryStart + entrySize > len)
++        return false;
++    const uint8_t *entry = body + entryStart;
++    uint32_t fmt = be32(entry + 4);
++    if(fmt == fourcc('r', 'a', 'w', ' '))
++        format = ParsedAudioFormat::RawU8;
++    else if(fmt == fourcc('t', 'w', 'o', 's'))
++        format = ParsedAudioFormat::TwosBE16;
++    else if(fmt == fourcc('s', 'o', 'w', 't'))
++        format = ParsedAudioFormat::SowtLE16;
++    else
++        return false;
++    const uint8_t *desc = entry + 8;
++    size_t descLen = entrySize - 8;
++    if(descLen < 28)
++        return false;
++    channels = be16(desc + 16);
++    bits = be16(desc + 18);
++    sampleRate = be32(desc + 24) >> 16;
++    if(channels == 0 || channels > 2 || sampleRate == 0 || sampleRate > 192000)
++        return false;
++    if(format == ParsedAudioFormat::RawU8 && bits != 8)
++        return false;
++    if(format != ParsedAudioFormat::RawU8 && bits != 16)
++        return false;
++    return true;
++}
++
++struct ChunkEntry
++{
++    uint32_t firstChunk = 0;
++    uint32_t samplesPerChunk = 0;
++};
++
++bool parseStblAudio(const std::vector<Atom> &stblChildren,
++                    ParsedAudioFormat format, uint16_t channels, uint16_t bits,
++                    uint32_t sampleRate, ParsedAudio &out)
++{
++    std::optional<Atom> stsc = findAtom(stblChildren, fourcc('s', 't', 's', 'c'));
++    std::optional<Atom> stsz = findAtom(stblChildren, fourcc('s', 't', 's', 'z'));
++    std::optional<Atom> stco = findAtom(stblChildren, fourcc('s', 't', 'c', 'o'));
++    std::optional<Atom> co64 = findAtom(stblChildren, fourcc('c', 'o', '6', '4'));
++    if(!stsc || !stsz)
++        return false;
++    constexpr size_t MAX_SAMPLES = 64000000;
++    constexpr uint64_t MAX_AUDIO_BYTES = 64 * 1024 * 1024;
++
++    const uint8_t *sc = stsc->body;
++    size_t scLen = stsc->len;
++    if(scLen < 8)
++        return false;
++    uint32_t scCount = be32(sc + 4);
++    if(scCount == 0 || scCount > 1000000 || scLen < 8 + size_t(scCount) * 12)
++        return false;
++    std::vector<ChunkEntry> scEntries;
++    scEntries.reserve(scCount);
++    for(uint32_t i = 0; i < scCount; i++)
++    {
++        ChunkEntry e;
++        e.firstChunk = be32(sc + 8 + size_t(i) * 12);
++        e.samplesPerChunk = be32(sc + 12 + size_t(i) * 12);
++        if(e.samplesPerChunk == 0)
++            return false;
++        scEntries.push_back(e);
++    }
++
++    const uint8_t *sz = stsz->body;
++    size_t szLen = stsz->len;
++    if(szLen < 12)
++        return false;
++    uint32_t sampleSize = be32(sz + 4);
++    uint32_t sampleCount32 = be32(sz + 8);
++    size_t sampleCount = sampleCount32;
++    if(sampleCount == 0 || sampleCount > MAX_SAMPLES)
++        return false;
++    std::vector<uint32_t> variableSizes;
++    if(sampleSize == 0)
++    {
++        if(szLen < 12 + sampleCount * 4)
++            return false;
++        variableSizes.reserve(sampleCount);
++        for(size_t i = 0; i < sampleCount; i++)
++            variableSizes.push_back(be32(sz + 12 + i * 4));
++    }
++
++    const Atom *chosen = nullptr;
++    if(stco)
++        chosen = &*stco;
++    else if(co64)
++        chosen = &*co64;
++    else
++        return false;
++    const uint8_t *co = chosen->body;
++    size_t coLen = chosen->len;
++    if(coLen < 8)
++        return false;
++    uint32_t chunkCount = be32(co + 4);
++    bool is64 = chosen == &*co64;
++    size_t entrySize = is64 ? 8 : 4;
++    if(coLen < 8 + size_t(chunkCount) * entrySize)
++        return false;
++    std::vector<uint64_t> chunkOffsets;
++    chunkOffsets.reserve(chunkCount);
++    for(uint32_t i = 0; i < chunkCount; i++)
++    {
++        if(is64)
++            chunkOffsets.push_back(be64(co + 8 + size_t(i) * 8));
++        else
++            chunkOffsets.push_back(be32(co + 8 + size_t(i) * 4));
++    }
++
++    out.format = format;
++    out.channels = channels;
++    out.bits = bits;
++    out.sampleRate = sampleRate;
++    out.chunks.clear();
++    out.chunks.reserve(chunkOffsets.size());
++    size_t sampleIndex = 0;
++    size_t scIndex = 0;
++    uint64_t totalBytes = 0;
++    for(size_t chunkIndex = 0; chunkIndex < chunkOffsets.size(); chunkIndex++)
++    {
++        uint32_t chunkNumber = uint32_t(chunkIndex) + 1;
++        while(scIndex + 1 < scEntries.size()
++              && scEntries[scIndex + 1].firstChunk <= chunkNumber)
++            scIndex++;
++        size_t samplesHere = scEntries[scIndex].samplesPerChunk;
++        uint64_t bytes = 0;
++        if(sampleSize != 0)
++            bytes = uint64_t(samplesHere) * sampleSize;
++        else
++        {
++            if(sampleIndex + samplesHere > sampleCount)
++                return false;
++            for(size_t k = 0; k < samplesHere; k++)
++                bytes += variableSizes[sampleIndex + k];
++        }
++        if(bytes == 0 || bytes > UINT32_MAX)
++            return false;
++        totalBytes += bytes;
++        if(totalBytes > MAX_AUDIO_BYTES)
++            return false;
++        out.chunks.push_back(ParsedAudioChunk{ chunkOffsets[chunkIndex], uint32_t(bytes) });
++        sampleIndex += samplesHere;
++        if(sampleIndex >= sampleCount)
++            break;
++    }
++    if(sampleIndex < sampleCount)
++        return false;
++    return true;
++}
++
++bool parseStblVideo(const Atom &stbl, const std::vector<Atom> &stblChildren,
++                    VideoCodec codec, uint32_t width, uint32_t height, int depth,
++                    ParsedVideo &out)
++{
++    std::optional<Atom> stts, stsc, stsz, stco, co64, stss;
++    if(!findAtom(stblChildren, fourcc('s', 't', 's', 'd')))
++        return false;
++    stts = findAtom(stblChildren, fourcc('s', 't', 't', 's'));
++    stsc = findAtom(stblChildren, fourcc('s', 't', 's', 'c'));
++    stsz = findAtom(stblChildren, fourcc('s', 't', 's', 'z'));
++    stco = findAtom(stblChildren, fourcc('s', 't', 'c', 'o'));
++    co64 = findAtom(stblChildren, fourcc('c', 'o', '6', '4'));
++    stss = findAtom(stblChildren, fourcc('s', 't', 's', 's'));
++
++    constexpr size_t MAX_SAMPLES = 1000000;
++    if(!stsz)
++        return false;
++    const uint8_t *sz = stsz->body;
++    size_t szLen = stsz->len;
++    if(szLen < 12)
++        return false;
++    uint32_t sampleSize = be32(sz + 4);
++    uint32_t sampleCount32 = be32(sz + 8);
++    size_t sampleCount = sampleCount32;
++    if(sampleCount == 0 || sampleCount > MAX_SAMPLES)
++        return false;
++    std::vector<uint32_t> sampleSizes;
++    sampleSizes.reserve(sampleCount);
++    if(sampleSize != 0)
++        sampleSizes.assign(sampleCount, sampleSize);
++    else
++    {
++        if(szLen < 12 + sampleCount * 4)
++            return false;
++        for(size_t i = 0; i < sampleCount; i++)
++            sampleSizes.push_back(be32(sz + 12 + i * 4));
++    }
++
++    if(!stts)
++        return false;
++    const uint8_t *ts = stts->body;
++    size_t tsLen = stts->len;
++    if(tsLen < 8)
++        return false;
++    uint32_t tsCount = be32(ts + 4);
++    if(tsCount > MAX_SAMPLES || tsLen < 8 + size_t(tsCount) * 8)
++        return false;
++    std::vector<uint32_t> sampleStarts;
++    sampleStarts.reserve(sampleCount);
++    uint32_t time = 0;
++    for(uint32_t i = 0; i < tsCount; i++)
++    {
++        uint32_t count = be32(ts + 8 + size_t(i) * 8);
++        uint32_t delta = be32(ts + 12 + size_t(i) * 8);
++        if(sampleStarts.size() + count > sampleCount)
++            return false;
++        for(uint32_t k = 0; k < count; k++)
++        {
++            sampleStarts.push_back(time);
++            if(UINT32_MAX - time < delta)
++                time = UINT32_MAX;
++            else
++                time += delta;
++        }
++    }
++    if(sampleStarts.size() < sampleCount)
++    {
++        uint32_t last = sampleStarts.empty() ? 0 : sampleStarts.back();
++        sampleStarts.resize(sampleCount, last);
++    }
++
++    if(!stsc)
++        return false;
++    const uint8_t *sc = stsc->body;
++    size_t scLen = stsc->len;
++    if(scLen < 8)
++        return false;
++    uint32_t scCount = be32(sc + 4);
++    if(scCount == 0 || scCount > MAX_SAMPLES || scLen < 8 + size_t(scCount) * 12)
++        return false;
++    std::vector<ChunkEntry> scEntries;
++    scEntries.reserve(scCount);
++    for(uint32_t i = 0; i < scCount; i++)
++    {
++        ChunkEntry e;
++        e.firstChunk = be32(sc + 8 + size_t(i) * 12);
++        e.samplesPerChunk = be32(sc + 12 + size_t(i) * 12);
++        scEntries.push_back(e);
++    }
++
++    std::vector<uint64_t> chunkOffsets;
++    const Atom *chosen = nullptr;
++    if(stco)
++        chosen = &*stco;
++    else if(co64)
++        chosen = &*co64;
++    else
++        return false;
++    const uint8_t *co = chosen->body;
++    size_t coLen = chosen->len;
++    if(coLen < 8)
++        return false;
++    uint32_t chunkCount = be32(co + 4);
++    bool is64 = chosen == &*co64;
++    size_t entrySize = is64 ? 8 : 4;
++    if(coLen < 8 + size_t(chunkCount) * entrySize)
++        return false;
++    chunkOffsets.reserve(chunkCount);
++    for(uint32_t i = 0; i < chunkCount; i++)
++    {
++        if(is64)
++            chunkOffsets.push_back(be64(co + 8 + size_t(i) * 8));
++        else
++            chunkOffsets.push_back(be32(co + 8 + size_t(i) * 4));
++    }
++    if(chunkOffsets.empty())
++        return false;
++
++    std::vector<uint64_t> sampleOffsets(sampleCount, 0);
++    size_t sampleIndex = 0;
++    size_t scIndex = 0;
++    for(size_t chunkIndex = 0; chunkIndex < chunkOffsets.size(); chunkIndex++)
++    {
++        uint32_t chunkNumber = uint32_t(chunkIndex) + 1;
++        while(scIndex + 1 < scEntries.size()
++              && scEntries[scIndex + 1].firstChunk <= chunkNumber)
++            scIndex++;
++        if(scEntries.empty())
++            return false;
++        size_t samplesHere = scEntries[scIndex].samplesPerChunk;
++        if(samplesHere == 0)
++            return false;
++        uint64_t offset = chunkOffsets[chunkIndex];
++        for(size_t k = 0; k < samplesHere; k++)
++        {
++            if(sampleIndex >= sampleCount)
++                break;
++            sampleOffsets[sampleIndex] = offset;
++            offset += sampleSizes[sampleIndex];
++            sampleIndex++;
++        }
++        if(sampleIndex >= sampleCount)
++            break;
++    }
++    if(sampleIndex < sampleCount)
++        return false;
++
++    std::vector<uint32_t> syncSamples;
++    if(stss)
++    {
++        const uint8_t *ss = stss->body;
++        size_t ssLen = stss->len;
++        if(ssLen >= 8)
++        {
++            uint32_t n = be32(ss + 4);
++            if(ssLen >= 8 + size_t(n) * 4)
++            {
++                for(uint32_t i = 0; i < n; i++)
++                {
++                    uint32_t sampleNumber = be32(ss + 8 + size_t(i) * 4);
++                    if(sampleNumber >= 1 && sampleNumber <= sampleCount)
++                        syncSamples.push_back(sampleNumber - 1);
++                }
++            }
++        }
++    }
++    std::sort(syncSamples.begin(), syncSamples.end());
++    syncSamples.erase(std::unique(syncSamples.begin(), syncSamples.end()), syncSamples.end());
++
++    out.codec = codec;
++    out.width = width;
++    out.height = height;
++    out.depth = depth;
++    out.sampleStarts = std::move(sampleStarts);
++    out.sampleSizes = std::move(sampleSizes);
++    out.sampleOffsets = std::move(sampleOffsets);
++    out.syncSamples = std::move(syncSamples);
++    return true;
++}
++
++bool parseMoov(const uint8_t *data, size_t len, ParsedMovie &parsed)
++{
++    std::vector<Atom> top = parseAtoms(data, len);
++    const uint8_t *body = data;
++    size_t bodyLen = len;
++    bool foundMoov = false;
++    for(const auto &a : top)
++    {
++        if(a.type == fourcc('m', 'o', 'o', 'v'))
++        {
++            body = a.body;
++            bodyLen = a.len;
++            foundMoov = true;
++            break;
++        }
++    }
++    if(!foundMoov && top.empty())
++        return false;
++    std::vector<Atom> children = parseAtoms(body, bodyLen);
++    if(children.empty())
++        return false;
++    bool sawMvhd = false;
++    int64_t minLeft = INT32_MAX, minTop = INT32_MAX;
++    int64_t maxRight = INT32_MIN, maxBottom = INT32_MIN;
++
++    for(const auto &atom : children)
++    {
++        if(atom.type == fourcc('m', 'v', 'h', 'd'))
++        {
++            const uint8_t *b = atom.body;
++            size_t bLen = atom.len;
++            if(bLen < 4)
++                return false;
++            uint8_t version = b[0];
++            size_t off = 4;
++            uint32_t ct, mt, ts, dur;
++            if(version == 1)
++            {
++                uint64_t dur64;
++                if(!getBE32(b, bLen, off, ct))
++                    return false;
++                off += 8;
++                if(!getBE32(b, bLen, off, mt))
++                    return false;
++                off += 8;
++                if(!getBE32(b, bLen, off, ts))
++                    return false;
++                off += 4;
++                if(!getBE64(b, bLen, off, dur64))
++                    return false;
++                dur = uint32_t(std::min<uint64_t>(dur64, UINT32_MAX));
++                off += 8;
++            }
++            else
++            {
++                if(!getBE32(b, bLen, off, ct))
++                    return false;
++                off += 4;
++                if(!getBE32(b, bLen, off, mt))
++                    return false;
++                off += 4;
++                if(!getBE32(b, bLen, off, ts))
++                    return false;
++                off += 4;
++                if(!getBE32(b, bLen, off, dur))
++                    return false;
++                off += 4;
++            }
++            if(ts == 0)
++                return false;
++            parsed.creationTime = ct;
++            parsed.modificationTime = mt;
++            parsed.timescale = ts;
++            parsed.duration = dur;
++            uint32_t rate = 0x00010000;
++            getBE32(b, bLen, off, rate);
++            parsed.rate = int32_t(rate);
++            off += 4;
++            uint16_t vol = 0x0100;
++            getBE16(b, bLen, off, vol);
++            parsed.volume = int16_t(vol);
++            off += 2;
++            off += 2 + 8;
++            if(off + 36 <= bLen)
++            {
++                for(int i = 0; i < 9; i++)
++                    parsed.matrix[i] = int32_t(be32(b + off + size_t(i) * 4));
++                off += 36;
++            }
++            else
++                off = bLen;
++            if(off + 24 <= bLen)
++            {
++                parsed.previewTime = be32(b + off);
++                parsed.previewDuration = be32(b + off + 4);
++                parsed.posterTime = be32(b + off + 8);
++                parsed.selectionTime = be32(b + off + 12);
++                parsed.selectionDuration = be32(b + off + 16);
++                parsed.currentTime = be32(b + off + 20);
++            }
++            sawMvhd = true;
++        }
++        else if(atom.type == fourcc('t', 'r', 'a', 'k'))
++        {
++            ParsedTrack track;
++            std::optional<ParsedVideo> parsedVideo;
++            std::optional<ParsedAudio> parsedAudio;
++            int originX = 0, originY = 0;
++            for(const auto &child : parseAtoms(atom.body, atom.len))
++            {
++                if(child.type == fourcc('t', 'k', 'h', 'd'))
++                {
++                    (void)parseTkhd(child, track, originX, originY);
++                }
++                else if(child.type == fourcc('m', 'd', 'i', 'a'))
++                {
++                    for(const auto &mediaAtom : parseAtoms(child.body, child.len))
++                    {
++                        if(mediaAtom.type == fourcc('m', 'd', 'h', 'd'))
++                        {
++                            const uint8_t *b = mediaAtom.body;
++                            size_t bLen = mediaAtom.len;
++                            if(bLen >= 4)
++                            {
++                                uint8_t version = b[0];
++                                if(version == 1 && bLen >= 36)
++                                {
++                                    track.mediaTimescale = be32(b + 20);
++                                    uint64_t d64 = be64(b + 24);
++                                    track.mediaDuration = uint32_t(std::min<uint64_t>(d64, UINT32_MAX));
++                                }
++                                else if(version != 1 && bLen >= 20)
++                                {
++                                    track.mediaTimescale = be32(b + 12);
++                                    track.mediaDuration = be32(b + 16);
++                                }
++                            }
++                            if(track.timescale == 0)
++                                track.timescale = track.mediaTimescale;
++                        }
++                        else if(mediaAtom.type == fourcc('h', 'd', 'l', 'r'))
++                        {
++                            if(mediaAtom.len >= 12
++                               && std::memcmp(mediaAtom.body + 8, "soun", 4) == 0)
++                                track.isAudio = true;
++                        }
++                        else if(mediaAtom.type == fourcc('m', 'i', 'n', 'f'))
++                        {
++                            for(const auto &minfAtom : parseAtoms(mediaAtom.body, mediaAtom.len))
++                            {
++                                if(minfAtom.type != fourcc('s', 't', 'b', 'l'))
++                                    continue;
++                                std::vector<Atom> stblChildren = parseAtoms(minfAtom.body, minfAtom.len);
++                                auto stsd = findAtom(stblChildren, fourcc('s', 't', 's', 'd'));
++                                if(!stsd)
++                                    continue;
++                                if(!track.isAudio)
++                                {
++                                    VideoCodec codec;
++                                    uint32_t w = 0, h = 0;
++                                    int depth = 24;
++                                    if(parseStsdVideo(*stsd, codec, w, h, depth))
++                                    {
++                                        ParsedVideo pv;
++                                        if(parseStblVideo(minfAtom, stblChildren, codec,
++                                                          w, h, depth, pv))
++                                            parsedVideo = std::move(pv);
++                                    }
++                                }
++                                else
++                                {
++                                    ParsedAudioFormat format;
++                                    uint16_t channels = 1, bits = 8;
++                                    uint32_t rate = 0;
++                                    if(parseStsdAudio(*stsd, format, channels, bits, rate))
++                                    {
++                                        ParsedAudio pa;
++                                        if(parseStblAudio(stblChildren, format, channels,
++                                                          bits, rate, pa))
++                                            parsedAudio = std::move(pa);
++                                    }
++                                }
++                            }
++                        }
++                    }
++                }
++            }
++            if(track.timescale == 0)
++                track.timescale = parsed.timescale;
++            if(parsedAudio && !parsed.audio)
++                parsed.audio = std::move(*parsedAudio);
++            if(parsedVideo)
++            {
++                parsedVideo->timescale = track.mediaTimescale ? track.mediaTimescale
++                                                              : track.timescale;
++                if(parsedVideo->width == 0)
++                    parsedVideo->width = track.width;
++                if(parsedVideo->height == 0)
++                    parsedVideo->height = track.height;
++                if(!track.isAudio && parsedVideo->width > 0 && parsedVideo->height > 0)
++                {
++                    parsed.video = *parsedVideo;
++                    parsed.videoTrackIndex = int(parsed.tracks.size());
++                }
++            }
++            if(track.width > 0 && track.height > 0)
++            {
++                int64_t left = originX;
++                int64_t top = originY;
++                int64_t right = left + track.width;
++                int64_t bottom = top + track.height;
++                minLeft = std::min(minLeft, left);
++                minTop = std::min(minTop, top);
++                maxRight = std::max(maxRight, right);
++                maxBottom = std::max(maxBottom, bottom);
++            }
++            parsed.tracks.push_back(track);
++        }
++    }
++    if(!sawMvhd)
++        return false;
++    if(minLeft != INT32_MAX)
++    {
++        auto clamp16 = [](int64_t v)
++        {
++            return int16_t(std::clamp<int64_t>(v, INT16_MIN, INT16_MAX));
++        };
++        parsed.boxRect.top = clamp16(minTop);
++        parsed.boxRect.left = clamp16(minLeft);
++        parsed.boxRect.bottom = clamp16(maxBottom);
++        parsed.boxRect.right = clamp16(maxRight);
++    }
++    else
++        parsed.boxRect = Rect{ 0, 0, 0, 0 };
++    if(parsed.selectionDuration == 0)
++        parsed.selectionDuration = parsed.duration;
++    return true;
++}
++
++
++/* ---------------------------------------------------------------------- */
++/* Live QuickTime state                                                   */
++/* ---------------------------------------------------------------------- */
++
++struct VideoState
++{
++    VideoCodec codec = VideoCodec::Cinepak;
++    size_t width = 0;
++    size_t height = 0;
++    int depth = 24;
++    uint32_t timescale = 0;
++    std::vector<uint32_t> sampleStarts;
++    std::vector<uint32_t> sampleSizes;
++    std::vector<uint64_t> sampleOffsets;
++    std::vector<uint32_t> syncSamples;
++    std::vector<uint8_t> data;
++    VideoDecoder decoder;
++    int currentSample = -1;
++    bool frameValid = false;
++
++    std::optional<size_t> sampleForTime(uint32_t movieTime, uint32_t movieTimescale) const
++    {
++        if(sampleSizes.empty())
++            return std::nullopt;
++        uint64_t movieScale = std::max<uint32_t>(1, movieTimescale);
++        uint64_t mediaScale = std::max<uint32_t>(1, timescale);
++        uint64_t mediaTime = (uint64_t(movieTime) * mediaScale) / movieScale;
++        uint32_t mediaTime32 = uint32_t(std::min<uint64_t>(mediaTime, UINT32_MAX));
++        auto it = std::upper_bound(sampleStarts.begin(), sampleStarts.end(), mediaTime32);
++        size_t count = size_t(it - sampleStarts.begin());
++        size_t index = count ? count - 1 : 0;
++        index = std::min(index, sampleSizes.size() - 1);
++        return index;
++    }
++
++    bool decodeTo(size_t target)
++    {
++        if(target >= sampleSizes.size())
++            return false;
++        if(frameValid && currentSample == int(target))
++            return true;
++        std::optional<size_t> next;
++        if(currentSample >= 0 && frameValid && size_t(currentSample) < target)
++            next = size_t(currentSample) + 1;
++        if(!next)
++        {
++            size_t start = target;
++            if(!syncSamples.empty())
++            {
++                auto it = std::upper_bound(syncSamples.begin(), syncSamples.end(), uint32_t(target));
++                if(it != syncSamples.begin())
++                {
++                    --it;
++                    start = *it;
++                }
++                else
++                    start = 0;
++            }
++            decoder.reset(width, height);
++            currentSample = -1;
++            frameValid = false;
++            next = start;
++        }
++        size_t index = *next;
++        while(index <= target)
++        {
++            if(index >= sampleOffsets.size() || index >= sampleSizes.size())
++            {
++                frameValid = false;
++                return false;
++            }
++            uint64_t offset = sampleOffsets[index];
++            uint64_t size = sampleSizes[index];
++            if(offset > data.size() || size > data.size() - offset)
++            {
++                frameValid = false;
++                return false;
++            }
++            if(!decoder.decode(data.data() + offset, size_t(size), width, height, depth))
++            {
++                frameValid = false;
++                return false;
++            }
++            currentSample = int(index);
++            frameValid = true;
++            if(index == SIZE_MAX)
++                break;
++            index++;
++        }
++        return true;
++    }
++};
++
++struct TrackState
++{
++    Track token = nullptr;
++    Media mediaToken = nullptr;
++    uint32_t trackId = 0;
++    bool enabled = true;
++    uint32_t width = 0;
++    uint32_t height = 0;
++    uint32_t duration = 0;
++    uint32_t timescale = 0;
++    uint32_t mediaTimescale = 0;
++    uint32_t mediaDuration = 0;
++    bool isAudio = false;
++    uint32_t mediaHints = 0;
++};
++
++struct MovieAudioState
++{
++    std::vector<uint8_t> pcm8;
++    uint32_t sampleRate = 0;
++    SndChannelPtr channel = nullptr;
++    Ptr guestData = nullptr;
++    SoundHeaderPtr header = nullptr;
++};
++
++struct MovieState
++{
++    Movie token = nullptr;
++    Rect boxRect = {};
++    uint32_t timescale = 0;
++    uint32_t duration = 0;
++    int32_t rate = 0;
++    int32_t preferredRate = 0x00010000;
++    int16_t volume = 0x0100;
++    int16_t preferredVolume = 0x0100;
++    uint32_t creationTime = 0;
++    uint32_t modificationTime = 0;
++    uint32_t previewTime = 0;
++    uint32_t previewDuration = 0;
++    uint32_t posterTime = 0;
++    uint32_t selectionTime = 0;
++    uint32_t selectionDuration = 0;
++    uint32_t currentTime = 0;
++    uint32_t activeStart = 0;
++    uint32_t activeDuration = 0;
++    int32_t matrix[9] = {};
++    bool active = false;
++    bool previewMode = false;
++    bool done = false;
++    bool gworldExplicit = false;
++    CGrafPtr gworldPort = nullptr;
++    GDHandle gworldGdh = nullptr;
++    uint32_t playHints = 0;
++    uint32_t lastTick = 0;
++    bool needsDraw = true;
++    std::vector<TrackState> tracks;
++    std::unique_ptr<VideoState> video;
++    std::unique_ptr<MovieAudioState> audio;
++    GWorldPtr rgbGWorld = nullptr;
++    int rgbWidth = 0;
++    int rgbHeight = 0;
++};
++
++struct ControllerState
++{
++    ComponentInstance token = nullptr;
++    Movie movie = nullptr;
++    Rect bounds = {};
++    int32_t flags = 0;
++    bool editing = false;
++    bool visible = false;
++    bool attached = true;
++    CGrafPtr port = nullptr;
++    WindowPtr window = nullptr;
++    uint32_t actionFilter = 0;
++    uint32_t actionFilterRefCon = 0;
++    bool isFilterWithRefCon = false;
++};
++
++struct MovieFileState
++{
++    FSSpec spec = {};
++    INTEGER resRef = 0;
++    INTEGER dataRef = 0;
++};
++
++struct QuickTimeGlobal
++{
++    OSErr error = noErr;
++    OSErr stickyError = noErr;
++    bool initialized = false;
++    INTEGER nextFileRef = 100;
++    std::map<INTEGER, MovieFileState> files;
++    std::map<Movie, MovieState> movies;
++    std::map<ComponentInstance, ControllerState> controllers;
++};
++
++QuickTimeGlobal gQT;
++
++void setMoviesError(OSErr err)
++{
++    gQT.error = err;
++    if(err != noErr)
++        gQT.stickyError = err;
++}
++
++MovieState *findMovieState(Movie movie)
++{
++    if(!movie)
++        return nullptr;
++    auto it = gQT.movies.find(movie);
++    return it == gQT.movies.end() ? nullptr : &it->second;
++}
++
++ControllerState *findController(ComponentInstance controller)
++{
++    if(!controller)
++        return nullptr;
++    auto it = gQT.controllers.find(controller);
++    return it == gQT.controllers.end() ? nullptr : &it->second;
++}
++
++TrackState *findTrackState(Track track, MovieState **movieOut = nullptr)
++{
++    if(!track)
++        return nullptr;
++    for(auto &pair : gQT.movies)
++    {
++        for(auto &t : pair.second.tracks)
++        {
++            if(t.token == track)
++            {
++                if(movieOut)
++                    *movieOut = &pair.second;
++                return &t;
++            }
++        }
++    }
++    return nullptr;
++}
++
++TrackState *findMediaState(Media media, MovieState **movieOut = nullptr)
++{
++    if(!media)
++        return nullptr;
++    for(auto &pair : gQT.movies)
++    {
++        for(auto &t : pair.second.tracks)
++        {
++            if(t.mediaToken == media)
++            {
++                if(movieOut)
++                    *movieOut = &pair.second;
++                return &t;
++            }
++        }
++    }
++    return nullptr;
++}
++
++bool extractAudioPcm(const ParsedAudio &audio, const std::vector<uint8_t> &data,
++                     std::vector<uint8_t> &pcm)
++{
++    pcm.clear();
++    size_t channels = std::max<size_t>(1, audio.channels);
++    size_t bytesPerSample = audio.bits / 8;
++    size_t bytesPerFrame = bytesPerSample * channels;
++    if(bytesPerFrame == 0)
++        return false;
++
++    if(audio.format == ParsedAudioFormat::RawU8 && channels == 1)
++    {
++        size_t total = 0;
++        for(const auto &chunk : audio.chunks)
++        {
++            if(chunk.offset > data.size() || chunk.size > data.size() - chunk.offset)
++                return false;
++            total += chunk.size;
++        }
++        pcm.reserve(total);
++        for(const auto &chunk : audio.chunks)
++            pcm.insert(pcm.end(), data.begin() + chunk.offset,
++                       data.begin() + chunk.offset + chunk.size);
++        return !pcm.empty();
++    }
++
++    size_t totalFrames = 0;
++    for(const auto &chunk : audio.chunks)
++    {
++        if(chunk.offset > data.size() || chunk.size > data.size() - chunk.offset)
++            return false;
++        totalFrames += chunk.size / bytesPerFrame;
++    }
++    pcm.reserve(totalFrames);
++    for(const auto &chunk : audio.chunks)
++    {
++        const uint8_t *base = data.data() + chunk.offset;
++        size_t frames = chunk.size / bytesPerFrame;
++        for(size_t f = 0; f < frames; f++)
++        {
++            const uint8_t *frame = base + f * bytesPerFrame;
++            if(audio.format == ParsedAudioFormat::RawU8)
++            {
++                int sum = 0;
++                for(size_t c = 0; c < channels; c++)
++                    sum += frame[c];
++                pcm.push_back(uint8_t(sum / int(channels)));
++            }
++            else
++            {
++                int sum = 0;
++                for(size_t c = 0; c < channels; c++)
++                {
++                    const uint8_t *p = frame + c * 2;
++                    int16_t sample;
++                    if(audio.format == ParsedAudioFormat::TwosBE16)
++                        sample = int16_t((uint16_t(p[0]) << 8) | p[1]);
++                    else
++                        sample = int16_t((uint16_t(p[1]) << 8) | p[0]);
++                    sum += sample;
++                }
++                int avg = sum / int(channels);
++                int value = (avg >> 8) + 128;
++                pcm.push_back(uint8_t(std::clamp(value, 0, 255)));
++            }
++        }
++    }
++    return !pcm.empty();
++}
++
++void stopMovieAudio(MovieState &movie)
++{
++    if(!movie.audio || !movie.audio->channel)
++        return;
++    SndCommand cmd;
++    cmd.cmd = flushCmd;
++    cmd.param1 = 0;
++    cmd.param2 = 0;
++    C_SndDoImmediate(movie.audio->channel, &cmd);
++}
++
++void startMovieAudio(MovieState &movie)
++{
++    if(!movie.audio || movie.audio->pcm8.empty() || movie.rate <= 0
++       || movie.timescale == 0 || movie.audio->sampleRate == 0)
++        return;
++    MovieAudioState &audio = *movie.audio;
++    if(!audio.channel)
++    {
++        GUEST<SndChannelPtr> channelGuest;
++        channelGuest = nullptr;
++        SndCallbackUPP callback{};
++        OSErr err = C_SndNewChannel(&channelGuest, sampledSynth, 0, callback);
++        if(err != noErr)
++            return;
++        audio.channel = channelGuest;
++        if(!audio.channel)
++            return;
++    }
++    if(!audio.header)
++    {
++        audio.header = (SoundHeaderPtr)NewPtrClear(sizeof(SoundHeader));
++        if(!audio.header)
++            return;
++    }
++    if(!audio.guestData)
++    {
++        audio.guestData = NewPtr(Size(audio.pcm8.size()));
++        if(!audio.guestData)
++            return;
++        std::memcpy(audio.guestData, audio.pcm8.data(), audio.pcm8.size());
++    }
++    uint64_t sampleIndex = (uint64_t(movie.currentTime) * audio.sampleRate)
++                           / std::max<uint32_t>(1, movie.timescale);
++    if(sampleIndex >= audio.pcm8.size())
++        return;
++    SoundHeaderPtr hp = audio.header;
++    hp->samplePtr = (Ptr)((uint8_t *)audio.guestData + sampleIndex);
++    hp->length = LONGINT(audio.pcm8.size() - sampleIndex);
++    hp->sampleRate = Fixed(uint32_t(audio.sampleRate) << 16);
++    hp->loopStart = 0;
++    hp->loopEnd = 0;
++    hp->encode = stdSH;
++    hp->baseFrequency = 60;
++    SndCommand cmd;
++    cmd.cmd = bufferCmd;
++    cmd.param1 = 0;
++    cmd.param2 = LONGINT(US_TO_SYN68K_CHECK0(hp));
++    C_SndDoImmediate(audio.channel, &cmd);
++}
++
++void syncMovieAudio(MovieState &movie)
++{
++    if(!movie.audio)
++        return;
++    stopMovieAudio(movie);
++    if(movie.rate > 0)
++        startMovieAudio(movie);
++}
++
++void cleanupMovieAudio(MovieState &movie)
++{
++    if(!movie.audio)
++        return;
++    stopMovieAudio(movie);
++    if(movie.audio->channel)
++    {
++        C_SndDisposeChannel(movie.audio->channel, true);
++        movie.audio->channel = nullptr;
++    }
++    if(movie.audio->header)
++    {
++        DisposePtr((Ptr)movie.audio->header);
++        movie.audio->header = nullptr;
++    }
++    if(movie.audio->guestData)
++    {
++        DisposePtr(movie.audio->guestData);
++        movie.audio->guestData = nullptr;
++    }
++    movie.audio.reset();
++}
++
++void disposeMovieResources(MovieState &movie)
++{
++    cleanupMovieAudio(movie);
++    if(movie.rgbGWorld)
++    {
++        PixMapHandle pm = C_GetGWorldPixMap(movie.rgbGWorld);
++        if(pm)
++            C_UnlockPixels(pm);
++        C_DisposeGWorld(movie.rgbGWorld);
++        movie.rgbGWorld = nullptr;
++    }
++    for(auto &t : movie.tracks)
++    {
++        if(t.token)
++            DisposePtr((Ptr)t.token);
++        if(t.mediaToken)
++            DisposePtr((Ptr)t.mediaToken);
++        t.token = nullptr;
++        t.mediaToken = nullptr;
++    }
++    movie.tracks.clear();
++    movie.video.reset();
++    if(movie.token)
++    {
++        DisposePtr((Ptr)movie.token);
++        movie.token = nullptr;
++    }
++}
++
++bool ensureRgbGWorld(MovieState &movie, int width, int height)
++{
++    if(width <= 0 || height <= 0)
++        return false;
++    if(movie.rgbGWorld && movie.rgbWidth == width && movie.rgbHeight == height)
++        return true;
++    if(movie.rgbGWorld)
++    {
++        PixMapHandle pm = C_GetGWorldPixMap(movie.rgbGWorld);
++        if(pm)
++            C_UnlockPixels(pm);
++        C_DisposeGWorld(movie.rgbGWorld);
++        movie.rgbGWorld = nullptr;
++    }
++    Rect bounds;
++    bounds.top = 0;
++    bounds.left = 0;
++    bounds.bottom = int16_t(height);
++    bounds.right = int16_t(width);
++    GUEST<GWorldPtr> gw;
++    QDErr err = C_NewGWorld(&gw, 32, &bounds, nullptr, nullptr, 0);
++    if(err != noErr)
++        return false;
++    GWorldPtr gworld = gw;
++    if(!gworld)
++        return false;
++    PixMapHandle pm = C_GetGWorldPixMap(gworld);
++    if(!pm)
++    {
++        C_DisposeGWorld(gworld);
++        return false;
++    }
++    C_LockPixels(pm);
++    movie.rgbGWorld = gworld;
++    movie.rgbWidth = width;
++    movie.rgbHeight = height;
++    return true;
++}
++
++void drawMovie(MovieState &movie, CGrafPtr overridePort = nullptr);
++
++void advanceMovieToTick(MovieState &movie, uint32_t now)
++{
++    if(movie.rate == 0 || movie.timescale == 0)
++    {
++        movie.lastTick = now;
++        return;
++    }
++    if(movie.lastTick == 0)
++    {
++        movie.lastTick = now;
++        return;
++    }
++    uint32_t elapsedTicks = now - movie.lastTick;
++    if(elapsedTicks == 0)
++        return;
++    movie.lastTick = now;
++
++    __int128 delta = (__int128(elapsedTicks) * __int128(movie.timescale)
++                      * __int128(movie.rate))
++                     / (__int128(60) * __int128(65536));
++    __int128 next = __int128(movie.currentTime) + delta;
++    if(next < 0)
++        next = 0;
++    uint32_t duration = movie.duration;
++    if(duration > 0 && next >= duration)
++    {
++        next = duration;
++        movie.rate = 0;
++        movie.done = true;
++        stopMovieAudio(movie);
++    }
++    uint32_t oldTime = movie.currentTime;
++    movie.currentTime = uint32_t(next);
++    if(movie.currentTime != oldTime)
++        drawMovie(movie);
++}
++
++void drawMovie(MovieState &movie, CGrafPtr overridePort)
++{
++    if(!movie.video)
++        return;
++    VideoState &video = *movie.video;
++    if(video.sampleSizes.empty())
++        return;
++    auto target = video.sampleForTime(movie.currentTime, movie.timescale);
++    if(!target)
++        return;
++    if(!video.decodeTo(*target))
++    {
++        return;
++    }
++    if(video.width == 0 || video.height == 0)
++        return;
++    if(!ensureRgbGWorld(movie, int(video.width), int(video.height)))
++        return;
++    PixMapHandle pm = C_GetGWorldPixMap(movie.rgbGWorld);
++    if(!pm)
++        return;
++    uint8_t *base = (uint8_t *)C_GetPixBaseAddr(pm);
++    int rowBytes = PIXMAP_ROWBYTES(pm);
++    const std::vector<uint8_t> &frame = video.decoder.frame;
++    size_t expected = video.width * video.height * 3;
++    if(!base || rowBytes <= 0 || frame.size() < expected)
++        return;
++    for(size_t y = 0; y < video.height; y++)
++    {
++        const uint8_t *src = frame.data() + y * video.width * 3;
++        uint8_t *dst = base + size_t(y) * rowBytes;
++        for(size_t x = 0; x < video.width; x++)
++        {
++            dst[x * 4 + 0] = 0;
++            dst[x * 4 + 1] = src[x * 3 + 0];
++            dst[x * 4 + 2] = src[x * 3 + 1];
++            dst[x * 4 + 3] = src[x * 3 + 2];
++        }
++    }
++    CGrafPtr port = overridePort ? overridePort : movie.gworldPort;
++    if(!port)
++        port = (CGrafPtr)qdGlobals().thePort;
++    if(!port)
++        return;
++    ThePortGuard guard((GrafPtr)port);
++    Rect srcRect;
++    srcRect.top = 0;
++    srcRect.left = 0;
++    srcRect.bottom = int16_t(video.height);
++    srcRect.right = int16_t(video.width);
++    Rect dstRect = movie.boxRect;
++    if(dstRect.right <= dstRect.left || dstRect.bottom <= dstRect.top)
++    {
++        dstRect.top = 0;
++        dstRect.left = 0;
++        dstRect.bottom = int16_t(video.height);
++        dstRect.right = int16_t(video.width);
++    }
++    CopyBits((BitMap *)*pm, PORT_BITS_FOR_COPY(port), &srcRect, &dstRect,
++             srcCopy, nullptr);
++
++    // Draw a compact replacement for the QuickTime movie controller strip.
++    for(auto &entry : gQT.controllers)
++    {
++        ControllerState &ctrl = entry.second;
++        if(ctrl.movie != movie.token || !ctrl.visible)
++            continue;
++        Rect bar;
++        bar.top = movie.boxRect.bottom;
++        bar.left = movie.boxRect.left;
++        bar.right = std::max(movie.boxRect.right, ctrl.bounds.right);
++        int barBottom = int(ctrl.bounds.bottom);
++        if(barBottom <= int(bar.top))
++            barBottom = int(bar.top) + 15;
++        bar.bottom = int16_t(barBottom);
++        if(bar.bottom <= bar.top || bar.right <= bar.left)
++            continue;
++        FillRect(&bar, &qdGlobals().ltGray);
++        PenPat(&qdGlobals().black);
++        PenMode(patCopy);
++        PenSize(1, 1);
++        FrameRect(&bar);
++
++        Rect button;
++        button.left = int16_t(bar.left + 3);
++        button.top = int16_t(bar.top + 2);
++        button.right = int16_t(button.left + 11);
++        button.bottom = int16_t(button.top + 11);
++        FillRect(&button, &qdGlobals().white);
++        FrameRect(&button);
++        if(movie.rate == 0)
++        {
++            MoveTo(int16_t(button.left + 4), int16_t(button.top + 2));
++            LineTo(int16_t(button.left + 9), int16_t(button.top + 5));
++            LineTo(int16_t(button.left + 4), int16_t(button.top + 9));
++            LineTo(int16_t(button.left + 4), int16_t(button.top + 2));
++        }
++        else
++        {
++            Rect b1;
++            b1.left = int16_t(button.left + 3);
++            b1.top = int16_t(button.top + 2);
++            b1.right = int16_t(b1.left + 2);
++            b1.bottom = int16_t(button.top + 9);
++            FillRect(&b1, &qdGlobals().black);
++            Rect b2 = b1;
++            b2.left = int16_t(b1.left + 3);
++            b2.right = int16_t(b2.left + 2);
++            FillRect(&b2, &qdGlobals().black);
++        }
++
++        Rect track;
++        track.left = int16_t(bar.left + 20);
++        track.top = int16_t(bar.top + 5);
++        track.right = int16_t(std::max<int>(track.left + 8, bar.right - 5));
++        track.bottom = int16_t(bar.top + 9);
++        FillRect(&track, &qdGlobals().white);
++        FrameRect(&track);
++        if(movie.duration > 0)
++        {
++            int width = std::max<int>(0, int(track.right) - int(track.left) - 2);
++            int pos = int((uint64_t(movie.currentTime) * uint64_t(width)) / movie.duration);
++            Rect knob;
++            knob.left = int16_t(track.left + 1 + std::clamp(pos, 0, width));
++            knob.right = int16_t(knob.left + 2);
++            knob.top = int16_t(track.top + 1);
++            knob.bottom = int16_t(track.bottom - 1);
++            if(knob.right <= track.right)
++                FillRect(&knob, &qdGlobals().black);
++        }
++    }
++    movie.needsDraw = false;
++}
++
++void markRateChanged(MovieState &movie, int32_t newRate)
++{
++    movie.rate = newRate;
++    movie.lastTick = uint32_t(TickCount());
++    movie.needsDraw = true;
++    if(newRate != 0)
++        movie.done = false;
++    syncMovieAudio(movie);
++}
++
++/* ---------------------------------------------------------------------- */
++/* File and Resource Manager helpers                                      */
++/* ---------------------------------------------------------------------- */
++
++bool readDataFork(INTEGER refnum, std::vector<uint8_t> &out)
++{
++    out.clear();
++    if(refnum <= 0)
++        return false;
++    GUEST<LONGINT> eof;
++    if(GetEOF(refnum, &eof) != noErr)
++        return false;
++    LONGINT len = eof;
++    if(len < 0 || len > 128 * 1024 * 1024)
++        return false;
++    if(len == 0)
++        return true;
++    if(SetFPos(refnum, fsFromStart, 0) != noErr)
++        return false;
++    Ptr buffer = NewPtr(65536);
++    if(!buffer)
++        return false;
++    out.resize(size_t(len));
++    size_t done = 0;
++    bool ok = true;
++    while(done < size_t(len))
++    {
++        GUEST<LONGINT> count;
++        count = LONGINT(std::min<size_t>(65536, size_t(len) - done));
++        OSErr err = FSRead(refnum, &count, buffer);
++        LONGINT got = count;
++        if(got <= 0)
++        {
++            ok = false;
++            break;
++        }
++        if(size_t(got) > size_t(len) - done)
++            got = LONGINT(size_t(len) - done);
++        std::memcpy(out.data() + done, buffer, size_t(got));
++        done += size_t(got);
++        if(err != noErr && err != eofErr)
++        {
++            ok = false;
++            break;
++        }
++        if(err == eofErr)
++            break;
++    }
++    DisposePtr(buffer);
++    out.resize(done);
++    return ok || done == size_t(len);
++}
++bool loadMoovResource(INTEGER resRef, INTEGER wantedId, std::vector<uint8_t> &out,
++                      INTEGER &usedId, std::string *usedName)
++{
++    out.clear();
++    usedId = 0;
++    if(resRef <= 0)
++        return false;
++    INTEGER savedMap = LM(CurMap);
++    C_UseResFile(resRef);
++    Handle h = nullptr;
++    if(wantedId != 0)
++        h = C_Get1Resource(ResType(0x6D6F6F76), wantedId); // 'moov'
++    else
++    {
++        INTEGER count = C_Count1Resources(ResType(0x6D6F6F76));
++        if(count > 0)
++            h = C_Get1IndResource(ResType(0x6D6F6F76), 1);
++    }
++    if(h)
++    {
++        GUEST<INTEGER> id;
++        GUEST<ResType> typ;
++        Str255 name;
++        name[0] = 0;
++        C_GetResInfo(h, &id, &typ, name);
++        usedId = id;
++        if(usedName)
++        {
++            size_t n = std::min<size_t>(name[0], 255);
++            usedName->assign((const char *)name + 1, n);
++        }
++        HLock(h);
++        Size len = GetHandleSize(h);
++        if(len > 0)
++        {
++            Ptr p = *h;
++            out.assign((const uint8_t *)p, (const uint8_t *)p + len);
++        }
++        HUnlock(h);
++        C_ReleaseResource(h);
++    }
++    C_UseResFile(savedMap);
++    return h != nullptr;
++}
++
++std::string specName(const FSSpec &spec)
++{
++    size_t n = std::min<size_t>(spec.name[0], 63);
++    return std::string((const char *)&spec.name[1], n);
++}
++
++bool findMoovInData(const std::vector<uint8_t> &data, std::vector<uint8_t> &out)
++{
++    size_t pos = 0;
++    int steps = 0;
++    while(pos + 8 <= data.size() && steps < 64)
++    {
++        steps++;
++        uint32_t size32 = be32(data.data() + pos);
++        uint32_t typ = be32(data.data() + pos + 4);
++        size_t size = 0;
++        size_t hdr = 8;
++        if(size32 == 0)
++            size = data.size() - pos;
++        else if(size32 == 1)
++        {
++            if(pos + 16 > data.size())
++                return false;
++            uint64_t sz64 = be64(data.data() + pos + 8);
++            if(sz64 < 16 || sz64 > data.size() - pos)
++                return false;
++            size = size_t(sz64);
++            hdr = 16;
++        }
++        else
++            size = size32;
++        if(size < hdr || pos + size > data.size())
++            return false;
++        if(typ == fourcc('m', 'o', 'o', 'v'))
++        {
++            out.assign(data.begin() + pos, data.begin() + pos + size);
++            return true;
++        }
++        pos += size;
++    }
++    return false;
++}
++
++
++}
++
++/* ---------------------------------------------------------------------- */
++/* QuickTime Toolbox entry points                                         */
++/* ---------------------------------------------------------------------- */
++
++OSErr Executor::C_EnterMovies()
++{
++    gQT.initialized = true;
++    setMoviesError(noErr);
++    return noErr;
+ }
+ 
+ void Executor::C_ExitMovies()
+ {
+-    warning_unimplemented("");
++    for(auto &pair : gQT.controllers)
++    {
++        if(pair.second.token)
++            DisposePtr((Ptr)pair.second.token);
++    }
++    gQT.controllers.clear();
++    for(auto &pair : gQT.movies)
++        disposeMovieResources(pair.second);
++    gQT.movies.clear();
++    for(auto &pair : gQT.files)
++    {
++        if(pair.second.resRef > 0)
++            C_CloseResFile(pair.second.resRef);
++        if(pair.second.dataRef > 0)
++            FSClose(pair.second.dataRef);
++    }
++    gQT.files.clear();
++    gQT.initialized = false;
++    setMoviesError(noErr);
+ }
+ 
+ void Executor::C_MoviesTask(Movie movie, LONGINT maxmillisecs)
+ {
+-    warning_unimplemented("");
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    (void)maxmillisecs;
++    advanceMovieToTick(*m, uint32_t(TickCount()));
++    setMoviesError(noErr);
+ }
+ 
+ OSErr Executor::C_PrerollMovie(Movie movie, TimeValue time, Fixed rate)
+ {
+-    OSErr retval;
+-
+-    warning_unimplemented("");
+-    retval = noErr;
+-
+-    return retval;
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return -2010;
++    }
++    (void)rate;
++    m->currentTime = uint32_t(std::max<LONGINT>(0, time));
++    m->done = (m->duration > 0 && m->currentTime >= m->duration);
++    drawMovie(*m);
++    setMoviesError(noErr);
++    return noErr;
+ }
+ 
+ void Executor::C_SetMovieActive(Movie movie, Boolean active)
+ {
+-    warning_unimplemented("");
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->active = active != 0;
++    setMoviesError(noErr);
+ }
+ 
+ void Executor::C_StartMovie(Movie movie)
+ {
+-    warning_unimplemented("");
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(m->duration > 0 && m->currentTime >= m->duration)
++    {
++        m->currentTime = 0;
++        m->done = false;
++    }
++    int32_t rate = m->preferredRate ? m->preferredRate : 0x00010000;
++    markRateChanged(*m, rate);
++    drawMovie(*m);
++    setMoviesError(noErr);
+ }
+ 
+ void Executor::C_StopMovie(Movie movie)
+ {
+-    warning_unimplemented("");
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->rate = 0;
++    m->lastTick = uint32_t(TickCount());
++    stopMovieAudio(*m);
++    setMoviesError(noErr);
+ }
+ 
+ void Executor::C_GoToBeginningOfMovie(Movie movie)
+ {
+-    warning_unimplemented("");
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->currentTime = 0;
++    m->done = false;
++    drawMovie(*m);
++    syncMovieAudio(*m);
++    setMoviesError(noErr);
++}
++
++void Executor::C_GoToEndOfMovie(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->currentTime = m->duration;
++    m->done = true;
++    drawMovie(*m);
++    syncMovieAudio(*m);
++    setMoviesError(noErr);
+ }
+ 
+ void Executor::C_SetMovieGWorld(Movie movie, CGrafPtr cgrafp, GDHandle gdh)
+ {
+-    warning_unimplemented("");
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->gworldPort = cgrafp;
++    m->gworldGdh = gdh;
++    m->gworldExplicit = true;
++    drawMovie(*m);
++    setMoviesError(noErr);
+ }
+ 
+ OSErr Executor::C_UpdateMovie(Movie movie)
+ {
+-    OSErr retval;
+-
+-    warning_unimplemented("");
+-    retval = noErr;
+-
+-    return retval;
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return -2010;
++    }
++    drawMovie(*m);
++    setMoviesError(noErr);
++    return noErr;
+ }
+ 
+ void Executor::C_DisposeMovie(Movie movie)
+ {
+-    warning_unimplemented("");
++    auto it = gQT.movies.find(movie);
++    if(it == gQT.movies.end())
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    for(auto &cp : gQT.controllers)
++    {
++        if(cp.second.movie == movie)
++            cp.second.movie = nullptr;
++    }
++    disposeMovieResources(it->second);
++    gQT.movies.erase(it);
++    setMoviesError(noErr);
+ }
+ 
+ INTEGER Executor::C_GetMovieVolume(Movie movie)
+ {
+-    INTEGER retval;
+-
+-    warning_unimplemented("");
+-    retval = 1;
+-
+-    return retval;
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return m->volume;
+ }
+ 
+ OSErr Executor::C_CloseMovieFile(INTEGER refnum)
+ {
+-    OSErr retval;
+-
+-    warning_unimplemented("");
+-    retval = noErr;
+-
+-    return retval;
++    auto it = gQT.files.find(refnum);
++    if(it == gQT.files.end())
++    {
++        setMoviesError(paramErr);
++        return paramErr;
++    }
++    MovieFileState file = it->second;
++    if(file.resRef > 0)
++        C_CloseResFile(file.resRef);
++    if(file.dataRef > 0)
++        FSClose(file.dataRef);
++    gQT.files.erase(it);
++    setMoviesError(noErr);
++    return noErr;
+ }
+ 
+ Boolean Executor::C_IsMovieDone(Movie movie)
+ {
+-    Boolean retval;
+-
+-    warning_unimplemented("");
+-    retval = true;
+-
+-    return retval;
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return true;
++    }
++    setMoviesError(noErr);
++    return (m->done || (m->duration > 0 && m->currentTime >= m->duration)) ? 1 : 0;
+ }
+ 
+ OSErr Executor::C_NewMovieFromFile(GUEST<Movie> *moviep, INTEGER refnum,
+                                    GUEST<INTEGER> *residp, StringPtr resnamep,
+                                    INTEGER flags, Boolean *datarefwaschangedp)
+ {
+-    OSErr retval;
++    (void)flags;
++    if(!moviep)
++    {
++        setMoviesError(paramErr);
++        return paramErr;
++    }
++    auto fileIt = gQT.files.find(refnum);
++    if(fileIt == gQT.files.end())
++    {
++        setMoviesError(paramErr);
++        return paramErr;
++    }
++
++    INTEGER wantedId = 0;
++    if(residp)
++        wantedId = *residp;
++
++    std::vector<uint8_t> dataFork;
++    bool dataOk = readDataFork(fileIt->second.dataRef, dataFork);
++
++    std::vector<uint8_t> moov;
++    INTEGER usedId = 0;
++    std::string usedName;
++    bool gotResource = false;
++    if(fileIt->second.resRef > 0)
++    {
++        gotResource = loadMoovResource(fileIt->second.resRef, wantedId, moov,
++                                      usedId, &usedName);
++    }
++    if(!gotResource)
++    {
++        if(wantedId != 0)
++        {
++            setMoviesError(-2048); // noMovieFound
++            return -2048;
++        }
++        if(findMoovInData(dataFork, moov))
++        {
++            usedId = 0;
++            gotResource = true;
++        }
++    }
++    if(!gotResource || moov.empty())
++    {
++        setMoviesError(-2048);
++        return -2048;
++    }
++
++    ParsedMovie parsed;
++    if(!parseMoov(moov.data(), moov.size(), parsed))
++    {
++        setMoviesError(-2002);
++        return -2002;
++    }
++
++    Movie token = (Movie)NewPtrClear(sizeof(MovieRecord));
++    if(!token)
++    {
++        setMoviesError(-108);
++        return -108;
++    }
+ 
+-    warning_unimplemented("");
+-    retval = noErr;
++    MovieState state;
++    state.token = token;
++    state.boxRect = parsed.boxRect;
++    state.timescale = parsed.timescale;
++    state.duration = parsed.duration;
++    state.rate = 0;
++    state.preferredRate = parsed.rate ? parsed.rate : 0x00010000;
++    state.volume = parsed.volume;
++    state.preferredVolume = parsed.volume;
++    state.creationTime = parsed.creationTime;
++    state.modificationTime = parsed.modificationTime;
++    state.previewTime = parsed.previewTime;
++    state.previewDuration = parsed.previewDuration;
++    state.posterTime = parsed.posterTime;
++    state.selectionTime = parsed.selectionTime;
++    state.selectionDuration = parsed.selectionDuration;
++    state.currentTime = parsed.currentTime;
++    state.activeStart = 0;
++    state.activeDuration = parsed.duration;
++    for(int i = 0; i < 9; i++)
++        state.matrix[i] = parsed.matrix[i];
++    state.gworldPort = (CGrafPtr)qdGlobals().thePort;
++    state.gworldGdh = LM(TheGDevice);
++    state.gworldExplicit = false;
+ 
+-    return retval;
++    bool allocationFailed = false;
++    for(const auto &pt : parsed.tracks)
++    {
++        Track trackToken = (Track)NewPtrClear(sizeof(TrackRecord));
++        Media mediaToken = (Media)NewPtrClear(sizeof(MediaRecord));
++        if(!trackToken || !mediaToken)
++        {
++            if(trackToken)
++                DisposePtr((Ptr)trackToken);
++            if(mediaToken)
++                DisposePtr((Ptr)mediaToken);
++            allocationFailed = true;
++            break;
++        }
++        TrackState t;
++        t.token = trackToken;
++        t.mediaToken = mediaToken;
++        t.trackId = pt.trackId;
++        t.enabled = pt.enabled;
++        t.width = pt.width;
++        t.height = pt.height;
++        t.duration = pt.duration;
++        t.timescale = pt.timescale;
++        t.mediaTimescale = pt.mediaTimescale;
++        t.mediaDuration = pt.mediaDuration;
++        t.isAudio = pt.isAudio;
++        state.tracks.push_back(t);
++    }
++    if(allocationFailed)
++    {
++        for(auto &t : state.tracks)
++        {
++            if(t.token)
++                DisposePtr((Ptr)t.token);
++            if(t.mediaToken)
++                DisposePtr((Ptr)t.mediaToken);
++        }
++        DisposePtr((Ptr)token);
++        setMoviesError(-108);
++        return -108;
++    }
++
++    if(parsed.video)
++    {
++        auto video = std::make_unique<VideoState>();
++        const ParsedVideo &pv = *parsed.video;
++        video->codec = pv.codec;
++        video->width = pv.width;
++        video->height = pv.height;
++        video->depth = pv.depth;
++        video->timescale = pv.timescale;
++        video->sampleStarts = pv.sampleStarts;
++        video->sampleSizes = pv.sampleSizes;
++        video->sampleOffsets = pv.sampleOffsets;
++        video->syncSamples = pv.syncSamples;
++        video->data = dataFork;
++        video->decoder.init(video->codec, video->width, video->height);
++        state.video = std::move(video);
++    }
++
++    if(parsed.audio)
++    {
++        auto audio = std::make_unique<MovieAudioState>();
++        if(extractAudioPcm(*parsed.audio, dataFork, audio->pcm8))
++        {
++            audio->sampleRate = parsed.audio->sampleRate;
++            state.audio = std::move(audio);
++        }
++    }
++
++    *moviep = token;
++    if(residp)
++        *residp = usedId;
++    if(resnamep)
++    {
++        std::string name = usedName.empty() ? specName(fileIt->second.spec) : usedName;
++        size_t n = std::min<size_t>(name.size(), 255);
++        resnamep[0] = uint8_t(n);
++        if(n)
++            std::memcpy(resnamep + 1, name.data(), n);
++    }
++    if(datarefwaschangedp)
++        *datarefwaschangedp = 0;
++
++
++    gQT.movies.emplace(token, std::move(state));
++    setMoviesError(noErr);
++    return noErr;
+ }
+ 
+ Fixed Executor::C_GetMoviePreferredRate(Movie movie)
+ {
+-    Fixed retval;
+-
+-    warning_unimplemented("");
+-    retval = 0;
+-
+-    return retval;
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return m->preferredRate;
+ }
+ 
+ void Executor::C_GetMovieBox(Movie movie, Rect *boxp)
+ {
+-    warning_unimplemented("");
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(boxp)
++        *boxp = m->boxRect;
++    setMoviesError(noErr);
+ }
+ 
+ void Executor::C_SetMovieBox(Movie movie, const Rect *boxp)
+ {
+-    warning_unimplemented("");
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(boxp)
++    {
++        m->boxRect = *boxp;
++    }
++    drawMovie(*m);
++    setMoviesError(noErr);
+ }
+ 
+-ComponentInstance Executor::C_NewMovieController(
+-    Movie movie, const Rect *movierectp, LONGINT flags)
++ComponentInstance Executor::C_NewMovieController(Movie movie, const Rect *mrectp,
++                                                 LONGINT flags)
+ {
+-    ComponentInstance retval;
+-
+-    warning_unimplemented("");
+-    retval = 0;
+-
+-    return retval;
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return nullptr;
++    }
++    ComponentInstance token = (ComponentInstance)NewPtrClear(sizeof(ComponentInstanceRecord));
++    if(!token)
++    {
++        setMoviesError(-108);
++        return nullptr;
++    }
++    ControllerState ctrl;
++    ctrl.token = token;
++    ctrl.movie = movie;
++    ctrl.flags = flags;
++    ctrl.editing = false;
++    ctrl.visible = (flags & 0x08) == 0; // mcNotVisible = 1<<3
++    ctrl.attached = true;
++    ctrl.port = (CGrafPtr)qdGlobals().thePort;
++    if(mrectp)
++        ctrl.bounds = *mrectp;
++    else
++    {
++        ctrl.bounds = m->boxRect;
++        ctrl.bounds.bottom = int16_t(ctrl.bounds.bottom + 15);
++    }
++    if(!m->gworldPort)
++        m->gworldPort = ctrl.port;
++    gQT.controllers.emplace(token, ctrl);
++    setMoviesError(noErr);
++    return token;
+ }
+ 
+ void Executor::C_DisposeMovieController(ComponentInstance controller)
+ {
+-    warning_unimplemented("");
++    auto it = gQT.controllers.find(controller);
++    if(it == gQT.controllers.end())
++    {
++        setMoviesError(paramErr);
++        return;
++    }
++    if(it->second.token)
++        DisposePtr((Ptr)it->second.token);
++    gQT.controllers.erase(it);
++    setMoviesError(noErr);
+ }
+ 
+ OSErr Executor::C_OpenMovieFile(const FSSpec *filespecp, GUEST<INTEGER> *refnump,
+                                 uint8_t perm)
+ {
+-    OSErr retval;
++    if(!filespecp || !refnump)
++    {
++        setMoviesError(paramErr);
++        return paramErr;
++    }
++    FSSpec spec = *filespecp;
++    INTEGER savedMap = LM(CurMap);
++    INTEGER resRef = FSpOpenResFile(&spec, SignedByte(fsRdPerm));
++    LM(CurMap) = savedMap;
++    if(resRef < 0)
++        resRef = 0;
++    GUEST<int16_t> dataRefGuest;
++    OSErr dataErr = C_FSpOpenDF(&spec, SignedByte(fsRdPerm), &dataRefGuest);
++    INTEGER dataRef = (dataErr == noErr) ? INTEGER(dataRefGuest.get()) : 0;
++    if(resRef == 0 && dataRef == 0)
++    {
++        setMoviesError(fnfErr);
++        return fnfErr;
++    }
++    INTEGER refnum = gQT.nextFileRef++;
++    if(gQT.nextFileRef >= 30000)
++        gQT.nextFileRef = 100;
++    MovieFileState file;
++    file.spec = spec;
++    file.resRef = resRef;
++    file.dataRef = dataRef;
++    gQT.files.emplace(refnum, file);
++    *refnump = refnum;
++    setMoviesError(noErr);
++    return noErr;
++}
++
++OSErr Executor::C_GetMoviesError()
++{
++    OSErr err = gQT.error;
++    gQT.error = noErr;
++    return err;
++}
++
++OSErr Executor::C_GetMoviesStickyError()
++{
++    return gQT.stickyError;
++}
++
++Boolean Executor::C_GetMovieActive(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return m->active ? 1 : 0;
++}
++
++Boolean Executor::C_GetMoviePreviewMode(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return m->previewMode ? 1 : 0;
++}
++
++void Executor::C_SetMoviePreviewMode(Movie movie, Boolean usePreview)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->previewMode = usePreview != 0;
++    if(m->previewMode)
++    {
++        m->currentTime = m->previewTime;
++        m->done = false;
++    }
++    drawMovie(*m);
++    syncMovieAudio(*m);
++    setMoviesError(noErr);
++}
++
++void Executor::C_ShowMoviePoster(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->currentTime = m->posterTime;
++    m->done = false;
++    drawMovie(*m);
++    syncMovieAudio(*m);
++    setMoviesError(noErr);
++}
++
++TimeBase Executor::C_GetMovieTimeBase(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return nullptr;
++    }
++    setMoviesError(noErr);
++    return (TimeBase)m->token;
++}
++
++void Executor::C_GetMovieGWorld(Movie movie, GUEST<CGrafPtr> *portp, GUEST<GDHandle> *gdhp)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(portp)
++        *portp = m->gworldPort;
++    if(gdhp)
++        *gdhp = m->gworldGdh;
++    setMoviesError(noErr);
++}
++
++TimeScale Executor::C_GetMovieTimeScale(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return m->timescale;
++}
++
++void Executor::C_SetMovieTimeScale(Movie movie, TimeScale timeScale)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(timeScale > 0)
++        m->timescale = uint32_t(timeScale);
++    setMoviesError(noErr);
++}
++
++TimeValue Executor::C_GetMovieDuration(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return TimeValue(m->duration);
++}
++
++Fixed Executor::C_GetMovieRate(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return Fixed(m->rate);
++}
++
++void Executor::C_SetMovieRate(Movie movie, Fixed rate)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    markRateChanged(*m, int32_t(rate));
++    drawMovie(*m);
++    setMoviesError(noErr);
++}
++
++void Executor::C_SetMovieVolume(Movie movie, INTEGER volume)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->volume = int16_t(volume);
++    setMoviesError(noErr);
++}
++
++void Executor::C_GetMovieMatrix(Movie movie, Ptr matrix)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(matrix)
++    {
++        GUEST<LONGINT> *out = reinterpret_cast<GUEST<LONGINT> *>(matrix);
++        for(int i = 0; i < 9; i++)
++            out[i] = LONGINT(m->matrix[i]);
++    }
++    setMoviesError(noErr);
++}
++
++void Executor::C_SetMovieMatrix(Movie movie, Ptr matrix)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(matrix)
++    {
++        const GUEST<LONGINT> *in = reinterpret_cast<const GUEST<LONGINT> *>(matrix);
++        for(int i = 0; i < 9; i++)
++            m->matrix[i] = int32_t(in[i]);
++    }
++    setMoviesError(noErr);
++}
++
++void Executor::C_GetMoviePreviewTime(Movie movie, GUEST<TimeValue> *previewTime,
++                                      GUEST<TimeValue> *previewDuration)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(previewTime)
++        *previewTime = TimeValue(m->previewTime);
++    if(previewDuration)
++        *previewDuration = TimeValue(m->previewDuration);
++    setMoviesError(noErr);
++}
++
++void Executor::C_SetMoviePreviewTime(Movie movie, TimeValue previewTime,
++                                      TimeValue previewDuration)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->previewTime = uint32_t(previewTime);
++    m->previewDuration = uint32_t(previewDuration);
++    setMoviesError(noErr);
++}
++
++TimeValue Executor::C_GetMoviePosterTime(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return TimeValue(m->posterTime);
++}
++
++void Executor::C_SetMoviePosterTime(Movie movie, TimeValue posterTime)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->posterTime = uint32_t(posterTime);
++    setMoviesError(noErr);
++}
++
++void Executor::C_GetMovieSelection(Movie movie, GUEST<TimeValue> *selectionTime,
++                                   GUEST<TimeValue> *selectionDuration)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(selectionTime)
++        *selectionTime = TimeValue(m->selectionTime);
++    if(selectionDuration)
++        *selectionDuration = TimeValue(m->selectionDuration);
++    setMoviesError(noErr);
++}
++
++void Executor::C_SetMovieSelection(Movie movie, TimeValue selectionTime,
++                                   TimeValue selectionDuration)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->selectionTime = uint32_t(selectionTime);
++    m->selectionDuration = uint32_t(selectionDuration);
++    setMoviesError(noErr);
++}
++
++TimeValue Executor::C_GetMovieTime(Movie movie, TimeRecord *currentTime)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    if(currentTime)
++    {
++        currentTime->value.hi = 0;
++        currentTime->value.lo = LONGINT(m->currentTime);
++        currentTime->scale = m->timescale;
++        currentTime->base = (TimeBase)m->token;
++    }
++    setMoviesError(noErr);
++    return TimeValue(m->currentTime);
++}
++
++void Executor::C_SetMovieTime(Movie movie, TimeRecord *newtime)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(newtime)
++    {
++        int64_t value = (int64_t(int32_t(newtime->value.hi)) << 32)
++                        | uint32_t(newtime->value.lo);
++        uint32_t scale = uint32_t(newtime->scale);
++        uint32_t newTime = uint32_t(value);
++        if(scale != 0 && m->timescale != 0 && scale != m->timescale)
++        {
++            int64_t converted = (value * int64_t(m->timescale)) / int64_t(scale);
++            if(converted < 0)
++                converted = 0;
++            newTime = uint32_t(std::min<int64_t>(converted, UINT32_MAX));
++        }
++        m->currentTime = newTime;
++        m->done = (m->duration > 0 && newTime >= m->duration);
++        drawMovie(*m);
++        syncMovieAudio(*m);
++    }
++    setMoviesError(noErr);
++}
++
++void Executor::C_SetMovieTimeValue(Movie movie, TimeValue newtime)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->currentTime = uint32_t(std::max<LONGINT>(0, newtime));
++    m->done = (m->duration > 0 && m->currentTime >= m->duration);
++    drawMovie(*m);
++    syncMovieAudio(*m);
++    setMoviesError(noErr);
++}
++
++LONGINT Executor::C_GetMovieTrackCount(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return LONGINT(m->tracks.size());
++}
++
++Track Executor::C_GetMovieTrack(Movie movie, LONGINT trackID)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return nullptr;
++    }
++    for(auto &t : m->tracks)
++        if(LONGINT(t.trackId) == trackID)
++        {
++            setMoviesError(noErr);
++            return t.token;
++        }
++    setMoviesError(-2009); // invalidTrack
++    return nullptr;
++}
++
++Track Executor::C_GetMovieIndTrack(Movie movie, LONGINT index)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return nullptr;
++    }
++    if(index < 1 || size_t(index) > m->tracks.size())
++    {
++        setMoviesError(-2028); // badTrackIndex
++        return nullptr;
++    }
++    setMoviesError(noErr);
++    return m->tracks[size_t(index - 1)].token;
++}
++
++void Executor::C_DisposeMovieTrack(Track track)
++{
++    if(!findTrackState(track))
++    {
++        setMoviesError(-2009);
++        return;
++    }
++    setMoviesError(noErr);
++}
++
++Boolean Executor::C_GetTrackEnabled(Track track)
++{
++    TrackState *t = findTrackState(track);
++    if(!t)
++    {
++        setMoviesError(-2009);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return t->enabled ? 1 : 0;
++}
++
++void Executor::C_SetTrackEnabled(Track track, Boolean isEnabled)
++{
++    TrackState *t = findTrackState(track);
++    if(!t)
++    {
++        setMoviesError(-2009);
++        return;
++    }
++    t->enabled = isEnabled != 0;
++    setMoviesError(noErr);
++}
++
++TimeValue Executor::C_GetTrackDuration(Track track)
++{
++    TrackState *t = findTrackState(track);
++    if(!t)
++    {
++        setMoviesError(-2009);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return TimeValue(t->duration);
++}
++
++TimeValue Executor::C_GetTrackOffset(Track track)
++{
++    if(!findTrackState(track))
++    {
++        setMoviesError(-2009);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return 0;
++}
++
++void Executor::C_GetTrackDimensions(Track track, GUEST<Fixed> *width, GUEST<Fixed> *height)
++{
++    TrackState *t = findTrackState(track);
++    if(!t)
++    {
++        setMoviesError(-2009);
++        return;
++    }
++    if(width)
++        *width = Fixed(uint32_t(t->width) << 16);
++    if(height)
++        *height = Fixed(uint32_t(t->height) << 16);
++    setMoviesError(noErr);
++}
++
++Media Executor::C_GetTrackMedia(Track track)
++{
++    TrackState *t = findTrackState(track);
++    if(!t)
++    {
++        setMoviesError(-2009);
++        return nullptr;
++    }
++    setMoviesError(noErr);
++    return t->mediaToken;
++}
++
++TimeScale Executor::C_GetMediaTimeScale(Media media)
++{
++    TrackState *t = findMediaState(media);
++    if(!t)
++    {
++        setMoviesError(-2008);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return TimeScale(t->mediaTimescale);
++}
++
++TimeValue Executor::C_GetMediaDuration(Media media)
++{
++    TrackState *t = findMediaState(media);
++    if(!t)
++    {
++        setMoviesError(-2008);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return TimeValue(t->mediaDuration);
++}
++
++Movie Executor::C_CopyMovieSelection(Movie movie)
++{
++    if(!findMovieState(movie))
++    {
++        setMoviesError(-2010);
++        return nullptr;
++    }
++    setMoviesError(noErr);
++    return nullptr;
++}
++
++void Executor::C_ConvertTimeScale(TimeRecord *inout, TimeScale newScale)
++{
++    if(!inout || newScale == 0)
++        return;
++    int64_t value = (int64_t(int32_t(inout->value.hi)) << 32) | uint32_t(inout->value.lo);
++    uint32_t oldScale = uint32_t(inout->scale);
++    if(oldScale > 0)
++    {
++        value = (value * int64_t(newScale)) / int64_t(oldScale);
++        inout->value.hi = LONGINT(int32_t(uint64_t(value) >> 32));
++        inout->value.lo = LONGINT(int32_t(uint64_t(value) & 0xFFFFFFFFu));
++        inout->scale = newScale;
++    }
++}
++
++Movie Executor::C_GetTrackMovie(Track track)
++{
++    MovieState *movie = nullptr;
++    if(!findTrackState(track, &movie))
++    {
++        setMoviesError(-2009);
++        return nullptr;
++    }
++    setMoviesError(noErr);
++    return movie->token;
++}
++
++LONGINT Executor::C_GetTrackID(Track track)
++{
++    TrackState *t = findTrackState(track);
++    if(!t)
++    {
++        setMoviesError(-2009);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return LONGINT(t->trackId);
++}
++
++void Executor::C_SetMoviePreferredRate(Movie movie, Fixed rate)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->preferredRate = int32_t(rate);
++    setMoviesError(noErr);
++}
++
++INTEGER Executor::C_GetMoviePreferredVolume(Movie movie)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return 0;
++    }
++    setMoviesError(noErr);
++    return m->preferredVolume;
++}
++
++void Executor::C_SetMoviePreferredVolume(Movie movie, INTEGER volume)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->preferredVolume = int16_t(volume);
++    setMoviesError(noErr);
++}
++
++void Executor::C_SetMovieActiveSegment(Movie movie, TimeValue startTime,
++                                       TimeValue duration)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->activeStart = uint32_t(std::max<LONGINT>(0, startTime));
++    m->activeDuration = uint32_t(std::max<LONGINT>(0, duration));
++    setMoviesError(noErr);
++}
++
++void Executor::C_GetMovieActiveSegment(Movie movie, GUEST<TimeValue> *startTime,
++                                       GUEST<TimeValue> *duration)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    if(startTime)
++        *startTime = TimeValue(m->activeStart);
++    if(duration)
++        *duration = TimeValue(m->activeDuration);
++    setMoviesError(noErr);
++}
++
++Movie Executor::C_NewMovie(LONGINT flags)
++{
++    Movie token = (Movie)NewPtrClear(sizeof(MovieRecord));
++    if(!token)
++    {
++        setMoviesError(-108);
++        return nullptr;
++    }
++    MovieState state;
++    state.token = token;
++    state.timescale = 600;
++    state.preferredRate = 0x00010000;
++    state.volume = 0x0100;
++    state.preferredVolume = 0x0100;
++    state.gworldPort = (CGrafPtr)qdGlobals().thePort;
++    state.gworldGdh = LM(TheGDevice);
++    state.active = (flags & 1) != 0;
++    gQT.movies.emplace(token, std::move(state));
++    setMoviesError(noErr);
++    return token;
++}
++
++OSErr Executor::C_PutMovieOnScrap(Movie movie, LONGINT movieScrapFlags)
++{
++    (void)movieScrapFlags;
++    if(!findMovieState(movie))
++    {
++        setMoviesError(-2010);
++        return -2010;
++    }
++    setMoviesError(noErr);
++    return noErr;
++}
++
++void Executor::C_SetMoviePlayHints(Movie movie, LONGINT flags, LONGINT flagsMask)
++{
++    MovieState *m = findMovieState(movie);
++    if(!m)
++    {
++        setMoviesError(-2010);
++        return;
++    }
++    m->playHints = (m->playHints & ~uint32_t(flagsMask)) | (uint32_t(flags) & uint32_t(flagsMask));
++    setMoviesError(noErr);
++}
++
++void Executor::C_SetMediaPlayHints(Media media, LONGINT flags, LONGINT flagsMask)
++{
++    TrackState *t = findMediaState(media);
++    if(!t)
++    {
++        setMoviesError(-2008);
++        return;
++    }
++    t->mediaHints = (t->mediaHints & ~uint32_t(flagsMask)) | (uint32_t(flags) & uint32_t(flagsMask));
++    setMoviesError(noErr);
++}
++
++
++/* ---------------------------------------------------------------------- */
++/* Movie Controller ComponentDispatch ($A82A)                             */
++/* ---------------------------------------------------------------------- */
++
++namespace
++{
++template<typename T>
++T *guestPtr(uint32_t raw)
++{
++    if(!raw)
++        return nullptr;
++    return (T *)SYN68K_TO_US_CHECK0(raw);
++}
++
++uint32_t guestPtrValue(const void *p)
++{
++    if(!p)
++        return 0;
++    return US_TO_SYN68K_CHECK0(p);
++}
++
++int32_t recordTimeLow(const TimeRecord *tr)
++{
++    if(!tr)
++        return 0;
++    int64_t value = (int64_t(int32_t(tr->value.hi)) << 32) | uint32_t(tr->value.lo);
++    return int32_t(value);
++}
++
++bool mcIsPlayerEvent(ControllerState &ctrl, const EventRecord *ev)
++{
++    if(!ev || !ctrl.movie)
++        return false;
++    MovieState *movie = findMovieState(ctrl.movie);
++    if(!movie)
++        return false;
++    int16_t what = ev->what;
++    WindowPtr window = ctrl.window;
++    if(!window)
++        window = FrontWindow();
++    if(what == mouseDown && window)
++    {
++        Point where = ev->where;
++        Rect content = (*WINDOW_CONT_REGION(window))->rgnBBox;
++        CGrafPtr port = ctrl.port ? ctrl.port : (CGrafPtr)window;
++        Rect portRect = PORT_RECT((GrafPtr)port);
++        int localX = int(where.h) - int(content.left) + int(portRect.left);
++        int localY = int(where.v) - int(content.top) + int(portRect.top);
++        Rect bounds = ctrl.bounds;
++        int barTop = int(movie->boxRect.bottom);
++        int barBottom = int(bounds.bottom) > barTop ? int(bounds.bottom) : barTop + 15;
++        int barLeft = std::min(int(bounds.left), int(movie->boxRect.left));
++        int barRight = std::max(int(bounds.right), int(movie->boxRect.right));
++        if(localX >= barLeft && localX < barRight)
++        {
++            if(localY >= barTop && localY < barBottom)
++            {
++                if(movie->rate == 0)
++                {
++                    int32_t rate = movie->preferredRate ? movie->preferredRate : 0x00010000;
++                    markRateChanged(*movie, rate);
++                    movie->needsDraw = true;
++                }
++                else
++                    markRateChanged(*movie, 0);
++                return true;
++            }
++        }
++    }
++    if(what == keyDown && window)
++    {
++        int16_t ch = int16_t((ev->message >> 8) & 0xFF);
++        if(ch == ' ' || ch == 13)
++        {
++            if(movie->rate == 0)
++                markRateChanged(*movie, movie->preferredRate ? movie->preferredRate : 0x00010000);
++            else
++                markRateChanged(*movie, 0);
++            return true;
++        }
++    }
++    return false;
++}
++
++}
++
++syn68k_addr_t Executor::RAW_ComponentDispatch(syn68k_addr_t trap_address)
++{
++    (void)trap_address;
++    syn68k_addr_t retaddr = POPADDR();
++    uint16_t d0 = uint16_t(EM_D0 & 0xFFFF);
++    if(d0 != 0)
++    {
++        // Component Manager direct functions.  CloseComponent (8) takes a
++        // component instance and returns an OSError word; other direct
++        // functions are rare in QuickTime applications.
++        if(d0 == 0x0008)
++        {
++            syn68k_addr_t sp = EM_A7;
++            uint32_t instRaw = READUL(sp);
++            ComponentInstance inst = (ComponentInstance)guestPtr<ComponentInstanceRecord>(instRaw);
++            auto it = gQT.controllers.find(inst);
++            if(it != gQT.controllers.end())
++            {
++                if(it->second.token)
++                    DisposePtr((Ptr)it->second.token);
++                gQT.controllers.erase(it);
++            }
++            EM_A7 = sp + 4;
++            WRITEUW(EM_A7, noErr);
++        }
++        return retaddr;
++    }
++
++    syn68k_addr_t sp = EM_A7;
++    uint32_t selector = READUL(sp);
++    uint32_t paramBytes = selector >> 16;
++    uint16_t func = uint16_t(selector & 0xFFFF);
++    syn68k_addr_t argBase = sp + 4;
++    syn68k_addr_t mcSlot = argBase + paramBytes;
++    syn68k_addr_t resultSlot = mcSlot + 4;
++    uint32_t mcRaw = READUL(mcSlot);
++    ComponentInstance mc = (ComponentInstance)guestPtr<ComponentInstanceRecord>(mcRaw);
++
++    auto arg32 = [&](uint32_t off) -> uint32_t {
++        return READUL(argBase + off);
++    };
++    auto arg16 = [&](uint32_t off) -> uint16_t {
++        return READUW(argBase + off);
++    };
++    auto arg8 = [&](uint32_t off) -> uint8_t {
++        return READUB(argBase + off);
++    };
++
++    uint32_t result = 0;
++    ControllerState *ctrl = findController(mc);
+ 
+-    warning_unimplemented("");
+-    retval = fnfErr;
++    switch(func)
++    {
++        case 0x02: // MCSetMovie(mc, movie, window, point)
++        {
++            uint32_t pointRaw = arg32(0);
++            uint32_t windowRaw = arg32(4);
++            uint32_t movieRaw = arg32(8);
++            (void)pointRaw;
++            if(ctrl)
++            {
++                ctrl->movie = (Movie)guestPtr<MovieRecord>(movieRaw);
++                ctrl->window = (WindowPtr)guestPtr<WindowRecord>(windowRaw);
++                if(ctrl->window)
++                    ctrl->port = (CGrafPtr)ctrl->window;
++            }
++            break;
++        }
++        case 0x05: // MCGetIndMovie(mc, index)
++        {
++            int16_t index = int16_t(arg16(0));
++            if(ctrl && index == 1)
++                result = guestPtrValue(ctrl->movie);
++            break;
++        }
++        case 0x06: // MCRemoveMovie(mc)
++        {
++            if(ctrl)
++                ctrl->movie = nullptr;
++            break;
++        }
++        case 0x07: // MCIsPlayerEvent(mc, event)
++        {
++            EventRecord *ev = guestPtr<EventRecord>(arg32(0));
++            if(ctrl && mcIsPlayerEvent(*ctrl, ev))
++                result = 1;
++            break;
++        }
++        case 0x08: // MCSetActionFilter(mc, filter)
++        {
++            if(ctrl)
++                ctrl->actionFilter = arg32(0);
++            break;
++        }
++        case 0x09: // MCDoAction(mc, action, params)
++        {
++            uint32_t paramRaw = arg32(0);
++            int16_t action = int16_t(arg16(4));
++            if(ctrl && ctrl->movie)
++            {
++                MovieState *m = findMovieState(ctrl->movie);
++                if(m)
++                {
++                    switch(action)
++                    {
++                        case 1: // mcActionIdle
++                            advanceMovieToTick(*m, uint32_t(TickCount()));
++                            break;
++                        case 2: // mcActionDraw
++                        {
++                            CGrafPtr port = nullptr;
++                            if(paramRaw)
++                                port = (CGrafPtr)guestPtr<WindowRecord>(paramRaw);
++                            if(port && !m->gworldExplicit)
++                                m->gworldPort = port;
++                            m->needsDraw = true;
++                            drawMovie(*m, port);
++                            break;
++                        }
++                        case 3: // activate
++                        case 4: // deactivate
++                            m->active = (action == 3);
++                            break;
++                        case 5: // mouseDown
++                            break;
++                        case 8: // mcActionPlay
++                        {
++                            int32_t rate = int32_t(paramRaw);
++                            markRateChanged(*m, rate);
++                            drawMovie(*m);
++                            break;
++                        }
++                        case 12: // mcActionGoToTime
++                        {
++                            TimeRecord *tr = guestPtr<TimeRecord>(paramRaw);
++                            if(tr)
++                            {
++                                int64_t value = (int64_t(int32_t(tr->value.hi)) << 32)
++                                                | uint32_t(tr->value.lo);
++                                uint32_t scale = uint32_t(tr->scale);
++                                uint32_t newTime = uint32_t(value);
++                                if(scale != 0 && m->timescale != 0 && scale != m->timescale)
++                                {
++                                    int64_t converted = value * int64_t(m->timescale) / int64_t(scale);
++                                    newTime = uint32_t(std::clamp<int64_t>(converted, 0, UINT32_MAX));
++                                }
++                                m->currentTime = newTime;
++                                m->done = (m->duration > 0 && newTime >= m->duration);
++                                drawMovie(*m);
++                                syncMovieAudio(*m);
++                            }
++                            break;
++                        }
++                        case 14: // mcActionSetVolume (short value)
++                            m->volume = int16_t(paramRaw);
++                            break;
++                        case 15: // mcActionGetVolume (short*)
++                        {
++                            if(paramRaw)
++                            {
++                                GUEST<int16_t> *out = guestPtr<GUEST<int16_t>>(paramRaw);
++                                if(out)
++                                    *out = m->volume;
++                            }
++                            break;
++                        }
++                        case 18: // mcActionStep
++                        {
++                            if(m->video && !m->video->sampleStarts.empty())
++                            {
++                                int targetSample = m->video->currentSample;
++                                int steps = int32_t(paramRaw);
++                                if(targetSample < 0)
++                                    targetSample = 0;
++                                targetSample += steps;
++                                if(targetSample < 0)
++                                    targetSample = 0;
++                                if(size_t(targetSample) >= m->video->sampleSizes.size())
++                                    targetSample = int(m->video->sampleSizes.size()) - 1;
++                                if(targetSample >= 0 && size_t(targetSample) < m->video->sampleStarts.size())
++                                {
++                                    uint32_t sampleTime = m->video->sampleStarts[size_t(targetSample)];
++                                    m->currentTime = uint32_t(
++                                        uint64_t(sampleTime) * m->timescale
++                                        / std::max<uint32_t>(1, m->video->timescale));
++                                    m->done = false;
++                                    drawMovie(*m);
++                                    syncMovieAudio(*m);
++                                }
++                            }
++                            break;
++                        }
++                        case 21: // mcActionSetLooping
++                        case 23: // mcActionSetLoopIsPalindrome
++                        case 32: // mcActionSetKeysEnabled
++                        case 34: // mcActionSetPlaySelection
++                        case 36: // mcActionSetUseBadge
++                        case 40: // mcActionSetPlayEveryFrame
++                        case 46: // mcActionSuspend
++                        case 47: // mcActionResume
++                            break;
++                        case 22:
++                        case 24:
++                        case 33:
++                        case 35:
++                        case 37:
++                        case 41:
++                        case 43: // boolean out params
++                            if(paramRaw)
++                            {
++                                uint8_t *out = guestPtr<uint8_t>(paramRaw);
++                                if(out)
++                                    *out = 0;
++                            }
++                            break;
++                        case 25: // mcActionSetGrowBoxBounds
++                            break;
++                        case 26: // mcActionControllerSizeChanged
++                            break;
++                        case 29: // mcActionSetSelectionBegin
++                        {
++                            TimeRecord *tr = guestPtr<TimeRecord>(paramRaw);
++                            if(tr)
++                            {
++                                m->selectionTime = uint32_t(recordTimeLow(tr));
++                            }
++                            break;
++                        }
++                        case 30: // mcActionSetSelectionDuration
++                        {
++                            TimeRecord *tr = guestPtr<TimeRecord>(paramRaw);
++                            if(tr)
++                                m->selectionDuration = uint32_t(recordTimeLow(tr));
++                            break;
++                        }
++                        case 31: // mcActionSetPosterTime
++                        {
++                            TimeRecord *tr = guestPtr<TimeRecord>(paramRaw);
++                            if(tr)
++                                m->posterTime = uint32_t(recordTimeLow(tr));
++                            break;
++                        }
++                        case 38: // mcActionSetFlags
++                            ctrl->flags = int32_t(paramRaw);
++                            break;
++                        case 39: // mcActionGetFlags
++                            if(paramRaw)
++                            {
++                                GUEST<LONGINT> *out = guestPtr<GUEST<LONGINT>>(paramRaw);
++                                if(out)
++                                    *out = LONGINT(ctrl->flags);
++                            }
++                            break;
++                        case 42: // mcActionGetPlayRate
++                            if(paramRaw)
++                            {
++                                GUEST<Fixed> *out = guestPtr<GUEST<Fixed>>(paramRaw);
++                                if(out)
++                                    *out = Fixed(m->rate);
++                            }
++                            break;
++                        default:
++                            break;
++                    }
++                }
++            }
++            break;
++        }
++        case 0x0A: // MCSetControllerAttached(mc, Boolean)
++            if(ctrl)
++                ctrl->attached = arg8(0) != 0;
++            break;
++        case 0x0B: // MCIsControllerAttached(mc)
++            result = (ctrl && ctrl->attached) ? 1 : 0;
++            break;
++        case 0x0C: // MCSetControllerPort(mc, CGrafPtr)
++            if(ctrl)
++                ctrl->port = (CGrafPtr)guestPtr<GrafPort>(arg32(0));
++            break;
++        case 0x0D: // MCGetControllerPort(mc)
++            result = ctrl ? guestPtrValue(ctrl->port) : 0;
++            break;
++        case 0x0E: // MCSetVisible(mc, Boolean)
++            if(ctrl)
++                ctrl->visible = arg8(0) != 0;
++            break;
++        case 0x0F: // MCGetVisible(mc)
++            result = (ctrl && ctrl->visible) ? 1 : 0;
++            break;
++        case 0x10: // MCGetControllerBoundsRect(mc, Rect*)
++        {
++            Rect *bounds = guestPtr<Rect>(arg32(0));
++            if(bounds && ctrl)
++                *bounds = ctrl->bounds;
++            break;
++        }
++        case 0x11: // MCSetControllerBoundsRect(mc, const Rect*)
++        {
++            const Rect *bounds = guestPtr<Rect>(arg32(0));
++            if(bounds && ctrl)
++                ctrl->bounds = *bounds;
++            break;
++        }
++        case 0x14: // MCMovieChanged(mc, Movie)
++        {
++            Movie movie = (Movie)guestPtr<MovieRecord>(arg32(0));
++            if(ctrl)
++            {
++                ctrl->movie = movie;
++                if(MovieState *m = findMovieState(movie))
++                {
++                    m->needsDraw = true;
++                    if(ctrl->port && !m->gworldExplicit)
++                        m->gworldPort = ctrl->port;
++                }
++            }
++            break;
++        }
++        case 0x15: // MCSetDuration(mc, TimeValue)
++            break;
++        case 0x16: // MCGetCurrentTime(mc, TimeScale*)
++        {
++            uint32_t scalePtr = arg32(0);
++            if(ctrl && ctrl->movie)
++            {
++                if(MovieState *m = findMovieState(ctrl->movie))
++                {
++                    result = m->currentTime;
++                    if(scalePtr)
++                    {
++                        GUEST<TimeScale> *out = guestPtr<GUEST<TimeScale>>(scalePtr);
++                        if(out)
++                            *out = TimeScale(m->timescale);
++                    }
++                }
++            }
++            else if(scalePtr)
++            {
++                GUEST<TimeScale> *out = guestPtr<GUEST<TimeScale>>(scalePtr);
++                if(out)
++                    *out = 0;
++            }
++            break;
++        }
++        case 0x17: // MCNewAttachedController(mc, Movie, WindowPtr, Point)
++        {
++            uint32_t movieRaw = arg32(8);
++            uint32_t windowRaw = arg32(4);
++            if(ctrl)
++            {
++                ctrl->movie = (Movie)guestPtr<MovieRecord>(movieRaw);
++                ctrl->window = (WindowPtr)guestPtr<WindowRecord>(windowRaw);
++                if(ctrl->window)
++                    ctrl->port = (CGrafPtr)ctrl->window;
++                ctrl->visible = true;
++                ctrl->attached = true;
++            }
++            break;
++        }
++        case 0x18: // MCDraw(mc, WindowPtr)
++        {
++            uint32_t windowRaw = arg32(0);
++            WindowPtr window = (WindowPtr)guestPtr<WindowRecord>(windowRaw);
++            if(ctrl)
++            {
++                if(window)
++                {
++                    ctrl->window = window;
++                    ctrl->port = (CGrafPtr)window;
++                }
++                if(ctrl->movie)
++                {
++                    if(MovieState *m = findMovieState(ctrl->movie))
++                    {
++                        if(!m->gworldExplicit && ctrl->port)
++                            m->gworldPort = ctrl->port;
++                        m->needsDraw = true;
++                        drawMovie(*m, ctrl->port);
++                    }
++                }
++            }
++            break;
++        }
++        case 0x19: // MCActivate(mc, WindowPtr, Boolean)
++        {
++            bool activate = arg8(0) != 0;
++            uint32_t windowRaw = arg32(2);
++            WindowPtr window = (WindowPtr)guestPtr<WindowRecord>(windowRaw);
++            if(ctrl)
++            {
++                if(window)
++                {
++                    ctrl->window = window;
++                    ctrl->port = (CGrafPtr)window;
++                }
++                if(ctrl->movie)
++                {
++                    if(MovieState *m = findMovieState(ctrl->movie))
++                    {
++                        m->active = activate;
++                        if(activate && !m->gworldExplicit && ctrl->port)
++                        {
++                            m->gworldPort = ctrl->port;
++                            m->needsDraw = true;
++                        }
++                    }
++                }
++            }
++            break;
++        }
++        case 0x1A: // MCIdle(mc)
++        {
++            if(ctrl && ctrl->movie)
++            {
++                if(MovieState *m = findMovieState(ctrl->movie))
++                {
++                    advanceMovieToTick(*m, uint32_t(TickCount()));
++                    if(m->needsDraw)
++                        drawMovie(*m, ctrl->port);
++                }
++            }
++            else
++            {
++                // Some clients pass a movie pointer to MCIdle.
++                if(MovieState *m = findMovieState((Movie)mc))
++                {
++                    advanceMovieToTick(*m, uint32_t(TickCount()));
++                    if(m->needsDraw)
++                        drawMovie(*m);
++                }
++            }
++            break;
++        }
++        case 0x1B: // MCKey(mc, char, modifiers)
++        {
++            uint8_t key = arg8(0);
++            if(ctrl && ctrl->movie && (key == ' ' || key == 13))
++            {
++                if(MovieState *m = findMovieState(ctrl->movie))
++                {
++                    if(m->rate == 0)
++                        markRateChanged(*m, m->preferredRate ? m->preferredRate : 0x00010000);
++                    else
++                        markRateChanged(*m, 0);
++                    result = 1;
++                }
++            }
++            break;
++        }
++        case 0x1C: // MCClick(mc, WindowPtr, Point, long when, long modifiers)
++        {
++            WindowPtr window = (WindowPtr)guestPtr<WindowRecord>(arg32(12));
++            (void)window;
++            if(ctrl)
++            {
++                if(window)
++                {
++                    ctrl->window = window;
++                    ctrl->port = (CGrafPtr)window;
++                }
++            }
++            break;
++        }
++        case 0x1D: // MCEnableEditing(mc, Boolean)
++            if(ctrl)
++                ctrl->editing = arg8(0) != 0;
++            break;
++        case 0x1E: // MCIsEditingEnabled(mc)
++            result = (ctrl && ctrl->editing) ? 1 : 0;
++            break;
++        case 0x1F: // MCCopy(mc)
++        case 0x20: // MCCut(mc)
++            result = 0;
++            break;
++        case 0x21: // MCPaste(mc, Movie)
++        case 0x22: // MCClear(mc)
++        case 0x23: // MCUndo(mc)
++            break;
++        case 0x24: // MCPositionController
++            break;
++        case 0x25: // MCGetControllerInfo(mc, long*)
++        {
++            uint32_t outRaw = arg32(0);
++            if(outRaw)
++            {
++                GUEST<LONGINT> *out = guestPtr<GUEST<LONGINT>>(outRaw);
++                if(out)
++                    *out = LONGINT(ctrl && ctrl->editing ? (1 << 9) : 0);
++            }
++            break;
++        }
++        case 0x28: // MCSetClip
++        case 0x29: // MCGetClip
++        case 0x2A: // MCDrawBadge
++            break;
++        case 0x2D: // MCSetActionFilterWithRefCon(mc, filter, refCon)
++            if(ctrl)
++            {
++                ctrl->actionFilter = arg32(4);
++                ctrl->actionFilterRefCon = arg32(0);
++                ctrl->isFilterWithRefCon = true;
++            }
++            break;
++        default:
++            break;
++    }
+ 
+-    return retval;
++    EM_A7 = resultSlot;
++    WRITEUL(EM_A7, result);
++    return retaddr;
+ }
 diff --git a/src/sound/sounddriver.cpp b/src/sound/sounddriver.cpp
 index 6272fca..c8a1062 100644
 --- a/src/sound/sounddriver.cpp
