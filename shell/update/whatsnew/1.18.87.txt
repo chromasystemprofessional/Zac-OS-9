@@ -1,0 +1,5 @@
+ZacOS 9 1.18.87 makes installing classic Mac apps from mounted disk images a drag away and ships Executor 2000 in release updates.
+
+Dragging a mounted Mac volume or raw HFS/HFS+ disk image onto Applications now installs its main 68K application into ~/Classic/Applications and Applications > Mac Classic Apps, copying small support files beside it and showing a confirmation dialog. This fixes TIME Almanac and similar CD-based titles; the Mac disk reader now reads catalog overflow extents, Executor attaches mounted Mac volumes so PowerCD and other disc-based programs find their disc, and further compatibility fixes make The Print Shop and 68K installers such as Full Contact Installer work.
+
+zacos9-executor now ships with tagged releases and is installed by Software Update. The release workflow builds and publishes the zacos9-executor package and source tarball beside the emulators and desktop packages, and the SBOM and installer update include them.
