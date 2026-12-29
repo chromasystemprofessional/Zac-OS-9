@@ -51,6 +51,14 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.88 plays QuickTime movies in Executor 2000 and completes missing
+  Executor installs:** classic 68K applications can play QuickTime movies
+  with Cinepak or QuickTime Animation video and PCM audio, with a
+  play/pause controller, including TIME Almanac 1994's CNN clips. Software
+  Update also offers a missing `zacos9-executor` package when the installed
+  ZacOS 9 release is already current, so existing 1.18.87 installs can add
+  Executor 2000 without reinstalling the desktop. See
+  [Executor 2000](docs/executor.md) and [Software Update](docs/updates.md).
 - **1.18.87 installs classic Mac apps by dragging a mounted disk image onto
   Applications and adds Executor 2000 to releases:** dragging a mounted Mac
   volume or raw HFS/HFS+ image installs its main 68K app and support files

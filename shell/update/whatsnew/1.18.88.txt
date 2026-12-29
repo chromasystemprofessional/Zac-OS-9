@@ -1,0 +1,5 @@
+ZacOS 9 1.18.88 plays QuickTime movies in Executor 2000 and installs Executor 2000 on existing 1.18.87 systems that missed it.
+
+Executor 2000 now implements QuickTime 1.6.1's Movie Toolbox and Movie Controller for classic 68K applications, with Cinepak and QuickTime Animation video, PCM audio, GWorld drawing and a play/pause controller bar. TIME Almanac 1994's CNN clips now play with sound, and other apps using the supported QuickTime subset work too.
+
+Software Update now checks the installed release for a missing zacos9-executor package even when zacos9 is already the newest version, so existing 1.18.87 installs can add Executor 2000 without reinstalling the desktop.
