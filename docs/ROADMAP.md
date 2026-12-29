@@ -217,8 +217,9 @@ scaling only, original behaviors and timings).
 See `docs/packaging.md`.
 - Done:
   - `zacos9` and `zacos9-emulators` (SheepShaver and Basilisk II
-    from a pinned macemu commit, with their source) `.deb` packages, built
-    from what git would commit (`scripts/build-debs.sh`).
+    from a pinned macemu commit, with their source), and `zacos9-executor`
+    (Executor 2000), `.deb` packages built from what git would commit
+    (`scripts/build-debs.sh`).
   - The login session: `zacos9-session` and a `zacos9.desktop`
     entry in `wayland-sessions`. Software rendering when there's no GPU, a
     session log, and the environment shared with D-Bus and systemd.

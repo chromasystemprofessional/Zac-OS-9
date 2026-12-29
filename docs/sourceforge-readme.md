@@ -29,18 +29,21 @@ Extras and Debian's security fixes. You don't need a new ISO.
 ## Already running Debian 13?
 
 Download the latest `zacos9_*_amd64.deb`, `zacos9-session_*_amd64.deb`,
-`zacos9-greeter_*_amd64.deb` and `zacos9-emulators_*_amd64.deb` from the
+`zacos9-greeter_*_amd64.deb`, `zacos9-emulators_*_amd64.deb` and
+`zacos9-executor_*_amd64.deb` from the
 [latest release on GitHub](https://github.com/chromasystemprofessional/Zac-OS-9/releases/latest)
 and install the files you downloaded:
 
 ```sh
 sudo apt install ./zacos9_*_amd64.deb ./zacos9-session_*_amd64.deb \
-    ./zacos9-greeter_*_amd64.deb ./zacos9-emulators_*_amd64.deb
+    ./zacos9-greeter_*_amd64.deb ./zacos9-emulators_*_amd64.deb \
+    ./zacos9-executor_*_amd64.deb
 ```
 
-Classic Mac emulation is in `zacos9-emulators`; without it everything else
-works, and Old Dog says the emulator isn't installed. A source checkout can
-build the emulators instead.
+Classic Mac emulation is in `zacos9-emulators` (Old Dog) and
+`zacos9-executor` (Executor 2000); without them everything else works, and
+Old Dog / Executor 2000 say the program isn't installed. A source checkout
+can build them instead.
 
 ## Mac OS 9 themes
 

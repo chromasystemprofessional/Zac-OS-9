@@ -4,10 +4,10 @@
     build-sbom.py [--version VERSION] [--commit COMMIT] [--release-url URL] FILE...
     build-sbom.py --version 1.18.35 build/packages/zacos9*.deb
 
-The component list is the release's packages plus the emulators' GPL source
-tarball. Dependencies on the Debian base system are recorded as the
-package's Depends field, not resolved into a full distribution graph; this
-is an SBOM of what ZacOS 9 publishes, not of the whole ISO.
+The component list is the release's packages plus the emulators' GPL and
+Executor 2000's source tarballs. Dependencies on the Debian base system are
+recorded as the package's Depends field, not resolved into a full distribution
+graph; this is an SBOM of what ZacOS 9 publishes, not of the whole ISO.
 
 Output is deterministic: components are sorted, the serial number comes from
 the release URL, and the timestamp comes from SOURCE_DATE_EPOCH when set.
@@ -43,10 +43,12 @@ def sha256(path):
 
 
 def license_for(package):
-    # The emulators are GPL-2.0-or-later; ZacOS's own packages are
-    # GPL-3.0-or-later.
+    # The emulators are GPL-2.0-or-later, Executor 2000 is MIT, and ZacOS's
+    # own packages are GPL-3.0-or-later.
     if package == "zacos9-emulators":
         return "GPL-2.0-or-later"
+    if package == "zacos9-executor":
+        return "MIT"
     return "GPL-3.0-or-later"
 
 
@@ -80,15 +82,24 @@ def source_component(path):
     package, _, version = stem.partition("_")
     if not package or not version:
         raise SystemExit(f"build-sbom: can't read a package and version from {name}")
+    if package == "zacos9-emulators":
+        license_id = "GPL-2.0-or-later"
+        description = "GPL source tarball for the emulators"
+    elif package == "zacos9-executor":
+        license_id = "MIT"
+        description = "source tarball for Executor 2000"
+    else:
+        license_id = license_for(package)
+        description = f"source tarball for {package}"
     return {
         "type": "file",
         "bom-ref": f"urn:zacos9:source:{package}:{version}",
         "name": package,
         "version": version,
-        "licenses": [{"license": {"id": "GPL-2.0-or-later"}}],
+        "licenses": [{"license": {"id": license_id}}],
         "hashes": [{"alg": "SHA-256", "content": sha256(path)}],
         "properties": [
-            {"name": "zacos9:source", "value": "GPL source tarball for the emulators"},
+            {"name": "zacos9:source", "value": description},
         ],
     }
 

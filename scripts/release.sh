@@ -6,15 +6,16 @@
 #
 # On a clean main branch, it adds a debian/changelog entry for the version,
 # moves the split packages' zacos9 Breaks/Replaces to it, commits and tags
-# it, builds the desktop packages and the Classic emulators, writes the
-# CycloneDX SBOM and SHA256SUMS, signs the checksums with the archive key,
+# it, builds the desktop packages, Classic emulators and Executor 2000, writes
+# the CycloneDX SBOM and SHA256SUMS, signs the checksums with the archive key,
 # pushes, and creates the GitHub release. A transition release (the default)
-# tags 0.2.0, publishes the zacos9_0.2.0_amd64.deb monolith, the emulator
-# package/source, the SBOM and the signed checksums, and keeps the split
-# packages for the signed repository. A split release (--split, once
+# tags 0.2.0, publishes the zacos9_0.2.0_amd64.deb monolith, the emulator and
+# Executor 2000 packages/source, the SBOM and the signed checksums, and keeps
+# the split packages for the signed repository. A split release (--split, once
 # pre-1.18.30 updaters are no longer supported) tags v0.2.0 and publishes
-# the split package set and the emulators the same way. Needs `gh auth login`
-# and the archive signing key (docs/repo.md). See docs/updates.md.
+# the split package set, the emulators and Executor 2000 the same way. Needs
+# `gh auth login` and the archive signing key (docs/repo.md). See
+# docs/updates.md.
 set -eu
 self=$(realpath "$0")
 cd "$(dirname "$self")/.."
@@ -111,12 +112,23 @@ arch=$(dpkg --print-architecture)
 emulators=$(find build/packages -maxdepth 1 \
 	\( -name "zacos9-emulators_*.deb" -o -name "zacos9-emulators_*.source.tar.gz" \) -print)
 [ -n "$emulators" ] || die "the build didn't make the emulators package."
+executor=$(find build/packages -maxdepth 1 \
+	\( -name "zacos9-executor_*.deb" -o -name "zacos9-executor_*.source.tar.gz" \) -print)
+[ -n "$executor" ] || die "the build didn't make the Executor 2000 package."
 claris=$(find build/packages -maxdepth 1 \
 	\( -name "zacos9-claris-emailer_*.deb" -o -name "zacos9-claris-emailer_*.source.tar.gz" \) -print)
 [ -n "$claris" ] || die "the build didn't make the Claris Emailer package."
 case $emulators in
 	*.source.tar.gz*) ;;
 	*) die "the build didn't make the emulators' GPL source tarball." ;;
+esac
+case $executor in
+	*.deb*) ;;
+	*) die "the build didn't make the Executor 2000 package." ;;
+esac
+case $executor in
+	*.source.tar.gz*) ;;
+	*) die "the build didn't make the Executor 2000 source tarball." ;;
 esac
 if $transition; then
 	out=build/transition
@@ -127,7 +139,7 @@ if $transition; then
 	deb=$out/zacos9_${version}_${arch}.deb
 	[ -f "$deb" ] || die "the build didn't make $deb."
 	# shellcheck disable=SC2086 # one path per file, none contains a space
-	cp $emulators $claris "$out/"
+	cp $emulators $executor $claris "$out/"
 else
 	debs=$(find build/packages -maxdepth 1 \
 		-name "zacos9*_${version}_${arch}.deb" ! -name "*-dbgsym_*.deb" -print)
@@ -136,12 +148,13 @@ else
 	rm -rf "$out"
 	mkdir -p "$out"
 	# shellcheck disable=SC2086 # one path per file, none contains a space
-	cp $debs $emulators $claris "$out/"
+	cp $debs $emulators $executor $claris "$out/"
 fi
 
 # The SBOM describes what this release publishes: its packages and the
-# emulators' GPL source, not the whole Debian base system. The changelog
-# entry's timestamp makes the document the same when the release is rebuilt.
+# emulators' and Executor 2000 source, not the whole Debian base system. The
+# changelog entry's timestamp makes the document the same when the release is
+# rebuilt.
 repo=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 SOURCE_DATE_EPOCH=$(dpkg-parsechangelog -S Timestamp) \
 	python3 scripts/build-sbom.py --version "$version" \
@@ -156,7 +169,7 @@ git push -q origin main "$tag"
 gh release create "$tag" $assets --title "ZacOS 9 $version" --notes "$notes"
 if $transition; then
 	echo "Released ZacOS 9 $version as a transition monolith."
-	echo "Publish the split packages and emulators in build/packages to the signed repository."
+	echo "Publish the split packages, emulators and Executor 2000 in build/packages to the signed repository."
 else
 	echo "Released ZacOS 9 $version: Software Update will offer it."
 fi

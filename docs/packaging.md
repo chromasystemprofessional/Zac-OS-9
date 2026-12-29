@@ -33,8 +33,8 @@ scripts/build-debs.sh --emulators   # and zacos9-emulators_*.deb, zacos9-executo
 - **zacos9-emulators** holds SheepShaver and Basilisk II, built from the pinned
   macemu commit in `emulation/build-emulators.sh`. They are installed in
   `/usr/libexec/zacos9`, where `zacos9-classic` looks for them. The ISO and
-  every tagged release carry the package, so a Debian install can install it
-  without building the emulators from source.
+  the Linux release assets carry the package, so a Debian install can install
+  it without building the emulators from source.
   - The emulators are GPL-2. Their source is written next to the package as
     `zacos9-emulators_*.source.tar.gz`, and must go wherever the package goes.
   - No ROMs or Mac OS system software are included.
@@ -43,7 +43,10 @@ scripts/build-debs.sh --emulators   # and zacos9-emulators_*.deb, zacos9-executo
   Old Dog: Executor 2000, built by `emulation/build-executor.sh` with the
   ZacOS Wayland patch and installed in `/usr/libexec/zacos9/executor` for
   `zacos9-executor`. It needs no ROM or Mac OS and is optional like
-  `zacos9-emulators`; its source archive is written beside the package.
+  `zacos9-emulators`; its source archive is written beside the package. The
+  ISO, the Linux release assets and Software Update all carry it, so the
+  Sniffer's double-click for 68K Mac applications finds Executor without a
+  source checkout.
 
 The packages are built from what `git add -A` would commit. That means the
 tracked files plus any new ones, minus everything `.gitignore` excludes. Build
@@ -116,10 +119,10 @@ so real FUSE disconnect/teardown verification still needs a suitable machine.
 All skips are listed in the workflow summary. Build/Meson logs are retained even on
 failure; successful jobs retain the tested amd64 packages and SHA-256 sums
 for 14 days. These are CI artifacts, not published releases. The same job
-builds `zacos9-emulators` from the pinned macemu commit; the package and its
-GPL source tarball join the tested artifact, the release assets and the signed
-repository. The conditional screen-sharing check still needs a suitable
-session outside this container.
+builds `zacos9-emulators` and `zacos9-executor` from the pinned upstream
+revisions; the packages and their source tarballs join the tested artifact,
+the release assets and the signed repository. The conditional screen-sharing
+check still needs a suitable session outside this container.
 
 The first hosted run exposed missing prerequisites and a sound-test race:
 checking that the mock player's log existed could read it before `printf`
@@ -229,14 +232,15 @@ The guest's `macipgw.service` failed with exit status 64. It comes with
 gateway, so `system/sharing/macipgw.service.d/zacos9.conf` skips the service
 (`ExecCondition`) until `network =` is set there; it then starts as before.
 
-On a split release, the `zacos9`, `zacos9-session`, `zacos9-greeter` and
-`zacos9-emulators` packages are release assets. On a transition release, the
-release carries the monolith and the emulators, while the split packages are
-in the signed repository. For a split release, install them with:
+On a split release, the `zacos9`, `zacos9-session`, `zacos9-greeter`,
+`zacos9-emulators` and `zacos9-executor` packages are release assets. On a
+transition release, the release carries the monolith, the emulators and
+Executor 2000, while the split packages are in the signed repository. For a
+split release, install them with:
 
 ```sh
 sudo apt install ./zacos9_*.deb ./zacos9-session_*.deb \
-    ./zacos9-greeter_*.deb ./zacos9-emulators_*.deb
+    ./zacos9-greeter_*.deb ./zacos9-emulators_*.deb ./zacos9-executor_*.deb
 ```
 
 To publish a release that installed systems pick up through Software

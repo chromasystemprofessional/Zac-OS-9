@@ -190,9 +190,10 @@ zacos9-executor --check         # show what would run
 ```
 
 Mac applications and HFS images are found in `~/Classic` (or
-`$ZACOS9_EXECUTOR_DIR` / `$ZACOS9_CLASSIC_DIR`); Executor keeps its own
-System Folder and file map in `~/.executor` and mounts the host `/` as its
-`vol` volume. **Zac menu ▸ Executor 2000** starts it too. Double-clicking a
+`$ZACOS9_EXECUTOR_DIR` / `$ZACOS9_CLASSIC_DIR`); Executor keeps its file map
+in `~/.executor` and runs an app from `~/Classic/Applications` on a Mac volume
+rooted at that folder (with a hidden `.executor` System Folder inside);
+documents outside it keep the host `/` as `vol`. **Zac menu ▸ Executor 2000** starts it too. Double-clicking a
 68K classic application in the Sniffer opens it natively in Executor (`CODE`
 resource 0 in its `.rsrc` fork); double-clicking a classic document finds the
 68K app with the same creator and opens the document in it; each app runs in
@@ -201,4 +202,5 @@ ZacOS-framed toplevel, the app's menus appear in the ZacOS menu bar, sound
 plays through PipeWire and Print goes to the default CUPS printer. PowerPC-only
 apps (and documents for them) stay with Old Dog. It coexists with Old Dog: the
 Old Dog launcher, ROMs, startup disks and Windows remain as they were. The
-`zacos9-executor` package carries the binary for the ISO.
+`zacos9-executor` package carries the binary for the ISO and tagged releases,
+and Software Update installs it with the desktop packages.

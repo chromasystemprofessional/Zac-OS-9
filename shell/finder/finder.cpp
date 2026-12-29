@@ -819,6 +819,9 @@ void Finder::openItem(Item *item) {
 		} else if (item->kind == PL_ICON_WINDOWS) {
 			launchWindows(item->path);
 		} else if (item->kind == PL_ICON_CLASSIC) {
+			if (openMacVolumeImageFile(item)) {
+				return;
+			}
 			if (isClassicApplication68k(item->path)) {
 				if (looksLikeMacInstaller(item->path) &&
 						programExists("zacos9-macinstall")) {
@@ -984,7 +987,7 @@ bool Finder::openMacVolumeImageFile(const Item *item) {
 	platinumSetFrameStyle(progress, FrameStyle::MovableModal);
 	auto *p = new QProcess(QCoreApplication::instance());
 	QObject::connect(p, &QProcess::finished,
-		[this, p, progress, temporary, shownName](int code, QProcess::ExitStatus status) {
+		[this, p, progress, temporary, shownName, entry](int code, QProcess::ExitStatus status) {
 			progress->hide();
 			progress->deleteLater();
 			p->deleteLater();
@@ -998,8 +1001,27 @@ bool Finder::openMacVolumeImageFile(const Item *item) {
 				delete temporary;
 				return;
 			}
-			const QString extracted = temporary->path() + "/" + files.first();
-			if (!isClassicApplication(extracted)) {
+			/* --siblings also copied the files beside the app; find the
+			 * double-clicked application among them. */
+			const QString wanted = QFileInfo(entry).fileName();
+			QString extracted;
+			for (const QString &name : files) {
+				const QString candidate = temporary->path() + "/" + name;
+				if (name == wanted && isClassicApplication(candidate)) {
+					extracted = candidate;
+					break;
+				}
+			}
+			for (const QString &name : files) {
+				if (!extracted.isEmpty()) {
+					break;
+				}
+				const QString candidate = temporary->path() + "/" + name;
+				if (isClassicApplication(candidate)) {
+					extracted = candidate;
+				}
+			}
+			if (extracted.isEmpty()) {
 				Alert::ask(tr9("“%1” isn’t a classic Mac application.").arg(shownName),
 					"OK", QString());
 				delete temporary;
@@ -1040,7 +1062,7 @@ bool Finder::openMacVolumeImageFile(const Item *item) {
 				"the Mac disk reader isn't installed.").arg(shownName), "OK", QString());
 		});
 	p->start("python3", { macHfsToolPath(), "--image", image,
-		"--entry", entry, "--destination", temporary->path() });
+		"--entry", entry, "--siblings", "--destination", temporary->path() });
 	return true;
 }
 

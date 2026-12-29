@@ -38,10 +38,13 @@ with tempfile.TemporaryDirectory() as d:
     source = work / "zacos9-emulators_0~git20260101.abc1234.source.tar.gz"
     with tarfile.open(source, "w:gz") as tar:
         tar.add(work / "README", arcname="README")
+    executor_source = work / "zacos9-executor_0~git20260101.def5678.source.tar.gz"
+    with tarfile.open(executor_source, "w:gz") as tar:
+        tar.add(work / "README", arcname="README")
 
     env = {**os.environ, "SOURCE_DATE_EPOCH": "1700000000"}
     command = [sys.executable, str(script), "--version", "1.0.0",
-               "--commit", "deadbeef", str(deb), str(source)]
+               "--commit", "deadbeef", str(deb), str(source), str(executor_source)]
     first = subprocess.run(command, check=True, capture_output=True, text=True,
                            env=env).stdout
     second = subprocess.run(command, check=True, capture_output=True, text=True,
@@ -69,6 +72,12 @@ with tempfile.TemporaryDirectory() as d:
         raise SystemExit("sbom: the GPL source component is missing")
     if components["zacos9-emulators"]["licenses"][0]["license"]["id"] != "GPL-2.0-or-later":
         raise SystemExit("sbom: wrong emulator license")
+    if "zacos9-executor" not in components or components["zacos9-executor"]["type"] != "file":
+        raise SystemExit("sbom: the Executor 2000 source component is missing")
+    if components["zacos9-executor"]["licenses"][0]["license"]["id"] != "MIT":
+        raise SystemExit("sbom: wrong Executor 2000 license")
+    if components["zacos9-executor"]["properties"][0]["value"] != "source tarball for Executor 2000":
+        raise SystemExit("sbom: wrong Executor 2000 source description")
     refs = sbom["dependencies"][0]["dependsOn"]
     if sorted(refs) != sorted(c["bom-ref"] for c in sbom["components"]):
         raise SystemExit("sbom: the dependency graph is incomplete")

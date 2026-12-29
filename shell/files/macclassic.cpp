@@ -2,6 +2,7 @@
 
 #include "items.h"
 #include "macicons.h"
+#include "programs.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -16,6 +17,8 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <algorithm>
+#include <cerrno>
+#include <sys/wait.h>
 #include <unistd.h>
 
 static constexpr int MAX_SCAN_DEPTH = 4;
@@ -387,14 +390,18 @@ static QString loopBackingForDevice(const QString &device) {
 	return backing;
 }
 
-bool macVolumeImageForPath(const QString &path, QString *image, QString *entry) {
+static bool macVolumeImageLookup(const QString &path, bool allowRoot, QString *image,
+		QString *entry, QString *label) {
 	if (image) {
 		image->clear();
 	}
 	if (entry) {
 		entry->clear();
 	}
-	if (path.isEmpty() || !QFileInfo(path).isFile()) {
+	if (label) {
+		label->clear();
+	}
+	if (path.isEmpty()) {
 		return false;
 	}
 	const QString clean = QDir::cleanPath(path);
@@ -402,7 +409,7 @@ bool macVolumeImageForPath(const QString &path, QString *image, QString *entry) 
 	if (records.isEmpty()) {
 		records = "/run/media/zacos9-mac/" + QString::number(getuid());
 	}
-	QString bestImage, bestEntry;
+	QString bestImage, bestEntry, bestLabel;
 	int bestLength = -1;
 	for (const QFileInfo &recordInfo : QDir(records).entryInfoList(
 			{ "*.json" }, QDir::Files | QDir::NoSymLinks)) {
@@ -434,7 +441,7 @@ bool macVolumeImageForPath(const QString &path, QString *image, QString *entry) 
 					clean != root)) {
 				continue;
 			}
-			if (clean == root) {
+			if (clean == root && !allowRoot) {
 				continue;
 			}
 			if (root.size() <= bestLength) {
@@ -442,10 +449,11 @@ bool macVolumeImageForPath(const QString &path, QString *image, QString *entry) 
 			}
 			bestLength = root.size();
 			bestImage = QFileInfo(backing).absoluteFilePath();
-			bestEntry = clean.mid(root.size() + 1);
+			bestEntry = clean == root ? QString() : clean.mid(root.size() + 1);
+			bestLabel = info.value("name").toString();
 		}
 	}
-	if (bestLength < 0 || bestEntry.isEmpty()) {
+	if (bestLength < 0 || (bestEntry.isEmpty() && !allowRoot)) {
 		return false;
 	}
 	if (image) {
@@ -453,6 +461,449 @@ bool macVolumeImageForPath(const QString &path, QString *image, QString *entry) 
 	}
 	if (entry) {
 		*entry = bestEntry;
+	}
+	if (label) {
+		*label = bestLabel;
+	}
+	return true;
+}
+
+bool macVolumeImageForPath(const QString &path, QString *image, QString *entry) {
+	if (path.isEmpty() || !QFileInfo(path).isFile()) {
+		if (image) {
+			image->clear();
+		}
+		if (entry) {
+			entry->clear();
+		}
+		return false;
+	}
+	QString cleanEntry;
+	if (!macVolumeImageLookup(path, false, image, &cleanEntry, nullptr)) {
+		if (image) {
+			image->clear();
+		}
+		if (entry) {
+			entry->clear();
+		}
+		return false;
+	}
+	if (cleanEntry.isEmpty()) {
+		return false;
+	}
+	if (entry) {
+		*entry = cleanEntry;
+	}
+	return true;
+}
+
+bool macVolumeImageForMount(const QString &mountPath, QString *image, QString *label) {
+	if (mountPath.isEmpty() || !QFileInfo(mountPath).isDir()) {
+		if (image) {
+			image->clear();
+		}
+		if (label) {
+			label->clear();
+		}
+		return false;
+	}
+	QString cleanEntry, foundLabel;
+	if (!macVolumeImageLookup(mountPath, true, image, &cleanEntry, &foundLabel) ||
+			!cleanEntry.isEmpty()) {
+		if (image) {
+			image->clear();
+		}
+		if (label) {
+			label->clear();
+		}
+		return false;
+	}
+	if (label) {
+		*label = foundLabel.isEmpty() ? QFileInfo(mountPath).fileName() : foundLabel;
+	}
+	return true;
+}
+
+/* Run tools/mac-hfs.py and capture its output (stdout and stderr share one
+ * pipe, which is read before waiting so the child cannot block on it). */
+static bool runMacHfsTool(const QStringList &arguments, QByteArray *output, QString *error) {
+	if (output) {
+		output->clear();
+	}
+	if (error) {
+		error->clear();
+	}
+	std::vector<QByteArray> storage;
+	storage.push_back("python3");
+	storage.push_back(QFile::encodeName(macHfsToolPath()));
+	for (const QString &argument : arguments) {
+		storage.push_back(QFile::encodeName(argument));
+	}
+	std::vector<char *> argv;
+	argv.reserve(storage.size() + 1);
+	for (QByteArray &argument : storage) {
+		argv.push_back(argument.data());
+	}
+	argv.push_back(nullptr);
+	int pipefd[2];
+	if (pipe(pipefd) != 0) {
+		if (error) {
+			*error = "The Mac disk reader could not be started.";
+		}
+		return false;
+	}
+	const pid_t pid = fork();
+	if (pid < 0) {
+		close(pipefd[0]);
+		close(pipefd[1]);
+		if (error) {
+			*error = "The Mac disk reader could not be started.";
+		}
+		return false;
+	}
+	if (pid == 0) {
+		close(pipefd[0]);
+		dup2(pipefd[1], STDOUT_FILENO);
+		dup2(pipefd[1], STDERR_FILENO);
+		if (pipefd[1] != STDOUT_FILENO && pipefd[1] != STDERR_FILENO) {
+			close(pipefd[1]);
+		}
+		execvp("python3", argv.data());
+		_exit(127);
+	}
+	close(pipefd[1]);
+	QByteArray captured;
+	char buffer[4096];
+	for (;;) {
+		const ssize_t n = read(pipefd[0], buffer, sizeof buffer);
+		if (n > 0) {
+			if (captured.size() < 4 * 1024 * 1024) {
+				captured.append(buffer, int(std::min<ssize_t>(n, 4 * 1024 * 1024 - captured.size())));
+			}
+		} else if (n == 0) {
+			break;
+		} else if (errno != EINTR) {
+			break;
+		}
+	}
+	close(pipefd[0]);
+	int status = 0;
+	pid_t waited;
+	do {
+		waited = waitpid(pid, &status, 0);
+	} while (waited < 0 && errno == EINTR);
+	if (waited == pid && WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+		if (output) {
+			*output = captured;
+		}
+		return true;
+	}
+	if (error) {
+		QString why = QString::fromUtf8(captured).trimmed();
+		if (why.startsWith(QLatin1String("mac-hfs: "))) {
+			why.remove(0, 9);
+		}
+		*error = why.isEmpty() ? "The Mac disk reader stopped." : why;
+	}
+	return false;
+}
+
+static QStringList appNameTokens(const QString &name) {
+	QStringList tokens;
+	QString current;
+	for (const QChar ch : name.toCaseFolded()) {
+		if (ch.isLetterOrNumber()) {
+			current += ch;
+		} else if (!current.isEmpty()) {
+			tokens << current;
+			current.clear();
+		}
+	}
+	if (!current.isEmpty()) {
+		tokens << current;
+	}
+	return tokens;
+}
+
+static int appNameMatchScore(const QString &volumeLabel, const QString &entryName) {
+	const QStringList wanted = appNameTokens(volumeLabel);
+	const QStringList have = appNameTokens(QFileInfo(entryName).fileName());
+	int score = 0;
+	for (const QString &w : wanted) {
+		for (const QString &h : have) {
+			if (w == h) {
+				score += 2;
+				break;
+			}
+			if (w.size() >= 4 && h.size() >= 4 &&
+					(w.startsWith(h) || h.startsWith(w))) {
+				score += 1;
+				break;
+			}
+		}
+	}
+	return score;
+}
+
+static QStringList classicVolumeApplicationEntries(const QString &image, QString *error) {
+	QByteArray output;
+	QString why;
+	if (!runMacHfsTool({ "--image", image, "--list-apps" }, &output, &why)) {
+		if (error) {
+			*error = why;
+		}
+		return {};
+	}
+	const QJsonDocument document = QJsonDocument::fromJson(output);
+	if (!document.isArray()) {
+		if (error) {
+			*error = "The disk image's application list could not be read.";
+		}
+		return {};
+	}
+	QStringList entries;
+	for (const QJsonValue &value : document.array()) {
+		const QString path = value.toObject().value("path").toString();
+		if (!path.isEmpty()) {
+			entries << path;
+		}
+	}
+	return entries;
+}
+
+bool installMacVolumeApplications(const QString &image, const QString &volumeLabel,
+		QStringList *installed, QStringList *handoff, QString *error) {
+	if (installed) {
+		installed->clear();
+	}
+	if (handoff) {
+		handoff->clear();
+	}
+	if (error) {
+		error->clear();
+	}
+	if (image.isEmpty() || !QFileInfo(image).isFile()) {
+		if (error) {
+			*error = "The disk image is no longer available.";
+		}
+		return false;
+	}
+	QString listError;
+	const QStringList entries = classicVolumeApplicationEntries(image, &listError);
+	if (entries.isEmpty()) {
+		if (error) {
+			*error = listError.isEmpty()
+				? "No classic Mac applications were found on the disk image."
+				: listError;
+		}
+		return false;
+	}
+	QStringList nonInstallers, installers;
+	for (const QString &entry : entries) {
+		(looksLikeMacInstaller(entry) ? installers : nonInstallers) << entry;
+	}
+	QStringList selected;
+	int bestScore = 0;
+	for (const QString &entry : nonInstallers) {
+		const int score = appNameMatchScore(volumeLabel, entry);
+		if (score > bestScore) {
+			bestScore = score;
+			selected = { entry };
+		} else if (score > 0 && score == bestScore) {
+			selected << entry;
+		}
+	}
+	if (selected.isEmpty() && !nonInstallers.isEmpty()) {
+		QStringList rootApps;
+		for (const QString &entry : nonInstallers) {
+			if (!entry.contains('/')) {
+				rootApps << entry;
+			}
+		}
+		selected = rootApps.isEmpty() ? nonInstallers : rootApps;
+	}
+	if (selected.isEmpty()) {
+		QStringList rootInstallers;
+		for (const QString &entry : installers) {
+			if (!entry.contains('/')) {
+				rootInstallers << entry;
+			}
+		}
+		selected = rootInstallers.isEmpty() ? installers : rootInstallers;
+	}
+	if (selected.isEmpty()) {
+		if (error) {
+			*error = "No classic Mac applications were found on the disk image.";
+		}
+		return false;
+	}
+
+	QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation);
+	if (cache.isEmpty()) {
+		cache = QDir::homePath() + "/.cache";
+	}
+	const QString importRoot = cache + "/zacos9/mac-volume-imports";
+	if (!QDir().mkpath(importRoot)) {
+		if (error) {
+			*error = "The applications couldn't be read from the disk image.";
+		}
+		return false;
+	}
+	QString firstError;
+	for (const QString &entry : selected) {
+		QTemporaryDir temp(importRoot + "/install-XXXXXX");
+		QString why;
+		if (!temp.isValid()) {
+			if (firstError.isEmpty()) {
+				firstError = "The applications couldn't be read from the disk image.";
+			}
+			continue;
+		}
+		const bool installerEntry = looksLikeMacInstaller(entry);
+		if (!extractMacVolumeEntry(image, entry, temp.path(), &why,
+				!installerEntry, !installerEntry)) {
+			if (firstError.isEmpty()) {
+				firstError = why.isEmpty() ? "The application couldn't be read from the disk image."
+					: why;
+			}
+			continue;
+		}
+		const QString extracted = temp.path() + "/" + QFileInfo(entry).fileName();
+		if (!QFileInfo(extracted).isFile() || !isClassicApplication(extracted)) {
+			if (firstError.isEmpty()) {
+				firstError = "The disk image's application couldn't be read.";
+			}
+			continue;
+		}
+		const bool installer = installerEntry || looksLikeMacInstaller(extracted);
+		const bool direct = isClassicApplication68k(extracted) && !installer;
+		const QString destination = placeExtractedClassicApp(extracted, installer, &why);
+		if (destination.isEmpty()) {
+			if (firstError.isEmpty()) {
+				firstError = why.isEmpty() ? "The application couldn't be installed." : why;
+			}
+			continue;
+		}
+		if (direct) {
+			if (installed) {
+				installed->append(QFileInfo(destination).fileName());
+			}
+		} else if (handoff) {
+			handoff->append(destination);
+		}
+	}
+	const bool any = (installed && !installed->isEmpty()) || (handoff && !handoff->isEmpty());
+	if (!any) {
+		if (error) {
+			*error = firstError.isEmpty()
+				? "No classic Mac applications were found on the disk image." : firstError;
+		}
+		return false;
+	}
+	return true;
+}
+
+bool extractMacVolumeEntry(const QString &image, const QString &entry,
+	const QString &destination, QString *error, bool includeSiblings,
+	bool volumeSupport) {
+	if (error) {
+		error->clear();
+	}
+	if (image.isEmpty() || entry.isEmpty() || destination.isEmpty() ||
+			!QDir().mkpath(destination)) {
+		if (error) {
+			*error = "The disk image could not be read.";
+		}
+		return false;
+	}
+	const QByteArray tool = QFile::encodeName(macHfsToolPath());
+	const QByteArray imageArg = QFile::encodeName(image);
+	const QByteArray entryArg = QFile::encodeName(entry);
+	const QByteArray destinationArg = QFile::encodeName(destination);
+	int pipefd[2];
+	if (pipe(pipefd) != 0) {
+		if (error) {
+			*error = "The Mac disk reader could not be started.";
+		}
+		return false;
+	}
+	const pid_t pid = fork();
+	if (pid < 0) {
+		close(pipefd[0]);
+		close(pipefd[1]);
+		if (error) {
+			*error = "The Mac disk reader could not be started.";
+		}
+		return false;
+	}
+	if (pid == 0) {
+		close(pipefd[0]);
+		dup2(pipefd[1], STDERR_FILENO);
+		if (pipefd[1] != STDERR_FILENO) {
+			close(pipefd[1]);
+		}
+		if (includeSiblings && volumeSupport) {
+			execlp("python3", "python3", tool.constData(), "--image", imageArg.constData(),
+				"--entry", entryArg.constData(), "--siblings", "--volume-support",
+				"--destination", destinationArg.constData(), (char *)nullptr);
+		} else if (includeSiblings) {
+			execlp("python3", "python3", tool.constData(), "--image", imageArg.constData(),
+				"--entry", entryArg.constData(), "--siblings",
+				"--destination", destinationArg.constData(), (char *)nullptr);
+		} else {
+			execlp("python3", "python3", tool.constData(), "--image", imageArg.constData(),
+				"--entry", entryArg.constData(), "--destination", destinationArg.constData(),
+				(char *)nullptr);
+		}
+		_exit(127);
+	}
+	close(pipefd[1]);
+	QByteArray stderrData;
+	char buffer[512];
+	for (;;) {
+		const ssize_t n = read(pipefd[0], buffer, sizeof buffer);
+		if (n > 0) {
+			if (stderrData.size() < 4096) {
+				stderrData.append(buffer, int(std::min<ssize_t>(n, 4096 - stderrData.size())));
+			}
+		} else if (n == 0) {
+			break;
+		} else if (errno != EINTR) {
+			break;
+		}
+	}
+	close(pipefd[0]);
+	int status = 0;
+	pid_t waited;
+	do {
+		waited = waitpid(pid, &status, 0);
+	} while (waited < 0 && errno == EINTR);
+	if (waited == pid && WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+		return true;
+	}
+	if (error) {
+		const QString why = QString::fromUtf8(stderrData).trimmed();
+		*error = why.isEmpty() ? "The Mac disk reader stopped." : why;
+	}
+	return false;
+}
+
+static bool moveSiblingEntry(const QString &source, const QString &dest) {
+	if (!QFileInfo::exists(dest)) {
+		return moveClassicPath(source, dest);
+	}
+	const QFileInfo from(source);
+	const QFileInfo to(dest);
+	if (!from.isDir() || !to.isDir()) {
+		return true; /* keep the copy already in place */
+	}
+	QDir fromDir(source);
+	const QFileInfoList entries = fromDir.entryInfoList(
+		QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks);
+	for (const QFileInfo &entry : entries) {
+		if (!moveSiblingEntry(entry.absoluteFilePath(), dest + "/" + entry.fileName())) {
+			return false;
+		}
 	}
 	return true;
 }
@@ -493,6 +944,29 @@ QString placeExtractedClassicApp(const QString &extracted, bool asInstaller, QSt
 			*error = "The application's Mac metadata couldn't be moved.";
 		}
 		return QString();
+	}
+	/* An old app keeps its data files beside it (The Print Shop's PS Fonts,
+	 * PS Graphics and PS Borders, for instance). Move those too, with their
+	 * Finder metadata, so the app finds them in its folder. */
+	if (parent != destinationDir) {
+		const QFileInfoList siblings = QDir(parent).entryInfoList(
+			QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks,
+			QDir::Name);
+		for (const QFileInfo &sibling : siblings) {
+			const QString siblingName = sibling.fileName();
+			if (isHiddenName(siblingName)) {
+				continue;
+			}
+			if (!moveSiblingEntry(sibling.absoluteFilePath(),
+					destinationDir + "/" + siblingName)) {
+				if (error) {
+					*error = "The application's support files couldn't be moved.";
+				}
+				return QString();
+			}
+			moveSidecar(parent, destinationDir, siblingName, siblingName, ".finf");
+			moveSidecar(parent, destinationDir, siblingName, siblingName, ".rsrc");
+		}
 	}
 	syncMacClassicApps();
 	return destination;

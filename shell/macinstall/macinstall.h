@@ -1,11 +1,14 @@
 #pragma once
 
+#include <memory>
 #include <QProcess>
 #include <QStringList>
 #include <QTimer>
 #include <QWidget>
 
 #include "panelkit.h"
+
+class QTemporaryDir;
 
 /*
  * Mac Classic App Installer: runs a 68K classic Mac installer on a
@@ -19,6 +22,7 @@
 class MacInstallWindow : public QWidget {
 public:
 	explicit MacInstallWindow(const QString &file = QString());
+	~MacInstallWindow() override;
 
 protected:
 	void paintEvent(QPaintEvent *) override;
@@ -41,6 +45,7 @@ private:
 	QString m_installerName;
 	QString m_procErr;
 	QStringList m_added;
+	std::unique_ptr<QTemporaryDir> m_sourceTemp;
 	bool m_dropHover = false;
 	bool m_oldDogOnly = false;
 

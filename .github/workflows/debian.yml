@@ -98,11 +98,12 @@ jobs:
               raise SystemExit("Unexpected skipped tests: " + ", ".join(sorted(unexpected)))
           PY
 
-      # The emulators are a release asset, not part of the main package: build
-      # them from the same tagged tree so the package and its GPL source sit
-      # beside the desktop's packages. build-emulators.sh asks for sudo itself;
+      # The emulators and Executor 2000 are release assets, not part of the
+      # main package: build them from the same tagged tree so the packages
+      # and their source archives sit beside the desktop's packages.
+      # build-emulators.sh and build-executor.sh ask for sudo themselves;
       # give the unprivileged builder that one ability for this ephemeral job.
-      - name: Build the Classic emulators
+      - name: Build the Classic emulators and Executor 2000
         shell: bash
         run: |
           printf 'builder ALL=(ALL) NOPASSWD:ALL\nDefaults:builder !requiretty\n' \
@@ -110,6 +111,7 @@ jobs:
           chmod 0440 /etc/sudoers.d/builder
           cd /tmp/zacos9-debian/source
           runuser -u builder -- sh packaging/emulators/build-deb.sh
+          runuser -u builder -- sh packaging/executor/build-deb.sh
 
       # The Claris Emailer edition is a separate private-prefix package;
       # build it from the same tagged tree so the release carries it.
@@ -137,10 +139,14 @@ jobs:
           cp /tmp/zacos9-debian/source/build/packages/zacos9-emulators_*.deb \
             /tmp/zacos9-debian/source/build/packages/zacos9-emulators_*.source.tar.gz \
             ci-artifacts/
+          cp /tmp/zacos9-debian/source/build/packages/zacos9-executor_*.deb \
+            /tmp/zacos9-debian/source/build/packages/zacos9-executor_*.source.tar.gz \
+            ci-artifacts/
           # GitHub turns "~" in an asset's filename into ".", while the
-          # emulators' Debian version uses "~". Name the files as they will
-          # be published, so SHA256SUMS matches the downloaded asset.
-          for f in ci-artifacts/zacos9-emulators_*; do
+          # emulators' and Executor's Debian versions use "~". Name the files
+          # as they will be published, so SHA256SUMS matches the downloaded
+          # asset.
+          for f in ci-artifacts/zacos9-emulators_* ci-artifacts/zacos9-executor_*; do
             dot=$(printf '%s' "$f" | tr '~' '.')
             [ "$f" = "$dot" ] || mv "$f" "$dot"
           done
@@ -150,6 +156,7 @@ jobs:
               --release-url "https://github.com/${GITHUB_REPOSITORY}/releases/tag/${GITHUB_REF_NAME}" \
               ci-artifacts/zacos9*.deb \
               ci-artifacts/zacos9-emulators_*.source.tar.gz \
+              ci-artifacts/zacos9-executor_*.source.tar.gz \
               > "ci-artifacts/zacos9-$version.cdx.json"
           cd ci-artifacts
           for file in *.deb *.source.tar.gz *.cdx.json; do
@@ -196,8 +203,10 @@ jobs:
             ci-artifacts/zacos9-session_*.deb
             ci-artifacts/zacos9-greeter_*.deb
             ci-artifacts/zacos9-emulators_*.deb
+            ci-artifacts/zacos9-executor_*.deb
             ci-artifacts/zacos9-claris-emailer_*.deb
             ci-artifacts/zacos9-emulators_*.source.tar.gz
+            ci-artifacts/zacos9-executor_*.source.tar.gz
             ci-artifacts/zacos9-*.cdx.json
             ci-artifacts/SHA256SUMS
           tag_name: ${{ github.ref_name }}

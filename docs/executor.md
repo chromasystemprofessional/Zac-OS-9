@@ -11,8 +11,14 @@ and PowerPC through `PowerCore`.
 
 - Put classic Mac applications and HFS disk images in `~/Classic` (or
   `$ZACOS9_EXECUTOR_DIR` / `$ZACOS9_CLASSIC_DIR`). Executor reads the `.finf` /
-  `.rsrc` layout beside an application file and keeps its own System Folder
-  and file map in `~/.executor`. The host `/` is its Mac volume `vol`.
+  `.rsrc` layout beside an application file and keeps its file map in
+  `~/.executor`. An app in `~/Classic/Applications` runs on a Mac volume
+  rooted at that folder (with a hidden `.executor` System Folder inside), so
+  old apps find support files beside them without walking the whole Linux
+  root; documents outside that folder use the host `/` volume `vol`.
+- A Mac CD or disk image currently mounted in the Sniffer is attached to
+  Executor as a Mac volume too, so classic programs on or using that disc
+  (PowerCD, for example) can find its files and volume.
 - **Double-click a 68K Classic application in the Sniffer**: a classic `.finf`
   `APPL` whose resource fork has `CODE` resource 0 opens natively in Executor
   2000. PowerPC-only apps (no 68K `CODE` 0, such as HyperCard 2.4.1) and apps
@@ -92,7 +98,17 @@ launchers are generated automatically: drop a 68K classic application into
   open in it by creator.
 - Dropping a classic Mac application onto Applications opens the same
   installer window. **Choose Installer…** in the window browses for one in
-  `~/Classic`.
+  `~/Classic`, and dragging a 68K installer from a mounted Mac disk image
+  extracts it from the backing image first. The installer's Executor
+  configuration enables the Alias Manager Gestalt for installers that check
+  for it.
+- Dropping a mounted Mac volume (or a raw HFS/HFS+ disk image) onto
+  Applications installs its main 68K application directly into
+  `~/Classic/Applications` and registers it in Mac Classic Apps, without the
+  installer window; small support files beside the app come too, while other
+  apps and large data folders stay on the disc. This is how a CD-based title
+  such as TIME Almanac is installed by dragging its mounted icon to
+  Applications.
 - PowerPC-only installers (no 68K `CODE` 0) are not run by Executor; the
   window offers **Open in Old Dog** so Old Dog's Mac OS can run them.
 - An application already in `~/Classic/Applications` appears in Mac Classic
@@ -100,8 +116,10 @@ launchers are generated automatically: drop a 68K classic application into
   removes its launcher.
 - Double-clicking a classic Mac application inside a mounted read-only Mac
   disk image extracts it from the backing HFS/HFS+ image with its resource
-  fork and Finder info. A 68K application is placed in `~/Classic/Applications`
-  and opens in Executor 2000 (or Old Dog if Executor is not installed); an
+  fork and Finder info, and copies the support files in the same folder
+  (`PS Fonts`, `PS Graphics` and `PS Borders` beside The Print Shop, for
+  example). A 68K application is placed in `~/Classic/Applications` and opens
+  in Executor 2000 (or Old Dog if Executor is not installed); an
   installer-named application opens in the Mac Classic App Installer; a
   PowerPC-only application opens in Old Dog.
 

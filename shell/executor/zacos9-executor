@@ -88,6 +88,30 @@ find_disks() {
 	done
 }
 
+# A Mac volume mounted in Sniffer (a CD or disk image under
+# /run/media/zacos9-mac/<uid>) should be visible to classic apps too. Its
+# mount record names the loop partition; attach the image behind it.
+find_mounted_disks() {
+	records=${ZACOS9_MAC_MOUNT_RECORDS:-/run/media/zacos9-mac/$(id -u)}
+	sysfs=${ZACOS9_EXECUTOR_SYSFS_BLOCK:-/sys/class/block}
+	[ -d "$records" ] || return 0
+	for record in "$records"/*.json; do
+		[ -f "$record" ] || continue
+		device=$(sed -n 's/.*"device"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$record" | head -n 1)
+		[ -n "$device" ] || continue
+		base=${device##*/}
+		case $base in
+		loop*p[0-9]*) loop=${base%p*} ;;
+		loop*) loop=$base ;;
+		*) continue ;;
+		esac
+		backing=$(cat "$sysfs/$loop/loop/backing_file" 2>/dev/null || true)
+		[ -n "$backing" ] || continue
+		case $backing in /*) ;; *) backing="/$backing" ;; esac
+		[ -f "$backing" ] && printf '%s\n' "$backing"
+	done
+}
+
 # A standalone build-executor.sh or the zacos9-executor package puts
 # Executor in the user's own or system libexec.
 program_path() {
@@ -133,7 +157,7 @@ for d in $extra_disks; do
 done
 IFS=$old_ifs
 
-disks=$(printf '%s\n%s\n' "$extra_disks" "$(find_disks)" | grep . | awk '!seen[$0]++' || true)
+disks=$(printf '%s\n%s\n%s\n' "$extra_disks" "$(find_disks)" "$(find_mounted_disks)" | grep . | awk '!seen[$0]++' || true)
 volumes=$(printf '%s\n' "$disks" | awk 'NF { printf "%s%s", sep, $0; sep = ";" }')
 
 runtime=$(runtime_dir)
@@ -145,6 +169,50 @@ if $check; then
 	[ -z "$open_path" ] || echo "open: $open_path"
 	printf '%s\n' "$documents" | awk 'NF { print "document: " $0 }'
 	exit 0
+fi
+
+# A classic app usually sits in ~/Classic/Applications with its support
+# files beside it. Give it a Mac volume rooted at that folder instead of
+# the whole Linux root: old apps (The Print Shop, for one) scan their
+# volume for the files that belong with them, and walking /proc, /sys and
+# a Linux home folder takes forever. Documents outside that folder keep
+# the host root; an installer that set ZACOS9_EXECUTOR_VOLUME keeps its
+# own temporary volume root.
+canonical_dir() {
+	(cd -P -- "$1" 2>/dev/null && pwd -P)
+}
+if [ -z "${ZACOS9_EXECUTOR_VOLUME:-}" ] && [ -n "$open_path" ]; then
+	apps_dir=$(canonical_dir "$classic_dir/Applications" || true)
+	app_dir=$(canonical_dir "$(dirname -- "$open_path")" || true)
+	if [ -n "$apps_dir" ] && [ -n "$app_dir" ]; then
+		case "$app_dir/" in
+		"$apps_dir"/*)
+			inside=true
+			old_ifs=$IFS
+			IFS='
+'
+			for d in $documents; do
+				[ -n "$d" ] || continue
+				doc_dir=$(canonical_dir "$(dirname -- "$d")" || true)
+				case "$doc_dir/" in
+				"$app_dir"/*) ;;
+				*) inside=false ;;
+				esac
+			done
+			IFS=$old_ifs
+			if $inside; then
+				ZACOS9_EXECUTOR_VOLUME=$app_dir
+				ZACOS9_EXECUTOR_VOLUME_NAME="Macintosh HD"
+				export ZACOS9_EXECUTOR_VOLUME ZACOS9_EXECUTOR_VOLUME_NAME
+			fi
+			;;
+		esac
+	fi
+fi
+# The local volume's System Folder has to be inside its root.
+if [ -n "${ZACOS9_EXECUTOR_VOLUME:-}" ] && [ -z "${SystemFolder:-}" ]; then
+	SystemFolder="$ZACOS9_EXECUTOR_VOLUME/.executor/System Folder"
+	export SystemFolder
 fi
 
 # Executor reads its print dialog's choices from ~/.executor. Give it a

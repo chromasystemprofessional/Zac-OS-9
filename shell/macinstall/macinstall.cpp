@@ -12,6 +12,9 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QProcessEnvironment>
+#include <QSaveFile>
+#include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QUrl>
 
 #include "icons.h"
@@ -58,6 +61,7 @@ MacInstallWindow::MacInstallWindow(const QString &file) {
 		m_file.clear();
 		m_message.clear();
 		m_oldDogOnly = false;
+		m_sourceTemp.reset();
 		setState(State::Empty);
 	};
 
@@ -77,18 +81,62 @@ MacInstallWindow::MacInstallWindow(const QString &file) {
 	}
 }
 
+MacInstallWindow::~MacInstallWindow() = default;
+
 void MacInstallWindow::setFile(const QString &path) {
 	if (path.isEmpty()) {
 		return;
 	}
-	const QFileInfo info(path);
-	if (!info.isFile() || !isClassicApplication(info.absoluteFilePath())) {
+	m_sourceTemp.reset();
+	QFileInfo info(path);
+	if (!info.isFile()) {
 		m_file.clear();
 		m_message = tr9("That isn't a classic Mac application. Drag a 68K Mac installer here, or choose one.");
 		setState(State::Empty);
 		return;
 	}
-	m_file = info.absoluteFilePath();
+	QString candidate = info.absoluteFilePath();
+	QString image, entry;
+	if (macVolumeImageForPath(candidate, &image, &entry)) {
+		QString cache = QStandardPaths::writableLocation(QStandardPaths::GenericCacheLocation);
+		if (cache.isEmpty()) {
+			cache = QDir::homePath() + "/.cache";
+		}
+		const QString importRoot = cache + "/zacos9/mac-volume-imports";
+		if (!QDir().mkpath(importRoot)) {
+			m_file.clear();
+			m_message = tr9("The installer couldn't be read from the disk image.");
+			setState(State::Empty);
+			return;
+		}
+		auto temp = std::make_unique<QTemporaryDir>(importRoot + "/install-XXXXXX");
+		QString error;
+		if (!temp->isValid() || !extractMacVolumeEntry(image, entry, temp->path(), &error)) {
+			m_file.clear();
+			m_message = error.isEmpty() ? tr9("The installer couldn't be read from the disk image.")
+				: tr9("The installer couldn't be read from the disk image. %1").arg(error);
+			setState(State::Empty);
+			return;
+		}
+		const QString extracted = temp->path() + "/" + QFileInfo(entry).fileName();
+		if (!QFileInfo(extracted).isFile()) {
+			m_file.clear();
+			m_message = tr9("The installer couldn't be read from the disk image.");
+			setState(State::Empty);
+			return;
+		}
+		candidate = extracted;
+		m_sourceTemp = std::move(temp);
+		info.setFile(candidate);
+	}
+	if (!isClassicApplication(candidate)) {
+		m_sourceTemp.reset();
+		m_file.clear();
+		m_message = tr9("That isn't a classic Mac application. Drag a 68K Mac installer here, or choose one.");
+		setState(State::Empty);
+		return;
+	}
+	m_file = candidate;
 	m_installerName = info.fileName();
 	m_message.clear();
 	m_oldDogOnly = !isClassicApplication68k(m_file);
@@ -145,6 +193,26 @@ void MacInstallWindow::cancelStaging() {
 	}
 }
 
+static void ensureInstallerAliasManager(const QString &path) {
+	QByteArray type, creator;
+	if (!classicFileInfo(path, &type, &creator) || creator.size() != 4) {
+		return;
+	}
+	const QString directory = QDir::homePath() + "/.executor/Configuration";
+	if (!QDir().mkpath(directory)) {
+		return;
+	}
+	const QString config = directory + "/" + QString::fromLatin1(creator.toHex()) + ".ecf";
+	if (QFileInfo::exists(config)) {
+		return;
+	}
+	QSaveFile out(config);
+	if (out.open(QIODevice::WriteOnly)) {
+		out.write("Options = { PretendAlias };\n");
+		out.commit();
+	}
+}
+
 void MacInstallWindow::install() {
 	if (m_file.isEmpty()) {
 		return;
@@ -161,6 +229,7 @@ void MacInstallWindow::install() {
 	}
 	m_staging = staging;
 	m_installerName = QFileInfo(m_file).fileName();
+	ensureInstallerAliasManager(m_file);
 	if (!programExists("zacos9-executor")) {
 		cancelStaging();
 		m_message = tr9("Executor 2000 isn't installed. The ZacOS 9 ISO includes it; "

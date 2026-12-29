@@ -147,6 +147,97 @@ static QByteArray resourceFork(const QList<MacResource> &resources) {
 	return fork;
 }
 
+/* A small classic HFS volume with two root APPL applications, for testing
+ * installation from a mounted Mac disk image. */
+static QByteArray makeTestHfsVolume() {
+	auto put16 = [](QByteArray &data, int offset, quint16 value) {
+		data[offset] = static_cast<char>((value >> 8) & 0xFF);
+		data[offset + 1] = static_cast<char>(value & 0xFF);
+	};
+	auto put32 = [](QByteArray &data, int offset, quint32 value) {
+		data[offset] = static_cast<char>((value >> 24) & 0xFF);
+		data[offset + 1] = static_cast<char>((value >> 16) & 0xFF);
+		data[offset + 2] = static_cast<char>((value >> 8) & 0xFF);
+		data[offset + 3] = static_cast<char>(value & 0xFF);
+	};
+	auto keyFor = [](quint32 parent, const QByteArray &name) {
+		QByteArray key;
+		key.append(static_cast<char>(1 + 4 + 1 + name.size()));
+		key.append('\0');
+		append32(key, parent);
+		key.append(static_cast<char>(name.size()));
+		key += name;
+		return key;
+	};
+	auto fileRecord = [&](quint32 id, const QByteArray &creator, int rsrcBlock,
+			int rsrcBlocks, quint32 rsrcSize) {
+		QByteArray record(102, '\0');
+		put16(record, 0, 0x0200);
+		record.replace(4, 4, "APPL");
+		record.replace(8, 4, creator);
+		put32(record, 20, id);
+		put32(record, 36, rsrcSize);
+		put16(record, 86, rsrcBlock);
+		put16(record, 88, rsrcBlocks);
+		return record;
+	};
+	const QByteArray appFork = resourceFork({
+		MacResource{ "CODE", 0, QByteArray(16, '\0') },
+	});
+	QByteArray image(40 * 512, '\0');
+	image[1024] = 'B';
+	image[1025] = 'D';
+	put16(image, 1024 + 18, 40);
+	put32(image, 1024 + 20, 512);
+	put16(image, 1024 + 28, 3);
+	put32(image, 1024 + 130, 0);
+	put32(image, 1024 + 146, 1024);
+	put16(image, 1024 + 150, 0);
+	put16(image, 1024 + 152, 2);
+
+	const int alloc = 3 * 512;
+	QByteArray header(512, '\0');
+	header[8] = 1;
+	put16(header, 14, 1);
+	put32(header, 16, 1);
+	put32(header, 20, 2);
+	put32(header, 24, 1);
+	put32(header, 28, 1);
+	put16(header, 32, 512);
+	put16(header, 34, 37);
+	put32(header, 36, 2);
+	put32(header, 40, 0);
+	image.replace(alloc, 512, header);
+
+	const QList<QPair<QByteArray, QByteArray>> records = {
+		{ keyFor(2, "1994 TIME Almanac"),
+			fileRecord(40, "TMal", 5, 2, appFork.size()) },
+		{ keyFor(2, "TeachText for System 7"),
+			fileRecord(41, "ttxt", 8, 2, appFork.size()) },
+	};
+	QByteArray leaf(512, '\0');
+	leaf[8] = static_cast<char>(0xFF);
+	leaf[9] = 1;
+	put16(leaf, 10, records.size());
+	int offset = 14;
+	for (int i = 0; i < records.size(); i++) {
+		put16(leaf, 510 - 2 * i, offset);
+		const QByteArray &key = records[i].first;
+		leaf.replace(offset, key.size(), key);
+		offset += key.size();
+		if (offset & 1) {
+			offset++;
+		}
+		const QByteArray &record = records[i].second;
+		leaf.replace(offset, record.size(), record);
+		offset += record.size();
+	}
+	image.replace(alloc + 512, 512, leaf);
+	image.replace(alloc + 5 * 512, appFork.size(), appFork);
+	image.replace(alloc + 8 * 512, appFork.size(), appFork);
+	return image;
+}
+
 /* An AppleDouble companion holding that fork. */
 static QByteArray appleDouble(const QByteArray &fork) {
 	QByteArray data;
@@ -631,6 +722,7 @@ int main(int argc, char **argv) {
 	writeEntry(records, "7-1.json", QString::fromUtf8(QJsonDocument(QJsonObject{
 		{ "path", imageMount },
 		{ "paths", QJsonArray{ imageMount } },
+		{ "name", "Program Disk" },
 		{ "device", "/dev/loop99" },
 		{ "backingImage", imagePath },
 	}).toJson(QJsonDocument::Compact)));
@@ -641,6 +733,38 @@ int main(int argc, char **argv) {
 			&mappedImage, &mappedEntry) &&
 		mappedImage == imagePath && mappedEntry == "PageMaker 2.0a",
 		"a file inside a mounted Mac image maps to its backing image and entry");
+	QString mountedImage, mountedLabel;
+	check(macVolumeImageForMount(imageMount, &mountedImage, &mountedLabel) &&
+		mountedImage == imagePath && mountedLabel == "Program Disk",
+		"a mounted Mac image's root maps to its backing image and label");
+
+	/* The TIME Almanac case: dropping the mounted volume on Applications
+	 * extracts its main 68K app, not helper apps or the disc's data. */
+	const QString volumeImagePath = root + "/Time Almanac.iso";
+	writeBytes(volumeImagePath, makeTestHfsVolume());
+	QStringList installedFromVolume, handoffFromVolume;
+	QString volumeInstallError;
+	check(installMacVolumeApplications(volumeImagePath, "TIME Almanac",
+			&installedFromVolume, &handoffFromVolume, &volumeInstallError) &&
+		installedFromVolume == QStringList{ "1994 TIME Almanac" } &&
+		handoffFromVolume.isEmpty() && volumeInstallError.isEmpty() &&
+		QFileInfo(classicApps + "/1994 TIME Almanac").isFile() &&
+		QFileInfo(classicApps + "/.finf/1994 TIME Almanac").isFile() &&
+		QFileInfo(classicApps + "/.rsrc/1994 TIME Almanac").isFile() &&
+		!QFileInfo::exists(classicApps + "/TeachText for System 7"),
+		"dragging a mounted Mac disk image to Applications installs its main 68K app");
+	const std::vector<MacClassicApp> installedApps = macClassicApps();
+	check(installedApps.size() >= 2 &&
+		std::any_of(installedApps.begin(), installedApps.end(),
+			[](const MacClassicApp &a) { return a.name == "1994 TIME Almanac"; }),
+		"the app installed from the disk image is registered in Mac Classic Apps");
+	QStringList noAppsInstalled, noAppsHandoff;
+	QString noAppsError;
+	writeBytes(root + "/Empty.dsk", QByteArray(1024, '\0'));
+	check(!installMacVolumeApplications(root + "/Empty.dsk", "Empty",
+			&noAppsInstalled, &noAppsHandoff, &noAppsError) &&
+		!noAppsError.isEmpty(),
+		"a disk image with no classic applications reports why it wasn't installed");
 	if (oldRecords.isNull()) {
 		qunsetenv("ZACOS9_MAC_MOUNT_RECORDS");
 	} else {
@@ -655,6 +779,12 @@ int main(int argc, char **argv) {
 	writeBytes(importDir + "/.rsrc/Mounted Classic", resourceFork({
 		MacResource{ "CODE", 0, QByteArray(16, '\0') },
 	}));
+	writeBytes(importDir + "/Mounted Support", "support");
+	writeBytes(importDir + "/.finf/Mounted Support",
+		QByteArray("PICT") + QByteArray(4, '\0') + QByteArray(24, '\0'));
+	writeBytes(importDir + "/.rsrc/Mounted Support", resourceFork({
+		MacResource{ "PICT", 128, QByteArray(16, '\0') },
+	}));
 	QString placeError;
 	const QString placed = placeExtractedClassicApp(importDir + "/Mounted Classic",
 		false, &placeError);
@@ -662,8 +792,11 @@ int main(int argc, char **argv) {
 		QFileInfo(classicApps + "/Mounted Classic").isFile() &&
 		QFileInfo(classicApps + "/.rsrc/Mounted Classic").isFile() &&
 		QFileInfo(classicApps + "/.finf/Mounted Classic").isFile() &&
+		QFileInfo(classicApps + "/Mounted Support").isFile() &&
+		QFileInfo(classicApps + "/.rsrc/Mounted Support").isFile() &&
+		QFileInfo(classicApps + "/.finf/Mounted Support").isFile() &&
 		placeError.isEmpty(),
-		"an app extracted from a mounted Mac image goes into Mac Classic Apps");
+		"an app extracted from a mounted Mac image and its support files go into Mac Classic Apps");
 	/* Keep ZACOS9_EXECUTOR_DIR on this test's Classic folder while the
 	 * application list is built, then restore it with the rest. */
 
@@ -1087,6 +1220,9 @@ int main(int argc, char **argv) {
 	QFile::remove(classicApps + "/Mounted Classic");
 	QFile::remove(classicApps + "/.finf/Mounted Classic");
 	QFile::remove(classicApps + "/.rsrc/Mounted Classic");
+	QFile::remove(classicApps + "/Mounted Support");
+	QFile::remove(classicApps + "/.finf/Mounted Support");
+	QFile::remove(classicApps + "/.rsrc/Mounted Support");
 	syncMacClassicApps();
 	bool staleClassicEntry = false;
 	for (const QString &f : QDir(entriesDir).entryList(
