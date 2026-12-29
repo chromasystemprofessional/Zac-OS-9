@@ -75,7 +75,12 @@ private:
 	/* What the check found. */
 	QString m_current;       /* installed zacos9 version */
 	Release m_release;       /* valid only if newer than m_current */
+	bool m_releaseSameVersion = false; /* m_release is being checked for missing packages */
+	std::vector<ReleasePackage> m_missingPackages; /* available from the installed release */
+	bool m_installingMissing = false;
+	bool m_missingInstalled = false;
 	QString m_releaseError;  /* why GitHub couldn't be asked, if it couldn't */
+	QString m_missingError;  /* why Executor 2000 couldn't be checked, if it couldn't */
 	std::vector<DebianUpdate> m_debian;
 	QString m_debianProblem; /* debianCheckProblem(): why "no updates" may be wrong */
 	std::vector<InstalledExtra> m_installedExtras;

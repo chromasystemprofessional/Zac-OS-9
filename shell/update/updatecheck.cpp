@@ -83,6 +83,8 @@ Release parseRelease(const QByteArray &json, const QString &arch) {
 			}
 			ReleasePackage package;
 			package.name = name;
+			package.package = QString::fromLatin1(prefix);
+			package.package.chop(1); /* trailing underscore */
 			package.url = url;
 			const QString digest = a.value("digest").toString();
 			if (digest.startsWith("sha256:")) {
@@ -218,6 +220,28 @@ QString releaseSha256(const QByteArray &sums, const QString &name) {
 		}
 	}
 	return QString();
+}
+
+const ReleasePackage *findReleasePackage(const Release &release, const QString &package) {
+	for (const ReleasePackage &candidate : release.packages) {
+		if (candidate.package == package) {
+			return &candidate;
+		}
+	}
+	return nullptr;
+}
+
+std::vector<ReleasePackage> missingReleasePackages(const Release &release,
+		const QString &installedZacos, const QString &installedExecutor) {
+	std::vector<ReleasePackage> missing;
+	if (release.version != installedZacos || !installedExecutor.isEmpty()) {
+		return missing;
+	}
+	if (const ReleasePackage *executor =
+			findReleasePackage(release, QStringLiteral("zacos9-executor"))) {
+		missing.push_back(*executor);
+	}
+	return missing;
 }
 
 std::vector<DebianUpdate> parseAptSimulation(const QString &out) {
