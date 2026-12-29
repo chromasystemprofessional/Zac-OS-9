@@ -1,5 +1,5 @@
 diff --git a/src/config/front-ends/wayland/wayland.cpp b/src/config/front-ends/wayland/wayland.cpp
-index 6710493..6be6e0e 100644
+index 6710493..24d46f8 100644
 --- a/src/config/front-ends/wayland/wayland.cpp
 +++ b/src/config/front-ends/wayland/wayland.cpp
 @@ -2,12 +2,26 @@
@@ -78,7 +78,7 @@ index 6710493..6be6e0e 100644
      wlbuffer_(shm.create_pool(mem_.fd(), mem_.size())
              .create_buffer(0, w, h, w*4, wayland::shm_format::argb8888)),
      width_(w), height_(h)
-@@ -63,19 +110,172 @@ WaylandVideoDriver::Buffer::Buffer(shm_t& shm, int w, int h)
+@@ -63,19 +110,176 @@ WaylandVideoDriver::Buffer::Buffer(shm_t& shm, int w, int h)
      std::fill(data(), data() + w * h, 0);
  }
  
@@ -250,12 +250,16 @@ index 6710493..6be6e0e 100644
 +             * a pointer or keyboard (a headless compositor) is not asked for
 +             * one. */
 +            seatName = name;
-+            seatVersion = version;
++            /* waylandpp 1.0.0 knows wl_pointer through axis_value120
++             * (version 8); a version 9 pointer asks the compositor to send
++             * wl_pointer.axis_relative_direction (event 10), which makes
++             * libwayland abort the connection. */
++            seatVersion = std::min<uint32_t>(version, 8);
 +        }
          else if(interface == shm_t::interface_name)
              registry_.bind(name, shm_, version);
          else if(interface == output_t::interface_name)
-@@ -92,6 +292,16 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -92,6 +296,16 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
                      outputScales_[id] = factor;
                      if(id == currentOutputId_)
                          outputScale_ = factor;
@@ -272,7 +276,7 @@ index 6710493..6be6e0e 100644
                  }
              };
          }
-@@ -108,6 +318,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -108,6 +322,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
       * event below refines this once we know which output the window is on. */
      for(const auto& entry : outputScales_)
          outputScale_ = std::max(outputScale_, entry.second);
@@ -282,7 +286,7 @@ index 6710493..6be6e0e 100644
  
      xdg_wm_base_.on_ping() = [this] (uint32_t serial) { xdg_wm_base_.pong(serial); };
  
-@@ -128,8 +341,8 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -128,8 +345,8 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
  
      xdg_surface_ = xdg_wm_base_.get_xdg_surface(surface_);
      xdg_toplevel_ = xdg_surface_.get_toplevel();
@@ -293,7 +297,7 @@ index 6710493..6be6e0e 100644
      xdg_toplevel_.set_min_size(VDRIVER_MIN_SCREEN_WIDTH, VDRIVER_MIN_SCREEN_HEIGHT);
  
      auto toplevelConfigureArgs = argCollector(xdg_toplevel_.on_configure());
-@@ -143,18 +356,20 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -143,18 +360,20 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
          std::vector<xdg_toplevel_state> states = inStates;
  
          bool maximized = std::find(states.begin(), states.end(), xdg_toplevel_state::maximized) != states.end();
@@ -316,7 +320,7 @@ index 6710493..6be6e0e 100644
          {
              if(!inWidth)
              {
-@@ -164,9 +379,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -164,9 +383,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
          }
  
          std::lock_guard lk(mutex_);
@@ -329,7 +333,7 @@ index 6710493..6be6e0e 100644
          if(state_ == State::idle || state_ == State::unconfigured)
          {
              state_ = State::waitingForModeSwitch;
-@@ -185,94 +400,699 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -185,94 +404,699 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
          callbacks_->requestQuit();
      };
  
@@ -1091,7 +1095,7 @@ index 6710493..6be6e0e 100644
  }
  
  int WaylandVideoDriver::guestWidthFor(int logicalWidth) const
-@@ -305,7 +1125,7 @@ WaylandVideoDriver::~WaylandVideoDriver()
+@@ -305,7 +1129,7 @@ WaylandVideoDriver::~WaylandVideoDriver()
  
  void WaylandVideoDriver::runEventLoop()
  {
@@ -1100,7 +1104,7 @@ index 6710493..6be6e0e 100644
      pollfd fds[] = {
          { waylandFd, POLLIN, 0 },
          { wakeFd_, POLLIN, 0 }
-@@ -318,9 +1138,20 @@ void WaylandVideoDriver::runEventLoop()
+@@ -318,9 +1142,20 @@ void WaylandVideoDriver::runEventLoop()
  
          display_.dispatch_pending();
  
@@ -1122,7 +1126,7 @@ index 6710493..6be6e0e 100644
          {
              std::lock_guard lk(mutex_);
              if(feedbackActive || clickCaptureDirty_)
-@@ -348,6 +1179,19 @@ void WaylandVideoDriver::runEventLoop()
+@@ -348,6 +1183,19 @@ void WaylandVideoDriver::runEventLoop()
          if(timeout < 0 || timeout > pollCapMs)
              timeout = pollCapMs;
  
@@ -1142,7 +1146,7 @@ index 6710493..6be6e0e 100644
          if(timedOut)
              noteUpdatesDone();
  
-@@ -385,16 +1229,47 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
+@@ -385,16 +1233,47 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
      if(bpp)
          requestedBpp_ = bpp;
  
@@ -1196,7 +1200,7 @@ index 6710493..6be6e0e 100644
  
          surface_.commit();
          display_.flush();
-@@ -432,6 +1307,8 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
+@@ -432,6 +1311,8 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
  
  bool WaylandVideoDriver::handleMenuBarDrag()
  {
@@ -1205,7 +1209,7 @@ index 6710493..6be6e0e 100644
      xdg_toplevel_.move(seat_, lastMouseDownSerial_);
      return true;
  }
-@@ -481,7 +1358,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -481,7 +1362,7 @@ bool WaylandVideoDriver::updateMode()
  
          framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_);
          std::fill(framebuffer_.data.get(), framebuffer_.data.get() + framebuffer_.rowBytes * framebuffer_.height, 0);
@@ -1214,7 +1218,7 @@ index 6710493..6be6e0e 100644
          framebuffer_.rootless = configuredShape_.maximized;
  
          if(sizeChanged || guestSizeChanged)
-@@ -491,7 +1368,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -491,7 +1372,7 @@ bool WaylandVideoDriver::updateMode()
              else
                  pendingRootlessRegion_ = { 0, 0, (int16_t)guestWidth_, RGN_STOP,
                              (int16_t)guestHeight_, 0, (int16_t)guestWidth_, RGN_STOP, RGN_STOP };
@@ -1223,7 +1227,7 @@ index 6710493..6be6e0e 100644
              rootlessRegionDirty_ = true;
              surface_.set_input_region({});
          }
-@@ -499,7 +1376,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -499,7 +1380,7 @@ bool WaylandVideoDriver::updateMode()
          allocatedShape_ = configuredShape_;
  
          updateTimeout_ = std::chrono::steady_clock::now() + 100ms;
@@ -1232,7 +1236,7 @@ index 6710493..6be6e0e 100644
          dirtyRects_.clear();
          dirtyRects_.add(0, 0, guestHeight_, guestWidth_);
  
-@@ -513,7 +1390,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -513,7 +1394,7 @@ bool WaylandVideoDriver::updateMode()
          allocatedShape_ = configuredShape_;
          state_ = State::idle;
          stateChanged_.notify_all();
@@ -1241,7 +1245,7 @@ index 6710493..6be6e0e 100644
          requestUpdate();
      }
  
-@@ -543,6 +1420,12 @@ bool WaylandVideoDriver::requestFrame()
+@@ -543,6 +1424,12 @@ bool WaylandVideoDriver::requestFrame()
  
  void WaylandVideoDriver::requestUpdate()
  {
@@ -1254,7 +1258,7 @@ index 6710493..6be6e0e 100644
      if(requestFrame())
      {
          surface_.commit();
-@@ -660,6 +1543,30 @@ void WaylandVideoDriver::setClickCapture(bool capture)
+@@ -660,6 +1547,30 @@ void WaylandVideoDriver::setClickCapture(bool capture)
      clickCaptureDirty_ = true;
  }
  
@@ -2013,6 +2017,107 @@ index bae097d..e928965 100644
  
  #define MENUCALL ROMlib_menucall
  #define MBDFCALL ROMlib_mbdfcall
+diff --git a/src/mman/memsize.h b/src/mman/memsize.h
+index 29a80f7..a690859 100644
+--- a/src/mman/memsize.h
++++ b/src/mman/memsize.h
+@@ -7,7 +7,12 @@
+ #ifdef TWENTYFOUR_BIT_ADDRESSING
+ #define DEFAULT_APPLZONE_SIZE (3 * 1024 * 1024)
+ #else
+-#define DEFAULT_APPLZONE_SIZE (64 * 1024 * 1024)
++/* Keep the application zone within the 24-bit physical-size limit.  Old
++ * applications that walk the heap using the classic 24-bit block header
++ * layout mask block sizes with Lo3Bytes; a larger zone can leave a free
++ * block whose size does not fit in 24 bits and sends such walkers into
++ * the middle of the block. */
++#define DEFAULT_APPLZONE_SIZE (16 * 1024 * 1024)
+ #endif
+ 
+ #define MIN_SYSZONE_SIZE (128 * 1024)
+diff --git a/src/mman/mman_private.h b/src/mman/mman_private.h
+index 5f9f855..bcabae7 100644
+--- a/src/mman/mman_private.h
++++ b/src/mman/mman_private.h
+@@ -30,13 +30,24 @@ struct block_header_t
+ #if defined(MM_BLOCK_HEADER_SENTINEL)
+     GUEST<uint8_t[SENTINEL_SIZE]> pre_sentinel;
+ #endif
+-    GUEST<uint8_t> flags;
++    /* Guest-visible 12-byte header layout.  The first long word starts
++     * with a classic 24-bit Mac block tag byte (type in bits 7-6 of the
++     * byte, i.e. bits 31-30 of the word), followed by the low 24 bits of
++     * the block's physical size.  24-bit-dirty applications walk zones by
++     * masking this word with Lo3Bytes and adding it to the block address;
++     * keeping the low 24 bits valid lets those walkers traverse Executor's
++     * 32-bit-sized blocks.  The second long word is the relative handle
++     * or zone pointer, as in the classic header.  The final long word
++     * keeps the remaining 32-bit Memory Manager state that does not fit
++     * in the classic layout.
++     */
++    GUEST<uint32_t> tag_size;        /* [tag byte][size bits 23-0] */
++    GUEST<uint32_t> location_u;      /* sometimes it's a pointer (the zone),
++					   sometimes it's an offset */
++    GUEST<uint8_t> size_high;        /* size bits 31-24 */
+     GUEST<uint8_t> master_ptr_flags;
+     GUEST<uint8_t> reserved;
+     GUEST<uint8_t> size_correction;
+-    GUEST<uint32_t> size;
+-    GUEST<uint32_t> location_u; /* sometimes it's a pointer (the zone),
+-					   sometimes it's an offset */
+ #if defined(MM_RECORD_ALLOCATION_STACK_TRACES)
+     GUEST<int> alloc_debug_number;
+     GUEST<void * [MM_MAX_STACK_TRACE_DEPTH]> alloc_pcs;
+@@ -54,13 +65,22 @@ struct block_header_t
+ #define BLOCK_LOCATION_ZONE(block) (guest_cast<THz>((block)->location_u))
+ #define BLOCK_DATA(block) ((Ptr)(block)->data)
+ 
+-#define USE(block) (((block)->flags >> 6) & 0x3)
+-#define PSIZE(block) ((block)->size)
++#define USE(block) ((((uint32_t)(block)->tag_size) >> 30) & 0x3)
++#define PSIZE(block) ((((uint32_t)(block)->tag_size) & 0x00FFFFFFUL) \
++                      | (((uint32_t)(block)->size_high) << 24))
+ #define SIZEC(block) ((block)->size_correction)
+ 
+-#define SETUSE(block, use) ((block)->flags = (((block)->flags & 0x3F) \
+-                                              | (use) << 6))
+-#define SETPSIZE(block, _size) ((block)->size = _size)
++#define SETUSE(block, use)                                                \
++    ((block)->tag_size = (((uint32_t)(block)->tag_size) & 0x3FFFFFFFUL)   \
++                         | ((((uint32_t)(use)) & 0x3) << 30))
++#define SETPSIZE(block, _size)                                            \
++    do                                                                    \
++    {                                                                     \
++        uint32_t _psize = (uint32_t)(_size);                              \
++        (block)->tag_size = (((uint32_t)(block)->tag_size) & 0xFF000000UL)\
++                            | (_psize & 0x00FFFFFFUL);                    \
++        (block)->size_high = (uint8_t)(_psize >> 24);                     \
++    } while(false)
+ #define SETSIZEC(block, sizec) ((block)->size_correction = (sizec))
+ 
+ /* ### fixme; we also need to set the other reserved bits (in the
+diff --git a/src/mman/mmansubr.cpp b/src/mman/mmansubr.cpp
+index 9fd92da..cccfb7b 100644
+--- a/src/mman/mmansubr.cpp
++++ b/src/mman/mmansubr.cpp
+@@ -217,7 +217,7 @@ addr_info(char *addr)
+                 "addr `%p' points `%d' bytes into FREE block `%p'\n"
+                 "which has a physical size of `%d'\n",
+                 addr, (int)(addr - (char *)block), block,
+-                toHost(PSIZE(block)));
++                (int)PSIZE(block));
+         return;
+     }
+ 
+@@ -426,7 +426,7 @@ void Executor::ROMlib_sledgehammer_zone(THz zone, bool print_p,
+                 if(print_p)
+                     fprintf(stderr, "FREE %p;                       S:%08x %c\n",
+                             block,
+-                            toHost(PSIZE(block)),
++                            (unsigned)PSIZE(block),
+                             block == alloc_ptr ? 'A' : ' ');
+                 break;
+             default:
 diff --git a/src/sound/sounddriver.cpp b/src/sound/sounddriver.cpp
 index 6272fca..c8a1062 100644
 --- a/src/sound/sounddriver.cpp

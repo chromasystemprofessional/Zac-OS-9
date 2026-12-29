@@ -51,6 +51,14 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.87 installs classic Mac apps by dragging a mounted disk image onto
+  Applications and adds Executor 2000 to releases:** dragging a mounted Mac
+  volume or raw HFS/HFS+ image installs its main 68K app and support files
+  into **Applications ▸ Mac Classic Apps** with a confirmation dialog; TIME
+  Almanac, The Print Shop and PowerCD fixes make classic CD titles work, and
+  `zacos9-executor` is now built and installed with releases and Software
+  Update. See [Mac disks](docs/mac-disks.md) and
+  [Executor 2000](docs/executor.md).
 - **1.18.86 makes the Applications submenu match Applications:** it now
   lists the same programs as Sniffer's Applications folder, without
   automatic dependencies or the old 44-app cutoff, and **Utilities** and
@@ -284,8 +292,9 @@ list every change.
 - **Native classic Mac apps**: double-click a 68K Classic application in the
   Sniffer and **Executor 2000** runs it directly on the ZacOS desktop with no
   Macintosh ROM or Mac OS install; its windows get ZacOS frames and its menus
-  appear in the ZacOS menu bar. PowerPC-only apps stay with Old Dog
-  ([Executor 2000](docs/executor.md)).
+  appear in the ZacOS menu bar. PowerPC-only apps stay with Old Dog. Executor
+  2000 comes on the ISO and in the `zacos9-executor` release package, which
+  Software Update installs ([Executor 2000](docs/executor.md)).
 - **Games**: console cartridges and discs wear their own icons, and the Game
   Player extra runs NES, Super NES, Sega, Game Boy, Game Boy Advance,
   PlayStation and Nintendo 64 games in a Platinum-framed window.
@@ -374,18 +383,21 @@ ZacOS Extras and Debian's security fixes; no new ISO is needed.
 ### Already running Debian 13?
 
 Download the latest `zacos9_*_amd64.deb`, `zacos9-session_*_amd64.deb`,
-`zacos9-greeter_*_amd64.deb` and `zacos9-emulators_*_amd64.deb` from the
+`zacos9-greeter_*_amd64.deb`, `zacos9-emulators_*_amd64.deb` and
+`zacos9-executor_*_amd64.deb` from the
 [latest release](https://github.com/chromasystemprofessional/Zac-OS-9/releases/latest),
 then install the files you downloaded:
 
 ```sh
 sudo apt install ./zacos9_*_amd64.deb ./zacos9-session_*_amd64.deb \
-    ./zacos9-greeter_*_amd64.deb ./zacos9-emulators_*_amd64.deb
+    ./zacos9-greeter_*_amd64.deb ./zacos9-emulators_*_amd64.deb \
+    ./zacos9-executor_*_amd64.deb
 ```
 
 Log out and choose **ZacOS 9** at the login screen. Classic Mac emulation is
-in `zacos9-emulators`; without it everything else works, and Old Dog says the
-emulator isn't installed ([emulation/README.md](emulation/README.md)).
+in `zacos9-emulators` (Old Dog) and `zacos9-executor` (Executor 2000); without
+them everything else works, and Old Dog / Executor 2000 say the program isn't
+installed ([emulation/README.md](emulation/README.md)).
 
 ## Learn more
 

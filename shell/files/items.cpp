@@ -392,7 +392,29 @@ bool classicFileInfo(const QString &path, QByteArray *type, QByteArray *creator)
 	if (!info.isFile()) {
 		return false;
 	}
-	return readClassicFinf(info.absolutePath() + "/.finf/" + info.fileName(), type, creator);
+	if (readClassicFinf(info.absolutePath() + "/.finf/" + info.fileName(), type, creator)) {
+		return true;
+	}
+	/* A kernel-mounted HFS volume exposes the Finder type and creator as
+	 * xattrs; its resource fork is read from the backing image when needed. */
+	const QByteArray encoded = QFile::encodeName(path);
+	char value[4];
+	const ssize_t typeSize = getxattr(encoded.constData(), "hfs.type", value, sizeof value);
+	if (typeSize != 4) {
+		return false;
+	}
+	const QByteArray hfsType(value, 4);
+	const ssize_t creatorSize = getxattr(encoded.constData(), "hfs.creator", value, sizeof value);
+	if (creatorSize != 4) {
+		return false;
+	}
+	if (type) {
+		*type = hfsType;
+	}
+	if (creator) {
+		*creator = QByteArray(value, 4);
+	}
+	return true;
 }
 
 bool isClassicApplication(const QString &path) {

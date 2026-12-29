@@ -52,6 +52,7 @@
 #include "customthemes.h"
 #include "fonts.h"
 #include "macicons.h"
+#include "macclassic.h"
 
 static bool sameDisk(const QString &a, const QString &b) {
 	return QStorageInfo(a).device() == QStorageInfo(b).device();
@@ -315,8 +316,100 @@ static bool copyRecursively(const QString &src, const QString &dst, TransferStat
 struct TransferTask {
 	QString src, target, resource, resourceTarget;
 	bool copy, resourceFork;
+	QString macImage, macEntry;
 	quint64 units = 0;
 };
+
+/* A file on a kernel-mounted HFS volume has no readable resource fork; copy
+ * it out of the backing image with Finder info and both forks. */
+static bool transferMountedMacFile(const TransferTask &task, TransferState &state,
+		const QString &destAbs) {
+	state.current(task.src, "Copying");
+	QTemporaryDir staging;
+	if (!staging.isValid()) {
+		state.errors << tr9("“%1” could not be copied: no temporary folder is available.")
+			.arg(QFileInfo(task.src).fileName());
+		return false;
+	}
+	QString error;
+	if (!extractMacVolumeEntry(task.macImage, task.macEntry, staging.path(), &error)) {
+		state.errors << tr9("“%1” could not be read from the disk image. %2")
+			.arg(QFileInfo(task.src).fileName(),
+				error.isEmpty() ? tr9("The Mac disk reader stopped.") : error);
+		return false;
+	}
+	const QString leaf = QFileInfo(task.macEntry).fileName();
+	const QString extracted = staging.path() + "/" + leaf;
+	const QFileInfo extractedInfo(extracted);
+	if (!extractedInfo.isFile() && !extractedInfo.isDir()) {
+		state.errors << tr9("“%1” could not be read from the disk image.")
+			.arg(QFileInfo(task.src).fileName());
+		return false;
+	}
+	std::function<bool(const QString &, const QString &)> moveEntry =
+		[&moveEntry](const QString &from, const QString &to) -> bool {
+		if (QFileInfo::exists(to)) {
+			return false;
+		}
+		if (QDir().rename(from, to)) {
+			return true;
+		}
+		const QFileInfo info(from);
+		if (!info.isDir()) {
+			if (!QFile::copy(from, to)) {
+				return false;
+			}
+			return QFile::remove(from);
+		}
+		if (!QDir().mkpath(to)) {
+			return false;
+		}
+		const QDir fromDir(from);
+		for (const QFileInfo &entry : fromDir.entryInfoList(
+				QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot | QDir::NoSymLinks)) {
+			if (!moveEntry(entry.absoluteFilePath(), to + "/" + entry.fileName())) {
+				return false;
+			}
+		}
+		return QDir(from).removeRecursively();
+	};
+	if (extractedInfo.isFile()) {
+		if (!moveEntry(extracted, task.target)) {
+			state.errors << tr9("“%1” could not be moved into place.")
+				.arg(QFileInfo(task.target).fileName());
+			return false;
+		}
+		const QString destName = QFileInfo(task.target).fileName();
+		for (const QString &metadata : { QStringLiteral(".finf"), QStringLiteral(".rsrc") }) {
+			const QString from = staging.path() + "/" + metadata + "/" + leaf;
+			if (!QFileInfo(from).isFile()) {
+				continue;
+			}
+			const QString metadataDir = destAbs + "/" + metadata;
+			if (!QDir().mkpath(metadataDir)) {
+				QFile::remove(task.target);
+				state.errors << tr9("The Mac metadata for “%1” couldn't be saved.").arg(destName);
+				return false;
+			}
+			const QString to = metadataDir + "/" + destName;
+			if (QFileInfo::exists(to)) {
+				QFile::remove(to);
+			}
+			if (!moveEntry(from, to)) {
+				QFile::remove(task.target);
+				state.errors << tr9("The Mac metadata for “%1” couldn't be saved.").arg(destName);
+				return false;
+			}
+		}
+	} else if (!moveEntry(extracted, task.target)) {
+		removeCopy(task.target);
+		state.errors << tr9("“%1” could not be moved into place.")
+			.arg(QFileInfo(task.target).fileName());
+		return false;
+	}
+	state.advance(task.units);
+	return true;
+}
 
 QString createAlias(const QString &target, const QString &destDir, const QString &name,
 		const QString &suffix) {
@@ -421,6 +514,9 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 		}
 		QFileInfo info(src);
 		const QString srcAbs = info.absoluteFilePath();
+		QString macImage, macEntry;
+		const bool fromMacImage = info.isFile() && !info.isSymLink() &&
+			macVolumeImageForPath(srcAbs, &macImage, &macEntry);
 		/* A folder can't go inside itself. */
 		const QString realSrc = info.canonicalFilePath();
 		if (!info.isSymLink() && info.isDir() &&
@@ -431,7 +527,7 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 			continue;
 		}
 		const bool sameFolder = QFileInfo(info.absolutePath()).canonicalFilePath() == realDest;
-		const bool copy = forceCopy || !sameDisk(srcAbs, destAbs);
+		const bool copy = forceCopy || fromMacImage || !sameDisk(srcAbs, destAbs);
 		if (sameFolder && (!copy || fontUserDirectory(realDest))) {
 			continue; /* dropped where it already is */
 		}
@@ -462,7 +558,7 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 			skipped = true;
 			continue;
 		}
-		const bool resourceFork = info.isFile() && !info.isSymLink() &&
+		const bool resourceFork = !fromMacImage && info.isFile() && !info.isSymLink() &&
 			!info.fileName().startsWith("._") && QFileInfo::exists(resource);
 		if (resourceFork && (QFileInfo(resource).isSymLink() || !QFileInfo(resource).isFile() ||
 				QFileInfo::exists(resourceTarget))) {
@@ -471,7 +567,8 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 			skipped = true;
 			continue;
 		}
-		tasks.push_back({srcAbs, target, resource, resourceTarget, copy, resourceFork});
+		tasks.push_back({srcAbs, target, resource, resourceTarget, copy, resourceFork,
+			macImage, macEntry});
 		reserved.insert(target);
 	}
 	if (tasks.empty()) {
@@ -519,7 +616,9 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 			}
 			state.current(task.src, task.copy ? "Copying" : "Moving");
 			bool ok;
-			if (task.copy && fontUserDirectory(realDest)) {
+			if (task.copy && !task.macImage.isEmpty()) {
+				ok = transferMountedMacFile(task, state, destAbs);
+			} else if (task.copy && fontUserDirectory(realDest)) {
 				QTemporaryDir staging(realDest + "/.zacos-font-XXXXXX");
 				ok = staging.isValid() &&
 					copyRecursively(task.src, staging.filePath("pending"), state) &&
@@ -555,8 +654,10 @@ QStringList transferItems(const QStringList &paths, const QString &destDir, bool
 					state.changed << QFileInfo(task.src).absolutePath();
 				}
 			} else if (!state.stopped.load()) {
-				state.errors << tr9("“%1” could not be transferred. Check the source and destination folders.")
-					.arg(QFileInfo(task.src).fileName());
+				if (task.macImage.isEmpty()) {
+					state.errors << tr9("“%1” could not be transferred. Check the source and destination folders.")
+						.arg(QFileInfo(task.src).fileName());
+				}
 				break;
 			}
 		}
@@ -789,12 +890,30 @@ void startItemDrag(QWidget *source, const std::vector<Item *> &items,
 	auto *drag = new QDrag(source);
 	if (placeOnly) {
 		auto *mime = new QMimeData;
-		mime->setData(ICON_MOVE_MIME, QByteArray());
 		mime->setData(PLACE_ONLY_MIME, QByteArray());
+		/* A mounted Mac disk image can also be dropped on Applications
+		 * to install its classic application; the desktop itself still
+		 * only moves it, or ejects it when dropped on the Trash. It
+		 * carries URLs but not ICON_MOVE_MIME, so folder windows can
+		 * take it while the desktop keeps its place-only behavior. */
+		QList<QUrl> urls;
+		for (const Item *item : items) {
+			if (item->isLocalVolume && !item->path.isEmpty() &&
+					macVolumeImageForMount(item->path, nullptr)) {
+				urls << QUrl::fromLocalFile(item->path);
+			}
+		}
+		const bool hasUrls = !urls.isEmpty();
+		if (hasUrls) {
+			mime->setUrls(urls);
+		} else {
+			mime->setData(ICON_MOVE_MIME, QByteArray());
+		}
 		drag->setMimeData(mime);
 		drag->setPixmap(pixmap);
 		drag->setHotSpot(pointer - bounds.topLeft());
-		drag->exec(Qt::MoveAction, Qt::MoveAction);
+		drag->exec(hasUrls ? Qt::MoveAction | Qt::CopyAction : Qt::MoveAction,
+			Qt::MoveAction);
 		return;
 	}
 	drag->setMimeData(itemDragMime(items));
@@ -824,15 +943,52 @@ void startItemDrag(QWidget *source, const std::vector<Item *> &items,
 	}
 }
 
+static bool isRawMacVolumeImage(const QString &path) {
+	const QFileInfo info(path);
+	if (!info.isFile() || info.size() < 1026) {
+		return false;
+	}
+	QFile file(path);
+	if (!file.open(QIODevice::ReadOnly)) {
+		return false;
+	}
+	const QByteArray head = file.read(1026);
+	if (head.size() != 1026) {
+		return false;
+	}
+	const QByteArray signature = head.mid(1024, 2);
+	return signature == "BD" || signature == "H+" || signature == "HX" ||
+		head.startsWith("ER");
+}
+
 /* Files dropped onto Applications: install them rather than move them.
- * Windows ones go to the Windows Installer, classic Mac ones to the Mac
- * Classic App Installer, and the rest to the App Installer, which also
- * says why it can't install any that aren't installers (an alert of the
- * Finder's own, opened from a drag that began on the desktop, gets no
- * input - see PROJECT_STATUS.md). */
+ * Mounted Mac volumes (or their raw HFS/HFS+ images) have their classic
+ * applications extracted and installed directly; Windows ones go to the
+ * Windows Installer, classic Mac ones to the Mac Classic App Installer,
+ * and the rest to the App Installer, which also says why it can't install
+ * any that aren't installers (an alert of the Finder's own, opened from a
+ * drag that began on the desktop, gets no input - see PROJECT_STATUS.md). */
 static void installIntoApplications(const QStringList &paths) {
-	QStringList rest;
+	QStringList rest, handoffs, errors, installedClassic;
 	for (const QString &p : paths) {
+		QString image, label;
+		const bool mountedVolume = macVolumeImageForMount(p, &image, &label);
+		const bool imageFile = !mountedVolume && isRawMacVolumeImage(p);
+		if (mountedVolume || imageFile) {
+			if (!mountedVolume) {
+				image = QFileInfo(p).absoluteFilePath();
+				label = QFileInfo(p).completeBaseName();
+			}
+			QStringList installed, handoff;
+			QString error;
+			if (installMacVolumeApplications(image, label, &installed, &handoff, &error)) {
+				installedClassic << installed;
+				handoffs << handoff;
+			} else if (!error.isEmpty()) {
+				errors << error;
+			}
+			continue;
+		}
 		const QString name = QFileInfo(p).fileName().toLower();
 		if (name.endsWith(".exe") || name.endsWith(".msi")) {
 			platinumStartApplication(siblingProgram("zacos9-wininstall"), { p });
@@ -846,6 +1002,40 @@ static void installIntoApplications(const QStringList &paths) {
 		} else {
 			rest << p;
 		}
+	}
+	QStringList messages;
+	if (!installedClassic.isEmpty()) {
+		installedClassic.removeDuplicates();
+		installedClassic.sort(Qt::CaseInsensitive);
+		QTimer::singleShot(0, QCoreApplication::instance(), [] {
+			vfsRefresh();
+			Finder::instance().folderChanged(macClassicAppsDirectory());
+		});
+		QStringList quoted;
+		for (const QString &name : installedClassic) {
+			quoted << QString::fromUtf8("“") + name + QString::fromUtf8("”");
+		}
+		if (quoted.size() == 1) {
+			messages << tr9("%1 was installed successfully.\nYou’ll find it in Applications ▸ Mac Classic Apps.")
+				.arg(quoted.first());
+		} else {
+			messages << tr9("Installed successfully: %1.\nYou’ll find them in Applications ▸ Mac Classic Apps.")
+				.arg(quoted.join(tr9(", ")));
+		}
+	}
+	for (const QString &path : handoffs) {
+		if (programExists("zacos9-macinstall")) {
+			platinumStartApplication(siblingProgram("zacos9-macinstall"), { path });
+		} else {
+			errors << tr9("The Mac Classic App Installer isn't available in this session.");
+		}
+	}
+	messages << errors;
+	if (!messages.isEmpty()) {
+		const QString message = messages.join(QStringLiteral("\n\n"));
+		QTimer::singleShot(0, QCoreApplication::instance(), [message] {
+			Alert::ask(message, "OK", QString());
+		});
 	}
 	if (!rest.isEmpty()) {
 		if (programExists("zacos9-appinstall")) {
@@ -1530,6 +1720,17 @@ void dropItems(QDropEvent *e, const Item *target, const QString &folder,
 				return;
 			}
 		}
+	}
+	/* A mounted Mac disk image goes only to Applications (install its
+	 * classic app) or Games (handled above); copying its mount point
+	 * into an ordinary folder would only copy a read-only directory. */
+	const bool macVolumeDrag = std::any_of(paths.begin(), paths.end(),
+		[](const QString &path) {
+			return QFileInfo(path).isDir() && macVolumeImageForMount(path, nullptr);
+		});
+	if (macVolumeDrag && !vfsIsApplications(destination)) {
+		e->ignore();
+		return;
 	}
 	Finder &finder = Finder::instance();
 	if (toTrash) {

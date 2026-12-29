@@ -107,6 +107,42 @@ def make_hfs_image():
     return bytes(image)
 
 
+def make_hfs_siblings_image():
+    """Return a 4 KiB HFS volume with two files at its root, for --siblings."""
+    image = bytearray(4096)
+    image[1024:1026] = b"BD"
+    image[1024 + 36] = 4
+    image[1024 + 37:1024 + 41] = b"Test"
+    image[1024 + 18:1024 + 20] = struct.pack(">H", 8)
+    image[1024 + 20:1024 + 24] = struct.pack(">I", 512)
+    image[1024 + 28:1024 + 30] = struct.pack(">H", 3)
+    image[1024 + 130:1024 + 134] = struct.pack(">I", 0)
+    image[1024 + 146:1024 + 150] = struct.pack(">I", 1024)
+    image[1024 + 150:1024 + 154] = struct.pack(">HH", 0, 2)
+
+    image[1536:2048] = btree_header(1, 1, 2, 1, 1, 512, 37, 2, 0)
+
+    def file_record(file_id, data_block, rsrc_block):
+        data = bytearray(102)
+        struct.pack_into(">H", data, 0, 0x0200)
+        data[4:8] = b"APPL" if file_id == 40 else b"PICT"
+        data[8:12] = b"PSHP"
+        struct.pack_into(">I", data, 20, file_id)
+        struct.pack_into(">I", data, 26, 4)
+        struct.pack_into(">I", data, 36, 4)
+        struct.pack_into(">HH", data, 74, data_block, 1)
+        struct.pack_into(">HH", data, 86, rsrc_block, 1)
+        return bytes(data)
+
+    image[2048:2560] = leaf_node([
+        (catalog_key(2, "Support"), file_record(41, 4, 5)),
+        (catalog_key(2, "The App"), file_record(40, 2, 3)),
+    ])
+    for block, text in ((2, b"APP1"), (3, b"ARS1"), (4, b"SUP2"), (5, b"SRS2")):
+        image[(3 + block) * 512:(3 + block) * 512 + 4] = text
+    return bytes(image)
+
+
 def make_hfs_overflow_image():
     """Return a 16 KiB HFS volume whose System Folder/System needs extents
     overflow records for both forks.
@@ -162,6 +198,105 @@ def make_hfs_overflow_image():
         block(number, byte * 512)
     for number, byte in ((9, b"r"), (25, b"s"), (5, b"t"), (28, b"u")):
         block(number, byte * 512)
+    return bytes(image)
+
+
+def make_hfs_catalog_overflow_image():
+    """Return a 20-block HFS volume whose catalog continues in its extents
+    overflow B-tree (the catalog file is always CNID 4)."""
+    image = bytearray(20 * 512)
+    image[1024:1026] = b"BD"
+    image[1024 + 36] = 4
+    image[1024 + 37:1024 + 41] = b"Test"
+    image[1024 + 18:1024 + 20] = struct.pack(">H", 32)
+    image[1024 + 20:1024 + 24] = struct.pack(">I", 512)
+    image[1024 + 28:1024 + 30] = struct.pack(">H", 3)
+    image[1024 + 130:1024 + 134] = struct.pack(">I", 1024)
+    image[1024 + 134:1024 + 146] = struct.pack(">HH", 2, 2) + bytes(8)
+    image[1024 + 146:1024 + 150] = struct.pack(">I", 4 * 512)
+    image[1024 + 150:1024 + 162] = struct.pack(">HH", 0, 2) + bytes(8)
+
+    base = 3 * 512
+    def block(number, data):
+        start = base + number * 512
+        image[start:start + len(data)] = data
+
+    block(0, btree_header(1, 1, 2, 1, 1, 512, 37, 2, 0))
+    folder = struct.pack(">HHHI", 0x0100, 0, 0, 35) + bytes(60)
+    data = bytearray(102)
+    struct.pack_into(">H", data, 0, 0x0200)
+    data[4:8] = b"zsys"
+    data[8:12] = b"MACS"
+    struct.pack_into(">I", data, 20, 36)
+    struct.pack_into(">I", data, 26, 4)
+    struct.pack_into(">I", data, 36, 4)
+    struct.pack_into(">HH", data, 74, 12, 1)
+    struct.pack_into(">HH", data, 86, 13, 1)
+    block(1, leaf_node([
+        (catalog_key(2, "System Folder"), folder),
+        (catalog_key(35, "System"), bytes(data)),
+    ]))
+    # Logical catalog blocks 2 and 3 live in allocation blocks 8 and 9.
+    image[base + 8 * 512:base + 10 * 512] = bytes(1024)
+    block(2, btree_header(1, 1, 3, 1, 1, 512, 10, 2, 0))
+    block(3, leaf_node([
+        (extents_key(0, 4, 2), extents_record([(8, 2)])),
+    ]))
+    block(12, b"DATA")
+    block(13, b"RSRC")
+    return bytes(image)
+
+
+def make_hfs_volume_support_image(huge=False):
+    """Return an HFS volume with an app, support files and another APPL.
+    With huge, it also has a large companion data folder."""
+    image = bytearray(24 * 512)
+    image[1024:1026] = b"BD"
+    image[1024 + 36] = 4
+    image[1024 + 37:1024 + 41] = b"Test"
+    image[1024 + 18:1024 + 20] = struct.pack(">H", 40)
+    image[1024 + 20:1024 + 24] = struct.pack(">I", 512)
+    image[1024 + 28:1024 + 30] = struct.pack(">H", 3)
+    image[1024 + 130:1024 + 134] = struct.pack(">I", 0)
+    image[1024 + 146:1024 + 150] = struct.pack(">I", 2048)
+    image[1024 + 150:1024 + 154] = struct.pack(">HH", 0, 4)
+
+    base = 3 * 512
+    def block(number, data):
+        start = base + number * 512
+        image[start:start + len(data)] = data
+
+    folder = struct.pack(">HHHI", 0x0100, 0, 0, 50) + bytes(60)
+    def file_record(file_id, kind, data_size, data_block):
+        data = bytearray(102)
+        struct.pack_into(">H", data, 0, 0x0200)
+        data[4:8] = kind
+        data[8:12] = b"TEST"
+        struct.pack_into(">I", data, 20, file_id)
+        struct.pack_into(">I", data, 26, data_size)
+        if data_block:
+            struct.pack_into(">HH", data, 74, data_block, 1)
+        return bytes(data)
+    records = []
+    if huge:
+        records += [
+            (catalog_key(2, "Data"), folder),
+            (catalog_key(50, "Big"), file_record(51, b"DATA", 100 * 1024 * 1024, 0)),
+        ]
+    records += [
+        (catalog_key(2, "Desktop"), file_record(42, b"FNDR", 4, 4)),
+        (catalog_key(2, "Extra App"), file_record(43, b"APPL", 4, 5)),
+        (catalog_key(2, "Support"), file_record(41, b"PICT", 4, 6)),
+        (catalog_key(2, "The App"), file_record(40, b"APPL", 4, 7)),
+    ]
+    # btree_header() wrote a 512-byte node; move it into a 1024-byte node.
+    image[base:base + 1024] = bytes(1024)
+    header = btree_header(1, 1, len(records), 1, 1, 1024, 37, 2, 0)
+    image[base:base + len(header)] = header
+    block(2, _leaf(records, 1024))
+    for block_number, text in ((4, b"DESK"), (5, b"XAPP"), (6, b"SUPP"),
+                               (7, b"APP!")):
+        block(block_number, text)
     return bytes(image)
 
 

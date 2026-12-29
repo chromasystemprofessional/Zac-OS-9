@@ -50,6 +50,25 @@ QStringList collectMacInstalledApps(const QString &staging, const QString &insta
  * the backing HFS/HFS+ image and the slash-separated path inside it. */
 bool macVolumeImageForPath(const QString &path, QString *image, QString *entry);
 
+/* For the mount point itself of a read-only Mac disk image mounted by
+ * zacos9-mac-mount: the backing HFS/HFS+ image and the volume's label. */
+bool macVolumeImageForMount(const QString &mountPath, QString *image,
+	QString *label = nullptr);
+
+/* Install the classic applications found on a Mac disk image: 68K
+ * applications move into Classic/Applications (returned by name in
+ * `installed`); installers and PowerPC apps are placed for the Mac Classic
+ * App Installer and their paths returned in `handoff`. */
+bool installMacVolumeApplications(const QString &image, const QString &volumeLabel,
+	QStringList *installed, QStringList *handoff, QString *error = nullptr);
+
+/* Extract one entry from a Mac disk image into destination, keeping its
+ * .finf Finder info and .rsrc resource fork beside it. Used for files the
+ * kernel's HFS mount exposes without a resource fork. */
+bool extractMacVolumeEntry(const QString &image, const QString &entry,
+	const QString &destination, QString *error = nullptr,
+	bool includeSiblings = false, bool volumeSupport = false);
+
 /* Move a classic app extracted to a staging directory into Mac Classic
  * Apps (~/Classic/Applications for 68K apps) or ~/Classic for installers
  * and PowerPC apps, moving its .finf/.rsrc sidecars too. Returns the final

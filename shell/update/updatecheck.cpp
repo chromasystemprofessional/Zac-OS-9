@@ -58,10 +58,12 @@ Release parseRelease(const QByteArray &json, const QString &arch) {
 	}
 	r.notes = o.value("body").toString();
 	const QString suffix = "_" + arch + ".deb";
-	/* The metapackage first, then the packages it needs. A release before
-	 * the 1.18.28 split has only the first. */
+	/* The metapackage first, then the packages it needs, then the
+	 * optional Executor 2000 and Claris Emailer packages. A release
+	 * before the 1.18.28 split has only the first; older sprints before
+	 * Executor 2000 have no executor package. */
 	static const char *const prefixes[] = { "zacos9_", "zacos9-session_",
-		"zacos9-greeter_", "zacos9-claris-emailer_" };
+		"zacos9-greeter_", "zacos9-executor_", "zacos9-claris-emailer_" };
 	bool have_main = false;
 	for (const char *prefix : prefixes) {
 		for (const QJsonValue &v : o.value("assets").toArray()) {

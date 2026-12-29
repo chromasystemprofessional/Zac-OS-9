@@ -86,14 +86,31 @@ filesystem that Sniffer is browsing.
 
 The kernel's HFS/HFS+ driver exposes only data forks, so files inside a
 mounted Mac volume have no resource forks or Finder information in Sniffer.
-Opening a classic Mac application from a mounted volume reads its catalog
-entry and forks directly from the backing image (`tools/mac-hfs.py --entry`)
-and copies it out with `.finf` and `.rsrc` sidecars: 68K applications go to
-`~/Classic/Applications` and **Applications ▸ Mac Classic Apps** (installer
-apps open the Mac Classic App Installer), and PowerPC classic applications
-open in Old Dog. This also applies to applications on a read-only mounted HFS
-or HFS+ image whose data fork is empty because their code is only in the
-resource fork, such as PageMaker 2.0a.
+Opening or copying a file from a mounted volume reads its catalog entry and
+forks directly from the backing image (`tools/mac-hfs.py --entry`) and copies
+it out with `.finf` and `.rsrc` sidecars. Opening a classic Mac application
+also copies the files and folders in the same image folder (up to 64 MiB of
+support files). While the image is mounted, `zacos9-executor` also attaches
+its backing image to Executor as a Mac volume, so classic programs can see
+the disc (PowerCD needs its CD volume this way). 68K applications go to
+`~/Classic/Applications` and
+**Applications ▸ Mac Classic Apps** (installer apps open the Mac Classic App
+Installer), and PowerPC classic applications open in Old Dog. This also
+applies to applications on a read-only mounted HFS or HFS+ image whose data
+fork is empty because their code is only in the resource fork, such as
+PageMaker 2.0a.
+
+Dropping the mounted Mac volume's desktop icon (or a raw HFS/HFS+ disk image
+file) on **Applications** installs its main classic Mac application directly:
+the matching `APPL` is extracted from the backing image with its forks and
+Finder info into `~/Classic/Applications`, and appears in **Applications ▸
+Mac Classic Apps**. Small support files beside the application are installed
+with it (as with The Print Shop); other applications, Finder Desktop files
+and a large companion data folder stay on the mounted image (for example,
+dragging **TIME Almanac** installs **1994 TIME Almanac**, leaving the disc's
+`TIME` data and helper apps on the disc). A confirmation dialog reports the
+installed application. Installer volumes still open the Mac Classic App
+Installer.
 
 ## Limits
 

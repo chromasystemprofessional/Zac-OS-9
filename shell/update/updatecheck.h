@@ -39,7 +39,8 @@ struct Release {
 	QString notes;     /* its description (Markdown, as written) */
 	/* The release's packages for this machine's architecture: zacos9
 	 * first, then zacos9-session and zacos9-greeter when the release has
-	 * them (1.18.28 and later; older releases have only zacos9). */
+	 * them (1.18.28 and later; older releases have only zacos9), then
+	 * zacos9-executor and zacos9-claris-emailer when present. */
 	std::vector<ReleasePackage> packages;
 	bool valid = false;
 };

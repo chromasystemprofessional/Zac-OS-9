@@ -2,6 +2,7 @@
 
 usage: test_open.py LAUNCHER
 """
+import json
 import os
 import shlex
 import shutil
@@ -30,7 +31,9 @@ with tempfile.TemporaryDirectory() as d:
     root = Path(d)
     home, classic, emulators, runtime = (
         root / "home", root / "home" / "Classic", root / "emulators", root / "run")
-    for folder in (classic, emulators, runtime, home / "Apps"):
+    records = root / "mac-records"
+    sysfs = root / "sys-block"
+    for folder in (classic, emulators, runtime, home / "Apps", records, sysfs):
         folder.mkdir(parents=True)
     disk = classic / "A.dsk"
     hfs(disk)
@@ -51,6 +54,8 @@ with tempfile.TemporaryDirectory() as d:
         "{ printf 'args:'\n"
         "  for a in \"$@\"; do printf ' [%s]' \"$a\"; done\n"
         "  printf '\\nMacVolumes=%s\\n' \"${MacVolumes-}\"\n"
+        "  printf 'Volume=%s\\n' \"${ZACOS9_EXECUTOR_VOLUME-}\"\n"
+        "  printf 'SystemFolder=%s\\n' \"${SystemFolder-}\"\n"
         f"}} > {shlex.quote(str(record))}\n")
     fake.chmod(0o755)
 
@@ -60,6 +65,8 @@ with tempfile.TemporaryDirectory() as d:
         HOME=str(home),
         ZACOS9_EXECUTOR_DIR=str(classic),
         ZACOS9_EMULATORS=str(emulators),
+        ZACOS9_MAC_MOUNT_RECORDS=str(records),
+        ZACOS9_EXECUTOR_SYSFS_BLOCK=str(sysfs),
         XDG_RUNTIME_DIR=str(runtime),
     )
 
@@ -86,7 +93,8 @@ with tempfile.TemporaryDirectory() as d:
     check(not (home / ".executor").exists(), "--check writes no Executor config")
 
     code, out, err = run("--open", str(app))
-    check(code == 0 and recorded() == f"args: [{app}]\nMacVolumes={disk}\n",
+    check(code == 0 and recorded() ==
+          f"args: [{app}]\nMacVolumes={disk}\nVolume=\nSystemFolder=\n",
           "opening an app runs Executor with that app and the Classic disks")
     check((home / ".executor" / "printers.ini").exists() and
           "Default Printer=lp" in (home / ".executor" / "printers.ini").read_text(),
@@ -119,7 +127,27 @@ with tempfile.TemporaryDirectory() as d:
           sorted(volumes()) == sorted([str(extra), str(disk)]),
           "--disk adds a Mac volume from anywhere")
 
+    # A Mac CD/image mounted in Sniffer is attached to Executor too, so an
+    # app on or using the disc sees its volume (PowerCD needs the disc).
+    mounted_image = root / "Mounted Disc.iso"
+    hfs(mounted_image)
+    loopdir = sysfs / "loop7" / "loop"
+    loopdir.mkdir(parents=True)
+    (loopdir / "backing_file").write_text(str(mounted_image) + "\n")
+    mount_record = records / "259-2.json"
+    mount_record.write_text(json.dumps({
+        "device": "/dev/loop7p3", "path": str(root / "mnt"), "name": "Mounted Disc"}))
     record.unlink()
+    code, out, err = run("--open", str(app))
+    check(code == 0 and sorted(volumes()) == sorted([str(mounted_image), str(disk)]),
+          "a Mac image mounted in Sniffer is attached along with the Classic disks")
+    record.unlink()
+    code, out, err = run("--check", "--open", str(app))
+    check(code == 0 and f"disk: {mounted_image}" in out,
+          "--check lists a mounted Mac image")
+    mount_record.unlink()
+
+    record.unlink(missing_ok=True)
     code, out, err = run()
     check(code == 0 and recorded().startswith("args:\n") and
           volumes() == [str(disk)],
@@ -193,11 +221,34 @@ with tempfile.TemporaryDirectory() as d:
     check(code == 0 and recorded().startswith(f"args: [{app}]\n"),
           "an executor in the user's libexec is found")
 
+    # An installed classic app gets a small Mac volume rooted at its folder
+    # (with a hidden System Folder inside), so old apps find support files
+    # beside them without walking the whole Linux root.
+    installed_dir = classic / "Applications"
+    installed_dir.mkdir()
+    installed = installed_dir / "Installed App"
+    installed.write_text("an application")
+    record.unlink(missing_ok=True)
+    code, out, err = run("--open", str(installed))
+    resolved_dir = str(installed_dir.resolve())
+    check(code == 0 and f"Volume={resolved_dir}\n" in recorded() and
+          f"SystemFolder={resolved_dir}/.executor/System Folder\n" in recorded(),
+          "an app in Classic/Applications runs on a volume rooted at that folder")
+    outside_doc = root / "Somewhere" / "Notes"
+    outside_doc.parent.mkdir()
+    outside_doc.write_text("notes")
+    record.unlink(missing_ok=True)
+    code, out, err = run("--open", str(installed), "--document", str(outside_doc))
+    check(code == 0 and "Volume=\n" in recorded() and
+          "SystemFolder=\n" in recorded(),
+          "a document outside the app's folder keeps the host root volume")
+
     # No Classic folder is fine: Executor opens its own Browser.
     shutil.rmtree(classic)
     record.unlink(missing_ok=True)
     code, out, err = run("--open", str(app))
-    check(code == 0 and recorded() == f"args: [{app}]\nMacVolumes=\n",
+    check(code == 0 and recorded() ==
+          f"args: [{app}]\nMacVolumes=\nVolume=\nSystemFolder=\n",
           "a missing Classic folder mounts no disks and needs no setup")
 
 sys.exit(1 if failures else 0)

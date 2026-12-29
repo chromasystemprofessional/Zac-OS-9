@@ -88,6 +88,7 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
 - `src/config/front-ends/wayland/wayland.cpp`, `wayland.h`
 - `src/sound/sounddriver.cpp`
 - `src/menu/menu.cpp`, `menu.h`
+- `src/mman/memsize.h`, `mman_private.h`, `mmansubr.cpp`
 - `src/toolevent.cpp`
 - `src/vdriver/vdriver.h`
 - `src/wind/wind.h`, `windDisplay.cpp`, `windRootless.cpp`
@@ -136,8 +137,17 @@ The changes are:
   (non-blocking; PipeWire resamples/plays them).
 - **Seat handling.** Binds the Wayland seat after its capabilities are known
   and only creates a pointer or keyboard when the seat has one, and caps
-  `wl_compositor` (5) and `xdg_wm_base` (4) to the versions Debian's
-  `waylandpp-dev` 1.0.0 understands.
+  `wl_compositor` (5), `xdg_wm_base` (4) and `wl_seat` (8) to the versions
+  Debian's `waylandpp-dev` 1.0.0 understands.  Version 9 pointers ask the
+  compositor for `axis_relative_direction` (event 10), which 1.0.0 does not
+  know and which aborts the connection.
+- **24-bit heap-walk compatibility.** Reorders `block_header_t` so the first
+  long word begins with the classic 24-bit Mac tag byte and the low 24 bits of
+  the block's physical size, and the second long word keeps the relative
+  handle or zone pointer.  Old applications that walk a zone directly using
+  `Lo3Bytes` (The Print Shop) can then traverse Executor's blocks instead of
+  reading zero sizes and spinning forever.  The default application zone is
+  16 MB so every block size still fits in those 24 bits.
 - **Installer volume root.** `ZACOS9_EXECUTOR_VOLUME` makes the host local
   volume mount that directory instead of `/` (`localvolume.cpp`), and
   `ZACOS9_EXECUTOR_VOLUME_NAME` names it. `zacos9-macinstall` uses this to
