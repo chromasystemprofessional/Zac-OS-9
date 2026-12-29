@@ -6,6 +6,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include <glib.h>
 
@@ -639,23 +640,375 @@ static GHashTable *load_base_applications(void) {
 	return ids;
 }
 
+/* Finder names can't hold '/'; desktop entries occasionally do. */
+static char *finder_name(const char *name) {
+	char *out = g_strdup(name ? name : "");
+	for (char *p = out; *p; p++) {
+		if (*p == '/') {
+			*p = '-';
+		}
+	}
+	g_strstrip(out);
+	return out;
+}
+
+static char *canonical_file_key(const char *path) {
+	char *real = realpath(path, NULL);
+	return real ? real : g_canonicalize_filename(path, NULL);
+}
+
+static char *run_query(char **argv, int *exit_code, bool *ran) {
+	char *out = NULL;
+	gint wait_status = 0;
+	GError *error = NULL;
+	*ran = false;
+	*exit_code = -1;
+	if (!g_spawn_sync(NULL, argv, NULL, G_SPAWN_DEFAULT | G_SPAWN_STDERR_TO_DEV_NULL,
+			NULL, NULL, &out, NULL, &wait_status, &error)) {
+		if (error) {
+			g_error_free(error);
+		}
+		g_free(out);
+		return NULL;
+	}
+	if (WIFEXITED(wait_status)) {
+		*exit_code = WEXITSTATUS(wait_status);
+	}
+	*ran = true;
+	return out;
+}
+
+/* Package ownership, like shell/files/appdb.cpp: cached until dpkg's
+ * database changes, and queried in one batch rather than once an app. */
+static struct {
+	bool checked;
+	gint64 sec;
+	long nsec;
+	goffset size;
+	GHashTable *owners;    /* canonical desktop-file path -> "pkg:arch" ("" if none) */
+	GHashTable *installed; /* binary package -> source package */
+	bool installed_loaded;
+} dpkg;
+
+static void dpkg_refresh_cache(void) {
+	struct stat st;
+	const bool have = stat("/var/lib/dpkg/status", &st) == 0;
+	const gint64 sec = have ? (gint64)st.st_mtim.tv_sec : -1;
+	const long nsec = have ? st.st_mtim.tv_nsec : 0;
+	const goffset size = have ? st.st_size : -1;
+	if (dpkg.checked && sec == dpkg.sec && nsec == dpkg.nsec && size == dpkg.size) {
+		return;
+	}
+	if (!dpkg.owners) {
+		dpkg.owners = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+	} else {
+		g_hash_table_remove_all(dpkg.owners);
+	}
+	if (!dpkg.installed) {
+		dpkg.installed = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+	} else {
+		g_hash_table_remove_all(dpkg.installed);
+	}
+	dpkg.checked = true;
+	dpkg.installed_loaded = false;
+	dpkg.sec = sec;
+	dpkg.nsec = nsec;
+	dpkg.size = size;
+}
+
+static void dpkg_ensure_owners(GPtrArray *keys) {
+	dpkg_refresh_cache();
+	GHashTable *seen = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+	GPtrArray *missing = g_ptr_array_new();
+	for (guint i = 0; i < keys->len; i++) {
+		const char *key = g_ptr_array_index(keys, i);
+		if (!g_hash_table_contains(dpkg.owners, key) &&
+				!g_hash_table_contains(seen, key)) {
+			g_hash_table_add(seen, g_strdup(key));
+			g_ptr_array_add(missing, (gpointer)key);
+		}
+	}
+	g_hash_table_unref(seen);
+	if (missing->len == 0) {
+		g_ptr_array_free(missing, TRUE);
+		return;
+	}
+	char *dpkg_query = g_find_program_in_path("dpkg-query");
+	if (!dpkg_query) {
+		g_ptr_array_free(missing, TRUE);
+		return;
+	}
+	/* Keep well under ARG_MAX, as appdb.cpp does. */
+	for (guint from = 0; from < missing->len; from += 200) {
+		const guint end = from + 200 < missing->len ? from + 200 : missing->len;
+		GPtrArray *argv = g_ptr_array_new();
+		g_ptr_array_add(argv, dpkg_query);
+		g_ptr_array_add(argv, (gpointer)"-S");
+		for (guint i = from; i < end; i++) {
+			g_ptr_array_add(argv, g_ptr_array_index(missing, i));
+		}
+		g_ptr_array_add(argv, NULL);
+		int code = -1;
+		bool ran = false;
+		char *out = run_query((char **)argv->pdata, &code, &ran);
+		g_ptr_array_free(argv, TRUE);
+		if (!ran || (code != 0 && code != 1)) {
+			g_free(out);
+			continue;
+		}
+		if (out) {
+			char **lines = g_strsplit(out, "\n", -1);
+			for (char **line = lines; line && *line; line++) {
+				char *sep = strstr(*line, ": ");
+				if (!sep || sep == *line) {
+					continue;
+				}
+				char *owner = g_strndup(*line, (gsize)(sep - *line));
+				char *comma = strchr(owner, ',');
+				if (comma) {
+					*comma = '\0';
+				}
+				g_strstrip(owner);
+				if (*owner) {
+					char *key = canonical_file_key(sep + 2);
+					g_hash_table_replace(dpkg.owners, key, owner);
+				} else {
+					g_free(owner);
+				}
+			}
+			g_strfreev(lines);
+		}
+		g_free(out);
+		for (guint i = from; i < end; i++) {
+			const char *key = g_ptr_array_index(missing, i);
+			if (!g_hash_table_contains(dpkg.owners, key)) {
+				g_hash_table_insert(dpkg.owners, g_strdup(key), g_strdup(""));
+			}
+		}
+	}
+	g_free(dpkg_query);
+	g_ptr_array_free(missing, TRUE);
+}
+
+/* The source package a binary package was built from. dpkg leaves Source=
+ * empty for a native package, whose source is the binary itself. */
+static char *source_package_name(const char *source, const char *package) {
+	char *name = g_strdup(source ? source : "");
+	g_strstrip(name);
+	char *version = strstr(name, " (");
+	if (version && version > name) {
+		*version = '\0';
+	}
+	if (*name) {
+		return name;
+	}
+	g_free(name);
+	char *fallback = g_strdup(package ? package : "");
+	char *colon = strchr(fallback, ':');
+	if (colon) {
+		*colon = '\0';
+	}
+	return fallback;
+}
+
+static bool dpkg_ensure_installed(void) {
+	dpkg_refresh_cache();
+	if (dpkg.installed_loaded) {
+		return true;
+	}
+	char *dpkg_query = g_find_program_in_path("dpkg-query");
+	if (!dpkg_query) {
+		return false;
+	}
+	char *argv[] = { dpkg_query, (char *)"-W",
+		(char *)"-f=${Package}\t${Source}\t${Status}\n", NULL };
+	int code = -1;
+	bool ran = false;
+	char *out = run_query(argv, &code, &ran);
+	g_free(dpkg_query);
+	if (!ran || code != 0 || !out) {
+		g_free(out);
+		return false;
+	}
+	char **lines = g_strsplit(out, "\n", -1);
+	for (char **line = lines; line && *line; line++) {
+		if (!**line) {
+			continue;
+		}
+		char **fields = g_strsplit(*line, "\t", -1);
+		if (fields && fields[0] && fields[1] && fields[2]) {
+			char *name = g_strdup(fields[0]);
+			char *status = g_strdup(fields[2]);
+			g_strstrip(name);
+			g_strstrip(status);
+			if (*name && g_str_has_suffix(status, " installed")) {
+				char *bare = g_strdup(name);
+				char *colon = strchr(bare, ':');
+				if (colon) {
+					*colon = '\0';
+				}
+				char *source = source_package_name(fields[1], name);
+				g_hash_table_replace(dpkg.installed, bare, source);
+			}
+			g_free(name);
+			g_free(status);
+		}
+		g_strfreev(fields);
+	}
+	g_strfreev(lines);
+	g_free(out);
+	dpkg.installed_loaded = true;
+	return true;
+}
+
+static const char *dpkg_owner_for_key(const char *key) {
+	const char *owner = g_hash_table_lookup(dpkg.owners, key);
+	return owner && *owner ? owner : NULL;
+}
+
+static const char *dpkg_source_for_owner(const char *owner) {
+	char *bare = g_strdup(owner);
+	char *colon = strchr(bare, ':');
+	if (colon) {
+		*colon = '\0';
+	}
+	const char *source = g_hash_table_lookup(dpkg.installed, bare);
+	g_free(bare);
+	return source;
+}
+
+static void add_automatic_record(GHashTable *packages, const char *package,
+		const char *architecture, bool automatic) {
+	if (!automatic || !package || !*package) {
+		return;
+	}
+	char *id = g_strdup_printf("%s:%s", package, architecture ? architecture : "");
+	g_hash_table_add(packages, id);
+}
+
+static GHashTable *load_automatic_packages(void) {
+	GHashTable *packages = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+	const char *env = g_getenv("ZACOS9_APT_STATE");
+	const char *path = env && *env ? env : "/var/lib/apt/extended_states";
+	char *text = NULL;
+	if (!g_file_get_contents(path, &text, NULL, NULL)) {
+		return packages;
+	}
+	char **lines = g_strsplit(text, "\n", -1);
+	char *package = NULL, *architecture = NULL;
+	bool automatic = false;
+	for (char **lp = lines; lp && *lp; lp++) {
+		const char *line = g_strstrip(*lp);
+		if (!*line) {
+			add_automatic_record(packages, package, architecture, automatic);
+			g_clear_pointer(&package, g_free);
+			g_clear_pointer(&architecture, g_free);
+			automatic = false;
+		} else if (g_str_has_prefix(line, "Package: ")) {
+			g_free(package);
+			package = g_strdup(line + 9);
+		} else if (g_str_has_prefix(line, "Architecture: ")) {
+			g_free(architecture);
+			architecture = g_strdup(line + 14);
+		} else if (strcmp(line, "Auto-Installed: 1") == 0) {
+			automatic = true;
+		}
+	}
+	add_automatic_record(packages, package, architecture, automatic);
+	g_free(package);
+	g_free(architecture);
+	g_strfreev(lines);
+	g_free(text);
+	return packages;
+}
+
+static bool is_automatic_package(const char *owner, GHashTable *automatic) {
+	const char *colon = strchr(owner, ':');
+	if (colon) {
+		if (g_hash_table_contains(automatic, owner)) {
+			return true;
+		}
+		char *bare_colon = g_strndup(owner, (gsize)(colon - owner + 1));
+		const bool found = g_hash_table_contains(automatic, bare_colon);
+		g_free(bare_colon);
+		return found;
+	}
+	const size_t length = strlen(owner);
+	GHashTableIter iter;
+	gpointer key;
+	g_hash_table_iter_init(&iter, automatic);
+	while (g_hash_table_iter_next(&iter, &key, NULL)) {
+		const char *name = key;
+		if (strncmp(name, owner, length) == 0 && name[length] == ':') {
+			return true;
+		}
+	}
+	return false;
+}
+
+static GHashTable *manual_sources_for(GHashTable *automatic) {
+	GHashTable *automatic_names = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+	GHashTableIter iter;
+	gpointer key, value;
+	g_hash_table_iter_init(&iter, automatic);
+	while (g_hash_table_iter_next(&iter, &key, NULL)) {
+		const char *name = key;
+		const char *colon = strchr(name, ':');
+		char *bare = colon ? g_strndup(name, (gsize)(colon - name)) : g_strdup(name);
+		g_hash_table_add(automatic_names, bare);
+	}
+	GHashTable *sources = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+	g_hash_table_iter_init(&iter, dpkg.installed);
+	while (g_hash_table_iter_next(&iter, &key, &value)) {
+		const char *source = value;
+		if (source && *source && !g_hash_table_contains(automatic_names, key)) {
+			g_hash_table_add(sources, g_strdup(source));
+		}
+	}
+	g_hash_table_unref(automatic_names);
+	return sources;
+}
+
 struct app_menu_entry {
-	char *name, *command, *desktop;
-	int section; /* 0 Applications, 1 Utilities, 2 Mac Classic Apps */
+	char *id, *name, *casefold, *folder, *command, *desktop, *dpkg_key;
+	bool in_utilities, user_installed, classic, need_dpkg;
 };
 
+static void free_app_menu_entry(gpointer data) {
+	struct app_menu_entry *entry = data;
+	g_free(entry->id);
+	g_free(entry->name);
+	g_free(entry->casefold);
+	g_free(entry->folder);
+	g_free(entry->command);
+	g_free(entry->desktop);
+	g_free(entry->dpkg_key);
+	g_free(entry);
+}
+
+static char *entry_bucket_key(const struct app_menu_entry *entry) {
+	return g_strconcat(entry->in_utilities ? "utilities:" : "applications:",
+		entry->casefold, NULL);
+}
+
 static int by_app_name(const void *a, const void *b) {
-	const struct app_menu_entry *left = a, *right = b;
-	const int ordered = g_utf8_collate(left->name, right->name);
-	return ordered ? ordered : strcmp(left->name, right->name);
+	const struct app_menu_entry *left = *(struct app_menu_entry *const *)a;
+	const struct app_menu_entry *right = *(struct app_menu_entry *const *)b;
+	const int ordered = strcmp(left->casefold, right->casefold);
+	return ordered ? ordered : strcmp(left->id, right->id);
 }
 
 /* Applications submenu: the same applications the Sniffer's Applications
  * folder lists, split into Utilities and Mac Classic Apps submenus. */
 static void add_applications_menu(struct mb_menu *menu) {
-	struct app_menu_entry entries[MAX_ITEMS];
-	int n_entries = 0;
 	GHashTable *base = load_base_applications();
+	GPtrArray *entries = g_ptr_array_new_with_free_func(free_app_menu_entry);
+	GPtrArray *need_keys = g_ptr_array_new_with_free_func(g_free);
+	GHashTable *need_seen = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+	char *local = g_canonicalize_filename(g_get_user_data_dir(), NULL);
+	char *local_prefix = g_strconcat(local, "/", NULL);
+	g_free(local);
+
 	GList *all = g_app_info_get_all();
 	for (GList *l = all; l; l = l->next) {
 		GAppInfo *info = G_APP_INFO(l->data);
@@ -665,103 +1018,192 @@ static void add_applications_menu(struct mb_menu *menu) {
 		GDesktopAppInfo *desktop = G_DESKTOP_APP_INFO(info);
 		const char *file = g_desktop_app_info_get_filename(desktop);
 		const char *id = g_app_info_get_id(info);
-		const char *name = g_app_info_get_name(info);
-		if (!file || !*file || !id || !*id || !name || !*name ||
-				!pl_app_allowed_file(file)) {
+		const char *raw_name = g_app_info_get_name(info);
+		if (!file || !*file || !id || !*id || !raw_name || !*raw_name ||
+				!pl_app_allowed(desktop)) {
+			continue;
+		}
+		char *name = finder_name(raw_name);
+		if (!*name) {
+			g_free(name);
 			continue;
 		}
 		const char *categories = g_desktop_app_info_get_categories(desktop);
 		const bool xutil = has_category(categories, "X-ZacOS9-Utility");
 		if (g_str_has_prefix(id, "zacos9-") && !xutil) {
+			g_free(name);
 			continue;
 		}
 		if (g_str_has_prefix(id, "wine-") &&
 				g_ascii_strncasecmp(name, "Uninstall", 9) == 0) {
+			g_free(name);
+			continue;
+		}
+		const char *raw = g_app_info_get_commandline(info);
+		char *command = raw && *raw ? strip_field_codes(raw) : NULL;
+		if (!command || !*command) {
+			g_free(command);
+			g_free(name);
 			continue;
 		}
 		const bool classic = has_category(categories, "X-ZacOS9-MacClassicApp");
 		const bool baseline = g_hash_table_contains(base, id);
-		if (baseline && !xutil && !classic) {
-			continue;
-		}
 		const bool system_utility = has_category(categories, "System") ||
 			has_category(categories, "Settings") ||
 			has_category(categories, "FileManager") || xutil;
-		const bool utilities = xutil || (!baseline &&
+		const bool in_utilities = xutil || (!baseline &&
 			(system_utility || has_category(categories, "Utility")) &&
 			!names_another_application_category(categories));
-		const char *raw = g_app_info_get_commandline(info);
-		if (!raw || !*raw || n_entries >= MAX_ITEMS - 4) {
-			continue;
+		char *absolute = g_canonicalize_filename(file, NULL);
+		const bool user_entry = g_str_has_prefix(absolute, local_prefix);
+		g_free(absolute);
+		char *flatpak = g_desktop_app_info_get_string(desktop, "X-Flatpak");
+		bool user_installed = !baseline;
+		if (user_entry || flatpak) {
+			user_installed = true;
 		}
-		char *command = strip_field_codes(raw);
-		if (!command || !*command) {
-			g_free(command);
-			continue;
+		const bool need_dpkg = !baseline && !user_entry && !flatpak;
+		g_free(flatpak);
+		struct app_menu_entry *entry = g_new0(struct app_menu_entry, 1);
+		entry->id = g_strdup(id);
+		entry->name = name;
+		entry->casefold = g_utf8_casefold(name, -1);
+		entry->command = command;
+		entry->desktop = g_strdup(file);
+		entry->in_utilities = in_utilities;
+		entry->user_installed = user_installed;
+		entry->classic = classic;
+		entry->need_dpkg = need_dpkg;
+		if (need_dpkg) {
+			entry->dpkg_key = canonical_file_key(file);
+			if (!g_hash_table_contains(need_seen, entry->dpkg_key)) {
+				g_hash_table_add(need_seen, g_strdup(entry->dpkg_key));
+				g_ptr_array_add(need_keys, g_strdup(entry->dpkg_key));
+			}
 		}
-		entries[n_entries++] = (struct app_menu_entry){
-			.name = g_strdup(name),
-			.command = command,
-			.desktop = g_strdup(file),
-			.section = classic ? 2 : utilities ? 1 : 0,
-		};
+		g_ptr_array_add(entries, entry);
 	}
 	g_list_free_full(all, g_object_unref);
-	g_hash_table_unref(base);
-	qsort(entries, n_entries, sizeof(entries[0]), by_app_name);
+	g_hash_table_unref(need_seen);
+	g_free(local_prefix);
 
+	dpkg_ensure_owners(need_keys);
+	g_ptr_array_free(need_keys, TRUE);
+	GHashTable *automatic = NULL;
+	GHashTable *manual = NULL;
+	for (guint i = 0; i < entries->len; i++) {
+		struct app_menu_entry *entry = g_ptr_array_index(entries, i);
+		if (!entry->need_dpkg) {
+			continue;
+		}
+		const char *owner = dpkg_owner_for_key(entry->dpkg_key);
+		if (!owner) {
+			continue;
+		}
+		if (!automatic) {
+			automatic = load_automatic_packages();
+		}
+		if (!is_automatic_package(owner, automatic)) {
+			continue;
+		}
+		dpkg_ensure_installed();
+		if (!manual) {
+			manual = manual_sources_for(automatic);
+		}
+		const char *source = dpkg_source_for_owner(owner);
+		entry->user_installed = source && g_hash_table_contains(manual, source);
+	}
+	if (automatic) {
+		g_hash_table_unref(automatic);
+	}
+	if (manual) {
+		g_hash_table_unref(manual);
+	}
+
+	for (guint i = 0; i < entries->len;) {
+		struct app_menu_entry *entry = g_ptr_array_index(entries, i);
+		if (!entry->in_utilities && !entry->user_installed) {
+			g_ptr_array_remove_index(entries, i);
+		} else {
+			i++;
+		}
+	}
+
+	GHashTable *counts = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+	for (guint i = 0; i < entries->len; i++) {
+		struct app_menu_entry *entry = g_ptr_array_index(entries, i);
+		char *key = entry_bucket_key(entry);
+		const guint count = GPOINTER_TO_UINT(g_hash_table_lookup(counts, key));
+		g_hash_table_replace(counts, key, GUINT_TO_POINTER(count + 1));
+	}
+	for (guint i = 0; i < entries->len; i++) {
+		struct app_menu_entry *entry = g_ptr_array_index(entries, i);
+		char *key = entry_bucket_key(entry);
+		const guint count = GPOINTER_TO_UINT(g_hash_table_lookup(counts, key));
+		g_free(key);
+		if (count > 1) {
+			char *stem = g_strdup(entry->id);
+			const size_t length = strlen(stem);
+			if (length >= 8 && strcmp(stem + length - 8, ".desktop") == 0) {
+				stem[length - 8] = '\0';
+			}
+			char *unique = g_strdup_printf("%s (%s)", entry->name, stem);
+			entry->folder = finder_name(unique);
+			g_free(unique);
+			g_free(stem);
+		} else {
+			entry->folder = g_strdup(entry->name);
+		}
+	}
+	g_hash_table_unref(counts);
+
+	qsort(entries->pdata, entries->len, sizeof(gpointer), by_app_name);
 	struct mb_menu main_apps = { 0 }, utilities = { 0 }, classic_apps = { 0 };
-	for (int i = 0; i < n_entries; i++) {
-		struct app_menu_entry *entry = &entries[i];
-		struct mb_menu *target = entry->section == 1 ? &utilities :
-			entry->section == 2 ? &classic_apps : &main_apps;
-		struct mb_item *item = add_item(target, entry->name, true, ACT_LAUNCH,
+	for (guint i = 0; i < entries->len; i++) {
+		struct app_menu_entry *entry = g_ptr_array_index(entries, i);
+		struct mb_menu *target = entry->in_utilities ? &utilities :
+			entry->classic ? &classic_apps : &main_apps;
+		struct mb_item *item = add_item(target, entry->folder, true, ACT_LAUNCH,
 			entry->command);
 		if (item) {
 			with_desktop_icon(item, entry->desktop, PL_ICON_APPLICATION);
 		}
-		g_free(entry->name);
-		g_free(entry->command);
-		g_free(entry->desktop);
 	}
+	g_ptr_array_free(entries, TRUE);
+	g_hash_table_unref(base);
 
 	struct mb_menu *apps = calloc(1, sizeof(*apps));
 	if (!apps) {
 		return;
 	}
-	if (utilities.n > 0) {
-		struct mb_menu *sub = calloc(1, sizeof(*sub));
-		if (sub) {
-			*sub = utilities;
-			struct mb_item *folder = add_item(apps, _("Utilities"), true,
-				ACT_NONE, NULL);
-			if (folder) {
-				folder->submenu = sub;
-				with_kind(folder, PL_ICON_FOLDER);
-			} else {
-				free(sub);
-			}
+	struct mb_menu *utility_menu = calloc(1, sizeof(*utility_menu));
+	if (utility_menu) {
+		*utility_menu = utilities;
+		struct mb_item *folder = add_item(apps, _("Utilities"), utility_menu->n > 0,
+			ACT_NONE, NULL);
+		if (folder) {
+			folder->submenu = utility_menu;
+			with_kind(folder, PL_ICON_SF_UTILITIES);
+		} else {
+			free(utility_menu);
 		}
 	}
-	if (classic_apps.n > 0) {
-		struct mb_menu *sub = calloc(1, sizeof(*sub));
-		if (sub) {
-			*sub = classic_apps;
-			struct mb_item *folder = add_item(apps, _("Mac Classic Apps"), true,
-				ACT_NONE, NULL);
-			if (folder) {
-				folder->submenu = sub;
-				with_kind(folder, PL_ICON_FOLDER);
-			} else {
-				free(sub);
-			}
+	struct mb_menu *classic_menu = calloc(1, sizeof(*classic_menu));
+	if (classic_menu) {
+		*classic_menu = classic_apps;
+		struct mb_item *folder = add_item(apps, _("Mac Classic Apps"), classic_menu->n > 0,
+			ACT_NONE, NULL);
+		if (folder) {
+			folder->submenu = classic_menu;
+			with_kind(folder, PL_ICON_APPLICATIONS_FOLDER);
+		} else {
+			free(classic_menu);
 		}
 	}
 	for (int i = 0; i < main_apps.n && apps->n < MAX_ITEMS; i++) {
 		apps->items[apps->n++] = main_apps.items[i];
 	}
-	struct mb_item *item = add_item(menu, _("Applications"), apps->n > 0,
-		ACT_NONE, NULL);
+	struct mb_item *item = add_item(menu, _("Applications"), true, ACT_NONE, NULL);
 	if (!item) {
 		free(apps);
 		return;

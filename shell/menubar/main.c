@@ -17,7 +17,8 @@
  *
  * Tracking follows Mac OS 8: press a title and drag to an item; or click a
  * title and the menu stays open ("sticky") until the next click. An item
- * with a submenu opens it beside the menu, in a second subsurface.
+ * with a submenu opens it beside the menu, in another subsurface; a folder
+ * in that submenu opens its own beside it.
  */
 #define _GNU_SOURCE
 #include <errno.h>
@@ -62,6 +63,18 @@ struct output {
 	uint32_t global;
 	struct wl_output *wl;
 	int scale; /* wl_output.scale, if the compositor can't tell a surface its own */
+};
+
+/* One open submenu: its surface and screen rectangle, and the item
+ * selected in it. Level 1 opens beside the primary menu, level 2 beside
+ * level 1, and so on. */
+#define MAX_SUBMENU_DEPTH 4
+struct submenu {
+	struct wl_surface *surface;
+	struct wp_viewport *viewport;
+	struct wl_subsurface *sub;
+	int x, y, w, h;
+	int selected;
 };
 
 /* A menu bar: the one on the main display (no output named), or one on
@@ -115,15 +128,14 @@ static struct {
 	struct wl_surface *overlay;
 	struct zwlr_layer_surface_v1 *overlay_layer;
 	struct wp_viewport *overlay_viewport;
-	struct wp_viewport *menu_viewport, *sub_viewport, *hint_viewport;
+	struct wp_viewport *menu_viewport, *hint_viewport;
 	struct wl_surface *menu_surface;
 	struct wl_subsurface *menu_sub;
 	bool overlay_configured;
 	int menu_x, menu_y, menu_w, menu_h;
 	int height; /* logical screen height, from the overlay */
-	struct wl_surface *sub_surface;
-	struct wl_subsurface *sub_sub;
-	int sub_x, sub_y, sub_w, sub_h; /* screen position of the border */
+	struct submenu submenus[MAX_SUBMENU_DEPTH];
+	int sub_depth; /* open submenu levels above the primary menu */
 	struct wl_surface *hint_surface; /* Hint Bubbles (hints.c) */
 	struct wl_subsurface *hint_sub;
 	bool hints; /* Show Hint Bubbles, read when a menu opens */
@@ -141,12 +153,10 @@ static struct {
 	enum side open_side;
 	int open_index; /* -1 when closed */
 	int selected;   /* item index, or -1 */
-	int sub_parent; /* item whose submenu is open, or -1 */
-	int sub_selected;
 	bool button_down;
 	int blinks_left;
 	bool blink_on;
-	bool chosen_in_sub;
+	int chosen_level; /* 0 primary menu, 1.. submenus */
 	struct mb_item chosen; /* copy of the item being performed */
 	/* A press on the Application menu's handle, and where. */
 	bool handle_down;
@@ -164,7 +174,7 @@ static struct {
 	int clock_fd, blink_fd, gauge_fd;
 	bool running;
 } g = {
-	.scale = 1, .open_index = -1, .selected = -1, .sub_parent = -1, .sub_selected = -1,
+	.scale = 1, .open_index = -1, .selected = -1,
 	.drag_index = -1,
 	.clock_fd = -1, .blink_fd = -1, .gauge_fd = -1,
 };
@@ -406,63 +416,147 @@ static void paint_icons(struct pl_canvas *c, const struct mb_menu *m, const stru
 	}
 }
 
-static struct mb_menu *sub_menu_ptr(void) {
-	struct mb_menu *m = open_menu_ptr();
-	return m && g.sub_parent >= 0 ? m->items[g.sub_parent].submenu : NULL;
+static int level_selected(int level) {
+	if (level == 0) {
+		return g.selected;
+	}
+	if (level >= 1 && level <= MAX_SUBMENU_DEPTH) {
+		return g.submenus[level - 1].selected;
+	}
+	return -1;
 }
 
-/* The submenu's first item lines up with its parent item, and the menu
+static void set_level_selected(int level, int index) {
+	if (level == 0) {
+		g.selected = index;
+	} else if (level >= 1 && level <= MAX_SUBMENU_DEPTH) {
+		g.submenus[level - 1].selected = index;
+	}
+}
+
+static void reset_submenus(void) {
+	g.sub_depth = 0;
+	for (int i = 0; i < MAX_SUBMENU_DEPTH; i++) {
+		g.submenus[i].selected = -1;
+	}
+}
+
+static struct mb_menu *menu_at_level(int level) {
+	if (level == 0) {
+		return open_menu_ptr();
+	}
+	if (level < 1 || level > MAX_SUBMENU_DEPTH) {
+		return NULL;
+	}
+	struct mb_menu *parent = menu_at_level(level - 1);
+	const int index = level_selected(level - 1);
+	if (!parent || index < 0 || index >= parent->n) {
+		return NULL;
+	}
+	return parent->items[index].submenu;
+}
+
+static void hide_submenu(struct submenu *sub) {
+	if (sub->surface) {
+		wl_surface_attach(sub->surface, NULL, 0, 0);
+		wl_surface_commit(sub->surface);
+	}
+}
+
+/* A submenu's first item lines up with its parent item, and the menu
  * overlaps the parent's right border. TODO: the HIG shows no open
  * submenu; the overlap is an estimate. */
-static void draw_submenu(struct menu_item *parent_items, int parent_n) {
-	struct mb_menu *s = sub_menu_ptr();
-	if (!s) {
-		wl_surface_attach(g.sub_surface, NULL, 0, 0);
-		wl_surface_commit(g.sub_surface);
-		return;
-	}
-	struct menu_item items[MAX_ITEMS];
-	to_menu_items(s, items);
-	menu_measure(items, s->n, &g.sub_w, &g.sub_h);
-	g.sub_x = g.menu_x + g.menu_w - 1;
-	if (g.sub_x + g.sub_w + MENU_SHADOW > g.width) {
-		g.sub_x = g.menu_x - g.sub_w + 1; /* no room: open to the left */
-	}
-	g.sub_y = g.menu_y + menu_item_top(parent_items, parent_n, g.sub_parent) - 1;
-	if (g.height > 0 && g.sub_y + g.sub_h + MENU_SHADOW > g.height) {
-		g.sub_y = g.height - g.sub_h - MENU_SHADOW;
-	}
-	if (g.sub_y < MBAR_HEIGHT - 1) {
-		g.sub_y = MBAR_HEIGHT - 1;
-	}
+static void draw_submenus(struct menu_item *primary_items, int primary_n) {
+	for (int level = 1; level <= MAX_SUBMENU_DEPTH; level++) {
+		struct submenu *sub = &g.submenus[level - 1];
+		struct mb_menu *m = level <= g.sub_depth ? menu_at_level(level) : NULL;
+		if (!m || m->n == 0) {
+			hide_submenu(sub);
+			continue;
+		}
+		struct mb_menu *parent = menu_at_level(level - 1);
+		const int parent_index = level_selected(level - 1);
+		if (!parent || parent_index < 0 || parent_index >= parent->n) {
+			hide_submenu(sub);
+			continue;
+		}
+		struct menu_item items[MAX_ITEMS];
+		to_menu_items(m, items);
+		menu_measure(items, m->n, &sub->w, &sub->h);
+		struct menu_item parent_items[MAX_ITEMS];
+		struct menu_item *above = parent_items;
+		int above_n = parent->n;
+		if (level == 1) {
+			above = primary_items;
+			above_n = primary_n;
+		} else {
+			to_menu_items(parent, parent_items);
+		}
+		const int px = level == 1 ? g.menu_x : g.submenus[level - 2].x;
+		const int py = level == 1 ? g.menu_y : g.submenus[level - 2].y;
+		const int pw = level == 1 ? g.menu_w : g.submenus[level - 2].w;
+		sub->x = px + pw - 1;
+		if (sub->x + sub->w + MENU_SHADOW > g.width) {
+			sub->x = px - sub->w + 1; /* no room: open to the left */
+		}
+		if (sub->x < 0) {
+			sub->x = 0;
+		}
+		sub->y = py + menu_item_top(above, above_n, parent_index) - 1;
+		if (g.height > 0 && sub->y + sub->h + MENU_SHADOW > g.height) {
+			sub->y = g.height - sub->h - MENU_SHADOW;
+		}
+		if (sub->y < MBAR_HEIGHT - 1) {
+			sub->y = MBAR_HEIGHT - 1;
+		}
 
-	int w = g.sub_w + MENU_SHADOW, h = g.sub_h + MENU_SHADOW;
-	uint32_t *px = calloc((size_t)w * h, sizeof(*px));
-	struct pl_canvas c = canvas_for(px, w, h, g.quarters);
-	int sel = g.blinks_left > 0 && g.chosen_in_sub && !g.blink_on ? -1 : g.sub_selected;
-	struct pl_menu_palette palette;
-	const struct pl_menu_palette *pal = menu_palette(&palette) ? &palette : NULL;
-	menu_paint_themed(&c, items, s->n, g.sub_w, g.sub_h, sel, pl_accent_current(), pal);
-	paint_icons(&c, s, items);
-	wl_subsurface_set_position(g.sub_sub, g.sub_x, g.sub_y);
-	present(g.sub_surface, g.sub_viewport, &c, g.sub_x, g.sub_y);
-	free(px);
+		const int w = sub->w + MENU_SHADOW, h = sub->h + MENU_SHADOW;
+		uint32_t *pxbuf = calloc((size_t)w * h, sizeof(*pxbuf));
+		struct pl_canvas c = canvas_for(pxbuf, w, h, g.quarters);
+		const int sel = g.blinks_left > 0 && g.chosen_level == level && !g.blink_on
+			? -1 : sub->selected;
+		struct pl_menu_palette palette;
+		const struct pl_menu_palette *pal = menu_palette(&palette) ? &palette : NULL;
+		menu_paint_themed(&c, items, m->n, sub->w, sub->h, sel, pl_accent_current(), pal);
+		paint_icons(&c, m, items);
+		wl_subsurface_set_position(sub->sub, sub->x, sub->y);
+		present(sub->surface, sub->viewport, &c, sub->x, sub->y);
+		free(pxbuf);
+	}
 }
 
 /* The selected item's Hint Bubble, beside its menu with the tail pointing
  * into the item; on the menu's left if there's no room on its right. */
 static void draw_hint(struct menu_item *parent_items, int parent_n) {
-	struct mb_menu *m = open_menu_ptr(), *s = sub_menu_ptr();
+	struct mb_menu *m = open_menu_ptr();
 	const struct mb_item *it = NULL;
+	int hint_level = -1;
+	if (g.hints && g.blinks_left == 0) {
+		for (int level = g.sub_depth; level >= 1; level--) {
+			struct mb_menu *lm = menu_at_level(level);
+			const int sel = level_selected(level);
+			if (lm && sel >= 0 && sel < lm->n && lm->items[sel].label) {
+				it = &lm->items[sel];
+				hint_level = level;
+				break;
+			}
+		}
+		if (!it && g.sub_depth == 0 && g.selected >= 0 && g.selected < m->n &&
+				m->items[g.selected].label) {
+			it = &m->items[g.selected];
+			hint_level = 0;
+		}
+	}
 	int mx = g.menu_x, mw = g.menu_w, iy = 0;
-	if (g.hints && g.blinks_left == 0 && s && g.sub_selected >= 0) {
+	if (it && hint_level > 0) {
+		struct mb_menu *lm = menu_at_level(hint_level);
 		struct menu_item items[MAX_ITEMS];
-		to_menu_items(s, items);
-		it = &s->items[g.sub_selected];
-		mx = g.sub_x, mw = g.sub_w;
-		iy = g.sub_y + menu_item_top(items, s->n, g.sub_selected);
-	} else if (g.hints && g.blinks_left == 0 && g.selected >= 0 && g.sub_parent < 0) {
-		it = &m->items[g.selected];
+		to_menu_items(lm, items);
+		struct submenu *sub = &g.submenus[hint_level - 1];
+		mx = sub->x;
+		mw = sub->w;
+		iy = sub->y + menu_item_top(items, lm->n, level_selected(hint_level));
+	} else if (it) {
 		iy = g.menu_y + menu_item_top(parent_items, parent_n, g.selected);
 	}
 	char buf[256];
@@ -539,7 +633,7 @@ static void draw_menu(void) {
 	int w = g.menu_w + MENU_SHADOW, h = g.menu_h + MENU_SHADOW;
 	uint32_t *px = calloc((size_t)w * h, sizeof(*px));
 	struct pl_canvas c = canvas_for(px, w, h, g.quarters);
-	int sel = g.blinks_left > 0 && !g.chosen_in_sub && !g.blink_on ? -1 : g.selected;
+	int sel = g.blinks_left > 0 && g.chosen_level == 0 && !g.blink_on ? -1 : g.selected;
 	struct pl_menu_palette palette;
 	const struct pl_menu_palette *pal = menu_palette(&palette) ? &palette : NULL;
 	menu_paint_themed(&c, items, m->n, g.menu_w, g.menu_h, sel, pl_accent_current(), pal);
@@ -548,7 +642,7 @@ static void draw_menu(void) {
 	wl_subsurface_set_position(g.menu_sub, g.menu_x, g.menu_y);
 	present(g.menu_surface, g.menu_viewport, &c, g.menu_x, g.menu_y);
 	free(px);
-	draw_submenu(items, m->n);
+	draw_submenus(items, m->n);
 	draw_hint(items, m->n);
 	wl_surface_commit(g.overlay); /* applies the subsurface position */
 }
@@ -604,11 +698,15 @@ static void create_overlay(void) {
 	/* Pointer events all go to the overlay, in screen coordinates. */
 	struct wl_region *none = wl_compositor_create_region(g.compositor);
 	wl_surface_set_input_region(g.menu_surface, none);
-	g.sub_surface = wl_compositor_create_surface(g.compositor);
-	g.sub_viewport = wp_viewporter_get_viewport(g.viewporter, g.sub_surface);
-	g.sub_sub = wl_subcompositor_get_subsurface(g.subcompositor, g.sub_surface, g.overlay);
-	wl_subsurface_set_desync(g.sub_sub);
-	wl_surface_set_input_region(g.sub_surface, none);
+	for (int i = 0; i < MAX_SUBMENU_DEPTH; i++) {
+		struct submenu *sub = &g.submenus[i];
+		sub->surface = wl_compositor_create_surface(g.compositor);
+		sub->viewport = wp_viewporter_get_viewport(g.viewporter, sub->surface);
+		sub->sub = wl_subcompositor_get_subsurface(g.subcompositor, sub->surface,
+			g.overlay);
+		wl_subsurface_set_desync(sub->sub);
+		wl_surface_set_input_region(sub->surface, none);
+	}
 	g.hint_surface = wl_compositor_create_surface(g.compositor);
 	g.hint_viewport = wp_viewporter_get_viewport(g.viewporter, g.hint_surface);
 	g.hint_sub = wl_subcompositor_get_subsurface(g.subcompositor, g.hint_surface, g.overlay);
@@ -627,9 +725,15 @@ static void destroy_overlay(void) {
 	wl_subsurface_destroy(g.hint_sub);
 	wp_viewport_destroy(g.hint_viewport);
 	wl_surface_destroy(g.hint_surface);
-	wl_subsurface_destroy(g.sub_sub);
-	wp_viewport_destroy(g.sub_viewport);
-	wl_surface_destroy(g.sub_surface);
+	for (int i = MAX_SUBMENU_DEPTH - 1; i >= 0; i--) {
+		struct submenu *sub = &g.submenus[i];
+		wl_subsurface_destroy(sub->sub);
+		wp_viewport_destroy(sub->viewport);
+		wl_surface_destroy(sub->surface);
+		sub->sub = NULL;
+		sub->viewport = NULL;
+		sub->surface = NULL;
+	}
 	wl_subsurface_destroy(g.menu_sub);
 	wp_viewport_destroy(g.menu_viewport);
 	wl_surface_destroy(g.menu_surface);
@@ -723,7 +827,8 @@ static void open_menu(enum side side, int index) {
 	g.open_side = side;
 	g.open_index = index;
 	g.selected = -1;
-	g.sub_parent = g.sub_selected = -1;
+	g.chosen_level = 0;
+	reset_submenus();
 	char hints[8];
 	g.hints = !pl_setting("hint-bubbles", hints, sizeof(hints)) ||
 		(strcmp(hints, "0") != 0 && strcmp(hints, "false") != 0);
@@ -742,7 +847,7 @@ static void close_menu(void) {
 	}
 	g.open_index = -1;
 	g.selected = -1;
-	g.sub_parent = g.sub_selected = -1;
+	reset_submenus();
 	g.button_down = false;
 	destroy_overlay();
 	if (g.rebuild_pending) {
@@ -752,39 +857,53 @@ static void close_menu(void) {
 	}
 }
 
-static int item_under_pointer(void) {
-	struct mb_menu *m = open_menu_ptr();
+static int item_under_pointer_level(int level) {
+	struct mb_menu *m = menu_at_level(level);
 	if (!m) {
 		return -1;
 	}
-	int lx = (int)g.px - g.menu_x, ly = (int)g.py - g.menu_y;
-	if (lx < 1 || lx > g.menu_w - 2) {
+	int x, y, w, h;
+	if (level == 0) {
+		x = g.menu_x;
+		y = g.menu_y;
+		w = g.menu_w;
+		h = g.menu_h;
+	} else {
+		struct submenu *sub = &g.submenus[level - 1];
+		x = sub->x;
+		y = sub->y;
+		w = sub->w;
+		h = sub->h;
+	}
+	const int lx = (int)g.px - x, ly = (int)g.py - y;
+	if (lx < 1 || lx > w - 2) {
 		return -1;
 	}
 	struct menu_item items[MAX_ITEMS];
 	to_menu_items(m, items);
-	int i = menu_item_at(items, m->n, g.menu_h, ly);
+	const int i = menu_item_at(items, m->n, h, ly);
 	return i >= 0 && m->items[i].enabled ? i : -1;
 }
 
-static bool in_submenu(void) {
-	return g.sub_parent >= 0 && g.px >= g.sub_x && g.px < g.sub_x + g.sub_w &&
-		g.py >= g.sub_y && g.py < g.sub_y + g.sub_h;
+/* The deepest open menu under the pointer, or -1 when outside them all. */
+static int menu_level_at_pointer(void) {
+	for (int level = g.sub_depth; level >= 1; level--) {
+		struct submenu *sub = &g.submenus[level - 1];
+		if (g.px >= sub->x && g.px < sub->x + sub->w &&
+				g.py >= sub->y && g.py < sub->y + sub->h) {
+			return level;
+		}
+	}
+	if (open_menu_ptr() && g.px >= g.menu_x && g.px < g.menu_x + g.menu_w &&
+			g.py >= g.menu_y && g.py < g.menu_y + g.menu_h) {
+		return 0;
+	}
+	return -1;
 }
 
-static int sub_item_under_pointer(void) {
-	struct mb_menu *s = sub_menu_ptr();
-	if (!s || !in_submenu()) {
-		return -1;
-	}
-	int lx = (int)g.px - g.sub_x, ly = (int)g.py - g.sub_y;
-	if (lx < 1 || lx > g.sub_w - 2) {
-		return -1;
-	}
-	struct menu_item items[MAX_ITEMS];
-	to_menu_items(s, items);
-	int i = menu_item_at(items, s->n, g.sub_h, ly);
-	return i >= 0 && s->items[i].enabled ? i : -1;
+static bool pointer_over_item(void) {
+	const int level = menu_level_at_pointer();
+	return level >= 0 && item_under_pointer_level(level) >= 0;
 }
 
 static void arm_timer(int fd, long ms) {
@@ -796,21 +915,20 @@ static void arm_timer(int fd, long ms) {
 
 static void blink_tick(void);
 
-static void choose(int index, bool in_sub) {
-	struct mb_item *it = in_sub ? &sub_menu_ptr()->items[index]
-		: &open_menu_ptr()->items[index];
+static void choose(int level, int index) {
+	struct mb_menu *m = menu_at_level(level);
+	if (!m || index < 0 || index >= m->n) {
+		return;
+	}
+	struct mb_item *it = &m->items[index];
 	g.chosen = (struct mb_item){
 		.action = it->action,
 		.key = it->key,
 		.arg = it->arg ? strdup(it->arg) : NULL,
 		.option = g.option_mask && (g.mods & g.option_mask),
 	};
-	g.chosen_in_sub = in_sub;
-	if (in_sub) {
-		g.sub_selected = index;
-	} else {
-		g.selected = index;
-	}
+	g.chosen_level = level;
+	set_level_selected(level, index);
 	/* General Controls' Menu Blinking: Off acts at once. */
 	g.blinks_left = pl_menu_blinks() * 2;
 	g.blink_on = false;
@@ -909,33 +1027,64 @@ static void pointer_moved(void) {
 			open_menu(side, index);
 		} else if (g.selected != -1) {
 			g.selected = -1;
-			g.sub_parent = g.sub_selected = -1;
+			reset_submenus();
 			draw_menu();
 		}
 		return;
 	}
-	if (in_submenu()) {
-		int sel = sub_item_under_pointer();
-		if (sel != g.sub_selected) {
-			g.sub_selected = sel;
+	const int level = menu_level_at_pointer();
+	if (level > 0) {
+		struct mb_menu *lm = menu_at_level(level);
+		if (!lm) {
+			return;
+		}
+		const int sel = item_under_pointer_level(level);
+		if (sel != g.submenus[level - 1].selected) {
+			g.submenus[level - 1].selected = sel;
+			if (sel >= 0 && lm->items[sel].submenu && level < MAX_SUBMENU_DEPTH) {
+				g.sub_depth = level + 1;
+				g.submenus[level].selected = -1;
+			} else if (g.sub_depth > level) {
+				g.sub_depth = level;
+			}
+			draw_menu();
+		} else if (sel >= 0 && lm->items[sel].submenu && g.sub_depth == level &&
+				level < MAX_SUBMENU_DEPTH) {
+			g.sub_depth = level + 1;
+			g.submenus[level].selected = -1;
 			draw_menu();
 		}
 		return;
 	}
-	int sel = item_under_pointer();
-	if (sel < 0 && g.sub_parent >= 0) {
-		/* Off both menus: the submenu stays up, so a diagonal path from
-		 * its parent item does not lose it. */
-		if (g.sub_selected != -1) {
-			g.sub_selected = -1;
+	if (level == 0) {
+		const int sel = item_under_pointer_level(0);
+		struct mb_menu *m = open_menu_ptr();
+		if (sel != g.selected) {
+			g.selected = sel;
+			g.sub_depth = sel >= 0 && m && m->items[sel].submenu ? 1 : 0;
+			if (g.sub_depth > 0) {
+				g.submenus[0].selected = -1;
+			}
+			draw_menu();
+		} else if (sel >= 0 && m && m->items[sel].submenu && g.sub_depth == 0) {
+			g.sub_depth = 1;
+			g.submenus[0].selected = -1;
 			draw_menu();
 		}
 		return;
 	}
-	if (sel != g.selected) {
-		g.selected = sel;
-		g.sub_parent = sel >= 0 && open_menu_ptr()->items[sel].submenu ? sel : -1;
-		g.sub_selected = -1;
+	if (g.sub_depth > 0) {
+		/* Off all the menus: the deepest submenu stays up, so a diagonal
+		 * path from its parent item does not lose it. */
+		const int deepest = g.sub_depth;
+		if (g.submenus[deepest - 1].selected != -1) {
+			g.submenus[deepest - 1].selected = -1;
+			draw_menu();
+		}
+		return;
+	}
+	if (g.selected != -1) {
+		g.selected = -1;
 		draw_menu();
 	}
 }
@@ -981,7 +1130,7 @@ static void pointer_pressed(void) {
 	}
 	/* A menu is open in sticky mode. */
 	if (g.open_side == SIDE_CONTEXT) {
-		if (item_under_pointer() >= 0 || sub_item_under_pointer() >= 0) {
+		if (pointer_over_item()) {
 			g.button_down = true;
 		} else {
 			close_menu();
@@ -996,7 +1145,7 @@ static void pointer_pressed(void) {
 			open_menu(side, index);
 			maybe_start_drag(); /* Option already down (a menu was open) */
 		}
-	} else if (item_under_pointer() >= 0 || sub_item_under_pointer() >= 0) {
+	} else if (pointer_over_item()) {
 		g.button_down = true;
 	} else {
 		close_menu();
@@ -1055,21 +1204,28 @@ static void pointer_released(void) {
 	if (tear_off_pack()) {
 		return;
 	}
-	int sub = sub_item_under_pointer();
-	if (sub >= 0) {
-		choose(sub, true);
-		return;
+	const int level = menu_level_at_pointer();
+	if (level > 0) {
+		struct mb_menu *lm = menu_at_level(level);
+		const int item = item_under_pointer_level(level);
+		if (item >= 0 && lm) {
+			if (lm->items[item].submenu) {
+				return; /* released on a submenu's parent: it stays open */
+			}
+			choose(level, item);
+		}
+		return; /* separator, disabled item or parent: keep tracking */
 	}
-	if (in_submenu()) {
-		return; /* a separator or disabled item: keep tracking */
-	}
-	int sel = item_under_pointer();
-	if (sel >= 0 && sel == g.sub_parent) {
-		return; /* released on a submenu's parent: it stays open */
-	}
-	if (sel >= 0) {
-		choose(sel, false);
-		return;
+	if (level == 0) {
+		const int sel = item_under_pointer_level(0);
+		if (sel >= 0) {
+			struct mb_menu *m = open_menu_ptr();
+			if (m && m->items[sel].submenu) {
+				return; /* released on a submenu's parent: it stays open */
+			}
+			choose(0, sel);
+			return;
+		}
 	}
 	if (g.open_side == SIDE_CONTEXT) {
 		/* Released where it opened (a click): it stays open, sticky. */
@@ -1120,7 +1276,7 @@ static void open_context(void) {
 	g.open_side = SIDE_CONTEXT;
 	g.open_index = 0;
 	g.selected = -1;
-	g.sub_parent = g.sub_selected = -1;
+	reset_submenus();
 	g.context_placed = false;
 	g.button_down = true;
 	create_overlay();
