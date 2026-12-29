@@ -61,11 +61,14 @@ int main(int argc, char **argv) {
 	assert(setenv("XDG_CONFIG_HOME", config, 1) == 0);
 	/* The desk accessories' desktop files, as a package installs them:
 	 * Calculator and Plotter only. */
-	char data[640], apps[700], calc_desktop[800], plot_desktop[800], theme_desktop[800];
-	char blood_desktop[800];
-	snprintf(data, sizeof(data), "%s/data", config);
+	char data[640], userdata[680], apps[700], user_apps[760];
+	char calc_desktop[800], plot_desktop[800], theme_desktop[800], blood_desktop[800];
+	snprintf(data, sizeof(data), "%s/system-data", config);
+	snprintf(userdata, sizeof(userdata), "%s/user-data", config);
 	snprintf(apps, sizeof(apps), "%s/applications", data);
+	snprintf(user_apps, sizeof(user_apps), "%s/applications", userdata);
 	assert(g_mkdir_with_parents(apps, 0700) == 0);
+	assert(g_mkdir_with_parents(user_apps, 0700) == 0);
 	snprintf(calc_desktop, sizeof(calc_desktop), "%s/zacos9-calculator.desktop", apps);
 	snprintf(plot_desktop, sizeof(plot_desktop), "%s/zacos9-plotter.desktop", apps);
 	snprintf(theme_desktop, sizeof(theme_desktop), "%s/zacos9-themeinstaller.desktop", apps);
@@ -75,14 +78,52 @@ int main(int argc, char **argv) {
 	assert(g_file_set_contents(theme_desktop, "[Desktop Entry]\nName=Theme Installer\nExec=zacos9-themeinstaller\nNoDisplay=true\n", -1, NULL));
 	assert(g_file_set_contents(blood_desktop, "[Desktop Entry]\nName=Bloodhound (Search)\nExec=zacos9-bloodhound\n", -1, NULL));
 	assert(setenv("XDG_DATA_DIRS", data, 1) == 0);
-	assert(setenv("XDG_DATA_HOME", data, 1) == 0);
-	/* Applications in the Zac menu: one ordinary app, one utility, one
-	 * classic app, and entries the Applications folder leaves out. */
-	char base_dir[760], base_file[800], test_file[820];
+	assert(setenv("XDG_DATA_HOME", userdata, 1) == 0);
+	/* Package ownership: automatic dependencies stay out of Applications
+	 * unless they share a source with something the person installed. */
+	char bin_dir[700], dpkg_query[760], apt_state[760], path_env[2048];
+	snprintf(bin_dir, sizeof(bin_dir), "%s/bin", config);
+	assert(g_mkdir_with_parents(bin_dir, 0700) == 0);
+	snprintf(dpkg_query, sizeof(dpkg_query), "%s/dpkg-query", bin_dir);
+	assert(g_file_set_contents(dpkg_query,
+		"#!/bin/sh\n"
+		"case \"$1\" in\n"
+		"-S)\n"
+		"\tshift\n"
+		"\tfor path in \"$@\"; do\n"
+		"\t\tcase \"$path\" in\n"
+		"\t\t*/auto-hidden.desktop) printf 'test-auto:amd64: %s\\n' \"$path\" ;;\n"
+		"\t\t*/auto-suite.desktop) printf 'test-suite-auto:amd64: %s\\n' \"$path\" ;;\n"
+		"\t\tesac\n"
+		"\tdone ;;\n"
+		"-W)\n"
+		"\tprintf 'test-auto\\t\\tinstall ok installed\\n'\n"
+		"\tprintf 'test-suite-auto\\ttest-suite-src\\tinstall ok installed\\n'\n"
+		"\tprintf 'test-suite-manual\\ttest-suite-src\\tinstall ok installed\\n'\n"
+		"\tprintf 'test-manual\\t\\tinstall ok installed\\n' ;;\n"
+		"*)\n"
+		"\texit 1 ;;\n"
+		"esac\n", -1, NULL));
+	assert(chmod(dpkg_query, 0700) == 0);
+	const char *old_path = getenv("PATH");
+	assert(snprintf(path_env, sizeof(path_env), "%s:%s", bin_dir,
+		old_path ? old_path : "/usr/bin:/bin") < (int)sizeof(path_env));
+	assert(setenv("PATH", path_env, 1) == 0);
+	snprintf(apt_state, sizeof(apt_state), "%s/apt-extended-states", config);
+	assert(g_file_set_contents(apt_state,
+		"Package: test-auto\nArchitecture: amd64\nAuto-Installed: 1\n\n"
+		"Package: test-suite-auto\nArchitecture: amd64\nAuto-Installed: 1\n\n", -1, NULL));
+	assert(setenv("ZACOS9_APT_STATE", apt_state, 1) == 0);
+	/* Applications in the Zac menu: ordinary apps, utilities, classic
+	 * apps, user and Flatpak overrides, automatic packages, duplicates and
+	 * enough apps to exceed the old 44-entry cap. */
+	char base_dir[760], base_file[820], test_file[900];
 	snprintf(base_dir, sizeof(base_dir), "%s/zacos9", data);
 	assert(g_mkdir_with_parents(base_dir, 0700) == 0);
 	snprintf(base_file, sizeof(base_file), "%s/base-applications", base_dir);
-	assert(g_file_set_contents(base_file, "baseline.desktop\n", -1, NULL));
+	assert(g_file_set_contents(base_file,
+		"baseline.desktop\nlocal-baseline.desktop\nflatpak-baseline.desktop\n"
+		"zacos9-tool.desktop\n", -1, NULL));
 	const struct {
 		const char *id, *body;
 	} test_apps[] = {
@@ -98,12 +139,37 @@ int main(int argc, char **argv) {
 			"[Desktop Entry]\nType=Application\nName=NoDisplay App\nExec=/bin/true\nNoDisplay=true\n" },
 		{ "baseline.desktop",
 			"[Desktop Entry]\nType=Application\nName=Baseline App\nExec=/bin/true\nCategories=Network;\n" },
+		{ "flatpak-baseline.desktop",
+			"[Desktop Entry]\nType=Application\nName=Flatpak Baseline\nExec=/bin/true\nCategories=Network;\nX-Flatpak=org.example.Test;\n" },
+		{ "auto-hidden.desktop",
+			"[Desktop Entry]\nType=Application\nName=Auto Hidden\nExec=/bin/true\nCategories=Network;\n" },
+		{ "auto-suite.desktop",
+			"[Desktop Entry]\nType=Application\nName=Auto Suite\nExec=/bin/true\nCategories=Network;\n" },
+		{ "dup-one.desktop",
+			"[Desktop Entry]\nType=Application\nName=Dup App\nExec=/bin/true\nCategories=Network;\n" },
+		{ "dup-two.desktop",
+			"[Desktop Entry]\nType=Application\nName=Dup App\nExec=/bin/true\nCategories=Network;\n" },
+		{ "zacos9-tool.desktop",
+			"[Desktop Entry]\nType=Application\nName=ZacOS Tool\nExec=/bin/true\nCategories=Utility;X-ZacOS9-Utility;\n" },
 		{ "zacos9-internal.desktop",
 			"[Desktop Entry]\nType=Application\nName=Internal App\nExec=zacos9-internal\nCategories=Network;\n" },
 	};
 	for (size_t i = 0; i < sizeof(test_apps) / sizeof(test_apps[0]); i++) {
 		snprintf(test_file, sizeof(test_file), "%s/%s", apps, test_apps[i].id);
 		assert(g_file_set_contents(test_file, test_apps[i].body, -1, NULL));
+	}
+	test_file[0] = '\0';
+	snprintf(test_file, sizeof(test_file), "%s/local-baseline.desktop", user_apps);
+	assert(g_file_set_contents(test_file,
+		"[Desktop Entry]\nType=Application\nName=Local Override\nExec=/bin/true\n"
+		"Categories=Network;\n", -1, NULL));
+	for (int i = 0; i < 50; i++) {
+		char body[256];
+		snprintf(test_file, sizeof(test_file), "%s/bulk-%02d.desktop", apps, i);
+		snprintf(body, sizeof(body),
+			"[Desktop Entry]\nType=Application\nName=Bulk App %02d\nExec=/bin/true\n"
+			"Categories=Network;\n", i);
+		assert(g_file_set_contents(test_file, body, -1, NULL));
 	}
 	/* Plotter was put in the Disabled folder: it isn't offered again. */
 	char disabled[640], plot_off[700];
@@ -166,10 +232,23 @@ int main(int argc, char **argv) {
 		!contains_item(app_menu, "NoDisplay App") &&
 		!contains_item(app_menu, "Baseline App") &&
 		!contains_item(app_menu, "Internal App") &&
+		!contains_item(app_menu, "Auto Hidden") &&
 		!contains_item(app_menu, "Calculator"));
+	assert(item_named(app_menu, "Local Override"));
+	assert(item_named(app_menu, "Flatpak Baseline"));
+	assert(item_named(app_menu, "Auto Suite"));
+	assert(item_named(app_menu, "Dup App (dup-one)"));
+	assert(item_named(app_menu, "Dup App (dup-two)"));
+	for (int i = 0; i < 50; i++) {
+		char label[32];
+		snprintf(label, sizeof(label), "Bulk App %02d", i);
+		assert(item_named(app_menu, label));
+	}
 	struct mb_item *utilities = item_named(app_menu, "Utilities");
 	assert(utilities && utilities->submenu &&
 		item_named(utilities->submenu, "Test Utility") &&
+		item_named(utilities->submenu, "ZacOS Tool") &&
+		!item_named(app_menu, "ZacOS Tool") &&
 		!contains_item(utilities->submenu, "Test Browser"));
 	struct mb_item *classic = item_named(app_menu, "Mac Classic Apps");
 	assert(classic && classic->submenu &&

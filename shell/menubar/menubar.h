@@ -7,7 +7,7 @@
 #include "menudraw.h"
 #include "text.h"
 
-#define MAX_ITEMS 48
+#define MAX_ITEMS 128
 #define FINDER_APP_ID "zacos9-finder"
 #define MAX_TITLES 12
 

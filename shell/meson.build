@@ -364,6 +364,13 @@ test('menubar-displays', find_program('python3'),
   args: [files('../tests/compositor/test_menubar_displays.py'), compositor_exe, menubar_exe, vptr_exe],
   timeout: 90,
 )
+# The Zac menu's Applications submenu, including nested Utilities and Mac
+# Classic Apps folders that choose and launch their apps.
+test('applications-menu', find_program('python3'),
+  args: [files('../tests/compositor/test_applications_menu.py'), compositor_exe, menubar_exe,
+    vptr_exe],
+  timeout: 60,
+)
 test('fractional-scale', find_program('python3'),
   args: [files('../tests/compositor/test_fractional_scale.py'), compositor_exe, globals_client],
   timeout: 60,
