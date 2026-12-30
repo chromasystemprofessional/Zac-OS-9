@@ -2899,11 +2899,130 @@ index 9fd92da..cccfb7b 100644
                              block == alloc_ptr ? 'A' : ' ');
                  break;
              default:
+diff --git a/src/quickdraw/qPicstuff.cpp b/src/quickdraw/qPicstuff.cpp
+index 70a4769..7a4446d 100644
+--- a/src/quickdraw/qPicstuff.cpp
++++ b/src/quickdraw/qPicstuff.cpp
+@@ -27,6 +27,12 @@
+ 
+ using namespace Executor;
+ 
++namespace Executor
++{
++bool qtDrawCompressedPicture(const uint8_t *data, size_t len,
++                             const Rect *srcFrame, const Rect *dstFrame);
++}
++
+ /*
+  * Hooray for static variables.  We have to do something like this because
+  * the StdGetPic routine doesn't actually supply a source byte pointer.
+@@ -1480,6 +1486,74 @@ static unsigned short nextop(INTEGER vers)
+     return retval;
+ }
+ 
++static const unsigned char *skipQuickTimePlaceholder(const unsigned char *p,
++                                                      const unsigned char *end)
++{
++    const unsigned char *scan = p;
++    unsigned int textOps = 0;
++    while(true)
++    {
++        if((intptr_t)scan & 1)
++        {
++            if(scan >= end)
++                return p;
++            scan++;
++        }
++        if(end - scan < 2)
++            return p;
++        unsigned short op = (static_cast<unsigned short>(scan[0]) << 8) | scan[1];
++        scan += 2;
++        switch(op)
++        {
++            case 0x0000:
++                return textOps > 0 ? scan : p;
++            case 0x0004:
++                if(end - scan < 1)
++                    return p;
++                scan += 1;
++                break;
++            case 0x0003:
++            case 0x0005:
++            case 0x0008:
++            case 0x000D:
++            case 0x0016:
++                if(end - scan < 2)
++                    return p;
++                scan += 2;
++                break;
++            case 0x0006:
++            case 0x0007:
++                if(end - scan < 4)
++                    return p;
++                scan += 4;
++                break;
++            case 0x0010:
++                if(end - scan < 8)
++                    return p;
++                scan += 8;
++                break;
++            case 0x0028:
++            case 0x0029:
++            case 0x002A:
++            case 0x002B:
++            {
++                int prefix = op == 0x0028 ? 4 : (op == 0x002B ? 2 : 1);
++                if(end - scan < prefix + 1)
++                    return p;
++                scan += prefix;
++                unsigned int len = *scan++;
++                if(end - scan < (ptrdiff_t)len)
++                    return p;
++                scan += len;
++                textOps++;
++                break;
++            }
++            default:
++                return p;
++        }
++    }
++}
++
+ #define SE(x) ((x & 0x80) ? x | (~0 ^ 0xff) : x & 0xff) /* sign extend */
+ 
+ void Executor::C_DrawPicture(PicHandle pic, const Rect *destrp)
+@@ -1899,6 +1973,26 @@ void Executor::C_DrawPicture(PicHandle pic, const Rect *destrp)
+             /* reserved */
+             eatLONGINT();
+         }
++        else if(opcode == 0x8200)
++        {
++            templ = eatLONGINT();
++            if(templ > 0)
++            {
++                bool drawn = false;
++                if(!procp && nextbytep)
++                    drawn = qtDrawCompressedPicture(nextbytep, size_t(templ),
++                                                    &srcpicframe, destrp);
++                eatNBytes(templ);
++                if(drawn)
++                {
++                    const unsigned char *base = (const unsigned char *)*pic;
++                    const unsigned char *end = base + GetHandleSize((Handle)pic);
++                    const unsigned char *after = skipQuickTimePlaceholder(nextbytep, end);
++                    if(after != nextbytep)
++                        nextbytep = (unsigned char *)after;
++                }
++            }
++        }
+         else
+         {
+             warning_unexpected("hit opcode `0x%X' with no table entry",
 diff --git a/src/quicktime.cpp b/src/quicktime.cpp
-index 2726065..23a7bb3 100644
+index 2726065..8813c17 100644
 --- a/src/quicktime.cpp
 +++ b/src/quicktime.cpp
-@@ -4,165 +4,4115 @@
+@@ -4,165 +4,4863 @@
  
  #include <base/common.h>
  #include <QuickTime.h>
@@ -3179,8 +3298,7 @@ index 2726065..23a7bb3 100644
 +                          const CinepakStrip &strip, uint8_t chunkId,
 +                          const uint8_t *data, size_t len,
 +                          size_t x1, size_t y1, size_t x2, size_t y2)
- {
--    OSErr retval;
++{
 +    uint32_t flag = 0;
 +    uint32_t mask = 0;
 +    size_t p = 0;
@@ -3243,9 +3361,7 @@ index 2726065..23a7bb3 100644
 +    }
 +    return true;
 +}
- 
--    warning_unimplemented("");
--    retval = noErr;
++
 +bool decodeCinepakStrip(std::vector<uint8_t> &frame, size_t width, size_t height,
 +                        CinepakStrip &strip, const uint8_t *data, size_t len,
 +                        size_t x1, size_t y1, size_t x2, size_t y2)
@@ -3290,8 +3406,7 @@ index 2726065..23a7bb3 100644
 +    }
 +    return false;
 +}
- 
--    return retval;
++
 +bool decodeCinepakFixed(const uint8_t *sample, size_t len, size_t width,
 +                        size_t height, std::vector<CinepakStrip> &strips,
 +                        std::vector<uint8_t> &frame)
@@ -3604,6 +3719,600 @@ index 2726065..23a7bb3 100644
 +        return true;
 +    }
 +    return false;
++}
++
++
++/* Standard Macintosh 256-color table (`clut` 8), also QuickTime's default
++ * palette for 8-bit still images without an embedded color table. */
++const uint8_t defaultQtPalette[256][3] = {
++    { 255, 255, 255 },
++    { 255, 255, 204 },
++    { 255, 255, 153 },
++    { 255, 255, 102 },
++    { 255, 255,  51 },
++    { 255, 255,   0 },
++    { 255, 204, 255 },
++    { 255, 204, 204 },
++    { 255, 204, 153 },
++    { 255, 204, 102 },
++    { 255, 204,  51 },
++    { 255, 204,   0 },
++    { 255, 153, 255 },
++    { 255, 153, 204 },
++    { 255, 153, 153 },
++    { 255, 153, 102 },
++    { 255, 153,  51 },
++    { 255, 153,   0 },
++    { 255, 102, 255 },
++    { 255, 102, 204 },
++    { 255, 102, 153 },
++    { 255, 102, 102 },
++    { 255, 102,  51 },
++    { 255, 102,   0 },
++    { 255,  51, 255 },
++    { 255,  51, 204 },
++    { 255,  51, 153 },
++    { 255,  51, 102 },
++    { 255,  51,  51 },
++    { 255,  51,   0 },
++    { 255,   0, 255 },
++    { 255,   0, 204 },
++    { 255,   0, 153 },
++    { 255,   0, 102 },
++    { 255,   0,  51 },
++    { 255,   0,   0 },
++    { 204, 255, 255 },
++    { 204, 255, 204 },
++    { 204, 255, 153 },
++    { 204, 255, 102 },
++    { 204, 255,  51 },
++    { 204, 255,   0 },
++    { 204, 204, 255 },
++    { 204, 204, 204 },
++    { 204, 204, 153 },
++    { 204, 204, 102 },
++    { 204, 204,  51 },
++    { 204, 204,   0 },
++    { 204, 153, 255 },
++    { 204, 153, 204 },
++    { 204, 153, 153 },
++    { 204, 153, 102 },
++    { 204, 153,  51 },
++    { 204, 153,   0 },
++    { 204, 102, 255 },
++    { 204, 102, 204 },
++    { 204, 102, 153 },
++    { 204, 102, 102 },
++    { 204, 102,  51 },
++    { 204, 102,   0 },
++    { 204,  51, 255 },
++    { 204,  51, 204 },
++    { 204,  51, 153 },
++    { 204,  51, 102 },
++    { 204,  51,  51 },
++    { 204,  51,   0 },
++    { 204,   0, 255 },
++    { 204,   0, 204 },
++    { 204,   0, 153 },
++    { 204,   0, 102 },
++    { 204,   0,  51 },
++    { 204,   0,   0 },
++    { 153, 255, 255 },
++    { 153, 255, 204 },
++    { 153, 255, 153 },
++    { 153, 255, 102 },
++    { 153, 255,  51 },
++    { 153, 255,   0 },
++    { 153, 204, 255 },
++    { 153, 204, 204 },
++    { 153, 204, 153 },
++    { 153, 204, 102 },
++    { 153, 204,  51 },
++    { 153, 204,   0 },
++    { 153, 153, 255 },
++    { 153, 153, 204 },
++    { 153, 153, 153 },
++    { 153, 153, 102 },
++    { 153, 153,  51 },
++    { 153, 153,   0 },
++    { 153, 102, 255 },
++    { 153, 102, 204 },
++    { 153, 102, 153 },
++    { 153, 102, 102 },
++    { 153, 102,  51 },
++    { 153, 102,   0 },
++    { 153,  51, 255 },
++    { 153,  51, 204 },
++    { 153,  51, 153 },
++    { 153,  51, 102 },
++    { 153,  51,  51 },
++    { 153,  51,   0 },
++    { 153,   0, 255 },
++    { 153,   0, 204 },
++    { 153,   0, 153 },
++    { 153,   0, 102 },
++    { 153,   0,  51 },
++    { 153,   0,   0 },
++    { 102, 255, 255 },
++    { 102, 255, 204 },
++    { 102, 255, 153 },
++    { 102, 255, 102 },
++    { 102, 255,  51 },
++    { 102, 255,   0 },
++    { 102, 204, 255 },
++    { 102, 204, 204 },
++    { 102, 204, 153 },
++    { 102, 204, 102 },
++    { 102, 204,  51 },
++    { 102, 204,   0 },
++    { 102, 153, 255 },
++    { 102, 153, 204 },
++    { 102, 153, 153 },
++    { 102, 153, 102 },
++    { 102, 153,  51 },
++    { 102, 153,   0 },
++    { 102, 102, 255 },
++    { 102, 102, 204 },
++    { 102, 102, 153 },
++    { 102, 102, 102 },
++    { 102, 102,  51 },
++    { 102, 102,   0 },
++    { 102,  51, 255 },
++    { 102,  51, 204 },
++    { 102,  51, 153 },
++    { 102,  51, 102 },
++    { 102,  51,  51 },
++    { 102,  51,   0 },
++    { 102,   0, 255 },
++    { 102,   0, 204 },
++    { 102,   0, 153 },
++    { 102,   0, 102 },
++    { 102,   0,  51 },
++    { 102,   0,   0 },
++    {  51, 255, 255 },
++    {  51, 255, 204 },
++    {  51, 255, 153 },
++    {  51, 255, 102 },
++    {  51, 255,  51 },
++    {  51, 255,   0 },
++    {  51, 204, 255 },
++    {  51, 204, 204 },
++    {  51, 204, 153 },
++    {  51, 204, 102 },
++    {  51, 204,  51 },
++    {  51, 204,   0 },
++    {  51, 153, 255 },
++    {  51, 153, 204 },
++    {  51, 153, 153 },
++    {  51, 153, 102 },
++    {  51, 153,  51 },
++    {  51, 153,   0 },
++    {  51, 102, 255 },
++    {  51, 102, 204 },
++    {  51, 102, 153 },
++    {  51, 102, 102 },
++    {  51, 102,  51 },
++    {  51, 102,   0 },
++    {  51,  51, 255 },
++    {  51,  51, 204 },
++    {  51,  51, 153 },
++    {  51,  51, 102 },
++    {  51,  51,  51 },
++    {  51,  51,   0 },
++    {  51,   0, 255 },
++    {  51,   0, 204 },
++    {  51,   0, 153 },
++    {  51,   0, 102 },
++    {  51,   0,  51 },
++    {  51,   0,   0 },
++    {   0, 255, 255 },
++    {   0, 255, 204 },
++    {   0, 255, 153 },
++    {   0, 255, 102 },
++    {   0, 255,  51 },
++    {   0, 255,   0 },
++    {   0, 204, 255 },
++    {   0, 204, 204 },
++    {   0, 204, 153 },
++    {   0, 204, 102 },
++    {   0, 204,  51 },
++    {   0, 204,   0 },
++    {   0, 153, 255 },
++    {   0, 153, 204 },
++    {   0, 153, 153 },
++    {   0, 153, 102 },
++    {   0, 153,  51 },
++    {   0, 153,   0 },
++    {   0, 102, 255 },
++    {   0, 102, 204 },
++    {   0, 102, 153 },
++    {   0, 102, 102 },
++    {   0, 102,  51 },
++    {   0, 102,   0 },
++    {   0,  51, 255 },
++    {   0,  51, 204 },
++    {   0,  51, 153 },
++    {   0,  51, 102 },
++    {   0,  51,  51 },
++    {   0,  51,   0 },
++    {   0,   0, 255 },
++    {   0,   0, 204 },
++    {   0,   0, 153 },
++    {   0,   0, 102 },
++    {   0,   0,  51 },
++    { 238,   0,   0 },
++    { 221,   0,   0 },
++    { 187,   0,   0 },
++    { 170,   0,   0 },
++    { 136,   0,   0 },
++    { 119,   0,   0 },
++    {  85,   0,   0 },
++    {  68,   0,   0 },
++    {  34,   0,   0 },
++    {  17,   0,   0 },
++    {   0, 238,   0 },
++    {   0, 221,   0 },
++    {   0, 187,   0 },
++    {   0, 170,   0 },
++    {   0, 136,   0 },
++    {   0, 119,   0 },
++    {   0,  85,   0 },
++    {   0,  68,   0 },
++    {   0,  34,   0 },
++    {   0,  17,   0 },
++    {   0,   0, 238 },
++    {   0,   0, 221 },
++    {   0,   0, 187 },
++    {   0,   0, 170 },
++    {   0,   0, 136 },
++    {   0,   0, 119 },
++    {   0,   0,  85 },
++    {   0,   0,  68 },
++    {   0,   0,  34 },
++    {   0,   0,  17 },
++    { 238, 238, 238 },
++    { 221, 221, 221 },
++    { 187, 187, 187 },
++    { 170, 170, 170 },
++    { 136, 136, 136 },
++    { 119, 119, 119 },
++    {  85,  85,  85 },
++    {  68,  68,  68 },
++    {  34,  34,  34 },
++    {  17,  17,  17 },
++    {   0,   0,   0 },
++};
++
++bool decodeSmc(const uint8_t *data, size_t len, size_t width, size_t height,
++               const uint8_t palette[256][3], std::vector<uint8_t> &rgb)
++{
++    if(width == 0 || height == 0 || width > 8192 || height > 8192 || len < 4)
++        return false;
++    size_t stride = (width + 3) & ~size_t(3);
++    size_t paddedHeight = (height + 3) & ~size_t(3);
++    if(stride == 0 || paddedHeight == 0 || paddedHeight > SIZE_MAX / stride)
++        return false;
++    std::vector<uint8_t> indices(stride * paddedHeight, 0);
++    size_t blocksPerRow = (width + 3) / 4;
++    size_t blockRows = (height + 3) / 4;
++    if(blockRows != 0 && blocksPerRow > SIZE_MAX / blockRows)
++        return false;
++    size_t totalBlocks = blocksPerRow * blockRows;
++    size_t blockIndex = 0;
++    size_t pos = 4;
++
++    auto readByte = [&](uint8_t &out) -> bool
++    {
++        if(pos >= len)
++            return false;
++        out = data[pos++];
++        return true;
++    };
++    auto readBE16 = [&](uint16_t &out) -> bool
++    {
++        if(pos > len || len - pos < 2)
++            return false;
++        out = be16(data + pos);
++        pos += 2;
++        return true;
++    };
++    auto readBE32 = [&](uint32_t &out) -> bool
++    {
++        if(pos > len || len - pos < 4)
++            return false;
++        out = be32(data + pos);
++        pos += 4;
++        return true;
++    };
++    auto blockCount = [&](uint8_t opcode, size_t &count) -> bool
++    {
++        if(opcode & 0x10)
++        {
++            uint8_t n = 0;
++            if(!readByte(n))
++                return false;
++            count = size_t(n) + 1;
++        }
++        else
++            count = size_t(opcode & 0x0F) + 1;
++        return true;
++    };
++    auto enoughBlocks = [&](size_t count) -> bool
++    {
++        return count <= totalBlocks - blockIndex;
++    };
++    auto blockStart = [&](size_t index, size_t &at) -> bool
++    {
++        if(index >= totalBlocks)
++            return false;
++        size_t bx = (index % blocksPerRow) * 4;
++        size_t by = (index / blocksPerRow) * 4;
++        at = by * stride + bx;
++        return true;
++    };
++    auto copyBlock = [&](size_t dstIndex, size_t srcIndex) -> bool
++    {
++        size_t dst = 0, src = 0;
++        if(!blockStart(dstIndex, dst) || !blockStart(srcIndex, src))
++            return false;
++        for(size_t y = 0; y < 4; y++)
++        {
++            for(size_t x = 0; x < 4; x++)
++                indices[dst + y * stride + x] = indices[src + y * stride + x];
++        }
++        return true;
++    };
++    auto fillBlock = [&](size_t dstIndex, uint8_t value) -> bool
++    {
++        size_t dst = 0;
++        if(!blockStart(dstIndex, dst))
++            return false;
++        for(size_t y = 0; y < 4; y++)
++            for(size_t x = 0; x < 4; x++)
++                indices[dst + y * stride + x] = value;
++        return true;
++    };
++    auto fillBlockPixels = [&](size_t dstIndex, const uint8_t pixels[16]) -> bool
++    {
++        size_t dst = 0;
++        if(!blockStart(dstIndex, dst))
++            return false;
++        for(size_t y = 0; y < 4; y++)
++            for(size_t x = 0; x < 4; x++)
++                indices[dst + y * stride + x] = pixels[y * 4 + x];
++        return true;
++    };
++
++    uint8_t colorPairs[512] = {};
++    uint8_t colorQuads[1024] = {};
++    uint8_t colorOctets[2048] = {};
++    int pairIndex = 0, quadIndex = 0, octetIndex = 0;
++
++    while(blockIndex < totalBlocks)
++    {
++        uint8_t opcode = 0;
++        if(!readByte(opcode))
++            return false;
++        uint8_t high = opcode & 0xF0;
++        switch(high)
++        {
++            case 0x00:
++            case 0x10:
++            {
++                size_t count = 0;
++                if(!blockCount(opcode, count) || !enoughBlocks(count))
++                    return false;
++                blockIndex += count;
++                break;
++            }
++            case 0x20:
++            case 0x30:
++            {
++                size_t count = 0;
++                if(!blockCount(opcode, count) || blockIndex == 0 || !enoughBlocks(count))
++                    return false;
++                for(size_t i = 0; i < count; i++, blockIndex++)
++                {
++                    if(!copyBlock(blockIndex, blockIndex - 1))
++                        return false;
++                }
++                break;
++            }
++            case 0x40:
++            case 0x50:
++            {
++                size_t count = 0;
++                if(!blockCount(opcode, count) || blockIndex < 2)
++                    return false;
++                count *= 2;
++                if(!enoughBlocks(count))
++                    return false;
++                for(size_t i = 0; i < count; i++, blockIndex++)
++                {
++                    size_t src = blockIndex - (i % 2 == 0 ? 2 : 1);
++                    if(!copyBlock(blockIndex, src))
++                        return false;
++                }
++                break;
++            }
++            case 0x60:
++            case 0x70:
++            {
++                size_t count = 0;
++                uint8_t value = 0;
++                if(!blockCount(opcode, count) || !enoughBlocks(count) || !readByte(value))
++                    return false;
++                for(size_t i = 0; i < count; i++, blockIndex++)
++                {
++                    if(!fillBlock(blockIndex, value))
++                        return false;
++                }
++                break;
++            }
++            case 0x80:
++            case 0x90:
++            {
++                size_t count = size_t(opcode & 0x0F) + 1;
++                if(!enoughBlocks(count))
++                    return false;
++                size_t tableBase = 0;
++                if(high == 0x80)
++                {
++                    tableBase = size_t(pairIndex) * 2;
++                    for(size_t i = 0; i < 2; i++)
++                    {
++                        if(!readByte(colorPairs[tableBase + i]))
++                            return false;
++                    }
++                    pairIndex = (pairIndex + 1) % 256;
++                }
++                else
++                {
++                    uint8_t index = 0;
++                    if(!readByte(index))
++                        return false;
++                    tableBase = size_t(index) * 2;
++                }
++                for(size_t i = 0; i < count; i++, blockIndex++)
++                {
++                    uint16_t flags = 0;
++                    if(!readBE16(flags))
++                        return false;
++                    uint8_t pixels[16];
++                    for(int p = 0; p < 16; p++)
++                        pixels[p] = colorPairs[tableBase + ((flags & (1u << (15 - p))) ? 1 : 0)];
++                    if(!fillBlockPixels(blockIndex, pixels))
++                        return false;
++                }
++                break;
++            }
++            case 0xA0:
++            case 0xB0:
++            {
++                size_t count = size_t(opcode & 0x0F) + 1;
++                if(!enoughBlocks(count))
++                    return false;
++                size_t tableBase = 0;
++                if(high == 0xA0)
++                {
++                    tableBase = size_t(quadIndex) * 4;
++                    for(size_t i = 0; i < 4; i++)
++                    {
++                        if(!readByte(colorQuads[tableBase + i]))
++                            return false;
++                    }
++                    quadIndex = (quadIndex + 1) % 256;
++                }
++                else
++                {
++                    uint8_t index = 0;
++                    if(!readByte(index))
++                        return false;
++                    tableBase = size_t(index) * 4;
++                }
++                for(size_t i = 0; i < count; i++, blockIndex++)
++                {
++                    uint32_t flags = 0;
++                    if(!readBE32(flags))
++                        return false;
++                    uint8_t pixels[16];
++                    for(int p = 0; p < 16; p++)
++                    {
++                        uint8_t sel = uint8_t((flags >> (30 - p * 2)) & 3);
++                        pixels[p] = colorQuads[tableBase + sel];
++                    }
++                    if(!fillBlockPixels(blockIndex, pixels))
++                        return false;
++                }
++                break;
++            }
++            case 0xC0:
++            case 0xD0:
++            {
++                size_t count = size_t(opcode & 0x0F) + 1;
++                if(!enoughBlocks(count))
++                    return false;
++                size_t tableBase = 0;
++                if(high == 0xC0)
++                {
++                    tableBase = size_t(octetIndex) * 8;
++                    for(size_t i = 0; i < 8; i++)
++                    {
++                        if(!readByte(colorOctets[tableBase + i]))
++                            return false;
++                    }
++                    octetIndex = (octetIndex + 1) % 256;
++                }
++                else
++                {
++                    uint8_t index = 0;
++                    if(!readByte(index))
++                        return false;
++                    tableBase = size_t(index) * 8;
++                }
++                for(size_t i = 0; i < count; i++, blockIndex++)
++                {
++                    uint16_t val1 = 0, val2 = 0, val3 = 0;
++                    if(!readBE16(val1) || !readBE16(val2) || !readBE16(val3))
++                        return false;
++                    uint32_t flagsA = ((uint32_t(val1) & 0xFFF0) << 8) | (val2 >> 4);
++                    uint32_t flagsB = ((uint32_t(val3) & 0xFFF0) << 8)
++                                      | ((val1 & 0x0F) << 8) | ((val2 & 0x0F) << 4)
++                                      | (val3 & 0x0F);
++                    uint8_t pixels[16];
++                    for(int p = 0; p < 16; p++)
++                    {
++                        int y = p / 4, x = p % 4;
++                        uint32_t flags = y < 2 ? flagsA : flagsB;
++                        int shift = 21 - (y % 2) * 12 - x * 3;
++                        uint8_t sel = uint8_t((flags >> shift) & 7);
++                        pixels[p] = colorOctets[tableBase + sel];
++                    }
++                    if(!fillBlockPixels(blockIndex, pixels))
++                        return false;
++                }
++                break;
++            }
++            case 0xE0:
++            case 0xF0:
++            {
++                size_t count = size_t(opcode & 0x0F) + 1;
++                if(!enoughBlocks(count))
++                    return false;
++                for(size_t i = 0; i < count; i++, blockIndex++)
++                {
++                    uint8_t pixels[16];
++                    for(int p = 0; p < 16; p++)
++                    {
++                        if(!readByte(pixels[p]))
++                            return false;
++                    }
++                    if(!fillBlockPixels(blockIndex, pixels))
++                        return false;
++                }
++                break;
++            }
++            default:
++                return false;
++        }
++    }
++
++    if(blockIndex != totalBlocks)
++        return false;
++    rgb.resize(width * height * 3);
++    for(size_t y = 0; y < height; y++)
++    {
++        const uint8_t *row = indices.data() + y * stride;
++        uint8_t *out = rgb.data() + y * width * 3;
++        for(size_t x = 0; x < width; x++)
++        {
++            const uint8_t *c = palette[row[x]];
++            out[x * 3 + 0] = c[0];
++            out[x * 3 + 1] = c[1];
++            out[x * 3 + 2] = c[2];
++        }
++    }
++    return true;
 +}
 +
 +struct VideoDecoder
@@ -5211,6 +5920,164 @@ index 2726065..23a7bb3 100644
 +
 +}
 +
++
++/* ---------------------------------------------------------------------- */
++/* QuickTime compressed PICT images ($8200)                               */
++/* ---------------------------------------------------------------------- */
++
++namespace Executor
+ {
+-    OSErr retval;
++bool qtDrawCompressedPicture(const uint8_t *data, size_t len,
++                             const Rect *srcFrame, const Rect *dstFrame);
++}
++
++bool Executor::qtDrawCompressedPicture(const uint8_t *data, size_t len,
++                                       const Rect *srcFrame, const Rect *dstFrame)
++{
++    if(!data || len < 68 || !dstFrame)
++        return false;
++    uint32_t matteSize = be32(data + 38);
++    uint16_t mode = be16(data + 50);
++    Rect srcRect;
++    srcRect.top = int16_t(be16(data + 52));
++    srcRect.left = int16_t(be16(data + 54));
++    srcRect.bottom = int16_t(be16(data + 56));
++    srcRect.right = int16_t(be16(data + 58));
++    uint32_t maskSize = be32(data + 64);
++    size_t off = 68;
++    if(matteSize != 0)
++    {
++        if(off + 4 > len)
++            return false;
++        uint32_t matteIdSize = be32(data + off);
++        if(matteIdSize < 4 || off + matteIdSize > len)
++            return false;
++        off += matteIdSize;
++        if(matteSize > len - off)
++            return false;
++        off += matteSize;
++    }
++    if(maskSize != 0)
++    {
++        if(maskSize > len - off)
++            return false;
++        off += maskSize;
++    }
++    if(off + 86 > len)
++        return false;
++    uint32_t imageDescSize = be32(data + off);
++    if(imageDescSize < 86 || off + imageDescSize > len)
++        return false;
++    uint32_t codec = be32(data + off + 4);
++    if(codec != fourcc('s', 'm', 'c', ' '))
++        return false;
++    uint16_t width = be16(data + off + 32);
++    uint16_t height = be16(data + off + 34);
++    uint32_t dataSize = be32(data + off + 44);
++    if(width == 0 || height == 0)
++        return false;
++    size_t imageDataStart = off + imageDescSize;
++    if(imageDataStart > len)
++        return false;
++    size_t imageDataLen = dataSize;
++    if(imageDataLen == 0 || imageDataLen > len - imageDataStart)
++        imageDataLen = len - imageDataStart;
++
++    uint8_t palette[256][3];
++    memcpy(palette, defaultQtPalette, sizeof palette);
++    if(imageDescSize >= 94)
++    {
++        size_t ct = off + 86;
++        uint16_t count = be16(data + ct + 6);
++        size_t entries = size_t(count) + 1;
++        if(count != 0xFFFF && ct + 8 + entries * 8 <= off + imageDescSize
++           && ct + 8 + entries * 8 <= len)
++        {
++            for(size_t i = 0; i < entries; i++)
++            {
++                size_t entry = ct + 8 + i * 8;
++                uint16_t value = be16(data + entry);
++                if(value >= 256)
++                    continue;
++                palette[value][0] = uint8_t(be16(data + entry + 2) >> 8);
++                palette[value][1] = uint8_t(be16(data + entry + 4) >> 8);
++                palette[value][2] = uint8_t(be16(data + entry + 6) >> 8);
++            }
++        }
++    }
+ 
+-    warning_unimplemented("");
+-    retval = noErr;
++    std::vector<uint8_t> rgb;
++    if(!decodeSmc(data + imageDataStart, imageDataLen, width, height, palette, rgb))
++        return false;
+ 
+-    return retval;
++    Rect dst = *dstFrame;
++    if(srcFrame && srcFrame->bottom > srcFrame->top && srcFrame->right > srcFrame->left
++       && srcRect.bottom > srcRect.top && srcRect.right > srcRect.left)
++    {
++        dst = srcRect;
++        MapRect(&dst, srcFrame, dstFrame);
++    }
++    else if(srcFrame && srcFrame->bottom > srcFrame->top && srcFrame->right > srcFrame->left)
++    {
++        dst.top = 0;
++        dst.left = 0;
++        dst.bottom = int16_t(height);
++        dst.right = int16_t(width);
++        MapRect(&dst, srcFrame, dstFrame);
++    }
++    if(dst.right <= dst.left || dst.bottom <= dst.top)
++        return false;
++
++    Rect bounds;
++    bounds.top = 0;
++    bounds.left = 0;
++    bounds.bottom = int16_t(height);
++    bounds.right = int16_t(width);
++    GUEST<GWorldPtr> gw;
++    QDErr err = C_NewGWorld(&gw, 32, &bounds, nullptr, nullptr, 0);
++    if(err != noErr || !gw)
++        return false;
++    GWorldPtr gworld = gw;
++    PixMapHandle pm = C_GetGWorldPixMap(gworld);
++    if(!pm)
++    {
++        C_DisposeGWorld(gworld);
++        return false;
++    }
++    C_LockPixels(pm);
++    uint8_t *base = (uint8_t *)C_GetPixBaseAddr(pm);
++    int rowBytes = PIXMAP_ROWBYTES(pm);
++    if(!base || rowBytes <= 0 || rgb.size() < size_t(width) * height * 3)
++    {
++        C_UnlockPixels(pm);
++        C_DisposeGWorld(gworld);
++        return false;
++    }
++    for(size_t y = 0; y < height; y++)
++    {
++        const uint8_t *src = rgb.data() + y * width * 3;
++        uint8_t *dstRow = base + y * rowBytes;
++        for(size_t x = 0; x < width; x++)
++        {
++            dstRow[x * 4 + 0] = 0;
++            dstRow[x * 4 + 1] = src[x * 3 + 0];
++            dstRow[x * 4 + 2] = src[x * 3 + 1];
++            dstRow[x * 4 + 3] = src[x * 3 + 2];
++        }
++    }
++    CGrafPtr port = (CGrafPtr)qdGlobals().thePort;
++    if(port)
++        CopyBits((BitMap *)*pm, PORT_BITS_FOR_COPY(port), &bounds, &dst,
++                 INTEGER(mode), nullptr);
++    C_UnlockPixels(pm);
++    C_DisposeGWorld(gworld);
++    return true;
++}
++
 +/* ---------------------------------------------------------------------- */
 +/* QuickTime Toolbox entry points                                         */
 +/* ---------------------------------------------------------------------- */
@@ -5496,10 +6363,13 @@ index 2726065..23a7bb3 100644
 +    INTEGER wantedId = 0;
 +    if(residp)
 +        wantedId = *residp;
-+
+ 
+-    warning_unimplemented("");
+-    retval = noErr;
 +    std::vector<uint8_t> dataFork;
 +    bool dataOk = readDataFork(fileIt->second.dataRef, dataFork);
-+
+ 
+-    return retval;
 +    std::vector<uint8_t> moov;
 +    INTEGER usedId = 0;
 +    std::string usedName;
@@ -5541,9 +6411,7 @@ index 2726065..23a7bb3 100644
 +        setMoviesError(-108);
 +        return -108;
 +    }
- 
--    warning_unimplemented("");
--    retval = noErr;
++
 +    MovieState state;
 +    state.token = token;
 +    state.boxRect = parsed.boxRect;
@@ -5568,8 +6436,7 @@ index 2726065..23a7bb3 100644
 +    state.gworldPort = (CGrafPtr)qdGlobals().thePort;
 +    state.gworldGdh = LM(TheGDevice);
 +    state.gworldExplicit = false;
- 
--    return retval;
++
 +    bool allocationFailed = false;
 +    for(const auto &pt : parsed.tracks)
 +    {
