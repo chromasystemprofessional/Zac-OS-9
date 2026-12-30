@@ -55,6 +55,7 @@ with tempfile.TemporaryDirectory() as d:
         "  for a in \"$@\"; do printf ' [%s]' \"$a\"; done\n"
         "  printf '\\nMacVolumes=%s\\n' \"${MacVolumes-}\"\n"
         "  printf 'Volume=%s\\n' \"${ZACOS9_EXECUTOR_VOLUME-}\"\n"
+        "  printf 'VolumeName=%s\\n' \"${ZACOS9_EXECUTOR_VOLUME_NAME-}\"\n"
         "  printf 'SystemFolder=%s\\n' \"${SystemFolder-}\"\n"
         f"}} > {shlex.quote(str(record))}\n")
     fake.chmod(0o755)
@@ -94,7 +95,7 @@ with tempfile.TemporaryDirectory() as d:
 
     code, out, err = run("--open", str(app))
     check(code == 0 and recorded() ==
-          f"args: [{app}]\nMacVolumes={disk}\nVolume=\nSystemFolder=\n",
+          f"args: [{app}]\nMacVolumes={disk}\nVolume=\nVolumeName=\nSystemFolder=\n",
           "opening an app runs Executor with that app and the Classic disks")
     check((home / ".executor" / "printers.ini").exists() and
           "Default Printer=lp" in (home / ".executor" / "printers.ini").read_text(),
@@ -149,9 +150,11 @@ with tempfile.TemporaryDirectory() as d:
 
     record.unlink(missing_ok=True)
     code, out, err = run()
-    check(code == 0 and recorded().startswith("args:\n") and
-          volumes() == [str(disk)],
-          "a plain launch starts Executor on the Classic disks")
+    check(code == 0 and recorded() ==
+          f"args:\nMacVolumes={disk}\nVolume={classic.resolve()}\n"
+          f"VolumeName=Classic\n"
+          f"SystemFolder={classic.resolve()}/.executor/System Folder\n",
+          "a plain launch mounts the Classic folder, not the host root, and attaches Classic disks")
 
     record.unlink()
     code, out, err = run("--open", str(outside))
@@ -240,15 +243,24 @@ with tempfile.TemporaryDirectory() as d:
     record.unlink(missing_ok=True)
     code, out, err = run("--open", str(installed), "--document", str(outside_doc))
     check(code == 0 and "Volume=\n" in recorded() and
+          "VolumeName=\n" in recorded() and
           "SystemFolder=\n" in recorded(),
           "a document outside the app's folder keeps the host root volume")
 
-    # No Classic folder is fine: Executor opens its own Browser.
+    # No Classic folder is fine: Executor opens its own Browser, mounting an
+    # empty Classic folder instead of the host root.
     shutil.rmtree(classic)
     record.unlink(missing_ok=True)
     code, out, err = run("--open", str(app))
     check(code == 0 and recorded() ==
-          f"args: [{app}]\nMacVolumes=\nVolume=\nSystemFolder=\n",
+          f"args: [{app}]\nMacVolumes=\nVolume=\nVolumeName=\nSystemFolder=\n",
           "a missing Classic folder mounts no disks and needs no setup")
+    record.unlink(missing_ok=True)
+    code, out, err = run()
+    check(code == 0 and classic.is_dir() and recorded() ==
+          f"args:\nMacVolumes=\nVolume={classic.resolve()}\n"
+          f"VolumeName=Classic\n"
+          f"SystemFolder={classic.resolve()}/.executor/System Folder\n",
+          "a plain launch creates and mounts the Classic folder, not the host root")
 
 sys.exit(1 if failures else 0)

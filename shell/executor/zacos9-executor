@@ -177,36 +177,54 @@ fi
 # volume for the files that belong with them, and walking /proc, /sys and
 # a Linux home folder takes forever. Documents outside that folder keep
 # the host root; an installer that set ZACOS9_EXECUTOR_VOLUME keeps its
-# own temporary volume root.
+# own temporary volume root. A plain Browser launch has no host file to
+# open, so its local volume is rooted at ~/Classic instead of the host /.
 canonical_dir() {
 	(cd -P -- "$1" 2>/dev/null && pwd -P)
 }
-if [ -z "${ZACOS9_EXECUTOR_VOLUME:-}" ] && [ -n "$open_path" ]; then
-	apps_dir=$(canonical_dir "$classic_dir/Applications" || true)
-	app_dir=$(canonical_dir "$(dirname -- "$open_path")" || true)
-	if [ -n "$apps_dir" ] && [ -n "$app_dir" ]; then
-		case "$app_dir/" in
-		"$apps_dir"/*)
-			inside=true
-			old_ifs=$IFS
-			IFS='
+if [ -z "${ZACOS9_EXECUTOR_VOLUME:-}" ]; then
+	if [ -n "$open_path" ]; then
+		apps_dir=$(canonical_dir "$classic_dir/Applications" || true)
+		app_dir=$(canonical_dir "$(dirname -- "$open_path")" || true)
+		if [ -n "$apps_dir" ] && [ -n "$app_dir" ]; then
+			case "$app_dir/" in
+			"$apps_dir"/*)
+				inside=true
+				old_ifs=$IFS
+				IFS='
 '
-			for d in $documents; do
-				[ -n "$d" ] || continue
-				doc_dir=$(canonical_dir "$(dirname -- "$d")" || true)
-				case "$doc_dir/" in
-				"$app_dir"/*) ;;
-				*) inside=false ;;
-				esac
-			done
-			IFS=$old_ifs
-			if $inside; then
-				ZACOS9_EXECUTOR_VOLUME=$app_dir
-				ZACOS9_EXECUTOR_VOLUME_NAME="Macintosh HD"
-				export ZACOS9_EXECUTOR_VOLUME ZACOS9_EXECUTOR_VOLUME_NAME
-			fi
-			;;
-		esac
+				for d in $documents; do
+					[ -n "$d" ] || continue
+					doc_dir=$(canonical_dir "$(dirname -- "$d")" || true)
+					case "$doc_dir/" in
+					"$app_dir"/*) ;;
+					*) inside=false ;;
+					esac
+				done
+				IFS=$old_ifs
+				if $inside; then
+					ZACOS9_EXECUTOR_VOLUME=$app_dir
+					ZACOS9_EXECUTOR_VOLUME_NAME="Macintosh HD"
+					export ZACOS9_EXECUTOR_VOLUME ZACOS9_EXECUTOR_VOLUME_NAME
+				fi
+				;;
+			esac
+		fi
+	else
+		# A plain launch opens Executor's Browser with no host path to
+		# open. Root its local volume at ~/Classic instead of exposing the
+		# whole Debian filesystem as "vol"; disk images found there are
+		# still attached as separate Mac volumes.
+		if ! mkdir -p -- "$classic_dir"; then
+			fail "The Classic folder \"$classic_dir\" couldn't be created."
+		fi
+		classic_root=$(canonical_dir "$classic_dir" || true)
+		if [ -z "$classic_root" ]; then
+			fail "The Classic folder \"$classic_dir\" couldn't be opened."
+		fi
+		ZACOS9_EXECUTOR_VOLUME=$classic_root
+		ZACOS9_EXECUTOR_VOLUME_NAME="Classic"
+		export ZACOS9_EXECUTOR_VOLUME ZACOS9_EXECUTOR_VOLUME_NAME
 	fi
 fi
 # The local volume's System Folder has to be inside its root.
@@ -251,8 +269,9 @@ EOF
 	fi
 }
 
-# Executor mounts the host's / as the Mac volume "vol", so --open takes the
-# host path directly; MacVolumes is its list of HFS images to attach.
+# Executor maps --open host paths through its local volume (or falls back to
+# the host / when they are outside it); MacVolumes is its list of HFS images
+# to attach.
 prepare_executor_config
 export MacVolumes="$volumes"
 
