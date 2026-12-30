@@ -153,11 +153,13 @@ The changes are:
   `Lo3Bytes` (The Print Shop) can then traverse Executor's blocks instead of
   reading zero sizes and spinning forever.  The default application zone is
   16 MB so every block size still fits in those 24 bits.
-- **Installer volume root.** `ZACOS9_EXECUTOR_VOLUME` makes the host local
+- **Local volume root.** `ZACOS9_EXECUTOR_VOLUME` makes the host local
   volume mount that directory instead of `/` (`localvolume.cpp`), and
   `ZACOS9_EXECUTOR_VOLUME_NAME` names it. `zacos9-macinstall` uses this to
   run an installer on a temporary Macintosh HD volume holding the installer
-  and an Applications folder; normal launches keep the host `/` volume.
+  and an Applications folder, and `zacos9-executor` uses it for its Browser
+  (rooted at the Classic folder as `Classic`) and installed apps. Launches
+  with host paths outside that folder still use the host `/` volume.
 - **QuickTime movie playback and pictures.** Reports QuickTime 1.6.1 through
   Gestalt (`qtim`) and implements the Movie Toolbox and Movie Controller
   subset classic apps use in `quicktime.cpp`: opening movie files from

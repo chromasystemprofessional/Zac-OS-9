@@ -15,7 +15,11 @@ and PowerPC through `PowerCore`.
   `~/.executor`. An app in `~/Classic/Applications` runs on a Mac volume
   rooted at that folder (with a hidden `.executor` System Folder inside), so
   old apps find support files beside them without walking the whole Linux
-  root; documents outside that folder use the host `/` volume `vol`.
+  root; documents outside that folder use the host `/` volume `vol`. Starting
+  Executor on its own opens its Browser on a Mac volume rooted at `~/Classic`
+  named `Classic` (creating the folder if needed), so the host `/` filesystem
+  is not exposed; disk images in `~/Classic` are still attached as Mac
+  volumes.
 - A Mac CD or disk image currently mounted in the Sniffer is attached to
   Executor as a Mac volume too, so classic programs on or using that disc
   (PowerCD, for example) can find its files and volume.

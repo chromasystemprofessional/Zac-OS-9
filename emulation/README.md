@@ -193,7 +193,9 @@ Mac applications and HFS images are found in `~/Classic` (or
 `$ZACOS9_EXECUTOR_DIR` / `$ZACOS9_CLASSIC_DIR`); Executor keeps its file map
 in `~/.executor` and runs an app from `~/Classic/Applications` on a Mac volume
 rooted at that folder (with a hidden `.executor` System Folder inside);
-documents outside it keep the host `/` as `vol`. **Zac menu ▸ Executor 2000** starts it too. Double-clicking a
+documents outside it keep the host `/` as `vol`. A plain launch opens
+Executor's Browser on a volume rooted at `~/Classic` named `Classic` (creating
+the folder if needed), not the host `/`. **Zac menu ▸ Executor 2000** starts it too. Double-clicking a
 68K classic application in the Sniffer opens it natively in Executor (`CODE`
 resource 0 in its `.rsrc` fork); double-clicking a classic document finds the
 68K app with the same creator and opens the document in it; each app runs in
