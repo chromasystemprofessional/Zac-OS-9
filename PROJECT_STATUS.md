@@ -1,6 +1,6 @@
 # Project status
 
-Updated: 2026-12-29. Latest release: **1.18.88**
+Updated: 2026-12-29. Latest release: **1.18.89**
 ([releases](https://github.com/chromasystemprofessional/Zac-OS-9/releases),
 [ISO](https://sourceforge.net/projects/zac-os-9/files/)).
 
@@ -29,7 +29,8 @@ This page is what's true now and what's next. What changed and when is in
   own Executor process so several can be open together. Each Mac window is a
   ZacOS-framed toplevel and the app's menu bar appears in the ZacOS menu bar;
   clipboard, PipeWire sound, default CUPS printing and QuickTime movie and
-  compressed PICT photo playback (including TIME Almanac) work. PowerPC-only
+  compressed PICT photo playback (including TIME Almanac) work; its Browser
+  opens on a volume rooted at `~/Classic` instead of the host root. PowerPC-only
   apps stay with Old Dog, and **Zac menu ▸ Executor 2000** / `zacos9-executor`
   remains available ([Executor 2000](docs/executor.md)); `zacos9-executor`
   carries its binary. Installed 68K apps live in `~/Classic/Applications` and

@@ -51,6 +51,12 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.89 shows QuickTime photos in Executor 2000 and keeps the host root
+  out of its Browser:** TIME Almanac's photo essays now render with the
+  Graphics (`smc `) decompressor instead of a “QuickTime … decompressor is
+  needed” warning. Starting Executor 2000 opens its Browser on a volume
+  rooted at `~/Classic` named `Classic`, not the Debian root filesystem as
+  `vol`. See [Executor 2000](docs/executor.md).
 - **1.18.88 plays QuickTime movies in Executor 2000 and completes missing
   Executor installs:** classic 68K applications can play QuickTime movies
   with Cinepak or QuickTime Animation video and PCM audio, with a
