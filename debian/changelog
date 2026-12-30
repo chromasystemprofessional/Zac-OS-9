@@ -1,3 +1,18 @@
+zacos9 (1.18.89) trixie; urgency=medium
+
+  * ZacOS 9 1.18.89 fixes Executor 2000 photo playback and stops its
+    Browser from exposing the Debian root filesystem.
+    
+    Executor 2000 now displays QuickTime compressed PICT photos, including
+    TIME Almanac 1994's photo essays, using the Graphics (SMC) decompressor
+    instead of the missing-decompressor warning.
+    
+    Executor 2000's Browser now starts on a Mac volume rooted at ~/Classic
+    named Classic instead of mounting the host / as vol, so Debian's root
+    filesystem is no longer exposed in the Executor desktop.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Tue, 29 Dec 2026 20:01:56 -0500
+
 zacos9 (1.18.88) trixie; urgency=medium
 
   * ZacOS 9 1.18.88 plays QuickTime movies in Executor 2000 and installs
