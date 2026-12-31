@@ -88,7 +88,8 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
 - `src/config/front-ends/wayland/wayland.cpp`, `wayland.h`
 - `src/file/localvolume/localvolume.cpp`
 - `src/gestalt.cpp`
-- `src/sound/sounddriver.cpp`
+- `src/prefs/options.cpp`
+- `src/sound/sound.cpp`, `sounddriver.cpp`
 - `src/menu/menu.cpp`, `menu.h`
 - `src/mman/memsize.h`, `mman_private.h`, `mmansubr.cpp`
 - `src/quickdraw/qPicstuff.cpp`
@@ -140,10 +141,13 @@ The changes are:
   scrap is converted between MacRoman and UTF-8 (CR/LF line endings) and
   copied through `wl-copy` / read through `wl-paste` in
   `putScrap`/`getScrap`.
-- **Sound.** Replaces the silent SoundFake driver with HostSound: it keeps
-  SoundFake's real-time buffer timing and writes the mixed u8 mono 22255 Hz
-  buffers to `pw-cat --playback --raw --format u8 --rate 22255 --channels 1 -`
-  (non-blocking; PipeWire resamples/plays them).
+- **Sound.** Replaces the silent SoundFake driver with HostSound and enables
+  sound by default: it keeps SoundFake's real-time buffer timing and writes
+  the mixed u8 mono 22255 Hz buffers to `pw-cat --playback --raw --format u8
+  --rate 22255 --channels 1 -` (non-blocking; PipeWire resamples/plays them),
+  including QuickTime movie PCM tracks. Mixer buffers start at 0x80 silence,
+  and an immediate buffer command is installed before mixing starts so the
+  first callback plays its samples.
 - **Seat handling.** Binds the Wayland seat after its capabilities are known
   and only creates a pointer or keyboard when the seat has one, and caps
   `wl_compositor` (5), `xdg_wm_base` (4) and `wl_seat` (8) to the versions
