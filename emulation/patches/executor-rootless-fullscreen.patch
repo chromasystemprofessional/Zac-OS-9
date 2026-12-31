@@ -1,4 +1,3 @@
-Submodule multiversal contains modified content
 diff --git a/multiversal/defs/Components.yaml b/multiversal/defs/Components.yaml
 index 364b0aa..0ab87b1 100644
 --- a/multiversal/defs/Components.yaml
@@ -15,6 +14,66 @@ index 364b0aa..0ab87b1 100644
 +    name: ComponentDispatch
 +    executor_raw: true
 +    trap: 0xA82A
+diff --git a/multiversal/defs/OSEvent.yaml b/multiversal/defs/OSEvent.yaml
+index 0c00f04..2779049 100644
+--- a/multiversal/defs/OSEvent.yaml
++++ b/multiversal/defs/OSEvent.yaml
+@@ -401,9 +401,9 @@
+ - enum:
+     values:
+       - name: noOutstandingHLE
+-        value: -607
+-      - name: bufferIsSmall
+         value: -608
++      - name: bufferIsSmall
++        value: -607
+ 
+ # ####
+ 
+diff --git a/multiversal/defs/ProcessMgr.yaml b/multiversal/defs/ProcessMgr.yaml
+index cbd6c38..624a73e 100644
+--- a/multiversal/defs/ProcessMgr.yaml
++++ b/multiversal/defs/ProcessMgr.yaml
+@@ -317,6 +317,39 @@
+ 
+ # ####
+ 
++- function:
++    name: OSProcessList
++    comment: |
++      Private OS Dispatch selector $0001.  Installer 4.0 uses it to enumerate
++      running applications (up to `max` entries of ten bytes each) before
++      asking other programs to quit.  Executor runs one application per
++      process, so the list contains this process alone.
++    return: INTEGER
++    args:
++      - name: buf
++        type: Ptr
++      - name: max_count
++        type: INTEGER
++    dispatcher: OSDispatch
++    selector: 0x0001
++    executor: C_
++
++- function:
++    name: OSProcessAction
++    comment: |
++      Private OS Dispatch selector $0017.  Installer 4.0 uses it to ask one
++      application to quit; there is no other process to ask in a single-app
++      Executor session, so report success without doing anything.
++    return: LONGINT
++    args:
++      - name: process
++        type: INTEGER
++      - name: parm
++        type: Ptr
++    dispatcher: OSDispatch
++    selector: 0x0017
++    executor: C_
++
+ - function:
+     name: LaunchApplication
+     return: OSErr
 diff --git a/multiversal/defs/QuickTime.yaml b/multiversal/defs/QuickTime.yaml
 index 6b4aab7..c43451a 100644
 --- a/multiversal/defs/QuickTime.yaml
@@ -764,6 +823,67 @@ index 6b4aab7..c43451a 100644
 +    dispatcher: QuickTime
 +    selector: 0x01A2
 +    executor: C_
+diff --git a/src/base/emustubs.cpp b/src/base/emustubs.cpp
+index a324099..1df4e38 100644
+--- a/src/base/emustubs.cpp
++++ b/src/base/emustubs.cpp
+@@ -34,10 +34,13 @@ using namespace Executor;
+ // StartMgr.h
+ RAW_68K_IMPLEMENTATION(GetDefaultStartup)
+ {
+-    (SYN68K_TO_US(EM_A0))[0] = -1;
+-    (SYN68K_TO_US(EM_A0))[1] = -1;
+-    (SYN68K_TO_US(EM_A0))[2] = -1;
+-    (SYN68K_TO_US(EM_A0))[3] = -33; /* That's what Q610 has */
++    // DefStartRec is 4 bytes: scsiDev { reserved1, reserved2, refNum }
++    // with refNum = -33 (Q610).  Write bytes, not host-endian words.
++    uint8_t *p = (uint8_t *)SYN68K_TO_US(EM_A0);
++    p[0] = 0xFF;
++    p[1] = 0xFF;
++    p[2] = 0xFF;
++    p[3] = 0xDF;
+     RTS();
+ }
+ 
+@@ -48,8 +51,10 @@ RAW_68K_IMPLEMENTATION(SetDefaultStartup)
+ 
+ RAW_68K_IMPLEMENTATION(GetVideoDefault)
+ {
+-    (SYN68K_TO_US(EM_A0))[0] = 0; /* Q610 values */
+-    (SYN68K_TO_US(EM_A0))[1] = -56;
++    // DefVideoRec is 2 bytes: sdSlot, sdSResource (Q610 values).
++    uint8_t *p = (uint8_t *)SYN68K_TO_US(EM_A0);
++    p[0] = 0;
++    p[1] = 0xC8;
+     RTS();
+ }
+ 
+@@ -60,8 +65,10 @@ RAW_68K_IMPLEMENTATION(SetVideoDefault)
+ 
+ RAW_68K_IMPLEMENTATION(GetOSDefault)
+ {
+-    (SYN68K_TO_US(EM_A0))[0] = 0; /* Q610 values */
+-    (SYN68K_TO_US(EM_A0))[1] = 1;
++    // DefOSRec is 2 bytes: sdReserved, sdOSType (Mac OS = 1).
++    uint8_t *p = (uint8_t *)SYN68K_TO_US(EM_A0);
++    p[0] = 0;
++    p[1] = 1;
+     RTS();
+ }
+ 
+diff --git a/src/base/patches.cpp b/src/base/patches.cpp
+index 3774fb9..377f2c7 100644
+--- a/src/base/patches.cpp
++++ b/src/base/patches.cpp
+@@ -121,8 +121,6 @@ static bool shouldHideTrap(bool tool, int index)
+                 return system_version < 0x700;
+             case 0x30: /* Pack14 */
+                 return true;
+-            case 0xB5: /* ScriptUtil */
+-                return ROMlib_pretend_script ? 0 : 1;
+             default:
+                 return false;
+         }   
 diff --git a/src/config/front-ends/wayland/wayland.cpp b/src/config/front-ends/wayland/wayland.cpp
 index 6710493..24d46f8 100644
 --- a/src/config/front-ends/wayland/wayland.cpp
@@ -2202,6 +2322,78 @@ index 1f2afad..53912a8 100644
  /* We don't want ClarisWorks 3 calling funky IMVI memory manager
     * routines so we don't recognize gestaltVMAddr at all.  NOTE:
     * ClarisWorks 3 will also not call those "funky routines" if we
+diff --git a/src/hfs/hfsXbar.cpp b/src/hfs/hfsXbar.cpp
+index ecde8f8..4571d5e 100644
+--- a/src/hfs/hfsXbar.cpp
++++ b/src/hfs/hfsXbar.cpp
+@@ -1047,19 +1047,16 @@ OSErr Executor::PBHGetVInfo(HParmBlkPtr pb, Boolean async)
+     FAKEASYNC(pb, async, retval);
+ }
+ 
+-/* Smaller Installer wants to see bit 17 set.  We're guessing the other
+- * bits will keep programs from messing with us */
++/* Local HFS volumes here have an external file system (HFS), a B-tree
++ * manager, and file IDs.  Do not advertise capabilities that are not
++ * implemented, and do not set the bNo* absence flags: Apple Installer 4.0
++ * treats a volume with bNoSysDir/bNoBootBlks set as damaged. */
+ 
+ enum
+ {
+     VOL_BITS = ((1L << bHasExtFSVol)
+-                | (1L << bNoSysDir)
+-                | (1L << bNoBootBlks)
+-                | (1L << bNoDeskItems)
+-                | (1L << bNoSwitchTo)
+-                | (1L << bNoLclSync)
+-                | (1L << bNoVNEdit)
+-                | (1L << bNoMiniFndr))
++                | (1L << bHasBtreeMgr)
++                | (1L << bHasFileIDs))
+ };
+ 
+ OSErr Executor::PBHGetVolParms(HParmBlkPtr pb, Boolean async)
+diff --git a/src/include/rsys/segment.h b/src/include/rsys/segment.h
+index 967e406..3475370 100644
+--- a/src/include/rsys/segment.h
++++ b/src/include/rsys/segment.h
+@@ -15,6 +15,8 @@ struct finderinfo
+     GUEST<INTEGER> count;
+     GUEST<AppFile[1]> files;
+ };
++typedef finderinfo *finderinfoptr;
++typedef GUEST<finderinfoptr> *finderinfohand;
+ 
+ extern void InitAppFiles(const std::vector<std::string>&);
+ extern void empty_timer_queues();
+diff --git a/src/launch.cpp b/src/launch.cpp
+index 78329f0..aa1ca20 100644
+--- a/src/launch.cpp
++++ b/src/launch.cpp
+@@ -331,6 +331,8 @@ static void launchchain(ConstStringPtr fName, INTEGER vRefNum, Boolean resetmemo
+             = system_version >= 0x700
+             && ((size_info.size_flags & SZisHighLevelEventAware)
+                 == SZisHighLevelEventAware);
++        if(send_application_open_aevt_p)
++            ROMlib_split_high_level_launch_documents();
+     }
+ 
+     LM(BufPtr) = LM(MemTop);
+@@ -395,6 +397,15 @@ static void launchchain(ConstStringPtr fName, INTEGER vRefNum, Boolean resetmemo
+     if(finfo.fdType == "MPST"_4)
+         mpw::SetupTool();
+ 
++    /* The Finder/Process Manager delivers the initial Open Documents (or
++     * Open Application) Apple event as part of launching a high-level
++     * event-aware application, before the application's own code starts. */
++    if(send_application_open_aevt_p)
++    {
++        ROMlib_send_launch_apple_event();
++        send_application_open_aevt_p = false;
++    }
++
+     if(code0)
+         beginexecutingat(guest_cast<LONGINT>(LM(CurrentA5)) + LM(CurJTOffset) + 2);
+     else
 diff --git a/src/menu/menu.cpp b/src/menu/menu.cpp
 index e38ac5b..34aa6c1 100644
 --- a/src/menu/menu.cpp
@@ -2910,8 +3102,145 @@ index 9fd92da..cccfb7b 100644
                              block == alloc_ptr ? 'A' : ' ');
                  break;
              default:
+diff --git a/src/osevent/osevent.cpp b/src/osevent/osevent.cpp
+index 67c633a..1f4d810 100644
+--- a/src/osevent/osevent.cpp
++++ b/src/osevent/osevent.cpp
+@@ -33,8 +33,11 @@
+ #include <rsys/keyboard.h>
+ 
+ #include <SegmentLdr.h>
++#include <rsys/segment.h>
++#include <AliasMgr.h>
+ 
+ #include <vdriver/eventrecorder.h>
++#include <vector>
+ 
+ using namespace Executor;
+ 
+@@ -150,6 +153,32 @@ void Executor::ROMlib_eventinit() /* INTERNAL */
+ 
+ static void dropevent(EvQEl *);
+ 
++namespace
++{
++std::vector<AppFile> high_level_launch_documents;
++}
++
++void Executor::ROMlib_split_high_level_launch_documents()
++{
++    high_level_launch_documents.clear();
++    GUEST<int16_t> message_s, count_s;
++    CountAppFiles(&message_s, &count_s);
++    int16_t count = count_s;
++    for(int i = 1; i <= count; i++)
++    {
++        AppFile file;
++        GetAppFiles(i, &file);
++        high_level_launch_documents.push_back(file);
++    }
++    finderinfohand fh = (finderinfohand)LM(AppParmHandle);
++    if(fh)
++    {
++        if(count > 0)
++            memset(&(*fh)->files[0], 0, count * sizeof(AppFile));
++        (*fh)->count = 0;
++    }
++}
++
+ /* The Process Manager's first event to a program that takes high-level
+  * events: Open Documents for the files it was launched with, else Open
+  * Application. AESend wants a reply descriptor even when no reply is
+@@ -160,37 +189,61 @@ void Executor::ROMlib_send_launch_apple_event()
+     ProcessSerialNumber psn;
+     AppleEvent aevt, reply;
+     AEAddressDesc target;
+-    GUEST<int16_t> count_s, dummy;
+ 
+     GetCurrentProcess(&psn);
+     if(AECreateDesc(typeProcessSerialNumber, (Ptr)&psn, sizeof psn, &target)
+        != noErr)
+         return;
+ 
+-    CountAppFiles(&dummy, &count_s);
+-    int16_t count = count_s;
++    std::vector<FSSpec> specs;
++    for(const AppFile &file : high_level_launch_documents)
++    {
++        FSSpec spec;
++        OSErr ferr = FSMakeFSSpec(file.vRefNum, 0, file.fName, &spec);
++        if(ferr == noErr)
++            specs.push_back(spec);
++    }
++
+     OSErr err = AECreateAppleEvent(kCoreEventClass,
+-                                   count ? kAEOpenDocuments : kAEOpenApplication,
++                                   specs.empty() ? kAEOpenApplication : kAEOpenDocuments,
+                                    &target, kAutoGenerateReturnID,
+                                    kAnyTransactionID, &aevt);
+     AEDisposeDesc(&target);
+     if(err != noErr)
+         return;
+ 
+-    if(count)
++    if(!specs.empty())
+     {
+         AEDescList list;
+ 
+         if(AECreateList(nullptr, 0, false, &list) == noErr)
+         {
+-            for(int i = 1; i <= count; i++)
++            for(size_t i = 0; i < specs.size(); i++)
+             {
+-                FSSpec spec;
+-                AppFile file;
+-
+-                GetAppFiles(i, &file);
+-                FSMakeFSSpec(file.vRefNum, 0, file.fName, &spec);
+-                AEPutPtr(&list, i, typeFSS, (Ptr)&spec, sizeof spec);
++                GUEST<AliasHandle> alias_s;
++                AliasHandle alias = nullptr;
++                OSErr aerr = paramErr;
++                FSSpec *guestSpec = (FSSpec *)NewPtr(sizeof(FSSpec));
++                if(guestSpec)
++                {
++                    *guestSpec = specs[i];
++                    aerr = C_NewAliasMinimal(guestSpec, &alias_s);
++                    DisposePtr((Ptr)guestSpec);
++                    alias = alias_s;
++                }
++                if(aerr == noErr && alias)
++                {
++                    HLockGuard guard((Handle)alias);
++                    AEPutPtr(&list, i + 1, typeAlias, *alias, GetHandleSize((Handle)alias));
++                    DisposeHandle((Handle)alias);
++                }
++                else
++                {
++                    if(alias)
++                        DisposeHandle((Handle)alias);
++                    // Fall back to an FSSpec item if alias creation failed.
++                    AEPutPtr(&list, i + 1, typeFSS, (Ptr)&specs[i], sizeof specs[i]);
++                }
+             }
+             AEPutParamDesc(&aevt, keyDirectObject, &list);
+             AEDisposeDesc(&list);
+diff --git a/src/osevent/osevent.h b/src/osevent/osevent.h
+index 43bdf20..1996e13 100644
+--- a/src/osevent/osevent.h
++++ b/src/osevent/osevent.h
+@@ -46,6 +46,9 @@ void ROMlib_SetAutokey(uint32_t message);
+ 
+ /* Sends the launched program Open Documents or Open Application. */
+ void ROMlib_send_launch_apple_event();
++/* High-level-event-aware programs get launch documents in the Apple event,
++ * not in AppParmHandle.  Split them out just before the program starts. */
++void ROMlib_split_high_level_launch_documents();
+ 
+ extern bool hle_get_event(EventRecord *evt, bool remflag);
+ extern void hle_init(void);
 diff --git a/src/prefs/options.cpp b/src/prefs/options.cpp
-index b0ae234..5be5f01 100644
+index b0ae234..f41c2c6 100644
 --- a/src/prefs/options.cpp
 +++ b/src/prefs/options.cpp
 @@ -21,7 +21,7 @@
@@ -2923,6 +3252,62 @@ index b0ae234..5be5f01 100644
  //int ROMlib_clock;   // maybe this is actually internal state of vbl.cpp
  bool ROMlib_directdiskaccess = false;
  bool ROMlib_flushoften = false;         // ROMlib_destroy_blocks always flushes all blocks
+@@ -36,7 +36,7 @@ int ROMlib_delay = 0;  /* number of ticks to wait when we haven't gotten anythin
+ bool ROMlib_noclock = false;
+ bool ROMlib_pretend_help = false;
+ bool ROMlib_pretend_alias = false;
+-bool ROMlib_pretend_script = false;
++bool ROMlib_pretend_script = true;
+ bool ROMlib_pretend_edition = false;
+ bool ROMlib_speech_enabled = false;
+ bool ROMlib_prefer_ppc = false;
+diff --git a/src/process.cpp b/src/process.cpp
+index 93c7fc4..afc96c9 100644
+--- a/src/process.cpp
++++ b/src/process.cpp
+@@ -136,6 +136,42 @@ get_process_info(ProcessSerialNumber *serial_number)
+     return nullptr;
+ }
+ 
++INTEGER Executor::C_OSProcessList(Ptr buf, INTEGER max_count)
++{
++    int count = 0;
++
++    for(process_info_t *info = process_info_list; info; info = info->next)
++    {
++        if(count >= max_count)
++            break;
++        if(buf)
++        {
++            /* Ten-byte entries: a word process identifier followed by the
++             * process' type and signature (the caller compares the signature
++             * with its list of system processes). */
++            uint8_t *entry = (uint8_t *)buf + count * 10;
++            memset(entry, 0, 10);
++            entry[0] = info->serial_number.lowLongOfPSN >> 8;
++            entry[1] = info->serial_number.lowLongOfPSN;
++            entry[2] = info->signature >> 24;
++            entry[3] = info->signature >> 16;
++            entry[4] = info->signature >> 8;
++            entry[5] = info->signature;
++            entry[6] = info->type >> 24;
++            entry[7] = info->type >> 16;
++            entry[8] = info->type >> 8;
++            entry[9] = info->type;
++        }
++        count++;
++    }
++    return count;
++}
++
++LONGINT Executor::C_OSProcessAction(INTEGER process, Ptr parm)
++{
++    return 1;
++}
++
+ OSErr Executor::C_GetCurrentProcess(ProcessSerialNumber *serial_number)
+ {
+     *serial_number = current_process_info->serial_number;
 diff --git a/src/quickdraw/qPicstuff.cpp b/src/quickdraw/qPicstuff.cpp
 index 70a4769..7a4446d 100644
 --- a/src/quickdraw/qPicstuff.cpp
@@ -3043,7 +3428,7 @@ index 70a4769..7a4446d 100644
          {
              warning_unexpected("hit opcode `0x%X' with no table entry",
 diff --git a/src/quicktime.cpp b/src/quicktime.cpp
-index 2726065..8813c17 100644
+index 2726065..f9f8b79 100644
 --- a/src/quicktime.cpp
 +++ b/src/quicktime.cpp
 @@ -4,165 +4,4861 @@
@@ -7998,122 +8383,6 @@ index 1d0e7dd..5f8311d 100644
              break;
      }
      return retval;
-diff --git a/src/sound/soundfake.cpp b/src/sound/soundfake.cpp
-index 3aaf804..b8ea06d 100644
---- a/src/sound/soundfake.cpp
-+++ b/src/sound/soundfake.cpp
-@@ -7,6 +7,7 @@
- #include <sound/soundfake.h>
- #include <base/m68kint.h>
- #include <TimeMgr.h>
-+#include <time/time.h>
- 
- using namespace Executor;
- 
-@@ -23,7 +24,7 @@ using namespace Executor;
- #define NUM_FAKE_BUFS 4U
- #define SND_RATE 22255
- 
--#define MSECS_FOR_BUFFER_TO_PLAY ((FAKE_BUF_SIZE * 1000L) / SND_RATE)
-+#define BUFFER_PERIOD_US ((uint64_t(FAKE_BUF_SIZE) * 1000000ULL) / SND_RATE)
- 
- static TMTask fake_sound_tm_task;
- 
-@@ -51,6 +52,7 @@ void SoundFake::sound_clear_pending()
- {
-     fake_sound_tm_task.tmCount = -1;
-     num_fake_buffers_enqueued = 0;
-+    have_next_buffer_us = false;
- }
- 
- void SoundFake::NoteSoundInterrupt(void)
-@@ -59,12 +61,26 @@ void SoundFake::NoteSoundInterrupt(void)
-         sound_callback(0, nullptr);
- }
- 
--/* Installs a time manager task to call back at the requested time. */
-+/* Installs a time manager task to call back at the next buffer deadline. */
- void SoundFake::set_up_tm_task(void)
- {
-     fake_sound_tm_task.tmAddr = guest_cast<ProcPtr>((uint32_t)fake_sound_callback);
-     InsTime((QElemPtr)&fake_sound_tm_task);
--    PrimeTime((QElemPtr)&fake_sound_tm_task, MSECS_FOR_BUFFER_TO_PLAY);
-+
-+    uint64_t now = usecs_elapsed();
-+    if(!have_next_buffer_us)
-+    {
-+        next_buffer_us = now + BUFFER_PERIOD_US;
-+        have_next_buffer_us = true;
-+    }
-+    uint64_t remaining = next_buffer_us > now ? next_buffer_us - now : 0;
-+    /* Time Manager counts whole milliseconds. Aim at the absolute deadline
-+     * and round up, so a late callback shortens the next wait instead of
-+     * shifting every later buffer later. */
-+    LONGINT msecs = LONGINT((remaining + 999) / 1000);
-+    if(msecs < 1)
-+        msecs = 1;
-+    PrimeTime((QElemPtr)&fake_sound_tm_task, msecs);
- }
- 
- void SoundFake::HungerFinish()
-@@ -104,6 +120,7 @@ syn68k_addr_t SoundFake::handle_fake_sound_callback(syn68k_addr_t addr, void *ou
-         saved_ccv = cpu_state.ccv;
-         saved_ccx = cpu_state.ccx;
- 
-+        ourSelfUn->next_buffer_us += BUFFER_PERIOD_US;
-         ourSelfUn->set_up_tm_task();
-         ourSelfUn->NoteSoundInterrupt();
- 
-@@ -114,6 +131,8 @@ syn68k_addr_t SoundFake::handle_fake_sound_callback(syn68k_addr_t addr, void *ou
-         cpu_state.ccv = saved_ccv;
-         cpu_state.ccx = saved_ccx;
-     }
-+    else
-+        ourSelfUn->have_next_buffer_us = false;
- 
-     return POPADDR();
- }
-@@ -125,12 +144,14 @@ void SoundFake::sound_go()
- 
- void SoundFake::sound_stop()
- {
-+    have_next_buffer_us = false;
- }
- 
- void SoundFake::sound_shutdown()
- {
-     no_more_sound_p = true; /* No more callbacks, etc. */
-     num_fake_buffers_enqueued = 0;
-+    have_next_buffer_us = false;
- }
- 
- bool SoundFake::sound_silent()
-@@ -143,6 +164,8 @@ bool SoundFake::sound_init()
-     fake_sound_callback = callback_install(handle_fake_sound_callback, this);
-     no_more_sound_p = false;
-     num_fake_buffers_enqueued = 0;
-+    next_buffer_us = 0;
-+    have_next_buffer_us = false;
- 
-     return true;
- }
-diff --git a/src/sound/soundfake.h b/src/sound/soundfake.h
-index 02d8b99..9b4f12b 100644
---- a/src/sound/soundfake.h
-+++ b/src/sound/soundfake.h
-@@ -29,6 +29,12 @@ private:
-      */
-     bool no_more_sound_p;
- 
-+    /* Wall-clock deadline for the next buffer, in microseconds. Scheduling
-+     * each timer from the previous callback instead would accumulate every
-+     * late callback and let the host audio output underrun. */
-+    uint64_t next_buffer_us;
-+    bool have_next_buffer_us;
-+
-     static syn68k_addr_t handle_fake_sound_callback(syn68k_addr_t addr, void *junk);
-     void NoteSoundInterrupt();
-     void set_up_tm_task();
 diff --git a/src/sound/sounddriver.cpp b/src/sound/sounddriver.cpp
 index 6272fca..0102c56 100644
 --- a/src/sound/sounddriver.cpp
@@ -8259,8 +8528,124 @@ index 6272fca..0102c56 100644
  
      sound_driver->sound_init();
  }
+diff --git a/src/sound/soundfake.cpp b/src/sound/soundfake.cpp
+index 3aaf804..b8ea06d 100644
+--- a/src/sound/soundfake.cpp
++++ b/src/sound/soundfake.cpp
+@@ -7,6 +7,7 @@
+ #include <sound/soundfake.h>
+ #include <base/m68kint.h>
+ #include <TimeMgr.h>
++#include <time/time.h>
+ 
+ using namespace Executor;
+ 
+@@ -23,7 +24,7 @@ using namespace Executor;
+ #define NUM_FAKE_BUFS 4U
+ #define SND_RATE 22255
+ 
+-#define MSECS_FOR_BUFFER_TO_PLAY ((FAKE_BUF_SIZE * 1000L) / SND_RATE)
++#define BUFFER_PERIOD_US ((uint64_t(FAKE_BUF_SIZE) * 1000000ULL) / SND_RATE)
+ 
+ static TMTask fake_sound_tm_task;
+ 
+@@ -51,6 +52,7 @@ void SoundFake::sound_clear_pending()
+ {
+     fake_sound_tm_task.tmCount = -1;
+     num_fake_buffers_enqueued = 0;
++    have_next_buffer_us = false;
+ }
+ 
+ void SoundFake::NoteSoundInterrupt(void)
+@@ -59,12 +61,26 @@ void SoundFake::NoteSoundInterrupt(void)
+         sound_callback(0, nullptr);
+ }
+ 
+-/* Installs a time manager task to call back at the requested time. */
++/* Installs a time manager task to call back at the next buffer deadline. */
+ void SoundFake::set_up_tm_task(void)
+ {
+     fake_sound_tm_task.tmAddr = guest_cast<ProcPtr>((uint32_t)fake_sound_callback);
+     InsTime((QElemPtr)&fake_sound_tm_task);
+-    PrimeTime((QElemPtr)&fake_sound_tm_task, MSECS_FOR_BUFFER_TO_PLAY);
++
++    uint64_t now = usecs_elapsed();
++    if(!have_next_buffer_us)
++    {
++        next_buffer_us = now + BUFFER_PERIOD_US;
++        have_next_buffer_us = true;
++    }
++    uint64_t remaining = next_buffer_us > now ? next_buffer_us - now : 0;
++    /* Time Manager counts whole milliseconds. Aim at the absolute deadline
++     * and round up, so a late callback shortens the next wait instead of
++     * shifting every later buffer later. */
++    LONGINT msecs = LONGINT((remaining + 999) / 1000);
++    if(msecs < 1)
++        msecs = 1;
++    PrimeTime((QElemPtr)&fake_sound_tm_task, msecs);
+ }
+ 
+ void SoundFake::HungerFinish()
+@@ -104,6 +120,7 @@ syn68k_addr_t SoundFake::handle_fake_sound_callback(syn68k_addr_t addr, void *ou
+         saved_ccv = cpu_state.ccv;
+         saved_ccx = cpu_state.ccx;
+ 
++        ourSelfUn->next_buffer_us += BUFFER_PERIOD_US;
+         ourSelfUn->set_up_tm_task();
+         ourSelfUn->NoteSoundInterrupt();
+ 
+@@ -114,6 +131,8 @@ syn68k_addr_t SoundFake::handle_fake_sound_callback(syn68k_addr_t addr, void *ou
+         cpu_state.ccv = saved_ccv;
+         cpu_state.ccx = saved_ccx;
+     }
++    else
++        ourSelfUn->have_next_buffer_us = false;
+ 
+     return POPADDR();
+ }
+@@ -125,12 +144,14 @@ void SoundFake::sound_go()
+ 
+ void SoundFake::sound_stop()
+ {
++    have_next_buffer_us = false;
+ }
+ 
+ void SoundFake::sound_shutdown()
+ {
+     no_more_sound_p = true; /* No more callbacks, etc. */
+     num_fake_buffers_enqueued = 0;
++    have_next_buffer_us = false;
+ }
+ 
+ bool SoundFake::sound_silent()
+@@ -143,6 +164,8 @@ bool SoundFake::sound_init()
+     fake_sound_callback = callback_install(handle_fake_sound_callback, this);
+     no_more_sound_p = false;
+     num_fake_buffers_enqueued = 0;
++    next_buffer_us = 0;
++    have_next_buffer_us = false;
+ 
+     return true;
+ }
+diff --git a/src/sound/soundfake.h b/src/sound/soundfake.h
+index 02d8b99..9b4f12b 100644
+--- a/src/sound/soundfake.h
++++ b/src/sound/soundfake.h
+@@ -29,6 +29,12 @@ private:
+      */
+     bool no_more_sound_p;
+ 
++    /* Wall-clock deadline for the next buffer, in microseconds. Scheduling
++     * each timer from the previous callback instead would accumulate every
++     * late callback and let the host audio output underrun. */
++    uint64_t next_buffer_us;
++    bool have_next_buffer_us;
++
+     static syn68k_addr_t handle_fake_sound_callback(syn68k_addr_t addr, void *junk);
+     void NoteSoundInterrupt();
+     void set_up_tm_task();
 diff --git a/src/toolevent.cpp b/src/toolevent.cpp
-index 769129e..0b9bd10 100644
+index 769129e..d9d0da5 100644
 --- a/src/toolevent.cpp
 +++ b/src/toolevent.cpp
 @@ -47,6 +47,7 @@
@@ -8280,6 +8665,36 @@ index 769129e..0b9bd10 100644
      Boolean retval;
      GUEST<ULONGINT> now_s;
      ULONGINT now;
+@@ -248,6 +251,17 @@ static Boolean doevent(INTEGER em, EventRecord *evt,
+ 
+     evt->message = 0;
+     TRACE(2);
++    /* High-level events have priority over update and low-level events in
++     * WaitNextEvent.  In particular an application waiting for its launch
++     * Apple event must receive it even while a window update is pending. */
++    if(em & highLevelEventMask)
++    {
++        if(hle_get_event(evt, remflag))
++        {
++            retval = true;
++            goto done;
++        }
++    }
+     if(LM(SPVolCtl) & 0x80)
+     {
+         TRACE(3);
+@@ -403,11 +417,6 @@ static Boolean doevent(INTEGER em, EventRecord *evt,
+     if(!retval)
+         vdriver->noteUpdatesDone();
+ 
+-    /* check for high level events */
+-    if(!retval && (em & highLevelEventMask))
+-    {
+-        retval = hle_get_event(evt, remflag);
+-    }
+ 
+     if(!retval && ROMlib_delay)
+     {
 diff --git a/src/vdriver/vdriver.h b/src/vdriver/vdriver.h
 index 63e4517..b4f6d2e 100644
 --- a/src/vdriver/vdriver.h

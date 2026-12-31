@@ -87,7 +87,8 @@ and PowerPC through `PowerCore`.
 
 - Executor runs in rootless mode: there is no full-screen surface. Each Mac
   window is drawn into its own ZacOS toplevel, and its menus are shown in the
-  ZacOS menu bar.
+  ZacOS menu bar. Apple Installer 4.0, including the 80 Days CD installer,
+  starts and runs its installation scripts.
 - A plain launch (Executor's Browser) keeps one session (`session.pid` in
   `$XDG_RUNTIME_DIR/zacos9-executor`). Each `--open` app runs in its own
   Executor process, sharing `~/.executor`, so several 68K applications can be
