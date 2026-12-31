@@ -421,6 +421,15 @@ static void handle_activate_app(struct wl_client *client, struct wl_resource *re
 	}
 }
 
+static void handle_activate_window(struct wl_client *client, struct wl_resource *resource,
+		struct wl_resource *surface_resource) {
+	struct wlr_surface *surface = wlr_surface_from_resource(surface_resource);
+	if (!surface || wl_resource_get_client(surface->resource) != client) {
+		return;
+	}
+	view_activate_surface(the_server, surface);
+}
+
 static void handle_close_app_window(struct wl_client *client, struct wl_resource *resource,
 		const char *app_id) {
 	view_close_front_app_window(the_server, app_id);
@@ -520,6 +529,7 @@ static const struct platinum_shell_v1_interface shell_impl = {
 	.set_proxy_icon = handle_set_proxy_icon,
 	.set_popup_tab = handle_set_popup_tab,
 	.toggle_front_window_on_top = handle_toggle_front_window_on_top,
+	.activate_window = handle_activate_window,
 };
 
 static void resource_destroy(struct wl_resource *resource) {
@@ -546,5 +556,5 @@ void platinum_shell_init(struct plat_server *server) {
 	the_server = server;
 	wl_list_init(&hints);
 	wl_list_init(&resources);
-	wl_global_create(server->display, &platinum_shell_v1_interface, 18, NULL, bind_shell);
+	wl_global_create(server->display, &platinum_shell_v1_interface, 19, NULL, bind_shell);
 }

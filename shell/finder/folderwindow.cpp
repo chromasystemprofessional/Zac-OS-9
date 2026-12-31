@@ -104,6 +104,10 @@ FolderWindow *FolderWindow::open(const QString &path) {
 		w->show();
 		w->raise();
 		w->activateWindow();
+		/* Qt's activation token is refused unless this program already
+		 * has focus, as it doesn't when another program's Show in Folder
+		 * asks; zacos9-wm offers a way for its own programs instead. */
+		platinumActivateWindow(w);
 	} else {
 		/* Spatial: the window comes back with its old size, view and place. */
 		w = new FolderWindow(key);

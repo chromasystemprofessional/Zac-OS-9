@@ -10,7 +10,7 @@
     when the generic rule (fixed size with a parent window) can't apply.
   </description>
 
-  <interface name="platinum_shell_v1" version="18">
+  <interface name="platinum_shell_v1" version="19">
     <enum name="style">
       <entry name="document" value="0" summary="standard document window"/>
       <entry name="movable_modal" value="1"
@@ -303,6 +303,16 @@
       </description>
       <arg name="on" type="uint"/>
     </event>
+    <request name="activate_window" since="19">
+      <description summary="bring one of the program's own windows forward">
+        A program bringing one of its windows to the front when it does not
+        have the keyboard, so xdg_activation_v1 refuses it: another program
+        asked it to show something, as Firefox's Show in Folder does. The
+        surface must belong to the same client; a mapped window comes
+        forward, out of hiding and collapsed pop-ups, and gets the keyboard.
+      </description>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
   </interface>
 
   <interface name="platinum_keep_awake_v1" version="1">

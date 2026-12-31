@@ -824,6 +824,16 @@ void view_set_hidden(struct plat_view *view, bool hidden) {
 	}
 }
 
+void view_activate_surface(struct plat_server *server, struct wlr_surface *surface) {
+	struct plat_view *view;
+	wl_list_for_each(view, &server->views, link) {
+		if (view->mapped && view->impl->get_surface(view) == surface) {
+			view_focus(view);
+			return;
+		}
+	}
+}
+
 void view_activate_app(struct plat_server *server, const char *app_id) {
 	/* server->views is front first: raising from the back forward keeps
 	 * the app's own order, and its front window ends up active. One panel

@@ -588,6 +588,8 @@ void view_set_app_id(struct plat_view *view, const char *app_id);
 void view_set_hidden(struct plat_view *view, bool hidden);
 /* Every window of `app_id` forward (front one active), or hidden. */
 void view_activate_app(struct plat_server *server, const char *app_id);
+/* One window forward (platinum_shell-v1.activate_window). */
+void view_activate_surface(struct plat_server *server, struct wlr_surface *surface);
 void view_close_front_app_window(struct plat_server *server, const char *app_id);
 /* Every window of `app_id`, for the program to quit. */
 void view_close_app(struct plat_server *server, const char *app_id);
