@@ -241,6 +241,22 @@ with tempfile.TemporaryDirectory(prefix="zacos9-executor-desktop-") as directory
             assert bbox3[2] <= bbox2[2] - 80 and bbox3[3] <= bbox2[3] - 80, \
                 f"grow corner resized {bbox2} -> {bbox3}"
             print("ok: resizing the ZacOS frame resizes the Mac window")
+
+            # Third run: the host frame's close box closes the Mac window.
+            app_process.terminate()
+            app_process.wait()
+            app_process = start_app("close")
+            bbox0 = wait_for("SimpleText's window", window_bbox, 15)
+            time.sleep(0.3)
+            vp("home", "move", bbox0[0] + 200, bbox0[1] + 10, "click", "wait", 200)
+            vp("home", "move", bbox0[0] + 10, bbox0[1] + 10, "click", "wait", 500)
+            time.sleep(0.7)
+            w, h, pix = screenshot()
+            blue = bytes(DESKTOP)
+            remaining = sum(1 for y in range(20, h, 2) for x in range(0, w, 2)
+                            if pix[(y * w + x) * 3:(y * w + x) * 3 + 3] != blue)
+            assert remaining < 100, f"host close left window pixels: {remaining}"
+            print("ok: host close box closes the Mac window")
         finally:
             for p in reversed(processes):
                 if p.poll() is None:

@@ -42,8 +42,9 @@ and PowerPC through `PowerCore`.
   and activates like any other window. Each Mac window draws into its own
   backing store, so overlapping windows and dialogs stay separate. Dragging
   the frame moves the window; resizing its grow corner resizes the Mac window;
-  the close box clicks the Mac close box (so unsaved-document prompts work).
-  Dialogs use the movable modal frame.
+  the close box clicks the Mac close box (so unsaved-document prompts work),
+  or sends Quit for a window that has no Mac close box. Dialogs use the
+  movable modal frame.
 - **ZacOS menu bar**: the application's own menus (titles, items, submenus,
   keyboard equivalent letters, check marks and enabled state) are exported to
   the ZacOS menu bar while an Executor window is in front. Choosing an item
