@@ -58,8 +58,9 @@ and PowerPC through `PowerCore`.
 - **Open in Old Dog**: Control-click a 68K Classic application in the
   Sniffer and choose **Open in Old Dog** to run it in full Mac OS instead of
   Executor.
-- **Sound**: Mac Sound Manager output is mixed by Executor's driver and
-  played through PipeWire (`pw-cat`, raw u8 mono at 22255 Hz) in real time.
+- **Sound**: Mac Sound Manager output, including QuickTime movie audio, is
+  mixed by Executor's driver and played through PipeWire (`pw-cat`, raw u8
+  mono at 22255 Hz) in real time.
 - **Colour**: the Wayland front end runs the Mac screen at 32-bit colour by
   default, so PICT photos and QuickTime movies keep their full RGB colours.
 - **QuickTime movies and pictures**: Executor reports QuickTime 1.6.1 and

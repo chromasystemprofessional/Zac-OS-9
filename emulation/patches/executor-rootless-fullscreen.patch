@@ -2910,6 +2910,19 @@ index 9fd92da..cccfb7b 100644
                              block == alloc_ptr ? 'A' : ' ');
                  break;
              default:
+diff --git a/src/prefs/options.cpp b/src/prefs/options.cpp
+index b0ae234..5be5f01 100644
+--- a/src/prefs/options.cpp
++++ b/src/prefs/options.cpp
+@@ -21,7 +21,7 @@
+ namespace Executor
+ {
+ // prefs.h 
+-sound_t ROMlib_PretendSound = soundpretend;
++sound_t ROMlib_PretendSound = soundon;
+ //int ROMlib_clock;   // maybe this is actually internal state of vbl.cpp
+ bool ROMlib_directdiskaccess = false;
+ bool ROMlib_flushoften = false;         // ROMlib_destroy_blocks always flushes all blocks
 diff --git a/src/quickdraw/qPicstuff.cpp b/src/quickdraw/qPicstuff.cpp
 index 70a4769..7a4446d 100644
 --- a/src/quickdraw/qPicstuff.cpp
@@ -7963,8 +7976,30 @@ index 2726065..8813c17 100644
 +    WRITEUL(EM_A7, result);
 +    return retaddr;
  }
+diff --git a/src/sound/sound.cpp b/src/sound/sound.cpp
+index 1d0e7dd..5f8311d 100644
+--- a/src/sound/sound.cpp
++++ b/src/sound/sound.cpp
+@@ -857,7 +857,6 @@ OSErr Executor::C_SndDoImmediate(SndChannelPtr chanp, SndCommand *cmdp)
+             retval = noErr;
+             break;
+         case soundon:
+-            sound_driver->sound_go();
+ #if 0 /* This is not a good check for badChannel */
+       if ((unsigned short) chanp->qLength
+ 	  != (unsigned short) stdQLength)
+@@ -900,6 +899,9 @@ OSErr Executor::C_SndDoImmediate(SndChannelPtr chanp, SndCommand *cmdp)
+                         retval = noErr;
+                 }
+             }
++            /* Start the mixer after installing an immediate buffer so the
++             * first callback plays its samples instead of silence. */
++            sound_driver->sound_go();
+             break;
+     }
+     return retval;
 diff --git a/src/sound/sounddriver.cpp b/src/sound/sounddriver.cpp
-index 6272fca..c8a1062 100644
+index 6272fca..0102c56 100644
 --- a/src/sound/sounddriver.cpp
 +++ b/src/sound/sounddriver.cpp
 @@ -1,11 +1,15 @@
@@ -7987,7 +8022,7 @@ index 6272fca..c8a1062 100644
  namespace Executor
  {
  
-@@ -16,10 +20,115 @@ SoundDriver::~SoundDriver()
+@@ -16,10 +20,119 @@ SoundDriver::~SoundDriver()
  {
  }
  
@@ -8055,6 +8090,10 @@ index 6272fca..c8a1062 100644
 +        HungerInfo info = SoundFake::HungerStart();
 +        currentBuf_ = info.buf;
 +        currentSize_ = info.bufsize;
++        /* The mixer adds unsigned 8-bit samples into its output buffer and
++         * treats 0x80 as silence. */
++        if(info.buf && info.bufsize > 0)
++            std::memset(info.buf, 0x80, size_t(info.bufsize));
 +        return info;
 +    }
 +
