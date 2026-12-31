@@ -39,10 +39,11 @@ and PowerPC through `PowerCore`.
   the Mac menu bar returns to the ZacOS menu bar.
 - **ZacOS windows and frames**: every visible Mac window or dialog is its own
   Wayland toplevel with a ZacOS Platinum frame, so it stacks, moves, collapses
-  and activates like any other window. Dragging the frame moves the window;
-  resizing its grow corner resizes the Mac window; the close box clicks the
-  Mac close box (so unsaved-document prompts work). Dialogs use the movable
-  modal frame.
+  and activates like any other window. Each Mac window draws into its own
+  backing store, so overlapping windows and dialogs stay separate. Dragging
+  the frame moves the window; resizing its grow corner resizes the Mac window;
+  the close box clicks the Mac close box (so unsaved-document prompts work).
+  Dialogs use the movable modal frame.
 - **ZacOS menu bar**: the application's own menus (titles, items, submenus,
   keyboard equivalent letters, check marks and enabled state) are exported to
   the ZacOS menu bar while an Executor window is in front. Choosing an item
@@ -86,9 +87,9 @@ and PowerPC through `PowerCore`.
   ```
 
 - Executor runs in rootless mode: there is no full-screen surface. Each Mac
-  window is drawn into its own ZacOS toplevel, and its menus are shown in the
-  ZacOS menu bar. Apple Installer 4.0, including the 80 Days CD installer,
-  starts and runs its installation scripts.
+  window is drawn into its own ZacOS toplevel with its own backing store, and
+  its menus are shown in the ZacOS menu bar. Apple Installer 4.0, including
+  the 80 Days CD installer, starts and runs its installation scripts.
 - A plain launch (Executor's Browser) keeps one session (`session.pid` in
   `$XDG_RUNTIME_DIR/zacos9-executor`). Each `--open` app runs in its own
   Executor process, sharing `~/.executor`, so several 68K applications can be
@@ -188,9 +189,6 @@ launchers are generated automatically: drop a 68K classic application into
 - Executor upstream runs one Mac application per process; ZacOS starts one
   process per `--open` app, so several 68K apps run together, but there is no
   single shared Mac session.
-- Mac windows are cropped from Executor's one Mac framebuffer, so when two
-  windows of the same application overlap and host stacking differs from Mac
-  stacking, an exposed area can show stale pixels until the app repaints it.
 - PowerPC support is early; 68K Toolbox applications are the main target.
   HFS images mount; HFS+, APFS and compressed `.dmg` images do not.
 - Clipboard sharing covers plain `TEXT` only, not pictures or styled text.
