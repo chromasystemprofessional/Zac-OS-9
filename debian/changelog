@@ -1,3 +1,11 @@
+zacos9 (1.18.93) trixie; urgency=medium
+
+  * ZacOS 9 1.18.93 fixes Executor 2000 window placement and Browser launches.
+    
+    Mac windows now open where their Mac program places them (Browser's Hot Band below the menu bar), dragging the frame moves the Mac window, resizing keeps Mac scrollbars in place, and Executor's dialogs stack like ordinary windows so another program can come in front. Browser launches applications and documents in separate Executor processes and stays open, so documents close and reopen without losing the Hot Band.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Thu, 31 Dec 2026 13:49:35 -0500
+
 zacos9 (1.18.92) trixie; urgency=medium
 
   * ZacOS 9 1.18.92 fixes Executor 2000 windows and the 80 Days CD installer.
