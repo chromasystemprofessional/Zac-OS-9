@@ -3022,7 +3022,7 @@ diff --git a/src/quicktime.cpp b/src/quicktime.cpp
 index 2726065..8813c17 100644
 --- a/src/quicktime.cpp
 +++ b/src/quicktime.cpp
-@@ -4,165 +4,4863 @@
+@@ -4,165 +4,4861 @@
  
  #include <base/common.h>
  #include <QuickTime.h>
@@ -5994,15 +5994,13 @@ index 2726065..8813c17 100644
 +        if(count != 0xFFFF && ct + 8 + entries * 8 <= off + imageDescSize
 +           && ct + 8 + entries * 8 <= len)
 +        {
-+            for(size_t i = 0; i < entries; i++)
++            for(size_t i = 0; i < entries && i < 256; i++)
 +            {
 +                size_t entry = ct + 8 + i * 8;
-+                uint16_t value = be16(data + entry);
-+                if(value >= 256)
-+                    continue;
-+                palette[value][0] = uint8_t(be16(data + entry + 2) >> 8);
-+                palette[value][1] = uint8_t(be16(data + entry + 4) >> 8);
-+                palette[value][2] = uint8_t(be16(data + entry + 6) >> 8);
++                /* The table is positional; its first word is reserved. */
++                palette[i][0] = uint8_t(be16(data + entry + 2) >> 8);
++                palette[i][1] = uint8_t(be16(data + entry + 4) >> 8);
++                palette[i][2] = uint8_t(be16(data + entry + 6) >> 8);
 +            }
 +        }
 +    }
