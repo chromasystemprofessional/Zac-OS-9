@@ -89,7 +89,7 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
 - `src/file/localvolume/localvolume.cpp`
 - `src/gestalt.cpp`
 - `src/prefs/options.cpp`
-- `src/sound/sound.cpp`, `sounddriver.cpp`
+- `src/sound/sound.cpp`, `sounddriver.cpp`, `soundfake.cpp`, `soundfake.h`
 - `src/menu/menu.cpp`, `menu.h`
 - `src/mman/memsize.h`, `mman_private.h`, `mmansubr.cpp`
 - `src/quickdraw/qPicstuff.cpp`
@@ -147,7 +147,9 @@ The changes are:
   --rate 22255 --channels 1 -` (non-blocking; PipeWire resamples/plays them),
   including QuickTime movie PCM tracks. Mixer buffers start at 0x80 silence,
   and an immediate buffer command is installed before mixing starts so the
-  first callback plays its samples.
+  first callback plays its samples. Buffer callbacks are scheduled against
+  absolute deadlines, so a late callback caught behind movie drawing does not
+  shift the audio stream and starve PipeWire.
 - **Seat handling.** Binds the Wayland seat after its capabilities are known
   and only creates a pointer or keyboard when the seat has one, and caps
   `wl_compositor` (5), `xdg_wm_base` (4) and `wl_seat` (8) to the versions
