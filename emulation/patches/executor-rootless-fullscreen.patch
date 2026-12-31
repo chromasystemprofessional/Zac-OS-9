@@ -2056,7 +2056,7 @@ index 6710493..24d46f8 100644
  {
      uint32_t *dst = reinterpret_cast<uint32_t*>(cursorBuffer_.data());
 diff --git a/src/config/front-ends/wayland/wayland.h b/src/config/front-ends/wayland/wayland.h
-index e3ef2f4..faea8ad 100644
+index e3ef2f4..5f1a749 100644
 --- a/src/config/front-ends/wayland/wayland.h
 +++ b/src/config/front-ends/wayland/wayland.h
 @@ -5,11 +5,15 @@
@@ -2078,7 +2078,18 @@ index e3ef2f4..faea8ad 100644
  
  class WaylandVideoDriver : public Executor::VideoDriver
  {
-@@ -132,6 +136,35 @@ class WaylandVideoDriver : public Executor::VideoDriver
+@@ -109,7 +113,9 @@ class WaylandVideoDriver : public Executor::VideoDriver
+ 
+ 
+ 
+-    int requestedBpp_ = 8;
++    /* Mac OS 9 runs at 32-bit colour by default; 8-bit indexed output
++     * quantizes photos and movies to a fixed 256-colour palette. */
++    int requestedBpp_ = 32;
+ 
+     struct WindowShape
+     {
+@@ -132,6 +138,35 @@ class WaylandVideoDriver : public Executor::VideoDriver
      std::atomic_bool exitMainThread_ = false;
      
  
@@ -2114,7 +2125,7 @@ index e3ef2f4..faea8ad 100644
      enum class State
      {
          unconfigured,
-@@ -176,6 +209,7 @@ class WaylandVideoDriver : public Executor::VideoDriver
+@@ -176,6 +211,7 @@ class WaylandVideoDriver : public Executor::VideoDriver
      void requestUpdate() override;
  
      void setClickCapture(bool capture) override;
@@ -2122,7 +2133,7 @@ index e3ef2f4..faea8ad 100644
  
  public:
      WaylandVideoDriver(Executor::IEventListener *eventListener, int& argc, char* argv[]);
-@@ -184,6 +218,9 @@ public:
+@@ -184,6 +220,9 @@ public:
      bool setMode(int width, int height, int bpp,
                                  bool grayscale_p) override;
  

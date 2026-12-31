@@ -60,6 +60,8 @@ and PowerPC through `PowerCore`.
   Executor.
 - **Sound**: Mac Sound Manager output is mixed by Executor's driver and
   played through PipeWire (`pw-cat`, raw u8 mono at 22255 Hz) in real time.
+- **Colour**: the Wayland front end runs the Mac screen at 32-bit colour by
+  default, so PICT photos and QuickTime movies keep their full RGB colours.
 - **QuickTime movies and pictures**: Executor reports QuickTime 1.6.1 and
   plays classic QuickTime Movie Toolbox content, including TIME Almanac's CNN
   video clips. Resource-fork `moov` movies and flattened data-fork movies can
