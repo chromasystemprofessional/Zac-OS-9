@@ -284,6 +284,13 @@ test('session-ui', find_program('dbus-run-session'),
     compositor_exe, menubar_exe, finder_exe, idle_client, vptr_exe],
   timeout: 90,
 )
+# Other programs' Show in Folder: an already-open folder window comes forward
+# even when the Sniffer does not have the keyboard (filemanager1.cpp, view.c).
+test('show-in-folder', find_program('dbus-run-session'),
+  args: ['--', find_program('python3').full_path(), files('../tests/compositor/test_show_in_folder.py'),
+    compositor_exe, menubar_exe, finder_exe, idle_client, vptr_exe],
+  timeout: 90,
+)
 # Keep Window on Top: Application menu keeps the front window above others.
 test('keep-on-top', find_program('dbus-run-session'),
   args: ['--', find_program('python3').full_path(), files('../tests/compositor/test_keep_on_top.py'),

@@ -149,7 +149,7 @@ static void global(void *, wl_registry *reg, uint32_t name, const char *iface, u
 	if (std::strcmp(iface, platinum_shell_v1_interface.name) == 0) {
 		shell = static_cast<platinum_shell_v1 *>(
 			wl_registry_bind(reg, name, &platinum_shell_v1_interface,
-				std::min(version, 17u)));
+				std::min(version, 19u)));
 		platinum_shell_v1_add_listener(shell, &shell_listener, nullptr);
 	}
 }
@@ -345,6 +345,18 @@ void platinumActivateApp(const QString &appId) {
 	}
 	platinum_shell_v1_activate_app(shell, appId.toUtf8().constData());
 	wl_display_flush(display);
+}
+
+void platinumActivateWindow(QWidget *window) {
+	platinumShellInit();
+	if (!shell || wl_proxy_get_version(reinterpret_cast<wl_proxy *>(shell)) <
+			PLATINUM_SHELL_V1_ACTIVATE_WINDOW_SINCE_VERSION) {
+		return;
+	}
+	if (wl_surface *surface = surfaceOf(window)) {
+		platinum_shell_v1_activate_window(shell, surface);
+		wl_display_flush(display);
+	}
 }
 
 bool platinumCloseFrontAppWindow(const QString &appId) {

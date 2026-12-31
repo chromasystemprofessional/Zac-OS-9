@@ -63,6 +63,10 @@ void platinumCancelLaunch(uint32_t cookie);
 /* Bring a program forward, as the Application menu does (the Sniffer's
  * id brings the desktop forward when it has no windows). */
 void platinumActivateApp(const QString &appId);
+/* Bring one of this program's windows forward even when another program
+ * has the keyboard (Qt's activation is refused then; the Sniffer uses this
+ * for another program's Show in Folder). */
+void platinumActivateWindow(QWidget *window);
 /* Ask the compositor to close the application's frontmost window. */
 bool platinumCloseFrontAppWindow(const QString &appId);
 /* Kill the processes behind an app's windows (the Apple menu's Force
