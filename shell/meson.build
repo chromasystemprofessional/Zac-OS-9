@@ -398,6 +398,12 @@ test('app-shortcuts', find_program('python3'),
     vptr_exe],
   timeout: 60,
 )
+# Executor's dialogs stack with ordinary app windows (compositor/src/view.c).
+test('dialog-stacking', find_program('python3'),
+  args: [files('../tests/compositor/test_dialog_stacking.py'), compositor_exe, field_client,
+    vptr_exe],
+  timeout: 60,
+)
 # A keyring password prompt keeps the keyboard until answered (compositor/src/view.c).
 test('system-prompt', find_program('python3'),
   args: [files('../tests/compositor/test_system_prompt.py'), compositor_exe, idle_client,

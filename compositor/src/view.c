@@ -117,7 +117,13 @@ static struct wlr_scene_tree *view_window_layer(struct plat_view *view) {
 	}
 	switch (view->frame->st.style) {
 	case DECOR_STYLE_MOVABLE_MODAL:
-		return view->server->dialog_layer;
+		/* Executor's Hot Band is a Mac dialog window, but it is its launcher:
+		 * stack it with the app's ordinary windows so another program can
+		 * come in front of it instead of keeping Executor always on top. */
+		if (!view->app_id || strcmp(view->app_id, "org.zacos9.executor") != 0) {
+			return view->server->dialog_layer;
+		}
+		break;
 	case DECOR_STYLE_POPUP:
 		return view->server->popup_layer;
 	default:

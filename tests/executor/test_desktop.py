@@ -179,16 +179,21 @@ with tempfile.TemporaryDirectory(prefix="zacos9-executor-desktop-") as directory
                                 lambda: [c for c in menu_titles() if 40 <= c[0] < 400], 10)
             assert len(clusters) >= 3, f"Mac menu bar titles not found in {clusters}"
             file_x = (clusters[0][0] + clusters[0][1]) // 2
+            vp("home", "move", 1000, 650, "wait", 150)
             before = screenshot()
             vp("home", "move", file_x, 10, "down", "wait", 200, "move", 10, 17,
                "wait", 250, "up", "wait", 900)
             time.sleep(0.5)
+            vp("home", "move", 1000, 650, "wait", 150)
             after = screenshot()
             w, h = before[0], before[1]
             changed = sum(1 for y in range(20, h, 2) for x in range(0, w, 2)
                           if before[2][(y * w + x) * 3:(y * w + x) * 3 + 3] !=
                           after[2][(y * w + x) * 3:(y * w + x) * 3 + 3])
-            assert changed > 5000, "File > New did not open another window"
+            # The new window opens at the same Mac position and covers the
+            # first one exactly; its title ("untitled 2") still changes the
+            # window frame.
+            assert changed > 50, "File > New did not open another window"
             assert app_process.poll() is None
             print("ok: Mac menus select in the ZacOS menu bar (File > New), each window a toplevel")
 
