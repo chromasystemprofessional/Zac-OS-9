@@ -85,19 +85,26 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
 `emulation/build-executor.sh` to the pinned Executor 2000 checkout under
 `build/emulators/executor-src`. It changes:
 
+- `multiversal/defs/Components.yaml`, `OSEvent.yaml`, `ProcessMgr.yaml`,
+  `QuickTime.yaml`
+- `src/base/emustubs.cpp`, `patches.cpp`
 - `src/config/front-ends/wayland/wayland.cpp`, `wayland.h`
 - `src/file/localvolume/localvolume.cpp`
 - `src/gestalt.cpp`
-- `src/prefs/options.cpp`
-- `src/sound/sound.cpp`, `sounddriver.cpp`, `soundfake.cpp`, `soundfake.h`
+- `src/hfs/hfsXbar.cpp`
+- `src/include/rsys/segment.h`
+- `src/launch.cpp`
 - `src/menu/menu.cpp`, `menu.h`
 - `src/mman/memsize.h`, `mman_private.h`, `mmansubr.cpp`
+- `src/osevent/osevent.cpp`, `osevent.h`
+- `src/prefs/options.cpp`
+- `src/process.cpp`
 - `src/quickdraw/qPicstuff.cpp`
 - `src/quicktime.cpp`
+- `src/sound/sound.cpp`, `sounddriver.cpp`, `soundfake.cpp`, `soundfake.h`
 - `src/toolevent.cpp`
 - `src/vdriver/vdriver.h`
 - `src/wind/wind.h`, `windDisplay.cpp`, `windRootless.cpp`
-- `multiversal/defs/Components.yaml`, `QuickTime.yaml`
 
 The changes are:
 
@@ -120,6 +127,14 @@ The changes are:
   applied at the next event call). Pointer motion/buttons/wheel on each
   surface are translated into that window's Mac screen coordinates; keyboard
   events use the same callback.
+- **Apple Installer 4.0 compatibility.** ScriptUtil is always exposed since
+  its dispatcher is implemented; `PBHGetVolParms` reports local HFS
+  capabilities (`bHasExtFSVol | bHasBtreeMgr | bHasFileIDs`) and leaves the
+  `bNo*` absence flags clear; launch documents are sent as `typeAlias` Apple
+  events, queued before the program starts, and checked before update events
+  in `WaitNextEvent`; and the private `OSDispatch` process-list selectors
+  Installer uses are handled for Executor's single-process sessions. This
+  lets Apple Installer 4.0 start and run the 80 Days installer.
 - **Keyboard mapping.** Wayland evdev codes are mapped to Mac virtual key
   codes so ZacOS's Super key is Mac Command, Alt is Option and Control is
   Control; arrows, Home/End, Page Up/Down, Forward Delete, Help/Insert and
