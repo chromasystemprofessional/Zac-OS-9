@@ -9013,15 +9013,16 @@ index 2696c63..95d6baa 100644
          for(wp = LM(WindowList); wp != w; wp = WINDOW_NEXT_WINDOW(wp))
              if(WINDOW_VISIBLE(wp))
 diff --git a/src/wind/windRootless.cpp b/src/wind/windRootless.cpp
-index b23488d..64a4975 100644
+index b23488d..444d2de 100644
 --- a/src/wind/windRootless.cpp
 +++ b/src/wind/windRootless.cpp
-@@ -1,8 +1,20 @@
+@@ -1,8 +1,21 @@
  #include <wind/wind.h>
  #include <vdriver/vdriver.h>
  #include <MenuMgr.h>
 +#include <EventMgr.h>
 +#include <OSEvent.h>
++#include <rsys/toolevent.h>
  
 +#include <quickdraw/cquick.h>
 +
@@ -9037,7 +9038,7 @@ index b23488d..64a4975 100644
  #include <vector>
  
  using namespace Executor;
-@@ -11,6 +23,349 @@ static std::vector<Rect> rootlessMenus;
+@@ -11,6 +24,358 @@ static std::vector<Rect> rootlessMenus;
  
  // #define LOG_ROOTLESS
  
@@ -9379,6 +9380,15 @@ index b23488d..64a4975 100644
 +                    Rect r = (*WINDOW_CONT_REGION(wp))->rgnBBox;
 +                    postHostClick(r.left.get() + 14, r.top.get() - 10);
 +                }
++                else
++                {
++                    /* The window has no Mac close box (for example a viewer's
++                     * main window).  The host frame still offers a close box,
++                     * so treat it as the program's Quit command. */
++                    if(FrontWindow() != (WindowPtr)wp)
++                        C_SelectWindow((WindowPtr)wp);
++                    ROMlib_send_quit();
++                }
 +                break;
 +        }
 +    }
@@ -9387,7 +9397,7 @@ index b23488d..64a4975 100644
  void Executor::ROMlib_rootless_update(RgnHandle extra)
  {
  #ifdef LOG_ROOTLESS
-@@ -18,16 +373,64 @@ void Executor::ROMlib_rootless_update(RgnHandle extra)
+@@ -18,16 +383,64 @@ void Executor::ROMlib_rootless_update(RgnHandle extra)
  #endif
      if(vdriver->isRootless())
      {

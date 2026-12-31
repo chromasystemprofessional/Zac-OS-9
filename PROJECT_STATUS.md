@@ -28,8 +28,9 @@ This page is what's true now and what's next. What changed and when is in
   documents open in the 68K app with their creator, and each app runs in its
   own Executor process so several can be open together. Each Mac window is a
   ZacOS-framed toplevel with its own backing store, so overlapping windows and
-  dialogs stay separate, and the app's menu bar appears in the ZacOS menu
-  bar; clipboard, PipeWire sound, default CUPS printing and QuickTime movie
+  dialogs stay separate, and its close box closes the Mac window or quits a
+  program without a Mac close box; the app's menu bar appears in the ZacOS
+  menu bar; clipboard, PipeWire sound, default CUPS printing and QuickTime movie
   playback with sound and colour compressed PICT photos (including TIME
   Almanac) work; Apple Installer 4.0 and the 80 Days installer run. Its
   Browser opens on a volume rooted at `~/Classic` instead of the host root.

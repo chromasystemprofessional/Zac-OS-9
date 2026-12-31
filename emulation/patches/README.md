@@ -126,8 +126,11 @@ The changes are:
   modal dialogs draw into separate pixel buffers and no longer bleed into or
   overwrite one another. `C_CalcVis` leaves each backing store unclipped by
   other Mac windows; moving and resizing rebase the port and copy or
-  reallocate its buffer. The title is the Mac window title. Document windows
-  use `platinum-shell-v1` `set_window_style(document)`; dialogs use
+  reallocate its buffer. Windows without a Mac close box (`goAway` clear)
+  still have a host close box, which sends the program's Quit command; a
+  window with a Mac close box gets a synthetic click there so unsaved-document
+  prompts work. The title is the Mac window title. Document windows use
+  `platinum-shell-v1` `set_window_style(document)`; dialogs use
   `movable_modal` (with fixed size). The compositor's move/resize/close
   requests become Mac operations: `SizeWindow` for a frame resize, a click on
   the Mac close box for the close box, and window selection when a surface
