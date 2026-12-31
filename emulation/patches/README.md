@@ -100,6 +100,10 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
 
 The changes are:
 
+- **32-bit colour by default.** The Wayland front end asks for 32-bit
+  direct-colour output instead of 8-bit indexed output, so PICT photos and
+  Cinepak movie frames are not quantized through a fixed 256-colour system
+  palette (`--bpp 8` is still available).
 - **Per-window ZacOS toplevels.** When the Wayland front end opens in
   rootless mode (`zacos9-executor` passes no screen size), it does not map a
   full-screen surface. `ROMlib_rootless_update` publishes the visible Mac
