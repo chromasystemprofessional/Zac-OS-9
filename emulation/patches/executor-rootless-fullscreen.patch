@@ -885,7 +885,7 @@ index 3774fb9..377f2c7 100644
                  return false;
          }   
 diff --git a/src/config/front-ends/wayland/wayland.cpp b/src/config/front-ends/wayland/wayland.cpp
-index 6710493..7e54ab5 100644
+index 6710493..dae41fc 100644
 --- a/src/config/front-ends/wayland/wayland.cpp
 +++ b/src/config/front-ends/wayland/wayland.cpp
 @@ -2,12 +2,26 @@
@@ -968,7 +968,7 @@ index 6710493..7e54ab5 100644
      wlbuffer_(shm.create_pool(mem_.fd(), mem_.size())
              .create_buffer(0, w, h, w*4, wayland::shm_format::argb8888)),
      width_(w), height_(h)
-@@ -63,19 +114,177 @@ WaylandVideoDriver::Buffer::Buffer(shm_t& shm, int w, int h)
+@@ -63,19 +114,188 @@ WaylandVideoDriver::Buffer::Buffer(shm_t& shm, int w, int h)
      std::fill(data(), data() + w * h, 0);
  }
  
@@ -1064,12 +1064,20 @@ index 6710493..7e54ab5 100644
 +    11, platinum_shell_v1_events,
 +};
 +
-+void platinumShellIgnoreEvent()
++void platinumShellIgnoreEvent(void *, void *, void *, int32_t, int32_t)
 +{
 +}
 +
-+void (*platinumShellListener[18])() = {
-+    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
++void platinumShellWindowPositionEvent(void *data, void *, void *surface,
++                                      int32_t x, int32_t y)
++{
++    if(auto *driver = static_cast<WaylandVideoDriver *>(data))
++        driver->onWindowPosition(surface, x, y);
++}
++
++using PlatinumShellEvent = void (*)(void *, void *, void *, int32_t, int32_t);
++PlatinumShellEvent platinumShellListener[18] = {
++    platinumShellWindowPositionEvent, platinumShellIgnoreEvent,
 +    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
 +    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
 +    platinumShellIgnoreEvent, platinumShellIgnoreEvent,
@@ -1091,6 +1099,9 @@ index 6710493..7e54ab5 100644
 +    Buffer buffer;
 +    std::string title;
 +    int contentLeft = 0, contentTop = 0, contentRight = 0, contentBottom = 0;
++    int macStructLeft = 0, macStructTop = 0;
++    bool haveHostFrame = false;
++    int hostFrameX = 0, hostFrameY = 0;
 +    int bufferW = 0, bufferH = 0, hostW = 0, hostH = 0;
 +    int viewportW = 0, viewportH = 0;
 +    int fixedW = 0, fixedH = 0;
@@ -1150,7 +1161,7 @@ index 6710493..7e54ab5 100644
          else if(interface == shm_t::interface_name)
              registry_.bind(name, shm_, version);
          else if(interface == output_t::interface_name)
-@@ -92,6 +301,16 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -92,6 +312,16 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
                      outputScales_[id] = factor;
                      if(id == currentOutputId_)
                          outputScale_ = factor;
@@ -1167,7 +1178,7 @@ index 6710493..7e54ab5 100644
                  }
              };
          }
-@@ -108,6 +327,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -108,6 +338,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
       * event below refines this once we know which output the window is on. */
      for(const auto& entry : outputScales_)
          outputScale_ = std::max(outputScale_, entry.second);
@@ -1177,7 +1188,7 @@ index 6710493..7e54ab5 100644
  
      xdg_wm_base_.on_ping() = [this] (uint32_t serial) { xdg_wm_base_.pong(serial); };
  
-@@ -128,8 +350,8 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -128,8 +361,8 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
  
      xdg_surface_ = xdg_wm_base_.get_xdg_surface(surface_);
      xdg_toplevel_ = xdg_surface_.get_toplevel();
@@ -1188,7 +1199,7 @@ index 6710493..7e54ab5 100644
      xdg_toplevel_.set_min_size(VDRIVER_MIN_SCREEN_WIDTH, VDRIVER_MIN_SCREEN_HEIGHT);
  
      auto toplevelConfigureArgs = argCollector(xdg_toplevel_.on_configure());
-@@ -143,18 +365,20 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -143,18 +376,20 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
          std::vector<xdg_toplevel_state> states = inStates;
  
          bool maximized = std::find(states.begin(), states.end(), xdg_toplevel_state::maximized) != states.end();
@@ -1211,7 +1222,7 @@ index 6710493..7e54ab5 100644
          {
              if(!inWidth)
              {
-@@ -164,9 +388,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -164,9 +399,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
          }
  
          std::lock_guard lk(mutex_);
@@ -1224,7 +1235,7 @@ index 6710493..7e54ab5 100644
          if(state_ == State::idle || state_ == State::unconfigured)
          {
              state_ = State::waitingForModeSwitch;
-@@ -185,94 +409,727 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -185,94 +420,802 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
          callbacks_->requestQuit();
      };
  
@@ -1237,10 +1248,7 @@ index 6710493..7e54ab5 100644
 +    cursorBuffer_ = Buffer(shm_, 16,16);
 +    cursorSurface_ = compositor_.create_surface();
 +    hotSpot_ = {0,0};
- 
--            if(state == pointer_button_state::pressed
--                && !committedShape_.maximized
--                && mouseX_ > committedShape_.width - 16 && mouseY_ > committedShape_.height - 16)
++
 +    cursorSurface_.attach(cursorBuffer_.wlbuffer(), 0, 0);
 +    cursorSurface_.commit();
 +
@@ -1250,8 +1258,7 @@ index 6710493..7e54ab5 100644
 +        pointer_ = seat_.get_pointer();
 +        pointer_.on_button() = [this] (uint32_t serial, uint32_t time, uint32_t button, pointer_button_state state) {
 +            if(button == BTN_LEFT)
-             {
--                xdg_toplevel_.resize(seat_, serial, xdg_toplevel_resize_edge::bottom_right);
++            {
 +                if(state == pointer_button_state::pressed)
 +                    lastMouseDownSerial_ = serial;
 +
@@ -1329,10 +1336,14 @@ index 6710493..7e54ab5 100644
 +
 +            if(dx == 0 && dy == 0)
 +                return;
-+
+ 
+-            if(state == pointer_button_state::pressed
+-                && !committedShape_.maximized
+-                && mouseX_ > committedShape_.width - 16 && mouseY_ > committedShape_.height - 16)
 +            double guestX = mouseX_, guestY = mouseY_;
 +            if(perWindowMode_)
-+            {
+             {
+-                xdg_toplevel_.resize(seat_, serial, xdg_toplevel_resize_edge::bottom_right);
 +                MacSurface *ms = pointerMacSurface_;
 +                if(!ms)
 +                    return;
@@ -1431,9 +1442,8 @@ index 6710493..7e54ab5 100644
 +                         std::min<uint32_t>(version, 1)));
 +    if(!shell)
 +        return;
-+    for(auto &entry : platinumShellListener)
-+        entry = platinumShellIgnoreEvent;
-+    wl_proxy_add_listener(shell, platinumShellListener, nullptr);
++    wl_proxy_add_listener(
++        shell, reinterpret_cast<void (**)(void)>(platinumShellListener), this);
 +    platinumShell_ = shell;
 +}
 +
@@ -1445,6 +1455,38 @@ index 6710493..7e54ab5 100644
 +    wl_proxy_marshal_flags(shell, 0 /* set_window_style */, nullptr,
 +                           wl_proxy_get_version(shell), 0,
 +                           surface.surface.c_ptr(), style);
++}
++
++void WaylandVideoDriver::setMacSurfacePosition(MacSurface &surface, int x, int y)
++{
++    if(!platinumShell_)
++        return;
++    auto *shell = static_cast<struct wl_proxy *>(platinumShell_);
++    wl_proxy_marshal_flags(shell, 1 /* set_window_position */, nullptr,
++                           wl_proxy_get_version(shell), 0,
++                           surface.surface.c_ptr(), x, y);
++}
++
++void WaylandVideoDriver::onWindowPosition(void *surfaceResource, int x, int y)
++{
++    for(auto &entry : macSurfaces_)
++    {
++        if(entry->surface.c_ptr() != surfaceResource)
++            continue;
++        entry->haveHostFrame = true;
++        entry->hostFrameX = x;
++        entry->hostFrameY = y;
++        /* Ignore the report of the position we just asked for. */
++        int expectedX = logicalXForGuest(entry->macStructLeft);
++        int expectedY = logicalYForGuest(entry->macStructTop);
++        if(std::abs(x - expectedX) <= 2 && std::abs(y - expectedY) <= 2)
++            return;
++        int guestX = guestXForLogical(x);
++        int guestY = guestYForLogical(y);
++        ROMlib_host_move_window(entry->id, guestX, guestY);
++        Executor::wakeEmulatorThread();
++        return;
++    }
 +}
 +
 +WaylandVideoDriver::MacSurface *WaylandVideoDriver::findMacSurfaceById(uintptr_t id)
@@ -1497,6 +1539,20 @@ index 6710493..7e54ab5 100644
 +    return std::max(1, (int)std::lround(double(guestHeight) * logicalScreenHeight_ / guestHeight_));
 +}
 +
++int WaylandVideoDriver::logicalXForGuest(int guestX) const
++{
++    if(guestWidth_ <= 0 || logicalScreenWidth_ <= 0)
++        return guestX;
++    return (int)std::lround(double(guestX) * logicalScreenWidth_ / guestWidth_);
++}
++
++int WaylandVideoDriver::logicalYForGuest(int guestY) const
++{
++    if(guestHeight_ <= 0 || logicalScreenHeight_ <= 0)
++        return guestY;
++    return (int)std::lround(double(guestY) * logicalScreenHeight_ / guestHeight_);
++}
++
 +int WaylandVideoDriver::guestWidthForLogical(int logicalWidth) const
 +{
 +    if(guestWidth_ <= 0 || logicalScreenWidth_ <= 0)
@@ -1509,6 +1565,20 @@ index 6710493..7e54ab5 100644
 +    if(guestHeight_ <= 0 || logicalScreenHeight_ <= 0)
 +        return logicalHeight;
 +    return std::max(1, (int)std::lround(double(logicalHeight) * guestHeight_ / logicalScreenHeight_));
++}
++
++int WaylandVideoDriver::guestXForLogical(int logicalX) const
++{
++    if(guestWidth_ <= 0 || logicalScreenWidth_ <= 0)
++        return logicalX;
++    return (int)std::lround(double(logicalX) * guestWidth_ / logicalScreenWidth_);
++}
++
++int WaylandVideoDriver::guestYForLogical(int logicalY) const
++{
++    if(guestHeight_ <= 0 || logicalScreenHeight_ <= 0)
++        return logicalY;
++    return (int)std::lround(double(logicalY) * guestHeight_ / logicalScreenHeight_);
 +}
 +
 +void WaylandVideoDriver::updateSurfaceActivation(uintptr_t id, bool activated)
@@ -1633,6 +1703,10 @@ index 6710493..7e54ab5 100644
 +            int style = info.dialog ? 1 : 0;
 +            setMacSurfaceStyle(*ms, style);
 +            ms->styleSent = style;
++            ms->macStructLeft = info.structLeft;
++            ms->macStructTop = info.structTop;
++            setMacSurfacePosition(*ms, logicalXForGuest(info.structLeft),
++                                  logicalYForGuest(info.structTop));
 +
 +            auto configureArgs = argCollector(ms->toplevel.on_configure());
 +            uintptr_t id = ms->id;
@@ -1704,6 +1778,18 @@ index 6710493..7e54ab5 100644
 +                ms->contentBottom = info.contentBottom;
 +                ms->fullDirty = true;
 +                ms->forceCommit = true;
++            }
++            if(info.structLeft != ms->macStructLeft || info.structTop != ms->macStructTop)
++            {
++                ms->macStructLeft = info.structLeft;
++                ms->macStructTop = info.structTop;
++                int wantedX = logicalXForGuest(info.structLeft);
++                int wantedY = logicalYForGuest(info.structTop);
++                bool fromHost = ms->haveHostFrame
++                    && std::abs(wantedX - ms->hostFrameX) <= 2
++                    && std::abs(wantedY - ms->hostFrameY) <= 2;
++                if(!fromHost)
++                    setMacSurfacePosition(*ms, wantedX, wantedY);
 +            }
 +            if(info.title != ms->title)
 +            {
@@ -2014,7 +2100,7 @@ index 6710493..7e54ab5 100644
  }
  
  int WaylandVideoDriver::guestWidthFor(int logicalWidth) const
-@@ -305,7 +1162,7 @@ WaylandVideoDriver::~WaylandVideoDriver()
+@@ -305,7 +1248,7 @@ WaylandVideoDriver::~WaylandVideoDriver()
  
  void WaylandVideoDriver::runEventLoop()
  {
@@ -2023,7 +2109,7 @@ index 6710493..7e54ab5 100644
      pollfd fds[] = {
          { waylandFd, POLLIN, 0 },
          { wakeFd_, POLLIN, 0 }
-@@ -318,9 +1175,20 @@ void WaylandVideoDriver::runEventLoop()
+@@ -318,9 +1261,20 @@ void WaylandVideoDriver::runEventLoop()
  
          display_.dispatch_pending();
  
@@ -2045,7 +2131,7 @@ index 6710493..7e54ab5 100644
          {
              std::lock_guard lk(mutex_);
              if(feedbackActive || clickCaptureDirty_)
-@@ -348,6 +1216,19 @@ void WaylandVideoDriver::runEventLoop()
+@@ -348,6 +1302,19 @@ void WaylandVideoDriver::runEventLoop()
          if(timeout < 0 || timeout > pollCapMs)
              timeout = pollCapMs;
  
@@ -2065,7 +2151,7 @@ index 6710493..7e54ab5 100644
          if(timedOut)
              noteUpdatesDone();
  
-@@ -385,16 +1266,47 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
+@@ -385,16 +1352,47 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
      if(bpp)
          requestedBpp_ = bpp;
  
@@ -2119,7 +2205,7 @@ index 6710493..7e54ab5 100644
  
          surface_.commit();
          display_.flush();
-@@ -432,6 +1344,8 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
+@@ -432,6 +1430,8 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
  
  bool WaylandVideoDriver::handleMenuBarDrag()
  {
@@ -2128,7 +2214,7 @@ index 6710493..7e54ab5 100644
      xdg_toplevel_.move(seat_, lastMouseDownSerial_);
      return true;
  }
-@@ -479,9 +1393,10 @@ bool WaylandVideoDriver::updateMode()
+@@ -479,9 +1479,10 @@ bool WaylandVideoDriver::updateMode()
          guestWidth_ = newGuestWidth;
          guestHeight_ = newGuestHeight;
  
@@ -2141,7 +2227,7 @@ index 6710493..7e54ab5 100644
          framebuffer_.rootless = configuredShape_.maximized;
  
          if(sizeChanged || guestSizeChanged)
-@@ -491,7 +1406,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -491,7 +1492,7 @@ bool WaylandVideoDriver::updateMode()
              else
                  pendingRootlessRegion_ = { 0, 0, (int16_t)guestWidth_, RGN_STOP,
                              (int16_t)guestHeight_, 0, (int16_t)guestWidth_, RGN_STOP, RGN_STOP };
@@ -2150,7 +2236,7 @@ index 6710493..7e54ab5 100644
              rootlessRegionDirty_ = true;
              surface_.set_input_region({});
          }
-@@ -499,7 +1414,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -499,7 +1500,7 @@ bool WaylandVideoDriver::updateMode()
          allocatedShape_ = configuredShape_;
  
          updateTimeout_ = std::chrono::steady_clock::now() + 100ms;
@@ -2159,7 +2245,7 @@ index 6710493..7e54ab5 100644
          dirtyRects_.clear();
          dirtyRects_.add(0, 0, guestHeight_, guestWidth_);
  
-@@ -513,7 +1428,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -513,7 +1514,7 @@ bool WaylandVideoDriver::updateMode()
          allocatedShape_ = configuredShape_;
          state_ = State::idle;
          stateChanged_.notify_all();
@@ -2168,7 +2254,7 @@ index 6710493..7e54ab5 100644
          requestUpdate();
      }
  
-@@ -543,6 +1458,12 @@ bool WaylandVideoDriver::requestFrame()
+@@ -543,6 +1544,12 @@ bool WaylandVideoDriver::requestFrame()
  
  void WaylandVideoDriver::requestUpdate()
  {
@@ -2181,7 +2267,7 @@ index 6710493..7e54ab5 100644
      if(requestFrame())
      {
          surface_.commit();
-@@ -660,6 +1581,30 @@ void WaylandVideoDriver::setClickCapture(bool capture)
+@@ -660,6 +1667,30 @@ void WaylandVideoDriver::setClickCapture(bool capture)
      clickCaptureDirty_ = true;
  }
  
@@ -2213,7 +2299,7 @@ index 6710493..7e54ab5 100644
  {
      uint32_t *dst = reinterpret_cast<uint32_t*>(cursorBuffer_.data());
 diff --git a/src/config/front-ends/wayland/wayland.h b/src/config/front-ends/wayland/wayland.h
-index e3ef2f4..5f1a749 100644
+index e3ef2f4..3195cbc 100644
 --- a/src/config/front-ends/wayland/wayland.h
 +++ b/src/config/front-ends/wayland/wayland.h
 @@ -5,11 +5,15 @@
@@ -2246,7 +2332,7 @@ index e3ef2f4..5f1a749 100644
  
      struct WindowShape
      {
-@@ -132,6 +138,35 @@ class WaylandVideoDriver : public Executor::VideoDriver
+@@ -132,6 +138,40 @@ class WaylandVideoDriver : public Executor::VideoDriver
      std::atomic_bool exitMainThread_ = false;
      
  
@@ -2271,18 +2357,23 @@ index e3ef2f4..5f1a749 100644
 +    MacSurface *findMacSurfaceBySurface(const wayland::surface_t &surface);
 +    void setupPlatinumShell(uint32_t name, uint32_t version);
 +    void setMacSurfaceStyle(MacSurface &surface, uint32_t style);
++    void setMacSurfacePosition(MacSurface &surface, int x, int y);
 +    void updateSurfaceActivation(uintptr_t id, bool activated);
 +    int logicalWidthForGuest(int guestWidth) const;
 +    int logicalHeightForGuest(int guestHeight) const;
++    int logicalXForGuest(int guestX) const;
++    int logicalYForGuest(int guestY) const;
 +    int guestWidthForLogical(int logicalWidth) const;
 +    int guestHeightForLogical(int logicalHeight) const;
++    int guestXForLogical(int logicalX) const;
++    int guestYForLogical(int logicalY) const;
 +    void updateOutputLogicalSize();
 +    void processPerWindowUpdates();
 +
      enum class State
      {
          unconfigured,
-@@ -176,6 +211,7 @@ class WaylandVideoDriver : public Executor::VideoDriver
+@@ -176,14 +216,20 @@ class WaylandVideoDriver : public Executor::VideoDriver
      void requestUpdate() override;
  
      void setClickCapture(bool capture) override;
@@ -2290,7 +2381,10 @@ index e3ef2f4..5f1a749 100644
  
  public:
      WaylandVideoDriver(Executor::IEventListener *eventListener, int& argc, char* argv[]);
-@@ -184,6 +220,9 @@ public:
+     ~WaylandVideoDriver();
+ 
++    void onWindowPosition(void *surfaceResource, int x, int y);
++
      bool setMode(int width, int height, int bpp,
                                  bool grayscale_p) override;
  
@@ -2300,8 +2394,96 @@ index e3ef2f4..5f1a749 100644
      void setCursor(char *cursor_data, uint16_t cursor_mask[16], int hotspot_x, int hotspot_y) override;
      void setCursorVisible(bool show_p) override;
  
+diff --git a/src/file/file.h b/src/file/file.h
+index da522ce..ca0b9ad 100644
+--- a/src/file/file.h
++++ b/src/file/file.h
+@@ -184,6 +184,8 @@ void MountLocalVolumes();
+ void CloseLocalVolumeCNIDStores();
+ std::optional<FSSpec> nativePathToFSSpec(const fs::path& p);
+ std::optional<FSSpec> cmdlinePathToFSSpec(const std::string& p);
++extern bool ROMlib_browser_launcher_patched;
++std::optional<fs::path> hostPathForFSSpec(const FSSpec& spec);
+ 
+ void ROMlib_fileinit(void);
+ void InitSystemFolder(std::string systemFolder);
+diff --git a/src/file/fileMisc.cpp b/src/file/fileMisc.cpp
+index b22e1c7..6a5fcdb 100644
+--- a/src/file/fileMisc.cpp
++++ b/src/file/fileMisc.cpp
+@@ -25,6 +25,9 @@
+ 
+ #include <ctype.h>
+ #include <algorithm>
++#include <fstream>
++#include <iterator>
++#include <vector>
+ 
+ #include <cmrc/cmrc.hpp>
+ 
+@@ -184,7 +187,52 @@ Executor::expandPath(std::string name)
+ StringPtr Executor::ROMlib_exefname;
+ 
+ std::string Executor::ROMlib_ConfigurationFolder;
++bool Executor::ROMlib_browser_launcher_patched = false;
+ static std::string ROMlib_SystemFolder;
++
++/* Browser's mylaunch() expects _Launch never to return on success.  When the
++ * Browser launches an app in a separate Executor process, the trap returns to
++ * Browser and its error path would show a "could not be launched" alert.
++ * Redirect the instruction after _Launch in the shipped Browser to the
++ * function's return path (unlk a6; rts), leaving genuine failures to the
++ * usual return. */
++static void patchBrowserLauncher(const fs::path& path)
++{
++    static const unsigned char unpatched[] = {
++        0xa9, 0xf2, 0x2f, 0x2e, 0x00, 0x0e, 0x48, 0x6d
++    };
++    static const unsigned char patched[] = {
++        0xa9, 0xf2, 0x60, 0x2a, 0x00, 0x0e, 0x48, 0x6d
++    };
++
++    std::fstream file(path, std::ios::in | std::ios::out | std::ios::binary);
++    if(!file)
++        return;
++    std::vector<char> data((std::istreambuf_iterator<char>(file)),
++                           std::istreambuf_iterator<char>());
++    auto findPattern = [&](const unsigned char *needle) {
++        for(size_t i = 0; i + sizeof(unpatched) <= data.size(); i++)
++            if(memcmp(data.data() + i, needle, sizeof(unpatched)) == 0)
++                return i;
++        return data.size();
++    };
++    if(findPattern(patched) != data.size())
++    {
++        ROMlib_browser_launcher_patched = true;
++        return;
++    }
++    size_t pos = findPattern(unpatched);
++    if(pos == data.size())
++        return;
++    data[pos + 2] = 0x60;
++    data[pos + 3] = 0x2a;
++    file.clear();
++    file.seekp(pos + 2);
++    file.write(&data[pos + 2], 2);
++    file.flush();
++    if(file)
++        ROMlib_browser_launcher_patched = true;
++}
+ fs::path Executor::ROMlib_DirectoryMap;
+ static std::string ROMlib_MacVolumes;
+ std::string Executor::ROMlib_ScreenDumpFile;
+@@ -448,6 +496,7 @@ void Executor::InitPaths()
+     ensureFile(systemFolder / "godata.sav");
+     ensureFile(ROMlib_PrintDef);
+     ensureFile(ROMlib_PrintersIni);
++    patchBrowserLauncher(systemFolder / "%Browser");
+     fs::create_directories(ROMlib_ConfigurationFolder);
+ }
+ 
 diff --git a/src/file/localvolume/localvolume.cpp b/src/file/localvolume/localvolume.cpp
-index 8c5197e..35f25ec 100644
+index 8c5197e..c388681 100644
 --- a/src/file/localvolume/localvolume.cpp
 +++ b/src/file/localvolume/localvolume.cpp
 @@ -19,6 +19,7 @@
@@ -2312,7 +2494,31 @@ index 8c5197e..35f25ec 100644
  #include <exception>
  #include <map>
  #include <iostream>
-@@ -1079,6 +1080,11 @@ static void MountLocalVolume(fs::path root)
+@@ -1056,6 +1057,23 @@ std::optional<FSSpec> LocalVolume::nativePathToFSSpec(const fs::path& inPath)
+         return std::nullopt;
+ }
+ 
++std::optional<fs::path> LocalVolume::hostPathForFSSpec(const FSSpec& spec)
++{
++    try
++    {
++        mac_string_view name(spec.name + 1, spec.name[0]);
++        if(ItemPtr item = resolve(name, spec.vRefNum, spec.parID))
++            return item->path();
++    }
++    catch(const OSErrorException&)
++    {
++    }
++    catch(const std::runtime_error&)
++    {
++    }
++    return std::nullopt;
++}
++
+ static void MountLocalVolume(fs::path root)
+ {
+     VCBExtra *vp;
+@@ -1079,6 +1097,11 @@ static void MountLocalVolume(fs::path root)
          rootName = "vol";
      else if(rootName.back() == ':')
          rootName.pop_back();
@@ -2324,7 +2530,7 @@ index 8c5197e..35f25ec 100644
  
      memcpy((char *)vp->vcb.vcbVN + 1, rootName.data(), rootName.size());
      vp->vcb.vcbVN[0] = rootName.size();
-@@ -1120,6 +1126,19 @@ void Executor::MountLocalVolumes()
+@@ -1120,6 +1143,19 @@ void Executor::MountLocalVolumes()
                  MountLocalVolume(path);
          }
  #else
@@ -2344,6 +2550,38 @@ index 8c5197e..35f25ec 100644
      MountLocalVolume("/");
  #endif
  }
+@@ -1147,3 +1183,19 @@ std::optional<FSSpec> Executor::nativePathToFSSpec(const fs::path& p)
+ 
+     return std::nullopt;
+ }
++
++std::optional<fs::path> Executor::hostPathForFSSpec(const FSSpec& spec)
++{
++    VCBExtra *vcbp;
++
++    for(vcbp = (VCBExtra *)LM(VCBQHdr).qHead; vcbp; vcbp = (VCBExtra *)vcbp->vcb.qLink)
++    {
++        if(auto volume = dynamic_cast<LocalVolume*>(vcbp->volume))
++        {
++            if(auto path = volume->hostPathForFSSpec(spec))
++                return path;
++        }
++    }
++
++    return std::nullopt;
++}
+diff --git a/src/file/localvolume/localvolume.h b/src/file/localvolume/localvolume.h
+index 725fe8b..f8dc459 100644
+--- a/src/file/localvolume/localvolume.h
++++ b/src/file/localvolume/localvolume.h
+@@ -83,6 +83,7 @@ class LocalVolume : public Volume, private ItemFactory
+ 
+ public:
+     std::optional<FSSpec> nativePathToFSSpec(const fs::path& p);
++    std::optional<fs::path> hostPathForFSSpec(const FSSpec& spec);
+ 
+     mac_string getVolumeName() const;
+ 
 diff --git a/src/gestalt.cpp b/src/gestalt.cpp
 index 1f2afad..53912a8 100644
 --- a/src/gestalt.cpp
@@ -2403,10 +2641,207 @@ index 967e406..3475370 100644
  extern void InitAppFiles(const std::vector<std::string>&);
  extern void empty_timer_queues();
 diff --git a/src/launch.cpp b/src/launch.cpp
-index 78329f0..aa1ca20 100644
+index 78329f0..6ede1d5 100644
 --- a/src/launch.cpp
 +++ b/src/launch.cpp
-@@ -331,6 +331,8 @@ static void launchchain(ConstStringPtr fName, INTEGER vRefNum, Boolean resetmemo
+@@ -71,6 +71,13 @@
+ 
+ #include <util/macstrings.h>
+ #include <algorithm>
++#include <cerrno>
++#include <fcntl.h>
++#include <cstring>
++#include <string>
++#include <vector>
++#include <sys/wait.h>
++#include <unistd.h>
+ 
+ using namespace Executor;
+ 
+@@ -188,6 +195,182 @@ cfm_launch(Handle cfrg0, OSType desired_arch, FSSpecPtr fsp)
+ launch_failure_t Executor::ROMlib_launch_failure = launch_no_failure;
+ INTEGER Executor::ROMlib_exevrefnum;
+ 
++namespace
++{
++std::optional<FSSpec> fsSpecForName(ConstStringPtr name, INTEGER vRefNum)
++{
++    try
++    {
++        CInfoPBRec pb = {};
++        Str255 copy;
++        str255assign(copy, name);
++        pb.hFileInfo.ioNamePtr = copy;
++        pb.hFileInfo.ioVRefNum = vRefNum;
++        pb.hFileInfo.ioDirID = 0;
++        pb.hFileInfo.ioFDirIndex = 0;
++        if(PBGetCatInfo(&pb, false) != noErr)
++            return std::nullopt;
++        FSSpec spec;
++        spec.vRefNum = vRefNum;
++        spec.parID = pb.hFileInfo.ioFlParID;
++        str255assign(spec.name, copy);
++        return spec;
++    }
++    catch(...)
++    {
++        return std::nullopt;
++    }
++}
++
++bool isBrowserName(ConstStringPtr name)
++{
++    if(!name)
++        return false;
++    const char *bytes = reinterpret_cast<const char *>(name) + 1;
++    int len = name[0];
++    const char *last = bytes;
++    for(int i = 0; i < len; i++)
++        if(bytes[i] == ':')
++            last = bytes + i + 1;
++    int tail = len - (last - bytes);
++    return tail == (int)strlen(BROWSER_NAME)
++        && memcmp(last, BROWSER_NAME, tail) == 0;
++}
++
++bool currentAppIsBrowser()
++{
++    ConstStringPtr name = reinterpret_cast<ConstStringPtr>(LM(CurApName));
++    return isBrowserName(name);
++}
++
++bool spawnDetached(const std::string &app, const std::vector<std::string> &documents)
++{
++    char exe[4096];
++    ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
++    if(n <= 0)
++        return false;
++    exe[n] = 0;
++
++    std::vector<std::string> argStrings;
++    argStrings.push_back(exe);
++    argStrings.push_back(app);
++    for(const auto &doc : documents)
++        argStrings.push_back(doc);
++    std::vector<char *> argv;
++    for(auto &arg : argStrings)
++        argv.push_back(arg.data());
++    argv.push_back(nullptr);
++
++    int statusPipe[2];
++    if(pipe(statusPipe) != 0)
++        return false;
++    fcntl(statusPipe[0], F_SETFD, FD_CLOEXEC);
++    fcntl(statusPipe[1], F_SETFD, FD_CLOEXEC);
++    pid_t pid = fork();
++    if(pid < 0)
++    {
++        close(statusPipe[0]);
++        close(statusPipe[1]);
++        return false;
++    }
++    if(pid == 0)
++    {
++        close(statusPipe[0]);
++        pid_t grandchild = fork();
++        if(grandchild != 0)
++            _exit(grandchild < 0 ? 126 : 0);
++        execv(exe, argv.data());
++        int savedErrno = errno;
++        ssize_t ignored = write(statusPipe[1], &savedErrno, sizeof(savedErrno));
++        (void)ignored;
++        _exit(127);
++    }
++    close(statusPipe[1]);
++    int status;
++    while(waitpid(pid, &status, 0) < 0 && errno == EINTR)
++        ;
++    int childErrno = 0;
++    ssize_t got;
++    do
++    {
++        got = read(statusPipe[0], &childErrno, sizeof(childErrno));
++    } while(got < 0 && errno == EINTR);
++    close(statusPipe[0]);
++    return got == 0;
++}
++
++/* Go's mylaunch moves the default directory to the launched application's
++ * folder before _Launch.  Original process replacement ends that directory
++ * choice when Browser is relaunched; keep Browser's current directory where
++ * it was (System Folder, alongside Browser and its state file) instead. */
++static void restoreBrowserDirectory()
++{
++    WDPBRec boot = {};
++    boot.ioVRefNum = LM(BootDrive);
++    boot.ioWDIndex = 0;
++    if(PBGetWDInfo(&boot, false) != noErr)
++        return;
++    WDPBRec set = {};
++    set.ioVRefNum = boot.ioWDVRefNum;
++    set.ioWDDirID = boot.ioWDDirID;
++    PBHSetVol(&set, false);
++    LM(SFSaveDisk) = -boot.ioWDVRefNum;
++    LM(CurDirStore) = boot.ioWDDirID;
++}
++
++/* In a rootless Browser session, start the chosen application in its own
++ * Executor process instead of replacing Browser.  Browser keeps its Hot Band
++ * and windows (and its session entry) while the app runs, and when the app
++ * closes Browser is already there.  A document/news app inside an HFS image
++ * has no host path and falls back to the original in-process Launch. */
++bool browserLaunchInChild(ConstStringPtr appName, INTEGER vRefNum)
++{
++    if(!ROMlib_browser_launcher_patched || !vdriver || !vdriver->isRootless()
++       || ROMlib_exit || !currentAppIsBrowser() || isBrowserName(appName))
++        return false;
++
++    auto appSpec = fsSpecForName(appName, vRefNum);
++    if(!appSpec)
++        return false;
++    auto appPath = hostPathForFSSpec(*appSpec);
++    if(!appPath)
++        return false;
++
++    std::vector<std::string> documents;
++    bool hadDocs = false;
++    if(LM(AppParmHandle))
++    {
++        finderinfohand fh = (finderinfohand)LM(AppParmHandle);
++        for(int i = 0; i < (*fh)->count; i++)
++        {
++            AppFile &file = (*fh)->files[i];
++            if(!file.fType)
++                continue;
++            auto docSpec = fsSpecForName(file.fName, file.vRefNum);
++            if(!docSpec)
++                return false;
++            auto docPath = hostPathForFSSpec(*docSpec);
++            if(!docPath)
++                return false;
++            documents.push_back(docPath->string());
++            hadDocs = true;
++        }
++    }
++
++    if(!spawnDetached(appPath->string(), documents))
++        return false;
++    if(hadDocs)
++    {
++        /* Browser allocated this block for one file, not the full AppFile
++         * size, so only reset the count; the next launch replaces the handle. */
++        finderinfohand fh = (finderinfohand)LM(AppParmHandle);
++        (*fh)->count = 0;
++    }
++    restoreBrowserDirectory();
++    return true;
++}
++}
++
+ static void launchchain(ConstStringPtr fName, INTEGER vRefNum, Boolean resetmemory,
+                         LaunchParamBlockRec *lpbp)
+ {
+@@ -331,6 +514,8 @@ static void launchchain(ConstStringPtr fName, INTEGER vRefNum, Boolean resetmemo
              = system_version >= 0x700
              && ((size_info.size_flags & SZisHighLevelEventAware)
                  == SZisHighLevelEventAware);
@@ -2415,7 +2850,7 @@ index 78329f0..aa1ca20 100644
      }
  
      LM(BufPtr) = LM(MemTop);
-@@ -395,6 +397,15 @@ static void launchchain(ConstStringPtr fName, INTEGER vRefNum, Boolean resetmemo
+@@ -395,6 +580,15 @@ static void launchchain(ConstStringPtr fName, INTEGER vRefNum, Boolean resetmemo
      if(finfo.fdType == "MPST"_4)
          mpw::SetupTool();
  
@@ -2431,8 +2866,18 @@ index 78329f0..aa1ca20 100644
      if(code0)
          beginexecutingat(guest_cast<LONGINT>(LM(CurrentA5)) + LM(CurJTOffset) + 2);
      else
+@@ -532,6 +726,9 @@ Executor::NewLaunch(ConstStringPtr fName_arg, INTEGER vRefNum_arg, LaunchParamBl
+         extended_p = false;
+     }
+ 
++    if(!extended_p && browserLaunchInChild(fName, vRefNum))
++        return noErr;
++
+ #if 0
+     if(extended_p && (lpbp->launchControlFlags & launchContinue))
+     {
 diff --git a/src/menu/menu.cpp b/src/menu/menu.cpp
-index e38ac5b..34aa6c1 100644
+index e38ac5b..1ad70a8 100644
 --- a/src/menu/menu.cpp
 +++ b/src/menu/menu.cpp
 @@ -38,9 +38,28 @@
@@ -2464,15 +2909,7 @@ index e38ac5b..34aa6c1 100644
  typedef void (*menuhookp)(void);
  
  typedef LONGINT (*mbarhookp)(Rect *rp);
-@@ -81,6 +100,7 @@ void Executor::C_DrawMenuBar()
-         LM(TheMenu) = 0;
-         MBDFCALL(mbDraw, 0, 0L);
-     }
-+    publishHostMenus();
- }
- 
- #define HIEROFFX \
-@@ -91,6 +111,401 @@ void Executor::C_DrawMenuBar()
+@@ -91,6 +110,401 @@ void Executor::C_DrawMenuBar()
  
  #define MINMENULISTSIZE ((Size)sizeof(INTEGER) * 4 + sizeof(GUEST<Handle>))
  
@@ -2874,67 +3311,10 @@ index e38ac5b..34aa6c1 100644
  void Executor::C_ClearMenuBar()
  {
      if(LM(MenuList))
-@@ -447,6 +862,7 @@ void Executor::C_AppendMenu(MenuHandle mh, ConstStringPtr str)
-             app(tempstr, icon, marker, style, keyequiv, disflag, &endinf);
-         dirtymenusize(mh);
-     }
-+    publishHostMenus();
- }
- 
- static void handleinsert(Handle h, StringPtr strp)
-@@ -532,6 +948,7 @@ void Executor::C_AppendResMenu(MenuHandle mh, ResType restype)
-     /* FIXME - IMI-353 says to call SetResLoad(true), but we only do
-    * this "if (mh)".
-    */
-+    publishHostMenus();
- }
- 
- mextp Executor::ROMlib_mitemtop(MenuHandle mh, INTEGER item,
-@@ -583,6 +1000,7 @@ void Executor::C_DeleteMenuItem(MenuHandle mh, INTEGER item) /* IMIV-56 */
-         }
-         dirtymenusize(mh);
-     }
-+    publishHostMenus();
- }
- 
- static void xInsertResMenu(MenuHandle mh, ConstStringPtr str, ResType restype,
-@@ -645,6 +1063,7 @@ static void xInsertResMenu(MenuHandle mh, ConstStringPtr str, ResType restype,
-             DisposeHandle(h);
-         }
-     }
-+    publishHostMenus();
- }
- 
- void Executor::C_InsertResMenu(MenuHandle mh, ResType restype, INTEGER after)
-@@ -718,6 +1137,7 @@ void Executor::C_InsertMenu(MenuHandle mh, INTEGER before)
-         }
-         HIEROFFX = HIEROFF + sizeof(muelem);
-     }
-+    publishHostMenus();
- }
- 
- void Executor::C_DeleteMenu(int16_t mid)
-@@ -754,6 +1174,7 @@ void Executor::C_DeleteMenu(int16_t mid)
-                (Ptr)0, (int32_t)sizeof(muelem), (Ptr) "", (int32_t)0);
-     }
-     HIEROFFX = HIEROFF - sizeof(muelem);
-+    publishHostMenus();
- }
- 
- typedef mbartype *mbarptr;
-@@ -817,6 +1238,7 @@ void Executor::C_SetMenuBar(Handle ml)
-     temph = ml;
-     HandToHand(&temph);
-     LM(MenuList) = temph;
-+    publishHostMenus();
- }
- 
- enum
-@@ -1317,6 +1739,14 @@ LONGINT Executor::C_MenuSelect(Point p)
+@@ -1317,6 +1731,13 @@ LONGINT Executor::C_MenuSelect(Point p)
      Rect spooeyr;
      LONGINT retval;
  
-+    publishHostMenus();
 +    if(pendingHostMenuSelection)
 +    {
 +        retval = pendingHostMenuSelection;
@@ -2945,81 +3325,17 @@ index e38ac5b..34aa6c1 100644
      LM(TopMenuItem) = LM(MBarHeight);
      retval = ROMlib_menuhelper((MenuHandle)0, &spooeyr, 0, false, 0);
      return retval;
-@@ -1397,6 +1827,7 @@ static Boolean findroot(INTEGER menuid, INTEGER *root_unswp)
- 
- LONGINT Executor::C_MenuKey(CharParameter thec)
- {
-+    publishHostMenus();
-     muelem *mp, *mpend;
-     startendpairs mps;
-     unsigned char *p;
-@@ -1484,6 +1915,7 @@ void Executor::C_SetMenuItemText(MenuHandle mh, INTEGER item, ConstStringPtr str
-         str255assign((char *)*mh + soff, str);
-         dirtymenusize(mh);
-     }
-+    publishHostMenus();
- }
- 
- void Executor::C_GetMenuItemText(MenuHandle mh, INTEGER item, StringPtr str)
-@@ -1500,12 +1932,14 @@ void Executor::C_DisableItem(MenuHandle mh, INTEGER item)
- {
-     if(mh)
-         (*mh)->enableFlags = (*mh)->enableFlags & ~((LONGINT)1 << item);
-+    publishHostMenus();
- }
- 
- void Executor::C_EnableItem(MenuHandle mh, INTEGER item)
- {
-     if(mh)
-         (*mh)->enableFlags = (*mh)->enableFlags | (LONGINT)1 << item;
-+    publishHostMenus();
- }
- 
- void Executor::C_CheckItem(MenuHandle mh, INTEGER item, Boolean cflag)
-@@ -1517,6 +1951,7 @@ void Executor::C_CheckItem(MenuHandle mh, INTEGER item, Boolean cflag)
-         if((mep = ROMlib_mitemtop(mh, item, (StringPtr *)0)))
-             mep->mmarker = cflag ? checkMark : 0;
-     }
-+    publishHostMenus();
- }
- 
- void Executor::C_SetItemMark(MenuHandle mh, INTEGER item, CharParameter mark)
-@@ -1525,6 +1960,7 @@ void Executor::C_SetItemMark(MenuHandle mh, INTEGER item, CharParameter mark)
- 
-     if((mep = ROMlib_mitemtop(mh, item, (StringPtr *)0)))
-         mep->mmarker = mark;
-+    publishHostMenus();
- }
- 
- void Executor::C_GetItemMark(MenuHandle mh, INTEGER item, GUEST<INTEGER> *markp)
-@@ -1544,6 +1980,7 @@ void Executor::C_SetItemIcon(MenuHandle mh, INTEGER item, Byte icon)
-         mep->micon = icon;
-         dirtymenusize(mh);
-     }
-+    publishHostMenus();
- }
- 
- void Executor::C_GetItemIcon(MenuHandle mh, INTEGER item, GUEST<INTEGER> *iconp)
-@@ -1563,6 +2000,7 @@ void Executor::C_SetItemStyle(MenuHandle mh, INTEGER item, INTEGER style)
-         mep->mstyle = style;
-         dirtymenusize(mh);
-     }
-+    publishHostMenus();
- }
- 
- void Executor::C_GetItemStyle(MenuHandle mh, INTEGER item,
-@@ -1591,6 +2029,10 @@ MenuHandle Executor::C_GetMenuHandle(INTEGER mid)
+@@ -1591,6 +2012,9 @@ MenuHandle Executor::C_GetMenuHandle(INTEGER mid)
  {
      MenuHandle retval;
  
 +    /* SimpleText, like some older apps, updates the menu enable bit directly
 +     * after fetching each handle; publish here to catch the previous one. */
-+    publishHostMenus();
 +
      if(!LM(MenuList))
          retval = 0;
      else
-@@ -1674,4 +2116,4 @@ Executor::ROMlib_mbdfcall(INTEGER msg, INTEGER param1, LONGINT param2)
+@@ -1674,4 +2098,4 @@ Executor::ROMlib_mbdfcall(INTEGER msg, INTEGER param1, LONGINT param2)
  int16_t Executor::C_GetMBarHeight()
  {
      return LM(MBarHeight);
@@ -8894,10 +9210,10 @@ index 63e4517..b6e6abd 100644
      int width() { return framebuffer_.width; }
      int height() { return framebuffer_.height; }
 diff --git a/src/wind/wind.h b/src/wind/wind.h
-index 2044baf..a0329c5 100644
+index 2044baf..eec4859 100644
 --- a/src/wind/wind.h
 +++ b/src/wind/wind.h
-@@ -44,6 +44,16 @@ void ROMlib_rootless_update(RgnHandle extra = nullptr);
+@@ -44,6 +44,17 @@ void ROMlib_rootless_update(RgnHandle extra = nullptr);
  void ROMlib_rootless_openmenu(Rect r);
  void ROMlib_rootless_closemenu();
  bool ROMlib_rootless_drawdesk(RgnHandle desk);
@@ -8909,6 +9225,7 @@ index 2044baf..a0329c5 100644
 + * emulator thread. */
 +void ROMlib_host_close_window(uintptr_t id);
 +void ROMlib_host_resize_window(uintptr_t id, int width, int height);
++void ROMlib_host_move_window(uintptr_t id, int x, int y);
 +void ROMlib_host_select_window(uintptr_t id);
 +void ROMlib_poll_host_requests();
  
@@ -9013,10 +9330,10 @@ index 2696c63..95d6baa 100644
          for(wp = LM(WindowList); wp != w; wp = WINDOW_NEXT_WINDOW(wp))
              if(WINDOW_VISIBLE(wp))
 diff --git a/src/wind/windRootless.cpp b/src/wind/windRootless.cpp
-index b23488d..444d2de 100644
+index b23488d..716f0a2 100644
 --- a/src/wind/windRootless.cpp
 +++ b/src/wind/windRootless.cpp
-@@ -1,8 +1,21 @@
+@@ -1,8 +1,24 @@
  #include <wind/wind.h>
  #include <vdriver/vdriver.h>
  #include <MenuMgr.h>
@@ -9025,6 +9342,9 @@ index b23488d..444d2de 100644
 +#include <rsys/toolevent.h>
  
 +#include <quickdraw/cquick.h>
++#include <ControlMgr.h>
++#include <ResourceMgr.h>
++#include <ctl/ctl.h>
 +
 +#include <iconv.h>
 +#include <algorithm>
@@ -9038,7 +9358,7 @@ index b23488d..444d2de 100644
  #include <vector>
  
  using namespace Executor;
-@@ -11,6 +24,358 @@ static std::vector<Rect> rootlessMenus;
+@@ -11,6 +27,438 @@ static std::vector<Rect> rootlessMenus;
  
  // #define LOG_ROOTLESS
  
@@ -9274,10 +9594,11 @@ index b23488d..444d2de 100644
 +
 +struct HostRequest
 +{
-+    enum Type { Close, Resize, Select };
++    enum Type { Close, Resize, Move, Select };
 +    Type type;
 +    uintptr_t id;
 +    int width = 0, height = 0;
++    int x = 0, y = 0;
 +};
 +
 +std::mutex hostRequestsMutex;
@@ -9338,9 +9659,69 @@ index b23488d..444d2de 100644
 +    queueHostRequest({ HostRequest::Resize, id, width, height });
 +}
 +
++void Executor::ROMlib_host_move_window(uintptr_t id, int x, int y)
++{
++    queueHostRequest({ HostRequest::Move, id, 0, 0, x, y });
++}
++
 +void Executor::ROMlib_host_select_window(uintptr_t id)
 +{
 +    queueHostRequest({ HostRequest::Select, id });
++}
++
++static bool isStandardScrollbar(ControlHandle c)
++{
++    if(!c || !CTL_DEFPROC(c))
++        return false;
++    GUEST<INTEGER> id = 0;
++    GUEST<ResType> type = 0;
++    GetResInfo(CTL_DEFPROC(c), &id, &type, nullptr);
++    return type.get() == "CDEF"_4 && id.get() == 1;
++}
++
++/* Standard Mac scrollbars are controls the application lays out itself in its
++ * own GrowWindow handler.  A host-frame resize calls SizeWindow directly, so
++ * keep scrollbars at the window's right and bottom edges here; the app's
++ * update redraws them at the new bounds. */
++static void resizeScrollbars(WindowPeek wp, int oldWidth, int oldHeight,
++                             int newWidth, int newHeight)
++{
++    if(oldWidth <= 0 || oldHeight <= 0 || newWidth <= 0 || newHeight <= 0)
++        return;
++    if(oldWidth == newWidth && oldHeight == newHeight)
++        return;
++    const int dx = newWidth - oldWidth;
++    const int dy = newHeight - oldHeight;
++    for(ControlHandle c = WINDOW_CONTROL_LIST(wp); c; c = (*c)->nextControl)
++    {
++        if(!isStandardScrollbar(c))
++            continue;
++        Rect &r = (*c)->contrlRect;
++        int w = r.right - r.left;
++        int h = r.bottom - r.top;
++        if(w <= 0 || h <= 0)
++            continue;
++        if(h >= w)
++        {
++            if(r.left < oldWidth - 32)
++                continue;
++            r.left += dx;
++            r.right += dx;
++            r.bottom += dy;
++            if(r.bottom - r.top < 16)
++                r.bottom = r.top + 16;
++        }
++        else
++        {
++            if(r.top < oldHeight - 32)
++                continue;
++            r.right += dx;
++            r.top += dy;
++            r.bottom += dy;
++            if(r.right - r.left < 16)
++                r.right = r.left + 16;
++        }
++    }
 +}
 +
 +void Executor::ROMlib_poll_host_requests()
@@ -9368,8 +9749,27 @@ index b23488d..444d2de 100644
 +                        request.width = 4096;
 +                    if(request.height > 4096)
 +                        request.height = 4096;
++                    int oldWidth = PORT_RECT(wp).right - PORT_RECT(wp).left;
++                    int oldHeight = PORT_RECT(wp).bottom - PORT_RECT(wp).top;
++                    resizeScrollbars(wp, oldWidth, oldHeight,
++                                     request.width, request.height);
 +                    C_SizeWindow((WindowPtr)wp, (INTEGER)request.width,
 +                                 (INTEGER)request.height, true);
++                }
++                break;
++            case HostRequest::Move:
++                if(wp)
++                {
++                    Rect sr = (*WINDOW_STRUCT_REGION(wp))->rgnBBox;
++                    int structLeft = sr.left.get();
++                    int structTop = sr.top.get();
++                    int contentLeft = PORT_RECT(wp).left.get() - PORT_BOUNDS(wp).left.get();
++                    int contentTop = PORT_RECT(wp).top.get() - PORT_BOUNDS(wp).top.get();
++                    int contentX = request.x + (contentLeft - structLeft);
++                    int contentY = request.y + (contentTop - structTop);
++                    if(contentX != contentLeft || contentY != contentTop)
++                        C_MoveWindow((WindowPtr)wp, (INTEGER)contentX,
++                                     (INTEGER)contentY, false);
 +                }
 +                break;
 +            case HostRequest::Close:
@@ -9397,7 +9797,7 @@ index b23488d..444d2de 100644
  void Executor::ROMlib_rootless_update(RgnHandle extra)
  {
  #ifdef LOG_ROOTLESS
-@@ -18,16 +383,64 @@ void Executor::ROMlib_rootless_update(RgnHandle extra)
+@@ -18,16 +466,64 @@ void Executor::ROMlib_rootless_update(RgnHandle extra)
  #endif
      if(vdriver->isRootless())
      {

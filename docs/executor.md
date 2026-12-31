@@ -36,15 +36,20 @@ and PowerPC through `PowerCore`.
 - **Several 68K apps at once**: each app runs in its own Executor process;
   `--open APP --document FILE` (repeat `--document` for several files) passes
   the documents to the app in order. Executor exits when the app quits, and
-  the Mac menu bar returns to the ZacOS menu bar.
+  the Mac menu bar returns to the ZacOS menu bar. Choosing an application or
+  document in Executor's Browser starts it in a separate Executor process too,
+  so Browser and its Hot Band stay open while the program runs.
 - **ZacOS windows and frames**: every visible Mac window or dialog is its own
   Wayland toplevel with a ZacOS Platinum frame, so it stacks, moves, collapses
   and activates like any other window. Each Mac window draws into its own
-  backing store, so overlapping windows and dialogs stay separate. Dragging
-  the frame moves the window; resizing its grow corner resizes the Mac window;
-  the close box clicks the Mac close box (so unsaved-document prompts work),
-  or sends Quit for a window that has no Mac close box. Dialogs use the
-  movable modal frame.
+  backing store, so overlapping windows and dialogs stay separate. A window
+  opens where the Mac program put it, and dragging the frame moves the Mac
+  window in turn; resizing its grow corner resizes the Mac window, including
+  standard Mac scrollbars and grow boxes. Browser's Hot Band and Executor's
+  other movable modal dialogs stack like ordinary windows, so another program
+  can come in front of them. The close box clicks the Mac close box (so
+  unsaved-document prompts work), or sends Quit for a window that has no Mac
+  close box. Dialogs use the movable modal frame.
 - **ZacOS menu bar**: the application's own menus (titles, items, submenus,
   keyboard equivalent letters, check marks and enabled state) are exported to
   the ZacOS menu bar while an Executor window is in front. Choosing an item

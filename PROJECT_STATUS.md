@@ -28,12 +28,16 @@ This page is what's true now and what's next. What changed and when is in
   documents open in the 68K app with their creator, and each app runs in its
   own Executor process so several can be open together. Each Mac window is a
   ZacOS-framed toplevel with its own backing store, so overlapping windows and
-  dialogs stay separate, and its close box closes the Mac window or quits a
-  program without a Mac close box; the app's menu bar appears in the ZacOS
-  menu bar; clipboard, PipeWire sound, default CUPS printing and QuickTime movie
-  playback with sound and colour compressed PICT photos (including TIME
-  Almanac) work; Apple Installer 4.0 and the 80 Days installer run. Its
-  Browser opens on a volume rooted at `~/Classic` instead of the host root.
+  dialogs stay separate, and it opens where its Mac program put it (dragging
+  the frame moves the Mac window and resizing keeps Mac scrollbars in place);
+  its close box closes the Mac window or quits a program without a Mac close
+  box; Browser's Hot Band and other modal dialogs stack like ordinary windows.
+  Browser launches apps and documents in separate Executor processes and stays
+  open. The app's menu bar appears in the ZacOS menu bar; clipboard, PipeWire
+  sound, default CUPS printing and QuickTime movie playback with sound and
+  colour compressed PICT photos (including TIME Almanac) work; Apple Installer
+  4.0 and the 80 Days installer run. Its Browser opens on a volume rooted at
+  `~/Classic` instead of the host root.
   PowerPC-only
   apps stay with Old Dog, and **Zac menu ▸ Executor 2000** / `zacos9-executor`
   remains available ([Executor 2000](docs/executor.md)); `zacos9-executor`

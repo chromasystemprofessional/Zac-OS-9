@@ -89,7 +89,8 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
   `QuickTime.yaml`
 - `src/base/emustubs.cpp`, `patches.cpp`
 - `src/config/front-ends/wayland/wayland.cpp`, `wayland.h`
-- `src/file/localvolume/localvolume.cpp`
+- `src/file/file.h`, `fileMisc.cpp`
+- `src/file/localvolume/localvolume.cpp`, `localvolume.h`
 - `src/gestalt.cpp`
 - `src/hfs/hfsXbar.cpp`
 - `src/include/rsys/segment.h`
@@ -132,9 +133,12 @@ The changes are:
   prompts work. The title is the Mac window title. Document windows use
   `platinum-shell-v1` `set_window_style(document)`; dialogs use
   `movable_modal` (with fixed size). The compositor's move/resize/close
-  requests become Mac operations: `SizeWindow` for a frame resize, a click on
-  the Mac close box for the close box, and window selection when a surface
-  activates (`windRootless.cpp`, applied at the next event call). Pointer
+  requests become Mac operations: `SizeWindow` for a frame resize (keeping
+  standard Mac scrollbars and grow boxes on the window edges), a click on
+  the Mac close box for the close box, `MoveWindow` when the host frame is
+  dragged, and window selection when a surface activates (`windRootless.cpp`,
+  applied at the next event call). Window positions cross both ways through
+  `platinum-shell-v1` `set_window_position` and `window_position`. Pointer
   motion/buttons/wheel on each surface are translated into that window's Mac
   screen coordinates; keyboard events use the same callback.
 - **Apple Installer 4.0 compatibility.** ScriptUtil is always exposed since
@@ -153,8 +157,10 @@ The changes are:
 - **Mac menus in the ZacOS menu bar.** `menu.cpp` exports the current Mac
   menu list over `$XDG_RUNTIME_DIR/zacos9-menubar-<WAYLAND_DISPLAY>.sock`
   whenever the menu structure, items, enable flags, check marks or text
-  change (a signature check in the event loop catches apps such as SimpleText
-  that change enable bits directly). Messages are tab-separated lines
+  change. A signature check at the start of each event fetch publishes at a
+  consistent point, so apps such as SimpleText that disable and enable items
+  in sequence while adjusting menus never send intermediate states to the
+  menu bar. Messages are tab-separated lines
   (`B`/`M`/`I`/`T`/`E`) carrying UTF-8 titles and labels, item numbers,
   submenu links, enabled/checked/separator flags and key letters. The menu
   bar process (`shell/menubar/executorlink.c`) rebuilds the front app's
@@ -188,6 +194,16 @@ The changes are:
   `Lo3Bytes` (The Print Shop) can then traverse Executor's blocks instead of
   reading zero sizes and spinning forever.  The default application zone is
   16 MB so every block size still fits in those 24 bits.
+- **Browser keeps running while launching apps.** In a rootless Browser
+  session, `src/launch.cpp` starts Browser's chosen application and documents
+  in a detached Executor process instead of replacing Browser, so its Hot
+  Band and windows stay open and it can launch again when the child quits.
+  `src/file/fileMisc.cpp` patches the shipped `%Browser` launcher's `_Launch`
+  return path so it does not show its error alert, and Browser's default
+  directory and pending-document count are restored after the spawn. Other
+  programs and document launches from the Finder keep using their own
+  process, or fall back to the original launch when the target is inside an
+  HFS image.
 - **Local volume root.** `ZACOS9_EXECUTOR_VOLUME` makes the host local
   volume mount that directory instead of `/` (`localvolume.cpp`), and
   `ZACOS9_EXECUTOR_VOLUME_NAME` names it. `zacos9-macinstall` uses this to

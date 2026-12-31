@@ -15,7 +15,11 @@
  *                           test-field-client, it says so as ZacOS's own
  *                           programs do (platinumShellInit)
  *   ... --app-id ID         with that Wayland app id (test_app_switch.py)
- *   ... --color #RRGGBB     with that background (test_frontdesk_switch.py) */
+ *   ... --color #RRGGBB     with that background (test_frontdesk_switch.py)
+ *   ... --modal             a movable-modal window (test_dialog_stacking.py,
+ *                           with test-field-client)
+ *   ... --pos X Y           at that screen position (test_dialog_stacking.py,
+ *                           with test-field-client) */
 #include <QApplication>
 #include <QKeyEvent>
 #include <QLineEdit>
@@ -29,6 +33,7 @@
 #include <QWidget>
 #include <QWindow>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #ifdef PLATINUM_FIELD
 #include "platinumshell.h"
@@ -54,11 +59,28 @@ protected:
 int main(int argc, char **argv) {
 	QApplication app(argc, argv);
 	const char *color = "#00aa00";
-	for (int i = 1; i + 1 < argc; i++) {
-		if (std::strcmp(argv[i], "--app-id") == 0) {
+#ifdef PLATINUM_FIELD
+	bool modal = false;
+	QPoint position;
+	bool positioned = false;
+#endif
+	for (int i = 1; i < argc; i++) {
+		if (std::strcmp(argv[i], "--modal") == 0) {
+#ifdef PLATINUM_FIELD
+			modal = true;
+#endif
+		} else if (std::strcmp(argv[i], "--pos") == 0 && i + 2 < argc) {
+#ifdef PLATINUM_FIELD
+			position = QPoint(std::atoi(argv[i + 1]), std::atoi(argv[i + 2]));
+			positioned = true;
+#endif
+			i += 2;
+		} else if (i + 1 < argc && std::strcmp(argv[i], "--app-id") == 0) {
 			QGuiApplication::setDesktopFileName(argv[i + 1]);
-		} else if (std::strcmp(argv[i], "--color") == 0) {
+			i++;
+		} else if (i + 1 < argc && std::strcmp(argv[i], "--color") == 0) {
 			color = argv[i + 1];
+			i++;
 		}
 	}
 	const bool dbus = argc > 1 && std::strcmp(argv[1], "--dbus") == 0;
@@ -95,6 +117,21 @@ int main(int argc, char **argv) {
 	window.setStyleSheet(QStringLiteral("background-color: %1;").arg(color));
 	window.resize(320, 200);
 	window.show();
+#ifdef PLATINUM_FIELD
+	if (modal || positioned) {
+		platinumShellInit();
+		if (modal) {
+			QTimer::singleShot(50, &window, [&window] {
+				platinumSetFrameStyle(&window, FrameStyle::MovableModal);
+			});
+		}
+		if (positioned) {
+			QTimer::singleShot(50, &window, [&window, position] {
+				platinumSetWindowPosition(&window, position);
+			});
+		}
+	}
+#endif
 	if (keys) {
 		QTimer::singleShot(500, &window, [&] {
 			window.activateWindow();
