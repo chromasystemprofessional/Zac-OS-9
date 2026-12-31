@@ -51,6 +51,12 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.93 fixes Executor 2000 window placement and Browser launches:** Mac
+  windows now open where their Mac program places them, including Browser's
+  Hot Band below the menu bar; dragging the frame moves the Mac window,
+  resizing keeps Mac scrollbars in place, and Executor's dialogs stack like
+  ordinary windows. Browser launches applications and documents in separate
+  Executor processes and stays open. See [Executor 2000](docs/executor.md).
 - **1.18.92 fixes Executor 2000 windows and the 80 Days CD installer:** each
   Mac window now has its own backing store, so overlapping windows and
   dialogs no longer bleed into or overwrite each other; the host close box
