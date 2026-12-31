@@ -1,0 +1,3 @@
+ZacOS 9 1.18.91 fixes stuttering audio during Executor 2000 movie playback.
+
+Executor 2000 now schedules sound buffers against absolute deadlines, so drawing movie frames no longer shifts the audio stream and makes PipeWire underrun. QuickTime movie PCM audio plays continuously.

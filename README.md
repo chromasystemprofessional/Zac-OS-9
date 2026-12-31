@@ -51,6 +51,9 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.91 fixes stuttering video audio in Executor 2000:** sound buffers are
+  now scheduled on absolute deadlines so movie drawing cannot starve
+  PipeWire. See [Executor 2000](docs/executor.md).
 - **1.18.90 fixes colour and sound in Executor 2000:** QuickTime compressed
   PICT photos and Cinepak videos render in accurate 32-bit colour, and
   QuickTime movie audio plays through PipeWire. See
