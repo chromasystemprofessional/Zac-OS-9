@@ -51,6 +51,12 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.92 fixes Executor 2000 windows and the 80 Days CD installer:** each
+  Mac window now has its own backing store, so overlapping windows and
+  dialogs no longer bleed into or overwrite each other; the host close box
+  closes a Mac window or quits a program without a Mac close box; and Apple
+  Installer 4.0 runs the 80 Days installer. See
+  [Executor 2000](docs/executor.md).
 - **1.18.91 fixes stuttering video audio in Executor 2000:** sound buffers are
   now scheduled on absolute deadlines so movie drawing cannot starve
   PipeWire. See [Executor 2000](docs/executor.md).

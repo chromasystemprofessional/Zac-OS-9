@@ -1,0 +1,3 @@
+ZacOS 9 1.18.92 fixes Executor 2000 windows and the 80 Days CD installer.
+
+Each Mac window now draws into its own backing store, so overlapping windows and modal dialogs stay separate instead of leaking or overwriting each other. The host close box closes a Mac window (keeping unsaved-document prompts) or sends Quit when the window has no Mac close box, and Apple Installer 4.0 now runs the 80 Days installer from a mounted CD.
