@@ -51,6 +51,10 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.90 fixes colour and sound in Executor 2000:** QuickTime compressed
+  PICT photos and Cinepak videos render in accurate 32-bit colour, and
+  QuickTime movie audio plays through PipeWire. See
+  [Executor 2000](docs/executor.md).
 - **1.18.89 shows QuickTime photos in Executor 2000 and keeps the host root
   out of its Browser:** TIME Almanac's photo essays now render with the
   Graphics (`smc `) decompressor instead of a “QuickTime … decompressor is

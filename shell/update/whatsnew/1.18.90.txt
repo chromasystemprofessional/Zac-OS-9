@@ -1,0 +1,5 @@
+ZacOS 9 1.18.90 fixes colour and sound in Executor 2000.
+
+QuickTime compressed PICT photos and Cinepak movie frames now render in true 32-bit colour, and QuickTime PICT colour tables are indexed correctly, so TIME Almanac 1994's photos and videos show their real colours instead of speckled palette colours.
+
+Executor 2000 now enables sound by default and plays QuickTime movie PCM audio tracks through PipeWire in sync with the picture.
