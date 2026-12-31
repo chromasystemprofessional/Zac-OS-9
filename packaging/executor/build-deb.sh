@@ -17,7 +17,12 @@ sh "$root/emulation/build-executor.sh"
 
 commit=$(git -C "$src" rev-parse HEAD)
 date=$(git -C "$src" log -1 --format=%cd --date=format:%Y%m%d)
-version=0~git$date.$(echo "$commit" | cut -c1-7)
+# Include the ZacOS patch in the version: the pinned upstream commit stays the
+# same across releases, so without this a changed patch would not upgrade the
+# installed zacos9-executor package.
+patch=$root/emulation/patches/executor-rootless-fullscreen.patch
+patchsum=$(sha256sum "$patch" | cut -c1-12)
+version=0~git$date.$(echo "$commit" | cut -c1-7)+zac.$patchsum
 arch=$(dpkg --print-architecture)
 name=zacos9-executor
 
