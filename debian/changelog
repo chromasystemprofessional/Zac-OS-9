@@ -1,3 +1,11 @@
+zacos9 (1.18.91) trixie; urgency=medium
+
+  * ZacOS 9 1.18.91 fixes stuttering audio during Executor 2000 movie playback.
+    
+    Executor 2000 now schedules sound buffers against absolute deadlines, so drawing movie frames no longer shifts the audio stream and makes PipeWire underrun. QuickTime movie PCM audio plays continuously.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Wed, 30 Dec 2026 21:30:06 -0500
+
 zacos9 (1.18.90) trixie; urgency=medium
 
   * ZacOS 9 1.18.90 fixes colour and sound in Executor 2000.
