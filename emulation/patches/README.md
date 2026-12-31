@@ -99,12 +99,14 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
 - `src/osevent/osevent.cpp`, `osevent.h`
 - `src/prefs/options.cpp`
 - `src/process.cpp`
-- `src/quickdraw/qPicstuff.cpp`
+- `src/quickdraw/cquick.h`, `qGDevice.cpp`, `qPicstuff.cpp`, `qStdBits.cpp`,
+  `qStdRgn.cpp`
 - `src/quicktime.cpp`
 - `src/sound/sound.cpp`, `sounddriver.cpp`, `soundfake.cpp`, `soundfake.h`
 - `src/toolevent.cpp`
-- `src/vdriver/vdriver.h`
-- `src/wind/wind.h`, `windDisplay.cpp`, `windRootless.cpp`
+- `src/vdriver/vdriver.cpp`, `vdriver.h`
+- `src/wind/wind.h`, `windDisplay.cpp`, `windInit.cpp`, `windMisc.cpp`,
+  `windRootless.cpp`, `windSize.cpp`
 
 The changes are:
 
@@ -112,21 +114,26 @@ The changes are:
   direct-colour output instead of 8-bit indexed output, so PICT photos and
   Cinepak movie frames are not quantized through a fixed 256-colour system
   palette (`--bpp 8` is still available).
-- **Per-window ZacOS toplevels.** When the Wayland front end opens in
-  rootless mode (`zacos9-executor` passes no screen size), it does not map a
-  full-screen surface. `ROMlib_rootless_update` publishes the visible Mac
-  windows (`HostWindow`: window id, title, content and structure rectangles,
-  dialog/document flags); the Wayland driver creates one
-  `xdg_toplevel` per window, crops its content from the Mac framebuffer, and
-  names it **Executor 2000** (`org.zacos9.executor`). The title is the Mac
-  window title. Document windows use `platinum-shell-v1`
-  `set_window_style(document)`; dialogs use `movable_modal` (with fixed size).
-  The compositor's move/resize/close requests become Mac operations:
-  `SizeWindow` for a frame resize, a click on the Mac close box for the close
-  box, and window selection when a surface activates (`windRootless.cpp`,
-  applied at the next event call). Pointer motion/buttons/wheel on each
-  surface are translated into that window's Mac screen coordinates; keyboard
-  events use the same callback.
+- **Per-window ZacOS toplevels and backing stores.** When the Wayland front
+  end opens in rootless mode (`zacos9-executor` passes no screen size), it
+  does not map a full-screen surface. `ROMlib_rootless_update` publishes the
+  visible Mac windows (`HostWindow`: window id, title, content and structure
+  rectangles, dialog/document flags and its backing buffer); the Wayland
+  driver creates one `xdg_toplevel` per window, blits from that window's own
+  buffer, and names it **Executor 2000** (`org.zacos9.executor`). Each
+  visible Mac window redirects its QuickDraw port to a backing store in the
+  mapped video-memory arena (`windRootless.cpp`), so overlapping windows and
+  modal dialogs draw into separate pixel buffers and no longer bleed into or
+  overwrite one another. `C_CalcVis` leaves each backing store unclipped by
+  other Mac windows; moving and resizing rebase the port and copy or
+  reallocate its buffer. The title is the Mac window title. Document windows
+  use `platinum-shell-v1` `set_window_style(document)`; dialogs use
+  `movable_modal` (with fixed size). The compositor's move/resize/close
+  requests become Mac operations: `SizeWindow` for a frame resize, a click on
+  the Mac close box for the close box, and window selection when a surface
+  activates (`windRootless.cpp`, applied at the next event call). Pointer
+  motion/buttons/wheel on each surface are translated into that window's Mac
+  screen coordinates; keyboard events use the same callback.
 - **Apple Installer 4.0 compatibility.** ScriptUtil is always exposed since
   its dispatcher is implemented; `PBHGetVolParms` reports local HFS
   capabilities (`bHasExtFSVol | bHasBtreeMgr | bHasFileIDs`) and leaves the

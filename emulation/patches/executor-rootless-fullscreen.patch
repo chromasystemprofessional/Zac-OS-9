@@ -885,7 +885,7 @@ index 3774fb9..377f2c7 100644
                  return false;
          }   
 diff --git a/src/config/front-ends/wayland/wayland.cpp b/src/config/front-ends/wayland/wayland.cpp
-index 6710493..24d46f8 100644
+index 6710493..7e54ab5 100644
 --- a/src/config/front-ends/wayland/wayland.cpp
 +++ b/src/config/front-ends/wayland/wayland.cpp
 @@ -2,12 +2,26 @@
@@ -915,10 +915,14 @@ index 6710493..24d46f8 100644
  
  #include <unistd.h>
  #include <sys/types.h>
-@@ -27,6 +41,39 @@ using namespace std::chrono_literals;
+@@ -27,6 +41,43 @@ using namespace std::chrono_literals;
  static constexpr int kResponsivenessPollMs = 100;
  static constexpr int kFadeFrameMs = 16;
  
++/* Extra bytes reserved after the rootless framebuffer for per-window backing
++ * stores.  It is mapped in the video-memory guest window by qGDevice.cpp. */
++static constexpr size_t kRootlessArenaBytes = size_t(128) * 1024 * 1024;
++
 +/* Wayland gives evdev key codes, while Executor's table is indexed by X11
 + * key code (evdev + 8).  ZacOS maps the Super key to the Mac Command key and
 + * Alt to Option, and its keyboard has the usual X11 navigation keys (the
@@ -955,7 +959,7 @@ index 6710493..24d46f8 100644
  template<typename... Args>
  std::shared_ptr<std::tuple<Args...>> argCollector(std::function<void (Args...)>& f)
  {
-@@ -55,7 +102,7 @@ WaylandVideoDriver::SharedMem::~SharedMem()
+@@ -55,7 +106,7 @@ WaylandVideoDriver::SharedMem::~SharedMem()
  }
  
  WaylandVideoDriver::Buffer::Buffer(shm_t& shm, int w, int h)
@@ -964,7 +968,7 @@ index 6710493..24d46f8 100644
      wlbuffer_(shm.create_pool(mem_.fd(), mem_.size())
              .create_buffer(0, w, h, w*4, wayland::shm_format::argb8888)),
      width_(w), height_(h)
-@@ -63,19 +110,176 @@ WaylandVideoDriver::Buffer::Buffer(shm_t& shm, int w, int h)
+@@ -63,19 +114,177 @@ WaylandVideoDriver::Buffer::Buffer(shm_t& shm, int w, int h)
      std::fill(data(), data() + w * h, 0);
  }
  
@@ -1106,6 +1110,7 @@ index 6710493..24d46f8 100644
 +    bool geometryDirty = false;
 +    bool titleDirty = false;
 +    int styleSent = -1;
++    std::shared_ptr<Executor::HostWindowBuffer> backing;
 +};
 +
  WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener, int& argc, char* argv[])
@@ -1145,7 +1150,7 @@ index 6710493..24d46f8 100644
          else if(interface == shm_t::interface_name)
              registry_.bind(name, shm_, version);
          else if(interface == output_t::interface_name)
-@@ -92,6 +296,16 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -92,6 +301,16 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
                      outputScales_[id] = factor;
                      if(id == currentOutputId_)
                          outputScale_ = factor;
@@ -1162,7 +1167,7 @@ index 6710493..24d46f8 100644
                  }
              };
          }
-@@ -108,6 +322,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -108,6 +327,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
       * event below refines this once we know which output the window is on. */
      for(const auto& entry : outputScales_)
          outputScale_ = std::max(outputScale_, entry.second);
@@ -1172,7 +1177,7 @@ index 6710493..24d46f8 100644
  
      xdg_wm_base_.on_ping() = [this] (uint32_t serial) { xdg_wm_base_.pong(serial); };
  
-@@ -128,8 +345,8 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -128,8 +350,8 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
  
      xdg_surface_ = xdg_wm_base_.get_xdg_surface(surface_);
      xdg_toplevel_ = xdg_surface_.get_toplevel();
@@ -1183,7 +1188,7 @@ index 6710493..24d46f8 100644
      xdg_toplevel_.set_min_size(VDRIVER_MIN_SCREEN_WIDTH, VDRIVER_MIN_SCREEN_HEIGHT);
  
      auto toplevelConfigureArgs = argCollector(xdg_toplevel_.on_configure());
-@@ -143,18 +360,20 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -143,18 +365,20 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
          std::vector<xdg_toplevel_state> states = inStates;
  
          bool maximized = std::find(states.begin(), states.end(), xdg_toplevel_state::maximized) != states.end();
@@ -1206,7 +1211,7 @@ index 6710493..24d46f8 100644
          {
              if(!inWidth)
              {
-@@ -164,9 +383,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -164,9 +388,9 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
          }
  
          std::lock_guard lk(mutex_);
@@ -1219,7 +1224,7 @@ index 6710493..24d46f8 100644
          if(state_ == State::idle || state_ == State::unconfigured)
          {
              state_ = State::waitingForModeSwitch;
-@@ -185,94 +404,699 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
+@@ -185,94 +409,727 @@ WaylandVideoDriver::WaylandVideoDriver(Executor::IEventListener *eventListener,
          callbacks_->requestQuit();
      };
  
@@ -1380,8 +1385,12 @@ index 6710493..24d46f8 100644
 +                    pointerMacSurface_ = nullptr;
 +            }
 +        };
-+    };
-+
+     };
+-    pointer_.on_motion() = [this] (uint32_t serial, double x, double y) {
+-        mouseX_ = x;
+-        mouseY_ = y;
+ 
+-        double guestX = x, guestY = y;
 +    auto setupKeyboard = [this] {
 +        if(keyboard_)
 +            return;
@@ -1395,12 +1404,8 @@ index 6710493..24d46f8 100644
 +
 +            callbacks_->keyboardEvent(down, mkvkey);
 +        };
-     };
--    pointer_.on_motion() = [this] (uint32_t serial, double x, double y) {
--        mouseX_ = x;
--        mouseY_ = y;
- 
--        double guestX = x, guestY = y;
++    };
++
 +    if(seatName)
 +    {
 +        registry_.bind(seatName, seat_, seatVersion);
@@ -1547,7 +1552,10 @@ index 6710493..24d46f8 100644
 +    {
 +        std::lock_guard lk(mutex_);
 +        if(pendingHostWindowsDirty_)
-+        {
+         {
+-            std::lock_guard lk(mutex_);
+-            if(committedShape_.width > 0 && committedShape_.height > 0
+-                && guestWidth_ > 0 && guestHeight_ > 0)
 +            windows = pendingHostWindows_;
 +            pendingHostWindowsDirty_ = false;
 +        }
@@ -1567,10 +1575,7 @@ index 6710493..24d46f8 100644
 +    {
 +        MacSurface *ms = macSurfaces_[i].get();
 +        if(!byId.count(ms->id))
-         {
--            std::lock_guard lk(mutex_);
--            if(committedShape_.width > 0 && committedShape_.height > 0
--                && guestWidth_ > 0 && guestHeight_ > 0)
++        {
 +            if(pointerMacSurface_ == ms)
 +                pointerMacSurface_ = nullptr;
 +            bool wasActivated = ms->activated;
@@ -1603,6 +1608,7 @@ index 6710493..24d46f8 100644
 +            ms->contentBottom = info.contentBottom;
 +            ms->dialog = info.dialog;
 +            ms->goAway = info.goAway;
++            ms->backing = info.buffer;
 +            ms->hostW = logicalWidthForGuest(contentW);
 +            ms->hostH = logicalHeightForGuest(contentH);
 +            ms->fullDirty = true;
@@ -1616,12 +1622,14 @@ index 6710493..24d46f8 100644
 +            ms->toplevel.set_app_id("org.zacos9.executor");
 +            ms->toplevel.set_title(ms->title);
 +            if(info.dialog)
-+            {
+             {
+-                guestX = x * guestWidth_ / committedShape_.width;
+-                guestY = y * guestHeight_ / committedShape_.height;
 +                ms->toplevel.set_min_size(ms->hostW, ms->hostH);
 +                ms->toplevel.set_max_size(ms->hostW, ms->hostH);
 +                ms->fixedW = ms->hostW;
 +                ms->fixedH = ms->hostH;
-+            }
+             }
 +            int style = info.dialog ? 1 : 0;
 +            setMacSurfaceStyle(*ms, style);
 +            ms->styleSent = style;
@@ -1689,16 +1697,14 @@ index 6710493..24d46f8 100644
 +            int oldLeft = ms->contentLeft, oldTop = ms->contentTop;
 +            if(info.contentLeft != oldLeft || info.contentTop != oldTop
 +               || contentW != oldContentW || contentH != oldContentH)
-             {
--                guestX = x * guestWidth_ / committedShape_.width;
--                guestY = y * guestHeight_ / committedShape_.height;
++            {
 +                ms->contentLeft = info.contentLeft;
 +                ms->contentTop = info.contentTop;
 +                ms->contentRight = info.contentRight;
 +                ms->contentBottom = info.contentBottom;
 +                ms->fullDirty = true;
 +                ms->forceCommit = true;
-             }
++            }
 +            if(info.title != ms->title)
 +            {
 +                ms->title = info.title;
@@ -1709,6 +1715,12 @@ index 6710493..24d46f8 100644
 +            if(info.dialog != ms->dialog)
 +            {
 +                ms->dialog = info.dialog;
++                ms->forceCommit = true;
++            }
++            if(info.buffer != ms->backing)
++            {
++                ms->backing = info.buffer;
++                ms->fullDirty = true;
 +                ms->forceCommit = true;
 +            }
 +            int style = info.dialog ? 1 : 0;
@@ -1784,29 +1796,27 @@ index 6710493..24d46f8 100644
 -        double guestX = mouseX_, guestY = mouseY_;
 +        Executor::DirtyRects::Rects localRects;
 +        if(ms->fullDirty)
-+            localRects.push_back({ ms->contentTop, ms->contentLeft,
-+                                   ms->contentBottom, ms->contentRight });
++            localRects.push_back({ 0, 0, contentH, contentW });
 +        else
          {
 -            std::lock_guard lk(mutex_);
 -            if(committedShape_.width > 0 && committedShape_.height > 0
 -                && guestWidth_ > 0 && guestHeight_ > 0)
 +            for(const auto &r : dirtyRects)
-             {
--                guestX = mouseX_ * guestWidth_ / committedShape_.width;
--                guestY = mouseY_ * guestHeight_ / committedShape_.height;
-+                int left = std::max(r.left, ms->contentLeft);
-+                int top = std::max(r.top, ms->contentTop);
-+                int right = std::min(r.right, ms->contentRight);
-+                int bottom = std::min(r.bottom, ms->contentBottom);
++            {
++                int left = std::max(r.left, ms->contentLeft) - ms->contentLeft;
++                int top = std::max(r.top, ms->contentTop) - ms->contentTop;
++                int right = std::min(r.right, ms->contentRight) - ms->contentLeft;
++                int bottom = std::min(r.bottom, ms->contentBottom) - ms->contentTop;
 +                if(right > left && bottom > top)
 +                    localRects.push_back({ top, left, bottom, right });
 +            }
 +            if(localRects.size() > Executor::DirtyRects::MAX_DIRTY_RECTS)
-+            {
+             {
+-                guestX = mouseX_ * guestWidth_ / committedShape_.width;
+-                guestY = mouseY_ * guestHeight_ / committedShape_.height;
 +                localRects.clear();
-+                localRects.push_back({ ms->contentTop, ms->contentLeft,
-+                                       ms->contentBottom, ms->contentRight });
++                localRects.push_back({ 0, 0, contentH, contentW });
              }
          }
 -        callbacks_->mouseWheelEvent(dx, dy, (int)guestX, (int)guestY);
@@ -1818,11 +1828,34 @@ index 6710493..24d46f8 100644
 +        bool rendered = false;
 +        if(!localRects.empty())
 +        {
-+            blitFramebuffer(fb, ms->buffer.data(), ms->bufferW, ms->bufferH,
-+                            localRects, {}, ms->contentLeft, ms->contentTop,
-+                            0, nullptr);
++            if(ms->backing && ms->backing->pixels
++               && ms->backing->width == contentW && ms->backing->height == contentH
++               && ms->backing->stride > 0 && ms->backing->bpp > 0)
++            {
++                Framebuffer wfb;
++                wfb.data = std::shared_ptr<uint8_t>(ms->backing, ms->backing->pixels);
++                wfb.width = ms->backing->width;
++                wfb.height = ms->backing->height;
++                wfb.bpp = ms->backing->bpp;
++                wfb.rowBytes = ms->backing->stride;
++                wfb.rgbSpec = fb.rgbSpec;
++                blitFramebuffer(wfb, ms->buffer.data(), ms->bufferW, ms->bufferH,
++                                localRects, {}, 0, 0, 0, nullptr);
++            }
++            else
++            {
++                Executor::DirtyRects::Rects globalRects;
++                for(const auto &r : localRects)
++                    globalRects.push_back({ r.top + ms->contentTop,
++                                            r.left + ms->contentLeft,
++                                            r.bottom + ms->contentTop,
++                                            r.right + ms->contentLeft });
++                blitFramebuffer(fb, ms->buffer.data(), ms->bufferW, ms->bufferH,
++                                globalRects, {}, ms->contentLeft, ms->contentTop,
++                                0, nullptr);
++            }
 +            for(const auto &r : localRects)
-+                ms->surface.damage_buffer(r.left - ms->contentLeft, r.top - ms->contentTop,
++                ms->surface.damage_buffer(r.left, r.top,
 +                                          r.right - r.left, r.bottom - r.top);
 +            rendered = true;
 +        }
@@ -1981,7 +2014,7 @@ index 6710493..24d46f8 100644
  }
  
  int WaylandVideoDriver::guestWidthFor(int logicalWidth) const
-@@ -305,7 +1129,7 @@ WaylandVideoDriver::~WaylandVideoDriver()
+@@ -305,7 +1162,7 @@ WaylandVideoDriver::~WaylandVideoDriver()
  
  void WaylandVideoDriver::runEventLoop()
  {
@@ -1990,7 +2023,7 @@ index 6710493..24d46f8 100644
      pollfd fds[] = {
          { waylandFd, POLLIN, 0 },
          { wakeFd_, POLLIN, 0 }
-@@ -318,9 +1142,20 @@ void WaylandVideoDriver::runEventLoop()
+@@ -318,9 +1175,20 @@ void WaylandVideoDriver::runEventLoop()
  
          display_.dispatch_pending();
  
@@ -2012,7 +2045,7 @@ index 6710493..24d46f8 100644
          {
              std::lock_guard lk(mutex_);
              if(feedbackActive || clickCaptureDirty_)
-@@ -348,6 +1183,19 @@ void WaylandVideoDriver::runEventLoop()
+@@ -348,6 +1216,19 @@ void WaylandVideoDriver::runEventLoop()
          if(timeout < 0 || timeout > pollCapMs)
              timeout = pollCapMs;
  
@@ -2032,7 +2065,7 @@ index 6710493..24d46f8 100644
          if(timedOut)
              noteUpdatesDone();
  
-@@ -385,16 +1233,47 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
+@@ -385,16 +1266,47 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
      if(bpp)
          requestedBpp_ = bpp;
  
@@ -2040,7 +2073,7 @@ index 6710493..24d46f8 100644
 +    {
 +        if(requestedBpp_ != framebuffer_.bpp)
 +        {
-+            framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_);
++            framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_, kRootlessArenaBytes);
 +            std::fill(framebuffer_.data.get(),
 +                      framebuffer_.data.get() + framebuffer_.rowBytes * framebuffer_.height, 0);
 +            framebuffer_.rootless = true;
@@ -2068,7 +2101,7 @@ index 6710493..24d46f8 100644
 +            allocatedShape_ = committedShape_ = configuredShape_;
 +            guestWidth_ = std::max(VDRIVER_MIN_SCREEN_WIDTH, guestWidthFor(logicalW));
 +            guestHeight_ = std::max(VDRIVER_MIN_SCREEN_HEIGHT, guestHeightFor(logicalH));
-+            framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_);
++            framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_, kRootlessArenaBytes);
 +            std::fill(framebuffer_.data.get(),
 +                      framebuffer_.data.get() + framebuffer_.rowBytes * framebuffer_.height, 0);
 +            framebuffer_.rootless = true;
@@ -2086,7 +2119,7 @@ index 6710493..24d46f8 100644
  
          surface_.commit();
          display_.flush();
-@@ -432,6 +1311,8 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
+@@ -432,6 +1344,8 @@ bool WaylandVideoDriver::setMode(int width, int height, int bpp,
  
  bool WaylandVideoDriver::handleMenuBarDrag()
  {
@@ -2095,16 +2128,20 @@ index 6710493..24d46f8 100644
      xdg_toplevel_.move(seat_, lastMouseDownSerial_);
      return true;
  }
-@@ -481,7 +1362,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -479,9 +1393,10 @@ bool WaylandVideoDriver::updateMode()
+         guestWidth_ = newGuestWidth;
+         guestHeight_ = newGuestHeight;
  
-         framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_);
+-        framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_);
++        framebuffer_ = Framebuffer(guestWidth_, guestHeight_, requestedBpp_,
++                                   perWindowMode_ ? kRootlessArenaBytes : 0);
          std::fill(framebuffer_.data.get(), framebuffer_.data.get() + framebuffer_.rowBytes * framebuffer_.height, 0);
 -    
 +
          framebuffer_.rootless = configuredShape_.maximized;
  
          if(sizeChanged || guestSizeChanged)
-@@ -491,7 +1372,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -491,7 +1406,7 @@ bool WaylandVideoDriver::updateMode()
              else
                  pendingRootlessRegion_ = { 0, 0, (int16_t)guestWidth_, RGN_STOP,
                              (int16_t)guestHeight_, 0, (int16_t)guestWidth_, RGN_STOP, RGN_STOP };
@@ -2113,7 +2150,7 @@ index 6710493..24d46f8 100644
              rootlessRegionDirty_ = true;
              surface_.set_input_region({});
          }
-@@ -499,7 +1380,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -499,7 +1414,7 @@ bool WaylandVideoDriver::updateMode()
          allocatedShape_ = configuredShape_;
  
          updateTimeout_ = std::chrono::steady_clock::now() + 100ms;
@@ -2122,7 +2159,7 @@ index 6710493..24d46f8 100644
          dirtyRects_.clear();
          dirtyRects_.add(0, 0, guestHeight_, guestWidth_);
  
-@@ -513,7 +1394,7 @@ bool WaylandVideoDriver::updateMode()
+@@ -513,7 +1428,7 @@ bool WaylandVideoDriver::updateMode()
          allocatedShape_ = configuredShape_;
          state_ = State::idle;
          stateChanged_.notify_all();
@@ -2131,7 +2168,7 @@ index 6710493..24d46f8 100644
          requestUpdate();
      }
  
-@@ -543,6 +1424,12 @@ bool WaylandVideoDriver::requestFrame()
+@@ -543,6 +1458,12 @@ bool WaylandVideoDriver::requestFrame()
  
  void WaylandVideoDriver::requestUpdate()
  {
@@ -2144,7 +2181,7 @@ index 6710493..24d46f8 100644
      if(requestFrame())
      {
          surface_.commit();
-@@ -660,6 +1547,30 @@ void WaylandVideoDriver::setClickCapture(bool capture)
+@@ -660,6 +1581,30 @@ void WaylandVideoDriver::setClickCapture(bool capture)
      clickCaptureDirty_ = true;
  }
  
@@ -3308,6 +3345,34 @@ index 93c7fc4..afc96c9 100644
  OSErr Executor::C_GetCurrentProcess(ProcessSerialNumber *serial_number)
  {
      *serial_number = current_process_info->serial_number;
+diff --git a/src/quickdraw/cquick.h b/src/quickdraw/cquick.h
+index a9f2520..55e2cc9 100644
+--- a/src/quickdraw/cquick.h
++++ b/src/quickdraw/cquick.h
+@@ -480,8 +480,9 @@ inline bool CICON_P(Handle _icon)
+ extern void cursor_reset_current_cursor(void);
+ 
+ #define IMV_XFER_MODE_P(mode) ((mode) >= blend && (mode) <= adMin)
++bool ROMlib_is_video_memory(const void *addr);
+ #define active_screen_addr_p(bitmap) \
+-    ((bitmap)->baseAddr == PIXMAP_BASEADDR(GD_PMAP(LM(MainDevice))))
++    (ROMlib_is_video_memory((const void *)(Ptr)((bitmap)->baseAddr)))
+ 
+ /* gd flags */
+ #define gdDevType 0
+diff --git a/src/quickdraw/qGDevice.cpp b/src/quickdraw/qGDevice.cpp
+index 256810e..3d65b37 100644
+--- a/src/quickdraw/qGDevice.cpp
++++ b/src/quickdraw/qGDevice.cpp
+@@ -75,7 +75,7 @@ static void gd_setup_main_device()
+ 
+     pixmap_set_pixel_fields(*gd_pixmap, bpp);
+ 
+-    SetupVideoMemoryMapping(vdriver->framebuffer(), vdriver->rowBytes() * vdriver->height());
++    SetupVideoMemoryMapping(vdriver->framebuffer(), vdriver->framebufferMappingSize());
+     PIXMAP_BASEADDR(gd_pixmap) = (Ptr)vdriver->framebuffer();
+     PIXMAP_SET_ROWBYTES(gd_pixmap, vdriver->rowBytes());
+ 
 diff --git a/src/quickdraw/qPicstuff.cpp b/src/quickdraw/qPicstuff.cpp
 index 70a4769..7a4446d 100644
 --- a/src/quickdraw/qPicstuff.cpp
@@ -3427,6 +3492,39 @@ index 70a4769..7a4446d 100644
          else
          {
              warning_unexpected("hit opcode `0x%X' with no table entry",
+diff --git a/src/quickdraw/qStdBits.cpp b/src/quickdraw/qStdBits.cpp
+index bb122d2..abe1aef 100644
+--- a/src/quickdraw/qStdBits.cpp
++++ b/src/quickdraw/qStdBits.cpp
+@@ -105,7 +105,7 @@ void Executor::canonicalize_bogo_map(const BitMap *bogo_map, PixMap **canonical_
+             canonical->vRes = canonical->hRes = 72 << 16;
+ 
+             gd_pmap = GD_PMAP(LM(TheGDevice));
+-            if(canonical->baseAddr == PIXMAP_BASEADDR(gd_pmap))
++            if(active_screen_addr_p(canonical))
+             {
+                 pixmap_set_pixel_fields(canonical, PIXMAP_PIXEL_SIZE(gd_pmap));
+                 canonical->rowBytes = (PIXMAP_ROWBYTES(gd_pmap)
+diff --git a/src/quickdraw/qStdRgn.cpp b/src/quickdraw/qStdRgn.cpp
+index 77fa49f..12bcaf8 100644
+--- a/src/quickdraw/qStdRgn.cpp
++++ b/src/quickdraw/qStdRgn.cpp
+@@ -266,6 +266,7 @@ const uint32_t Executor::ROMlib_pixel_size_mask[6] = {
+         {                                                                     \
+             PixMap copy_of_screen;                                            \
+             copy_of_screen = **GD_PMAP(LM(TheGDevice));                       \
++            copy_of_screen.baseAddr = the_port->portBits.baseAddr;            \
+             copy_of_screen.bounds = the_port->portBits.bounds;                \
+             blt_fancy_pat_mode_to_pixmap(rh, mode, nullptr,                   \
+                                          &pattern_accessor(the_port),         \
+@@ -303,6 +304,7 @@ blt_pattern_to_bitmap_simple_mode(RgnHandle rh, INTEGER mode,
+     if(screen_dst_p)
+     {
+         dst_pixmap = **main_gd_pmap;
++        dst_pixmap.baseAddr = dst->baseAddr;
+         ROMlib_fg_bk(&fg_pixel, &bk_pixel, nullptr, nullptr,
+                      pixmap_rgb_spec(*main_gd_pmap),
+                      true, false);
 diff --git a/src/quicktime.cpp b/src/quicktime.cpp
 index 2726065..f9f8b79 100644
 --- a/src/quicktime.cpp
@@ -8695,14 +8793,71 @@ index 769129e..d9d0da5 100644
  
      if(!retval && ROMlib_delay)
      {
+diff --git a/src/vdriver/vdriver.cpp b/src/vdriver/vdriver.cpp
+index 0619632..ed2fb98 100644
+--- a/src/vdriver/vdriver.cpp
++++ b/src/vdriver/vdriver.cpp
+@@ -18,11 +18,22 @@ double Executor::screen_scale = 1.0;
+ static constexpr float kCaptureDim = 0.5f;
+ static constexpr float kFadeDurationMs = 300.0f;
+ 
+-Framebuffer::Framebuffer(int w, int h, int d)
++Framebuffer::Framebuffer(int w, int h, int d, size_t extraBytes)
+     : width(w), height(h), bpp(d)
+ {
+     rowBytes = ((width * bpp + 31) & ~31) / 8;
+-    data = std::shared_ptr<uint8_t>(new uint8_t[rowBytes * height], [](uint8_t* p) { delete[] p; });
++    allocationSize = size_t(rowBytes) * size_t(height) + extraBytes;
++    data = std::shared_ptr<uint8_t>(new uint8_t[allocationSize], [](uint8_t* p) { delete[] p; });
++}
++
++bool Executor::ROMlib_is_video_memory(const void *addr)
++{
++    if(!vdriver || !addr)
++        return false;
++    const uint8_t *base = vdriver->framebuffer();
++    const uintptr_t p = reinterpret_cast<uintptr_t>(addr);
++    const uintptr_t b = reinterpret_cast<uintptr_t>(base);
++    return p >= b && p < b + vdriver->framebufferMappingSize();
+ }
+ 
+ 
 diff --git a/src/vdriver/vdriver.h b/src/vdriver/vdriver.h
-index 63e4517..b4f6d2e 100644
+index 63e4517..b6e6abd 100644
 --- a/src/vdriver/vdriver.h
 +++ b/src/vdriver/vdriver.h
-@@ -60,6 +60,20 @@ struct Framebuffer
-     Framebuffer(int w, int h, int d);
+@@ -41,6 +41,8 @@ struct vdriver_color_t
+     uint16_t red, green, blue;
  };
  
++bool ROMlib_is_video_memory(const void *addr);
++
+ struct Framebuffer
+ {
+         // The following should be shared_ptr<uint8_t[]>.
+@@ -56,8 +58,37 @@ struct Framebuffer
+     bool rootless = false;
+     rgb_spec_t *rgbSpec = nullptr;
+ 
++    size_t allocationSize = 0;
++
+     Framebuffer() = default;
+-    Framebuffer(int w, int h, int d);
++    Framebuffer(int w, int h, int d, size_t extraBytes = 0);
++};
++
++/* Per-window backing store in rootless mode.  `pixels` points at the top-left
++ * content pixel; rows are `stride` bytes apart in the guest framebuffer's
++ * pixel format. */
++struct HostWindowBuffer
++{
++    uint8_t *pixels = nullptr;
++    int width = 0, height = 0, stride = 0, bpp = 0;
++    /* Keeps the framebuffer allocation that owns `pixels` alive while a
++     * front end still holds this buffer (for example across a mode change). */
++    std::shared_ptr<uint8_t> owner;
++};
++
 +struct HostWindow
 +{
 +    uintptr_t id = 0;
@@ -8715,12 +8870,11 @@ index 63e4517..b4f6d2e 100644
 +    bool grow = false;
 +    bool active = false;
 +    bool front = false;
-+};
-+
++    std::shared_ptr<HostWindowBuffer> buffer;
+ };
+ 
  class IEventListener
- {
- public:
-@@ -129,6 +143,9 @@ public:
+@@ -129,6 +160,9 @@ public:
  
      virtual void setRootlessRegion(RgnHandle rgn);
  
@@ -8730,24 +8884,36 @@ index 63e4517..b4f6d2e 100644
          // TODO: should move to sound driver?
      virtual void beepAtUser();
  
+@@ -138,6 +172,8 @@ public:
+     virtual bool handleMenuBarDrag() { return false; }
+ 
+     uint8_t *framebuffer() { return framebuffer_.data.get(); }
++    std::shared_ptr<uint8_t> framebufferStorage() const { return framebuffer_.data; }
++    size_t framebufferMappingSize() const { return framebuffer_.allocationSize; }
+     int cursorDepth() { return framebuffer_.cursorBpp; }
+     int width() { return framebuffer_.width; }
+     int height() { return framebuffer_.height; }
 diff --git a/src/wind/wind.h b/src/wind/wind.h
-index 2044baf..775a3f4 100644
+index 2044baf..a0329c5 100644
 --- a/src/wind/wind.h
 +++ b/src/wind/wind.h
-@@ -45,6 +45,13 @@ void ROMlib_rootless_openmenu(Rect r);
+@@ -44,6 +44,16 @@ void ROMlib_rootless_update(RgnHandle extra = nullptr);
+ void ROMlib_rootless_openmenu(Rect r);
  void ROMlib_rootless_closemenu();
  bool ROMlib_rootless_drawdesk(RgnHandle desk);
- 
++void ROMlib_rootless_bind_window(WindowPeek w);
++void ROMlib_rootless_rebase_window(WindowPeek w);
++void ROMlib_rootless_forget_window(WindowPeek w);
++
 +/* Front-end requests for Mac windows, applied at the next event call on the
 + * emulator thread. */
 +void ROMlib_host_close_window(uintptr_t id);
 +void ROMlib_host_resize_window(uintptr_t id, int width, int height);
 +void ROMlib_host_select_window(uintptr_t id);
 +void ROMlib_poll_host_requests();
-+
+ 
  
  typedef void (*draghookp)(void);
- 
 diff --git a/src/wind/windDisplay.cpp b/src/wind/windDisplay.cpp
 index de42c26..404d363 100644
 --- a/src/wind/windDisplay.cpp
@@ -8787,27 +8953,91 @@ index de42c26..404d363 100644
          }
      }
  }
+diff --git a/src/wind/windInit.cpp b/src/wind/windInit.cpp
+index 832592b..d8bd028 100644
+--- a/src/wind/windInit.cpp
++++ b/src/wind/windInit.cpp
+@@ -33,6 +33,7 @@
+ #include <file/file.h>
+ #include <rsys/executor.h>
+ #include <prefs/options.h>
++#include <vdriver/vdriver.h>
+ #include <rsys/launch.h>
+ #include <res/resource.h>
+ 
+@@ -385,6 +386,7 @@ ROMlib_new_window_common(WindowPeek w,
+     WINDOW_CONTROL_LIST(w) = nullptr;
+     WINDOW_PIC(w) = nullptr;
+     WINDOW_REF_CON(w) = ref_con;
++    ROMlib_rootless_bind_window(w);
+     WINDCALL((WindowPtr)w, wNew, 0);
+     if(WINDOW_VISIBLE(w))
+     {
+@@ -646,6 +648,7 @@ void Executor::C_CloseWindow(WindowPtr w)
+     if(LM(CurDeactive) == w)
+         LM(CurDeactive) = 0;
+     WINDCALL((WindowPtr)w, wDispose, 0);
++    ROMlib_rootless_forget_window((WindowPeek)w);
+ 
+     ROMlib_rootless_update();
+ }
+diff --git a/src/wind/windMisc.cpp b/src/wind/windMisc.cpp
+index 2696c63..95d6baa 100644
+--- a/src/wind/windMisc.cpp
++++ b/src/wind/windMisc.cpp
+@@ -16,6 +16,7 @@
+ #include <wind/wind.h>
+ #include <rsys/hook.h>
+ #include <MemoryMgr.h>
++#include <vdriver/vdriver.h>
+ 
+ #include <rsys/evil.h>
+ #include <rsys/executor.h>
+@@ -372,6 +373,18 @@ void Executor::C_CalcVis(WindowPeek w)
+ 
+     if(w && WINDOW_VISIBLE(w))
+     {
++        /* Each rootless window has its own backing store, so another Mac
++         * window covering it in screen coordinates must not clip its own
++         * drawing.  The host compositor takes care of stacking the separate
++         * host windows. */
++        if(vdriver->isRootless())
++        {
++            CopyRgn(WINDOW_CONT_REGION(w), PORT_VIS_REGION(w));
++            OffsetRgn(PORT_VIS_REGION(w),
++                      PORT_BOUNDS(w).left,
++                      PORT_BOUNDS(w).top);
++            return;
++        }
+         SectRgn(LM(GrayRgn), WINDOW_CONT_REGION(w), PORT_VIS_REGION(w));
+         for(wp = LM(WindowList); wp != w; wp = WINDOW_NEXT_WINDOW(wp))
+             if(WINDOW_VISIBLE(wp))
 diff --git a/src/wind/windRootless.cpp b/src/wind/windRootless.cpp
-index b23488d..3fe801b 100644
+index b23488d..64a4975 100644
 --- a/src/wind/windRootless.cpp
 +++ b/src/wind/windRootless.cpp
-@@ -1,8 +1,15 @@
+@@ -1,8 +1,20 @@
  #include <wind/wind.h>
  #include <vdriver/vdriver.h>
  #include <MenuMgr.h>
 +#include <EventMgr.h>
 +#include <OSEvent.h>
  
++#include <quickdraw/cquick.h>
++
 +#include <iconv.h>
 +#include <algorithm>
++#include <cstdint>
 +#include <cstring>
  #include <iostream>
++#include <memory>
 +#include <mutex>
 +#include <string>
++#include <unordered_map>
  #include <vector>
  
  using namespace Executor;
-@@ -11,6 +18,126 @@ static std::vector<Rect> rootlessMenus;
+@@ -11,6 +23,349 @@ static std::vector<Rect> rootlessMenus;
  
  // #define LOG_ROOTLESS
  
@@ -8833,6 +9063,212 @@ index b23488d..3fe801b 100644
 +        value.assign(reinterpret_cast<const char *>(data), len);
 +    iconv_close(converter);
 +    return value;
++}
++
++struct BufferSlot
++{
++    std::shared_ptr<HostWindowBuffer> buffer;
++    size_t offset = 0;
++    size_t capacity = 0;
++};
++
++struct WindowBacking
++{
++    std::shared_ptr<HostWindowBuffer> buffer;
++    size_t slot = 0;
++};
++
++std::vector<BufferSlot> bufferSlots;
++std::unordered_map<WindowPeek, WindowBacking> windowBackings;
++uint8_t *cachedFramebuffer = nullptr;
++size_t cachedMappingSize = 0;
++uint8_t *videoBase = nullptr;
++uint8_t *arenaBase = nullptr;
++size_t arenaCapacity = 0;
++size_t arenaGuard = 0;
++size_t arenaUsed = 0;
++size_t framebufferBytes = 0;
++
++bool prepareArena()
++{
++    uint8_t *fb = vdriver ? vdriver->framebuffer() : nullptr;
++    size_t mappingSize = vdriver ? vdriver->framebufferMappingSize() : 0;
++    if(fb == cachedFramebuffer && mappingSize == cachedMappingSize)
++        return false;
++
++    cachedFramebuffer = fb;
++    cachedMappingSize = mappingSize;
++    bufferSlots.clear();
++    windowBackings.clear();
++    videoBase = fb;
++    arenaBase = nullptr;
++    arenaCapacity = arenaGuard = arenaUsed = framebufferBytes = 0;
++
++    if(!fb || !mappingSize || !vdriver->isRootless() || vdriver->bpp() < 8)
++        return true;
++    framebufferBytes = (size_t)vdriver->rowBytes() * (size_t)vdriver->height();
++    if(mappingSize <= framebufferBytes)
++        return true;
++    arenaBase = fb + framebufferBytes;
++    arenaCapacity = mappingSize - framebufferBytes;
++    size_t rowBytes = std::max(1, vdriver->rowBytes());
++    arenaGuard = framebufferBytes + rowBytes * 4 + 65536;
++    if(arenaCapacity <= arenaGuard * 2 + 4096)
++    {
++        arenaBase = nullptr;
++        return true;
++    }
++    arenaUsed = arenaGuard;
++    return true;
++}
++
++bool windowContentRect(WindowPeek wp, int& left, int& top, int& width, int& height)
++{
++    if(!wp)
++        return false;
++    Rect pr = PORT_RECT(wp);
++    Rect pb = PORT_BOUNDS(wp);
++    int pl = pr.left.get(), pt = pr.top.get();
++    int r = pr.right.get(), b = pr.bottom.get();
++    left = pl - pb.left.get();
++    top = pt - pb.top.get();
++    width = r - pl;
++    height = b - pt;
++    return width > 0 && height > 0;
++}
++
++std::shared_ptr<HostWindowBuffer> allocateBacking(int width, int height, int bpp,
++                                                  bool oldStyle,
++                                                  const std::shared_ptr<HostWindowBuffer>& oldBuf,
++                                                  size_t& slotIndex)
++{
++    if(!arenaBase || !videoBase || bpp < 8)
++        return nullptr;
++    const size_t bytesPerPixel = (size_t)(bpp + 7) / 8;
++    // Old-style GrafPorts use the main screen's byte stride, because their
++    // QuickDraw fast paths synthesize a PixMap from the main device.
++    const int stride = oldStyle ? vdriver->rowBytes()
++                                : (((width * bpp + 31) & ~31) / 8);
++    const size_t contentSize = (size_t)stride * (size_t)height;
++    if(contentSize == 0 || contentSize > arenaCapacity)
++        return nullptr;
++
++    BufferSlot *chosen = nullptr;
++    for(size_t i = 0; i < bufferSlots.size(); i++)
++    {
++        BufferSlot &slot = bufferSlots[i];
++        if(slot.buffer && slot.buffer.use_count() == 1 && slot.capacity >= contentSize)
++        {
++            chosen = &slot;
++            slotIndex = i;
++            break;
++        }
++    }
++    if(!chosen)
++    {
++        size_t off = (arenaUsed + 3) & ~size_t(3);
++        if(off + contentSize > arenaCapacity - arenaGuard)
++            return nullptr;
++        arenaUsed = off + contentSize;
++        BufferSlot slot;
++        slot.buffer = std::make_shared<HostWindowBuffer>();
++        slot.offset = off;
++        slot.capacity = contentSize;
++        bufferSlots.push_back(std::move(slot));
++        slotIndex = bufferSlots.size() - 1;
++        chosen = &bufferSlots.back();
++    }
++
++    auto buf = chosen->buffer;
++    uint8_t *pixels = arenaBase + chosen->offset;
++    buf->pixels = pixels;
++    buf->width = width;
++    buf->height = height;
++    buf->stride = stride;
++    buf->bpp = bpp;
++    buf->owner = vdriver->framebufferStorage();
++
++    const int fillByte = (bpp >= 16) ? 0xFF : 0x00;
++    memset(pixels, fillByte, contentSize);
++
++    if(oldBuf && oldBuf->pixels && oldBuf->stride > 0)
++    {
++        const int copyW = std::min(width, oldBuf->width);
++        const int copyH = std::min(height, oldBuf->height);
++        const size_t copyBytes = (size_t)copyW * bytesPerPixel;
++        for(int y = 0; y < copyH; y++)
++            memcpy(pixels + (size_t)y * stride,
++                   oldBuf->pixels + (size_t)y * oldBuf->stride,
++                   copyBytes);
++    }
++    return buf;
++}
++
++void syncWindowBacking(WindowPeek wp)
++{
++    if(!vdriver || !vdriver->isRootless())
++        return;
++    prepareArena();
++    if(!arenaBase)
++        return;
++
++    int left, top, width, height;
++    if(!windowContentRect(wp, left, top, width, height))
++        return;
++    const int bpp = vdriver->bpp();
++    if(bpp < 8)
++        return;
++
++    const bool colorPort = CGrafPort_p(wp) != 0;
++    auto it = windowBackings.find(wp);
++    std::shared_ptr<HostWindowBuffer> oldBuf;
++    bool needNew = (it == windowBackings.end());
++    if(it != windowBackings.end())
++    {
++        oldBuf = it->second.buffer;
++        if(!oldBuf || oldBuf->width != width || oldBuf->height != height
++           || oldBuf->bpp != bpp)
++            needNew = true;
++    }
++    if(needNew)
++    {
++        size_t slotIndex = 0;
++        auto buf = allocateBacking(width, height, bpp, !colorPort, oldBuf, slotIndex);
++        if(!buf)
++        {
++            if(it != windowBackings.end())
++                windowBackings.erase(it);
++            return;
++        }
++        windowBackings[wp] = { buf, slotIndex };
++        it = windowBackings.find(wp);
++    }
++
++    auto &buf = it->second.buffer;
++    if(!buf || !buf->pixels)
++        return;
++    const size_t bytesPerPixel = (size_t)(buf->bpp + 7) / 8;
++    const int64_t offset = (int64_t)top * (int64_t)buf->stride
++                         + (int64_t)left * (int64_t)bytesPerPixel;
++    uintptr_t content = reinterpret_cast<uintptr_t>(buf->pixels);
++    uintptr_t base = (uintptr_t)((intptr_t)content - (intptr_t)offset);
++    uintptr_t fbStart = reinterpret_cast<uintptr_t>(videoBase);
++    uintptr_t fbEnd = fbStart + cachedMappingSize;
++    if(base < fbStart || base >= fbEnd)
++    {
++        // Window is too far off the screen for the shared video window.
++        windowBackings.erase(it);
++        return;
++    }
++
++    if(colorPort)
++    {
++        PixMapHandle pm = CPORT_PIXMAP((CGrafPtr)wp);
++        PIXMAP_BASEADDR(pm) = (Ptr)base;
++        PIXMAP_SET_ROWBYTES(pm, buf->stride);
++    }
++    else
++        PORT_BITS((GrafPtr)wp).baseAddr = (Ptr)base;
 +}
 +
 +struct HostRequest
@@ -8872,6 +9308,23 @@ index b23488d..3fe801b 100644
 +    LM(MBState) = 0xFF;
 +    PostEvent(mouseUp, 0);
 +}
++}
++
++void Executor::ROMlib_rootless_bind_window(WindowPeek wp)
++{
++    if(vdriver && vdriver->isRootless())
++        syncWindowBacking(wp);
++}
++
++void Executor::ROMlib_rootless_rebase_window(WindowPeek wp)
++{
++    if(vdriver && vdriver->isRootless())
++        syncWindowBacking(wp);
++}
++
++void Executor::ROMlib_rootless_forget_window(WindowPeek wp)
++{
++    windowBackings.erase(wp);
 +}
 +
 +void Executor::ROMlib_host_close_window(uintptr_t id)
@@ -8934,7 +9387,15 @@ index b23488d..3fe801b 100644
  void Executor::ROMlib_rootless_update(RgnHandle extra)
  {
  #ifdef LOG_ROOTLESS
-@@ -21,13 +148,52 @@ void Executor::ROMlib_rootless_update(RgnHandle extra)
+@@ -18,16 +373,64 @@ void Executor::ROMlib_rootless_update(RgnHandle extra)
+ #endif
+     if(vdriver->isRootless())
+     {
++        if(prepareArena())
++        {
++            for(WindowPeek wp = LM(WindowList); wp; wp = WINDOW_NEXT_WINDOW(wp))
++                syncWindowBacking(wp);
++        }
          RgnHandle rgn = NewRgn();
          SetRectRgn(rgn, 0,0, qdGlobals().screenBits.bounds.right, LM(MBarHeight));
  
@@ -8980,6 +9441,10 @@ index b23488d..3fe801b 100644
 +                info.active = WINDOW_HILITED(wp);
 +                info.front = firstVisible;
 +                firstVisible = false;
++                syncWindowBacking(wp);
++                auto backingIt = windowBackings.find(wp);
++                if(backingIt != windowBackings.end())
++                    info.buffer = backingIt->second.buffer;
 +                windows.push_back(std::move(info));
              }
          }
@@ -8987,3 +9452,23 @@ index b23488d..3fe801b 100644
          RgnHandle tmp = NewRgn();
          for(Rect r : rootlessMenus)
          {   // N.B: do not declare "r" as Rect&,
+diff --git a/src/wind/windSize.cpp b/src/wind/windSize.cpp
+index 790e75c..1ac6ad7 100644
+--- a/src/wind/windSize.cpp
++++ b/src/wind/windSize.cpp
+@@ -133,6 +133,7 @@ void Executor::C_MoveWindow(WindowPtr wp, INTEGER h, INTEGER v, Boolean front)
+     OffsetRgn(WINDOW_CONT_REGION(w), h, v);
+     OffsetRgn(WINDOW_UPDATE_REGION(w), h, v);
+     OffsetRect(&PORT_BOUNDS(w), -h, -v);
++    ROMlib_rootless_rebase_window(w);
+     if(WINDOW_VISIBLE(w))
+     {
+         ClipRect(&GD_BOUNDS(LM(TheGDevice)));
+@@ -287,6 +288,7 @@ void Executor::C_SizeWindow(WindowPtr w, INTEGER width, INTEGER height,
+ 
+         ThePortGuard guard(wmgr_port);
+         WINDCALL(w, wCalcRgns, 0);
++        ROMlib_rootless_rebase_window((WindowPeek)w);
+         if(WINDOW_VISIBLE(w))
+         {
+             DrawNew((WindowPeek)w, flag);
