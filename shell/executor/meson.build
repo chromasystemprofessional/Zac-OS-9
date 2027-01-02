@@ -10,6 +10,10 @@ test('executor-build-paths', find_program('sh'),
   args: [files('../../tests/emulation/test_build_executor.sh'),
          files('../../emulation/build-executor.sh')],
 )
+test('executor-package-version', find_program('sh'),
+  args: [files('../../tests/emulation/test_executor_package_version.sh'),
+         files('../../packaging/executor/build-deb.sh')],
+)
 # Optional end-to-end check (skips without an emulator binary/SimpleText):
 # Mac windows as ZacOS-framed toplevels, menus in the menu bar, input.
 test('executor-desktop', find_program('python3'),

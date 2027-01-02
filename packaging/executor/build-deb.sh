@@ -17,12 +17,16 @@ sh "$root/emulation/build-executor.sh"
 
 commit=$(git -C "$src" rev-parse HEAD)
 date=$(git -C "$src" log -1 --format=%cd --date=format:%Y%m%d)
-# Include the ZacOS patch in the version: the pinned upstream commit stays the
-# same across releases, so without this a changed patch would not upgrade the
-# installed zacos9-executor package.
-patch=$root/emulation/patches/executor-rootless-fullscreen.patch
-patchsum=$(sha256sum "$patch" | cut -c1-12)
-version=0~git$date.$(echo "$commit" | cut -c1-7)+zac.$patchsum
+# Start the version with the ZacOS release version: the pinned upstream
+# commit stays the same across releases, and a version derived from the patch
+# hash alone could sort lower than an earlier release (for example f680...
+# against 33f5...), making apt refuse the update as a downgrade.
+release=$(sed -n 's/^zacos9 (\([^)]*\)).*/\1/p' "$root/debian/changelog" | head -n 1)
+[ -n "$release" ] || {
+	echo "packaging/executor/build-deb.sh: no zacos9 version in debian/changelog" >&2
+	exit 1
+}
+version=$release+zac.git$date.$(echo "$commit" | cut -c1-7)
 arch=$(dpkg --print-architecture)
 name=zacos9-executor
 
