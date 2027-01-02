@@ -1,0 +1,3 @@
+ZacOS 9 1.18.95 fixes Software Update failing on 1.18.94 with an apt downgrade error.
+
+The Executor 2000 package version now starts with the ZacOS 9 release version, so it always upgrades an installed Executor 2000 package instead of sorting below an older patched build. Software Update can install the update normally.

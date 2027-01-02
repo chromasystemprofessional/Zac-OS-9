@@ -51,6 +51,10 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.95 fixes Software Update on 1.18.94:** the Executor 2000 package
+  version now follows the ZacOS 9 release version, so it always upgrades an
+  installed Executor 2000 build instead of being refused as a downgrade. See
+  [Software Update](docs/updates.md).
 - **1.18.94 fixes Executor 2000 text documents, scrolling and the Hot Band:**
   text documents open in SimpleText and other classic editors, clicking a
   scroll arrow in a populated window works, and Browser's Hot Band stays

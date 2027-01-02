@@ -46,7 +46,8 @@ scripts/build-debs.sh --emulators   # and zacos9-emulators_*.deb, zacos9-executo
   `zacos9-emulators`; its source archive is written beside the package. The
   ISO, the Linux release assets and Software Update all carry it, so the
   Sniffer's double-click for 68K Mac applications finds Executor without a
-  source checkout.
+  source checkout. Its package version starts with the ZacOS release version,
+  followed by `+zac.git<date>.<commit>`, so each release upgrades it.
 
 The packages are built from what `git add -A` would commit. That means the
 tracked files plus any new ones, minus everything `.gitignore` excludes. Build
