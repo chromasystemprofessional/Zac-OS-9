@@ -127,6 +127,7 @@
 {prefix}/libexec/zacos9/zacos9-sharing-helper
 {prefix}/libexec/zacos9/zacos9-software-catalog
 {prefix}/libexec/zacos9/zacos9-startupdisk-helper
+{prefix}/share/applications/org.zacos9.executor.desktop
 {prefix}/share/applications/zacos9-accessibility.desktop
 {prefix}/share/applications/zacos9-antivirus.desktop
 {prefix}/share/applications/zacos9-appearance.desktop

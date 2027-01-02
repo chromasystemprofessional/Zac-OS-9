@@ -1,3 +1,4 @@
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -957,6 +958,56 @@ static void view_raise_ai9_palettes(struct plat_server *server,
 	}
 }
 
+/* Executor's Browser keeps its Hot Band as a floating launcher above the
+ * other Executor windows, including an app or document it has just launched.
+ * Like any other ordinary window it stays below another program's window:
+ * this only orders the Hot Band among windows with Executor's app id. */
+static bool is_executor_view(const struct plat_view *view) {
+	return view->app_id && strcmp(view->app_id, "org.zacos9.executor") == 0;
+}
+
+static bool blank_title(const char *title) {
+	if (!title) {
+		return true;
+	}
+	for (; *title; title++) {
+		if (!isspace((unsigned char)*title)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+static bool is_executor_hot_band(const struct plat_view *view) {
+	return view->mapped && !view->hidden && is_executor_view(view) &&
+		view->frame && view->frame->st.style == DECOR_STYLE_MOVABLE_MODAL &&
+		blank_title(view->frame->title_str);
+}
+
+static void view_raise_executor_hot_bands(struct plat_server *server,
+		struct plat_view *document) {
+	if (!is_executor_view(document) || !document->frame ||
+			document->frame->st.style != DECOR_STYLE_DOCUMENT) {
+		return;
+	}
+	struct plat_view *hot_bands[4];
+	int n = 0;
+	struct plat_view *view;
+	wl_list_for_each(view, &server->views, link) {
+		if (view != document && n < (int)(sizeof(hot_bands) / sizeof(hot_bands[0])) &&
+				is_executor_hot_band(view)) {
+			hot_bands[n++] = view;
+		}
+	}
+	/* server->views is front first; raise from the back so the Hot Bands
+	 * keep their relative order and end up above the document. */
+	for (int i = n - 1; i >= 0; i--) {
+		wlr_scene_node_raise_to_top(&hot_bands[i]->scene_tree->node);
+		wl_list_remove(&hot_bands[i]->link);
+		wl_list_insert(&server->views, &hot_bands[i]->link);
+	}
+}
+
 void view_focus(struct plat_view *view) {
 	if (!view) {
 		return;
@@ -1014,6 +1065,7 @@ void view_focus(struct plat_view *view) {
 	}
 	if (!view->fullscreen) {
 		view_raise_ai9_palettes(server, view);
+		view_raise_executor_hot_bands(server, view);
 	}
 }
 

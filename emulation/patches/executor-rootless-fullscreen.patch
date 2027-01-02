@@ -1,3 +1,4 @@
+Submodule multiversal contains modified content
 diff --git a/multiversal/defs/Components.yaml b/multiversal/defs/Components.yaml
 index 364b0aa..0ab87b1 100644
 --- a/multiversal/defs/Components.yaml
@@ -823,6 +824,22 @@ index 6b4aab7..c43451a 100644
 +    dispatcher: QuickTime
 +    selector: 0x01A2
 +    executor: C_
+diff --git a/src/alias.cpp b/src/alias.cpp
+index 32053d8..c9d3b8d 100644
+--- a/src/alias.cpp
++++ b/src/alias.cpp
+@@ -602,7 +602,10 @@ OSErr Executor::C_NewAliasMinimal(FSSpecPtr fsp, GUEST<AliasHandle> *ahp)
+             Handle h;
+             Str31 serverName;
+ 
+-            head.ioDirID = hpb.fileParam.ioDirID;
++            /* PBHGetFInfo overwrites ioDirID with the file's CNID.  The
++             * alias head stores the containing directory's ID, which
++             * ResolveAlias puts back into the FSSpec's parID. */
++            head.ioDirID = fsp->parID;
+             head.ioFlCrDat = hpb.fileParam.ioFlCrDat;
+             head.type_info = hpb.fileParam.ioFlFndrInfo.fdType;
+             head.creator = hpb.fileParam.ioFlFndrInfo.fdCreator;
 diff --git a/src/base/emustubs.cpp b/src/base/emustubs.cpp
 index a324099..1df4e38 100644
 --- a/src/base/emustubs.cpp
@@ -9330,7 +9347,7 @@ index 2696c63..95d6baa 100644
          for(wp = LM(WindowList); wp != w; wp = WINDOW_NEXT_WINDOW(wp))
              if(WINDOW_VISIBLE(wp))
 diff --git a/src/wind/windRootless.cpp b/src/wind/windRootless.cpp
-index b23488d..716f0a2 100644
+index b23488d..83c62ac 100644
 --- a/src/wind/windRootless.cpp
 +++ b/src/wind/windRootless.cpp
 @@ -1,8 +1,24 @@
@@ -9459,17 +9476,17 @@ index b23488d..716f0a2 100644
 +}
 +
 +std::shared_ptr<HostWindowBuffer> allocateBacking(int width, int height, int bpp,
-+                                                  bool oldStyle,
 +                                                  const std::shared_ptr<HostWindowBuffer>& oldBuf,
 +                                                  size_t& slotIndex)
 +{
 +    if(!arenaBase || !videoBase || bpp < 8)
 +        return nullptr;
 +    const size_t bytesPerPixel = (size_t)(bpp + 7) / 8;
-+    // Old-style GrafPorts use the main screen's byte stride, because their
-+    // QuickDraw fast paths synthesize a PixMap from the main device.
-+    const int stride = oldStyle ? vdriver->rowBytes()
-+                                : (((width * bpp + 31) & ~31) / 8);
++    /* Window ports keep the screen-sized portBits/portPixMap bounds (shifted
++     * by the window origin), so their row stride must match the screen width.
++     * QuickDraw routines that walk the bounds would otherwise run past each
++     * row into the next heap block. */
++    const int stride = vdriver->rowBytes();
 +    const size_t contentSize = (size_t)stride * (size_t)height;
 +    if(contentSize == 0 || contentSize > arenaCapacity)
 +        return nullptr;
@@ -9554,7 +9571,7 @@ index b23488d..716f0a2 100644
 +    if(needNew)
 +    {
 +        size_t slotIndex = 0;
-+        auto buf = allocateBacking(width, height, bpp, !colorPort, oldBuf, slotIndex);
++        auto buf = allocateBacking(width, height, bpp, oldBuf, slotIndex);
 +        if(!buf)
 +        {
 +            if(it != windowBackings.end())

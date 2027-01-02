@@ -102,6 +102,7 @@ usr/libexec/zacos9/zacos9-memory-reserve
 usr/libexec/zacos9/zacos9-modules-helper
 usr/libexec/zacos9/zacos9-nouveau-legacy
 usr/libexec/zacos9/zacos9-sharing-helper
+usr/share/applications/org.zacos9.executor.desktop
 usr/share/applications/zacos9-accessibility.desktop
 usr/share/applications/zacos9-antivirus.desktop
 usr/share/applications/zacos9-appearance.desktop
