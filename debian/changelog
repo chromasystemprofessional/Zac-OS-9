@@ -1,3 +1,15 @@
+zacos9 (1.18.95) trixie; urgency=medium
+
+  * ZacOS 9 1.18.95 fixes Software Update failing on 1.18.94 with an apt
+    downgrade error.
+    
+    The Executor 2000 package version now starts with the ZacOS 9 release
+    version, so it always upgrades an installed Executor 2000 package
+    instead of sorting below an older patched build. Software Update can
+    install the update normally.
+
+ -- adamjlawson-ctrl <adamjlawson@gmail.com>  Fri, 01 Jan 2027 21:01:12 -0500
+
 zacos9 (1.18.94) trixie; urgency=medium
 
   * ZacOS 9 1.18.94 fixes Executor 2000 text documents, scrolling and the
