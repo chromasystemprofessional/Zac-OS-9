@@ -2893,6 +2893,46 @@ index 78329f0..6ede1d5 100644
  #if 0
      if(extended_p && (lpbp->launchControlFlags & launchContinue))
      {
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -81,6 +81,7 @@
+ #include <sys/wait.h>
+ #endif
+ 
++#include <clocale>
+ #include <vector>
+ #include <thread>
+ #include <cstdlib>
+@@ -418,8 +419,28 @@
+ 
+ extern std::vector<std::string> argsHack;
+ 
++/* Boost.Filesystem's path conversions construct std::locale(""), which
++ * throws and terminates the process when the session's locale variables name
++ * a locale the host has not installed.  Fall back to an installed UTF-8
++ * locale before any path conversion runs. */
++static void ensureHostLocale()
++{
++    if(setlocale(LC_ALL, "") != nullptr)
++        return;
++
++    for(const char *locale : { "C.UTF-8", "C.utf8", "en_US.UTF-8", "C" })
++    {
++        if(setlocale(LC_ALL, locale) != nullptr)
++        {
++            setenv("LC_ALL", locale, 1);
++            return;
++        }
++    }
++}
++
+ int main(int argc, char **argv)
+ {
++    ensureHostLocale();
+ #if defined(__linux__) && defined(PERSONALITY_HACK)
+     int pers;
+ 
 diff --git a/src/menu/menu.cpp b/src/menu/menu.cpp
 index e38ac5b..1ad70a8 100644
 --- a/src/menu/menu.cpp
