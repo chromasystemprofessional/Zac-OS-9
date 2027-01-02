@@ -1,0 +1,3 @@
+ZacOS 9 1.18.94 fixes Executor 2000 text documents, scrolling and the Hot Band.
+
+Text documents open in SimpleText and other classic editors again, scroll arrows work in populated windows, and Browser's Hot Band stays visible above an application launched from it while another program can still come in front. The Application menu names it Executor 2000.

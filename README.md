@@ -51,6 +51,12 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.94 fixes Executor 2000 text documents, scrolling and the Hot Band:**
+  text documents open in SimpleText and other classic editors, clicking a
+  scroll arrow in a populated window works, and Browser's Hot Band stays
+  visible above an application launched from it while another program can
+  still come in front; the Application menu names it Executor 2000. See
+  [Executor 2000](docs/executor.md).
 - **1.18.93 fixes Executor 2000 window placement and Browser launches:** Mac
   windows now open where their Mac program places them, including Browser's
   Hot Band below the menu bar; dragging the frame moves the Mac window,
