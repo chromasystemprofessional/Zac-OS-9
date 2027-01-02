@@ -95,7 +95,7 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
 - `src/gestalt.cpp`
 - `src/hfs/hfsXbar.cpp`
 - `src/include/rsys/segment.h`
-- `src/launch.cpp`
+- `src/launch.cpp`, `main.cpp`
 - `src/menu/menu.cpp`, `menu.h`
 - `src/mman/memsize.h`, `mman_private.h`, `mmansubr.cpp`
 - `src/osevent/osevent.cpp`, `osevent.h`
@@ -210,6 +210,13 @@ The changes are:
   programs and document launches from the Finder keep using their own
   process, or fall back to the original launch when the target is inside an
   HFS image.
+- **Host locale fallback.** At startup `src/main.cpp` checks the session
+  locale with `setlocale(LC_ALL, "")`; if the host lacks that locale, it sets
+  `LC_ALL` to an installed UTF-8 locale (`C.UTF-8`, `C.utf8`, `en_US.UTF-8`
+  or `C`) before Boost.Filesystem constructs `std::locale("")`. Launching a
+  Mac application otherwise terminated with
+  `locale::facet::_S_create_c_locale name not valid` on a session whose
+  `LANG` was not installed on the host.
 - **Local volume root.** `ZACOS9_EXECUTOR_VOLUME` makes the host local
   volume mount that directory instead of `/` (`localvolume.cpp`), and
   `ZACOS9_EXECUTOR_VOLUME_NAME` names it. `zacos9-macinstall` uses this to

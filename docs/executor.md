@@ -69,6 +69,10 @@ and PowerPC through `PowerCore`.
 - **Open in Old Dog**: Control-click a 68K Classic application in the
   Sniffer and choose **Open in Old Dog** to run it in full Mac OS instead of
   Executor.
+- **Session locales**: The launcher and Executor use the session language
+  for file names where available and fall back to an installed UTF-8 locale
+  when the session's locale isn't present on the host, so classic
+  applications still open.
 - **Sound**: Mac Sound Manager output, including QuickTime movie audio, is
   mixed by Executor's driver and played through PipeWire (`pw-cat`, raw u8
   mono at 22255 Hz) in real time.

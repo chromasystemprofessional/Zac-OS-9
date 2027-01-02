@@ -247,6 +247,22 @@ with tempfile.TemporaryDirectory() as d:
           "SystemFolder=\n" in recorded(),
           "a document outside the app's folder keeps the host root volume")
 
+    # A session locale that isn't installed on the host must not abort
+    # Executor: the launcher picks an installed fallback first.
+    locale_emulators = root / "locale-emulators"
+    locale_emulators.mkdir()
+    locale_fake = locale_emulators / "executor"
+    locale_fake.write_text(
+        "#!/bin/sh\nprintf '%s\\n' \"${LC_ALL-}\" > " + shlex.quote(str(record)) + "\n")
+    locale_fake.chmod(0o755)
+    record.unlink(missing_ok=True)
+    bad_locale_env = {k: v for k, v in env.items()
+                      if k not in ("LC_ALL", "LC_CTYPE", "LC_COLLATE", "LC_MESSAGES")}
+    bad_locale_env.update(ZACOS9_EMULATORS=str(locale_emulators), LANG="zz_ZZ.UTF-8")
+    code, out, err = run("--open", str(app), env=bad_locale_env)
+    check(code == 0 and recorded().strip() in ("C.UTF-8", "C.utf8", "en_US.UTF-8", "C"),
+          "an uninstalled session locale falls back to an installed one")
+
     # No Classic folder is fine: Executor opens its own Browser, mounting an
     # empty Classic folder instead of the host root.
     shutil.rmtree(classic)

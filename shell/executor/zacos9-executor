@@ -275,6 +275,18 @@ EOF
 prepare_executor_config
 export MacVolumes="$volumes"
 
+# Executor's Boost.Filesystem path conversions use std::locale(""), which
+# aborts when the session locale is not installed on the host. Fall back to
+# an installed UTF-8 locale before starting it.
+if [ -n "$(locale charmap 2>&1 >/dev/null)" ]; then
+	for candidate in C.UTF-8 C.utf8 en_US.UTF-8 C; do
+		if [ -z "$(LC_ALL=$candidate locale charmap 2>&1 >/dev/null)" ]; then
+			export LC_ALL=$candidate
+			break
+		fi
+	done
+fi
+
 # Each app gets its own Executor process, so several 68K apps can be open at
 # once; the app's documents follow it as Executor's positional arguments.
 if [ -n "$open_path" ]; then
