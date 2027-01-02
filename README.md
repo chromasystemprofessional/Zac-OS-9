@@ -51,6 +51,10 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.97 fixes Executor 2000 on uninstalled session locales:** the launcher
+  and Executor fall back to an installed UTF-8 locale when the session's
+  locale isn't present on the host, so TIME Almanac and other classic apps
+  open again. See [Executor 2000](docs/executor.md).
 - **1.18.96 adds Ubuntu 26.10 support:** ZacOS 9 builds and runs on Ubuntu
   26.10 as well as Debian 13, with wlroots 0.18 or 0.20 and package
   dependencies that resolve on either distribution. See
