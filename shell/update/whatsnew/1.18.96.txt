@@ -1,0 +1,3 @@
+ZacOS 9 1.18.96 adds Ubuntu 26.10 support.
+
+ZacOS 9 now builds and runs on Ubuntu 26.10 as well as Debian 13: the compositor supports wlroots 0.18 and 0.20, the packages accept Ubuntu's libraries and services, and the test helpers work across both.

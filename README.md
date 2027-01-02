@@ -51,6 +51,10 @@ artwork. See [Themes and sound sets](docs/themes.md) for what it reads.
 
 ## New in 1.18
 
+- **1.18.96 adds Ubuntu 26.10 support:** ZacOS 9 builds and runs on Ubuntu
+  26.10 as well as Debian 13, with wlroots 0.18 or 0.20 and package
+  dependencies that resolve on either distribution. See
+  [Architecture](ARCHITECTURE.md).
 - **1.18.95 fixes Software Update on 1.18.94:** the Executor 2000 package
   version now follows the ZacOS 9 release version, so it always upgrades an
   installed Executor 2000 build instead of being refused as a downgrade. See
