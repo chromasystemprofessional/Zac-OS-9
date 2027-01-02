@@ -19,7 +19,9 @@
  *   ... --modal             a movable-modal window (test_dialog_stacking.py,
  *                           with test-field-client)
  *   ... --pos X Y           at that screen position (test_dialog_stacking.py,
- *                           with test-field-client) */
+ *                           with test-field-client)
+ *   ... --title TEXT        with that window title (a blank title is
+ *                           Executor's Hot Band; test_hotband_stacking.py) */
 #include <QApplication>
 #include <QKeyEvent>
 #include <QLineEdit>
@@ -59,6 +61,7 @@ protected:
 int main(int argc, char **argv) {
 	QApplication app(argc, argv);
 	const char *color = "#00aa00";
+	const char *title = nullptr;
 #ifdef PLATINUM_FIELD
 	bool modal = false;
 	QPoint position;
@@ -81,6 +84,9 @@ int main(int argc, char **argv) {
 		} else if (i + 1 < argc && std::strcmp(argv[i], "--color") == 0) {
 			color = argv[i + 1];
 			i++;
+		} else if (i + 1 < argc && std::strcmp(argv[i], "--title") == 0) {
+			title = argv[i + 1];
+			i++;
 		}
 	}
 	const bool dbus = argc > 1 && std::strcmp(argv[1], "--dbus") == 0;
@@ -90,7 +96,7 @@ int main(int argc, char **argv) {
 		platinumShellInit();
 #endif
 		QWidget form;
-		form.setWindowTitle("Field test");
+		form.setWindowTitle(title ? title : "Field test");
 		auto *field = new QLineEdit(&form);
 		auto *off = new QPushButton("Off", &form);
 		off->setFocusPolicy(Qt::StrongFocus);
@@ -112,7 +118,7 @@ int main(int argc, char **argv) {
 		return app.exec();
 	}
 	KeyWindow window;
-	window.setWindowTitle("Idle test film");
+	window.setWindowTitle(title ? title : "Idle test film");
 	window.setAttribute(Qt::WA_StyledBackground, true); /* a subclass, so the style sheet paints */
 	window.setStyleSheet(QStringLiteral("background-color: %1;").arg(color));
 	window.resize(320, 200);

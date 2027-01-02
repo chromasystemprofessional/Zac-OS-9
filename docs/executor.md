@@ -31,23 +31,27 @@ and PowerPC through `PowerCore`.
 - **Double-click a classic document**: its `.finf` type/creator is read and
   the matching 68K application (same creator, with `CODE` 0) is found in its
   folder, `~/Classic` or `$ZACOS9_EXECUTOR_DIR`; Executor opens the app with
-  the document as its first argument. Documents whose application is
+  the document as its first argument. Text documents open directly in
+  SimpleText and other classic editors. Documents whose application is
   PowerPC-only are left alone.
 - **Several 68K apps at once**: each app runs in its own Executor process;
   `--open APP --document FILE` (repeat `--document` for several files) passes
   the documents to the app in order. Executor exits when the app quits, and
   the Mac menu bar returns to the ZacOS menu bar. Choosing an application or
   document in Executor's Browser starts it in a separate Executor process too,
-  so Browser and its Hot Band stay open while the program runs.
+  so Browser and its Hot Band stay open while the program runs, with the Hot
+  Band visible above the launched app; another program can still come in
+  front of it.
 - **ZacOS windows and frames**: every visible Mac window or dialog is its own
   Wayland toplevel with a ZacOS Platinum frame, so it stacks, moves, collapses
   and activates like any other window. Each Mac window draws into its own
   backing store, so overlapping windows and dialogs stay separate. A window
   opens where the Mac program put it, and dragging the frame moves the Mac
   window in turn; resizing its grow corner resizes the Mac window, including
-  standard Mac scrollbars and grow boxes. Browser's Hot Band and Executor's
-  other movable modal dialogs stack like ordinary windows, so another program
-  can come in front of them. The close box clicks the Mac close box (so
+  standard Mac scrollbars and grow boxes, and scroll arrows work in populated
+  windows. Browser's Hot Band stays above Executor's own windows while another
+  program can still come in front of it, and the Application menu names the
+  running app Executor 2000. The close box clicks the Mac close box (so
   unsaved-document prompts work), or sends Quit for a window that has no Mac
   close box. Dialogs use the movable modal frame.
 - **ZacOS menu bar**: the application's own menus (titles, items, submenus,

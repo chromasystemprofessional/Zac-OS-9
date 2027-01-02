@@ -87,6 +87,7 @@ pinned `macemu` commit (`892eeb74ab9d70dfb034138a0b39057b14f275bc`).
 
 - `multiversal/defs/Components.yaml`, `OSEvent.yaml`, `ProcessMgr.yaml`,
   `QuickTime.yaml`
+- `src/alias.cpp`
 - `src/base/emustubs.cpp`, `patches.cpp`
 - `src/config/front-ends/wayland/wayland.cpp`, `wayland.h`
 - `src/file/file.h`, `fileMisc.cpp`
@@ -127,10 +128,13 @@ The changes are:
   modal dialogs draw into separate pixel buffers and no longer bleed into or
   overwrite one another. `C_CalcVis` leaves each backing store unclipped by
   other Mac windows; moving and resizing rebase the port and copy or
-  reallocate its buffer. Windows without a Mac close box (`goAway` clear)
-  still have a host close box, which sends the program's Quit command; a
-  window with a Mac close box gets a synthetic click there so unsaved-document
-  prompts work. The title is the Mac window title. Document windows use
+  reallocate its buffer. Backing rows use the screen's byte stride, matching
+  each window port's screen-sized bounds, so QuickDraw overlap copies stay
+  inside the window buffer when scrolling. Windows without a Mac close box
+  (`goAway` clear) still have a host close box, which sends the program's Quit
+  command; a window with a Mac close box gets a synthetic click there so
+  unsaved-document prompts work. The title is the Mac window title. Document
+  windows use
   `platinum-shell-v1` `set_window_style(document)`; dialogs use
   `movable_modal` (with fixed size). The compositor's move/resize/close
   requests become Mac operations: `SizeWindow` for a frame resize (keeping
@@ -147,8 +151,10 @@ The changes are:
   `bNo*` absence flags clear; launch documents are sent as `typeAlias` Apple
   events, queued before the program starts, and checked before update events
   in `WaitNextEvent`; and the private `OSDispatch` process-list selectors
-  Installer uses are handled for Executor's single-process sessions. This
-  lets Apple Installer 4.0 start and run the 80 Days installer.
+  Installer uses are handled for Executor's single-process sessions. The
+  alias head keeps the containing directory ID so resolving a launch document
+  gives the editor a valid FSSpec. This lets Apple Installer 4.0 start and
+  run the 80 Days installer, and SimpleText open text documents.
 - **Keyboard mapping.** Wayland evdev codes are mapped to Mac virtual key
   codes so ZacOS's Super key is Mac Command, Alt is Option and Control is
   Control; arrows, Home/End, Page Up/Down, Forward Delete, Help/Insert and

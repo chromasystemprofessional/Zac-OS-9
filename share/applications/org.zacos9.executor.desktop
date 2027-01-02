@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Executor 2000
+Name[ar]=Executor 2000
+Name[fr_CA]=Executor 2000
+Name[fr_FR]=Executor 2000
+Name[pt]=Executor 2000
+Name[es]=Executor 2000
+Name[ru]=Executor 2000
+Name[it]=Executor 2000
+Name[ja]=Executor 2000
+Comment=Run classic Mac applications with Executor 2000
+Exec=zacos9-executor
+Terminal=false
+Categories=System;Emulator;
+NoDisplay=true
+OnlyShowIn=ZacOS9;

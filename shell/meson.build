@@ -404,6 +404,12 @@ test('dialog-stacking', find_program('python3'),
     vptr_exe],
   timeout: 60,
 )
+# Browser's Hot Band stays above Executor's own windows, below another app's.
+test('hotband-stacking', find_program('python3'),
+  args: [files('../tests/compositor/test_hotband_stacking.py'), compositor_exe, field_client,
+    vptr_exe],
+  timeout: 60,
+)
 # A keyring password prompt keeps the keyboard until answered (compositor/src/view.c).
 test('system-prompt', find_program('python3'),
   args: [files('../tests/compositor/test_system_prompt.py'), compositor_exe, idle_client,

@@ -17,6 +17,18 @@ static bool frame_accepts_input(struct wlr_scene_buffer *buffer,
 	int x = buffer->node.x + (int)*sx;
 	int y = buffer->node.y + (int)*sy;
 	enum decor_part part = decor_hit(&frame->st, x, y);
+	/* Executor 2000 draws each Mac window's own grow box in the client area
+	 * and resizes it through the Mac Toolbox, which also updates its
+	 * scrollbars and internal layout. Let the visible grow box reach the
+	 * client; the frame margin around it still resizes from the host. */
+	if (part == DECOR_PART_GROW && frame->view && frame->view->app_id &&
+			strcmp(frame->view->app_id, "org.zacos9.executor") == 0) {
+		struct decor_margins m = decor_margins(frame->st.style);
+		if (x >= m.left && x < frame->st.width - m.right &&
+				y >= m.top && y < frame->st.height - m.bottom) {
+			return false;
+		}
+	}
 	/* Transparent client pixels and the outside of an overlay frame let
 	 * pointer input reach what is below (the client surface). */
 	return part != DECOR_PART_NONE && part != DECOR_PART_CLIENT;
